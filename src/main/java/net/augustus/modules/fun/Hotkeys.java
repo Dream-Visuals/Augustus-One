@@ -1,0 +1,60 @@
+package net.augustus.modules.fun;
+
+import java.awt.Color;
+import net.augustus.events.EventKey;
+import net.augustus.events.listeners.KeyListener;
+import net.augustus.modules.Categorys;
+import net.augustus.modules.Module;
+import net.augustus.settings.DynamicSettingList;
+import net.augustus.settings.KeybindSetting;
+import net.augustus.settings.Setting;
+import net.augustus.settings.SettingGroup;
+import net.augustus.settings.TextInputSetting;
+
+public class Hotkeys extends Module implements KeyListener {
+   private final DynamicSettingList hotkeys = new DynamicSettingList(this, "Hotkeys", n -> this.createHotkeyEntry(n), 0, 50);
+
+   public Hotkeys() {
+      super("Hotkeys", "HeißeSchlüssel", new Color(150, 255, 211), Categorys.FUN);
+   }
+
+   @Override
+   public void onEnable() {
+   }
+
+   @Override
+   public void onDisable() {
+   }
+
+   @Override
+   public void updateEventSubscriptions() {
+      this.toggleEventSubscription(14);
+   }
+
+   @Override
+   public void onToggleKey(EventKey event) {
+      for (SettingGroup settingGroup : this.hotkeys.getEntries()) {
+         KeybindSetting keybindSetting = null;
+         TextInputSetting textInputSetting = null;
+
+         for (Setting setting : settingGroup.getChildren()) {
+            if (setting instanceof KeybindSetting) {
+               keybindSetting = (KeybindSetting)setting;
+            } else if (setting instanceof TextInputSetting) {
+               textInputSetting = (TextInputSetting)setting;
+            }
+         }
+
+         if (keybindSetting != null && textInputSetting != null && event.getKeyCode() == keybindSetting.getKeyCode() && mc.f_28396371 != null) {
+            mc.f_28396371.m_83442988(textInputSetting.getValue());
+         }
+      }
+   }
+
+   private SettingGroup createHotkeyEntry(int n) {
+      SettingGroup settingGroup = new SettingGroup(this, "Hotkey_" + n, true);
+      new KeybindSetting(this, "Key_" + n, settingGroup);
+      new TextInputSetting(this, "Text_" + n, "", settingGroup);
+      return settingGroup;
+   }
+}

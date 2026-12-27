@@ -1,0 +1,145 @@
+package net.augustus.modules.modes.targethud;
+
+import java.awt.Color;
+import java.util.function.BiFunction;
+import net.augustus.font.CustomFontUtil;
+import net.augustus.font.FontManager;
+import net.augustus.modules.render.TargetHud;
+import net.augustus.render.RenderUtil;
+import net.augustus.render.StencilUtil;
+import net.augustus.settings.BlurShadowSettings;
+import net.augustus.settings.ColorSetting;
+import net.augustus.settings.SettingGroup;
+import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.ColorUtil;
+import net.augustus.utils.render.ShaderRenderPass;
+import net.minecraft.unmapped.C_23527099;
+import net.minecraft.unmapped.C_37925375;
+import net.minecraft.unmapped.C_43718703;
+import net.minecraft.unmapped.C_45510667;
+import net.minecraft.unmapped.C_97147141;
+
+public class ModernTargetHudMode extends AbstractTargetHudMode {
+   private final ColorSetting backGroundColor;
+   private final ColorSetting healthBackGroundColor;
+   private final ColorSetting healthColor;
+   private final ColorSetting headDamageColor;
+   private final ColorSetting textColor;
+
+   public ModernTargetHudMode(TargetHud targetHud, SettingGroup doubleValue) {
+      super(targetHud, doubleValue, "Modern", false);
+      String str = this.getName() + "BackGroundColor";
+      Color color = new Color(0, 0, 0, 100);
+      ColorSetting colorSetting = new ColorSetting(targetHud, str, color, doubleValue);
+      colorSetting = (ColorSetting)colorSetting.withDisplayName("BackGroundColor");
+      this.backGroundColor = (ColorSetting)colorSetting.withVisibility(() -> this.isSelected());
+      String str4 = this.getName() + "HealthBackGroundColor";
+      color = new Color(0, 0, 0);
+      this.healthBackGroundColor = (ColorSetting)((ColorSetting)new ColorSetting(targetHud, str4, color, doubleValue).withDisplayName("HealthBackGroundColor"))
+         .withVisibility(() -> this.isSelected());
+      str4 = this.getName() + "HealthColor";
+      color = new Color(255, 0, 0);
+      this.healthColor = (ColorSetting)((ColorSetting)new ColorSetting(targetHud, str4, color, doubleValue).withDisplayName("HealthColor"))
+         .withVisibility(() -> this.isSelected());
+      str4 = this.getName() + "HeadDamageColor";
+      color = new Color(255, 0, 0);
+      this.headDamageColor = (ColorSetting)((ColorSetting)new ColorSetting(targetHud, str4, color, doubleValue).withDisplayName("HeadDamageColor"))
+         .withVisibility(() -> this.isSelected());
+      str4 = this.getName() + "TextColor";
+      color = new Color(255, 255, 255);
+      this.textColor = (ColorSetting)((ColorSetting)new ColorSetting(targetHud, str4, color, doubleValue).withDisplayName("TextColor"))
+         .withVisibility(() -> this.isSelected());
+   }
+
+   public static BiFunction factory() {
+      return (obj, obj2) -> new ModernTargetHudMode((TargetHud)obj, (SettingGroup)obj2);
+   }
+
+   @Override
+   public int getHalfWidth() {
+      return 120;
+   }
+
+   @Override
+   public int getHalfHeight() {
+      return 40;
+   }
+
+   @Override
+   public void drawHudContent(C_23527099 clientPlayer, C_97147141 networkPlayerInfo, C_43718703 sr) {
+      boolean isUpsideDownPlayer = this.isUpsideDownPlayer(clientPlayer);
+      int halfWidth = this.getHalfWidth();
+      int halfHeight = this.getHalfHeight();
+      int colorInt = this.backGroundColor.getColorInt(0);
+      BlurShadowManager.enableOneShotPass(
+         ((TargetHud)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetHud)this.parentModule).blurShadowSettings.isShadowActive()
+      );
+      BlurShadowManager.submitRenderTask(true, shaderRenderPass -> {
+         float f = -halfWidth;
+         float f2 = -halfHeight;
+         float f3 = halfWidth;
+         float f4 = halfHeight;
+         BlurShadowSettings blurShadowSettings = ((TargetHud)this.parentModule).blurShadowSettings;
+         int n = ColorUtil.resolvePassColor(shaderRenderPass, colorInt);
+         RenderUtil.drawRoundedRect(f, f2, f3, f4, 20.0F, 1, blurShadowSettings.resolvePassColor(shaderRenderPass, n));
+         if (shaderRenderPass == ShaderRenderPass.NONE) {
+            this.renderAvatar(clientPlayer, isUpsideDownPlayer);
+         }
+
+         this.renderHealthBar(clientPlayer, shaderRenderPass);
+      });
+      this.renderPlayerName(clientPlayer);
+   }
+
+   private void renderAvatar(C_23527099 clientPlayer, boolean flag) {
+      int hurtTime = clientPlayer.f_51635995;
+      int n = 66 - hurtTime;
+      int n2 = -113 + hurtTime / 2;
+      int n3 = -33 + hurtTime / 2;
+      StencilUtil.initStencilToWrite();
+      StencilUtil.beginStencilWrite();
+      RenderUtil.drawRoundedRectGl(n2, n3, n2 + n, n3 + n, 15.0F, 1, true, true, true, true, Color.white.getRGB());
+      StencilUtil.readStencilBuffer(1);
+      this.drawPlayerHead(clientPlayer.m_68930603(), clientPlayer, flag, n2, n3, n);
+      StencilUtil.uninitStencilBuffer();
+      if (hurtTime > 0) {
+         int colorInt = this.headDamageColor.getColorInt(0);
+         RenderUtil.drawRoundedRect(n2, n3, n2 + n, n3 + n, 15.0F, 1, ColorUtil.withAlpha(colorInt, 20 * hurtTime));
+      }
+   }
+
+   private void renderHealthBar(C_23527099 clientPlayer, ShaderRenderPass shaderRenderPass) {
+      short s = 147;
+      if (shaderRenderPass == ShaderRenderPass.NONE) {
+         this.updateHealthAnimation(clientPlayer, this.getPlayerHealth(clientPlayer));
+      }
+
+      float f = this.currentHealth / clientPlayer.m_42484344();
+      if (shaderRenderPass == ShaderRenderPass.NONE) {
+         float f2 = this.previousHealth / clientPlayer.m_42484344();
+         this.healthAnimation.setBounds(s * f2, 0.0F, s * f, 0.0F);
+      }
+
+      if (shaderRenderPass != ShaderRenderPass.BLUR && s * f > -40.0F && mc.m_73689431() != null && !mc.m_73689431().f_01631523.contains("gommehd.net")) {
+         BlurShadowSettings blurShadowSettings = ((TargetHud)this.parentModule).blurShadowSettings;
+         int colorInt = this.healthBackGroundColor.getColorInt(0);
+         RenderUtil.drawRoundedRect(-37.0F, 0.0F, 110.0F, 20.0F, 8.0F, 1, blurShadowSettings.resolvePassColor(shaderRenderPass, colorInt));
+         float f3 = C_45510667.m_08389758(-37.0F + this.healthAnimation.updateX(), -37.0F, 110.0F);
+         blurShadowSettings = ((TargetHud)this.parentModule).blurShadowSettings;
+         int colorInt2 = this.healthColor.getColorInt(0);
+         RenderUtil.drawRoundedRect(-37.0F, 0.0F, f3, 20.0F, 8.0F, 1, blurShadowSettings.resolvePassColor(shaderRenderPass, colorInt2));
+      }
+   }
+
+   private void renderPlayerName(C_23527099 clientPlayer) {
+      C_37925375.m_55656894(770, 771, 1, 1);
+      CustomFontUtil rubikBold32 = FontManager.rubikBold32;
+      String name2 = clientPlayer.m_37763343().getName();
+      int stringWidth = (int)rubikBold32.getStringWidth(name2);
+      rubikBold32 = FontManager.rubikBold32;
+      name2 = clientPlayer.m_37763343().getName();
+      double d = (int)(33.0F + -stringWidth / 2.0F);
+      int colorInt = this.textColor.getColorInt(0);
+      rubikBold32.drawString(name2, d, -25.0, colorInt);
+   }
+}

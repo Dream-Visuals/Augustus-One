@@ -1,0 +1,5 @@
+el problema fueron los mappings el jar no traia el diccionario mappings ni nada solo venia con los nombres intermediary de calamus tipo C_... f_... m_... y fue un desvergue por que tuve que hacer el setup desde 0 (básicamente recrear el entorno de compilación del gringo o bueno claude) 
+
+cuando intente compilar la primera vez salieron 9811 errores el jar no traia los genericos y el decompilador entrego todo sin tipos las clases de mixin added no extendian su target los mixins añaden metodos a clases de minecraft que el compilador no veia faltaban entradas en el access widener y detalles del jdk 21 eso lo arregle con un overlay que genera los miembros que faltan y arreglando el source hasta que compilo entero sin loom por que el setup del gringo ya no se reproduce tal cual
+
+despues le hice una revision completa (o eso creo) por que quedaban restos feos del decompilador variables tipo var1 var2 var10 por todos lados labels con numero el switchmap sintetico de los enums y la tabla de caracteres repetida como string gigante en StaticInits todo eso quedo limpio con nombres normales y el codigo legible (creo xd)

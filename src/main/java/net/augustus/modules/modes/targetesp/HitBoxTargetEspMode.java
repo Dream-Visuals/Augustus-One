@@ -1,0 +1,65 @@
+package net.augustus.modules.modes.targetesp;
+
+import net.augustus.modules.render.TargetESP;
+import net.augustus.render.RenderUtil;
+import net.augustus.settings.DoubleValue;
+import net.augustus.settings.SettingGroup;
+import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.ColorUtil;
+import net.augustus.utils.render.ShaderRenderPass;
+import net.minecraft.unmapped.C_74425583;
+import org.lwjgl.opengl.GL11;
+
+public class HitBoxTargetEspMode extends AbstractColoredTargetEspMode {
+   private final DoubleValue hitBoxLineWidth = new DoubleValue(this.parentModule, "HitBoxLineWidth", 0.0, 0.0, 12.0, 0, this.modeSetting)
+      .named("LineWidth")
+      .visibleWhen(() -> this.isSelected());
+
+   public HitBoxTargetEspMode(TargetESP targetESP, SettingGroup doubleValue) {
+      super(targetESP, doubleValue, "HitBox");
+   }
+
+   @Override
+   public void updateEventSubscriptions() {
+   }
+
+   @Override
+   public void onEnable() {
+   }
+
+   @Override
+   public void onDisable() {
+   }
+
+   @Override
+   public void renderTargetEsp(C_74425583 entity) {
+      float interpolatedRenderX = this.getInterpolatedRenderX(entity);
+      float interpolatedRenderY = this.getInterpolatedRenderY(entity);
+      float interpolatedRenderZ = this.getInterpolatedRenderZ(entity);
+      int targetColor = this.getTargetColor(entity);
+      float collisionBorderSize = entity.m_27118460();
+      float f = entity.f_89295741 / 2.0F + collisionBorderSize;
+      float f2 = entity.f_80245663 + collisionBorderSize;
+      BlurShadowManager.enableOneShotPass(
+         ((TargetESP)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetESP)this.parentModule).blurShadowSettings.isShadowActive()
+      );
+      BlurShadowManager.submitRenderTask(
+         false,
+         shaderRenderPass -> this.renderHitBoxPass(
+            targetColor, interpolatedRenderX, f, interpolatedRenderY, collisionBorderSize, interpolatedRenderZ, f2, shaderRenderPass
+         )
+      );
+   }
+
+   private void renderHitBoxPass(int n, float f, float f2, float f3, float f4, float f5, float f6, ShaderRenderPass shaderRenderPass) {
+      RenderUtil.setGlColor(
+         ((TargetESP)this.parentModule).blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n))
+      );
+      RenderUtil.drawFilledBox(f - f2, f3 - f4, f5 - f2, f + f2, f3 + f6, f5 + f2);
+      if (this.hitBoxLineWidth.getValue() > 0.0) {
+         GL11.glLineWidth((float)(this.hitBoxLineWidth.getValue() / 2.0));
+         RenderUtil.setGlColorWithAlpha(n, 1.0F);
+         RenderUtil.drawWireframeBox(f - f2, f3 - f4, f5 - f2, f + f2, f3 + f6, f5 + f2);
+      }
+   }
+}

@@ -1,0 +1,133 @@
+package net.augustus.modules.fun;
+
+import java.awt.Color;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.BiFunction;
+import java.util.stream.Collectors;
+import net.augustus.events.listeners.TickListener;
+import net.augustus.modules.Categorys;
+import net.augustus.modules.Module;
+import net.augustus.modules.modes.spammer.RandomAlphanumericSpammerMode;
+import net.augustus.modules.modes.spammer.RandomNumbersSpammerMode;
+import net.augustus.modules.modes.spammer.SpammerRandomMode;
+import net.augustus.settings.BooleanValue;
+import net.augustus.settings.DynamicSettingList;
+import net.augustus.settings.ModeSetting;
+import net.augustus.settings.RandomizedRangeSettings;
+import net.augustus.settings.TextInputSetting;
+import net.augustus.utils.math.DefaultRandomGenerator;
+import net.minecraft.unmapped.C_72377497;
+import net.minecraft.unmapped.C_97147141;
+
+public class Spammer extends Module implements TickListener {
+   private final RandomizedRangeSettings tickDelay = new RandomizedRangeSettings(this, "TickDelay", 20.0, 40.0, 0.0, 200.0, 0).withoutNotInARow();
+   private final ModeSetting randomMode;
+   private final BooleanValue stopSpammingIfYouAreAlone;
+   private final BooleanValue inInventory;
+   public final DynamicSettingList messages;
+   private int tickCounter;
+   private int blockedCommandAttempts;
+   private Set usedPlayerNames;
+
+   public Spammer() {
+      super("Spammer", "Vollmüller", new Color(77, 112, 107), Categorys.FUN);
+      BiFunction[] biFunctions = new BiFunction[]{RandomNumbersSpammerMode.factory(), RandomAlphanumericSpammerMode.factory()};
+      this.randomMode = new ModeSetting(this, "RandomMode", "RandomAlphanumeric", biFunctions);
+      this.stopSpammingIfYouAreAlone = new BooleanValue(this, "Stop spamming if you are alone", true);
+      this.inInventory = new BooleanValue(this, "In inventory", false);
+      this.messages = new DynamicSettingList(this, "Messages", n -> this.createMessageSetting(n), 1, 50).withInitialCount(1);
+      this.tickCounter = 0;
+      this.blockedCommandAttempts = 0;
+      this.usedPlayerNames = new HashSet();
+   }
+
+   @Override
+   public void onEnable() {
+      this.tickDelay.nextValue();
+   }
+
+   @Override
+   public void onDisable() {
+   }
+
+   @Override
+   public void updateEventSubscriptions() {
+      this.toggleEventSubscription(40);
+   }
+
+   @Override
+   public void onPreTick() {
+      this.tickCounter++;
+      if (mc.f_28396371 != null
+         && !mc.f_28396371.f_42219270
+         && !(mc.f_70816363 instanceof C_72377497)
+         && mc.f_26407825 != null
+         && mc.f_28396371.f_41909716 > 10
+         && this.canSendInCurrentScreen()
+         && this.tickCounter > this.tickDelay.getLastIntValue()
+         && (!this.isPlayerListEmpty() || !this.stopSpammingIfYouAreAlone.getValue())) {
+         this.tickCounter = 0;
+         SpammerRandomMode abstractSubMode = (SpammerRandomMode)this.randomMode.getAbstractSubMode();
+         if (abstractSubMode != null) {
+            this.sendNextMessage(abstractSubMode.generateRandomSuffix());
+         }
+
+         this.tickDelay.nextValue();
+      }
+   }
+
+   private void sendNextMessage(String str) {
+      if (this.messages.getEntryCount() != 0) {
+         TextInputSetting textInputSetting = (TextInputSetting)this.messages.nextEntry();
+         if (textInputSetting != null) {
+            this.blockedCommandAttempts = 0;
+            String message = this.replacePlaceholders(textInputSetting.getValue(), str);
+            mc.f_28396371.m_83442988(message);
+         }
+      }
+   }
+
+   private String replacePlaceholders(String str, String str2) {
+      str = str.replace("#player", this.pickRandomPlayerName());
+      return str.replace("#random", str2);
+   }
+
+   private String pickRandomPlayerName() {
+      Collection<C_97147141> values = mc.m_55181026().getPlayerInfoMap2().values();
+      Collection items = values.stream()
+         .filter(obj -> obj != null && ((C_97147141)obj).m_15269411() != null && !this.usedPlayerNames.contains(((C_97147141)obj).m_15269411().getName()))
+         .collect(Collectors.toList());
+      if (items.isEmpty() && !values.isEmpty()) {
+         items = values;
+      }
+
+      int n2 = DefaultRandomGenerator.instance.nextInt(0, items.size() - 1);
+      int n3 = 0;
+      String str = "";
+
+      for (C_97147141 networkPlayerInfo : values) {
+         if (n3 == n2) {
+            str = networkPlayerInfo.m_15269411().getName();
+            break;
+         }
+
+         n3++;
+      }
+
+      return str;
+   }
+
+   private boolean isPlayerListEmpty() {
+      return mc.m_55181026().m_14477822().isEmpty();
+   }
+
+   private boolean canSendInCurrentScreen() {
+      return this.inInventory.getValue() || mc.isNotInGui();
+   }
+
+   private TextInputSetting createMessageSetting(int n) {
+      return new TextInputSetting(this, "Message_" + n, "Augustus on top! #player #random");
+   }
+}

@@ -1,0 +1,1421 @@
+package net.augustus.modules.movement;
+
+import java.awt.Color;
+import java.util.ArrayList;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventAttackEntity;
+import net.augustus.events.EventClick;
+import net.augustus.events.EventMotion;
+import net.augustus.events.EventMoveInput;
+import net.augustus.events.EventPacket;
+import net.augustus.events.EventPacketDelay;
+import net.augustus.events.EventSlowDown;
+import net.augustus.events.EventSprint;
+import net.augustus.events.listeners.AttackEntityListener;
+import net.augustus.events.listeners.ClickListener;
+import net.augustus.events.listeners.MotionListener;
+import net.augustus.events.listeners.MoveInputListener;
+import net.augustus.events.listeners.PacketDelayListener;
+import net.augustus.events.listeners.PacketListener;
+import net.augustus.events.listeners.SlowDownListener;
+import net.augustus.events.listeners.SprintListener;
+import net.augustus.events.listeners.TickListener;
+import net.augustus.events.listeners.UpdateListener;
+import net.augustus.modules.Categorys;
+import net.augustus.modules.Module;
+import net.augustus.settings.BooleanValue;
+import net.augustus.settings.DoubleValue;
+import net.augustus.settings.MultiOptionSetting;
+import net.augustus.settings.RandomizedRangeSettings;
+import net.augustus.settings.SettingGroup;
+import net.augustus.settings.SettingVisibilityCondition;
+import net.augustus.settings.StringValue;
+import net.augustus.settings.options.NoSlowBowOption;
+import net.augustus.settings.options.NoSlowRestItemOption;
+import net.augustus.settings.options.NoSlowSwordOption;
+import net.augustus.utils.MoveUtil;
+import net.augustus.utils.TimeHelper;
+import net.augustus.utils.math.DefaultRandomGenerator;
+import net.augustus.utils.world.BlockUtil;
+import net.minecraft.unmapped.C_03562565;
+import net.minecraft.unmapped.C_15146037;
+import net.minecraft.unmapped.C_16776552;
+import net.minecraft.unmapped.C_18902094;
+import net.minecraft.unmapped.C_20099658;
+import net.minecraft.unmapped.C_21412062;
+import net.minecraft.unmapped.C_23708450;
+import net.minecraft.unmapped.C_26934808;
+import net.minecraft.unmapped.C_28786548;
+import net.minecraft.unmapped.C_32594356;
+import net.minecraft.unmapped.C_43232316;
+import net.minecraft.unmapped.C_57778754;
+import net.minecraft.unmapped.C_64104387;
+import net.minecraft.unmapped.C_74445000;
+import net.minecraft.unmapped.C_76154632;
+import net.minecraft.unmapped.C_88708284;
+import net.minecraft.unmapped.C_92086655;
+import net.minecraft.unmapped.C_98608386;
+import net.minecraft.unmapped.C_98888256;
+import net.minecraft.unmapped.C_43232316.C_83211847;
+import net.minecraft.unmapped.C_98608386.C_61305662;
+
+public class NoSlow
+   extends Module
+   implements ClickListener,
+   MoveInputListener,
+   SlowDownListener,
+   UpdateListener,
+   MotionListener,
+   PacketListener,
+   AttackEntityListener,
+   SprintListener,
+   PacketDelayListener,
+   TickListener {
+   public final BooleanValue onlyWhileMove = new BooleanValue(this, "OnlyWhileMove", true);
+   public final BooleanValue startSlow = new BooleanValue(this, "StartSlow", false);
+   public final BooleanValue enableIntervals = new BooleanValue(this, "EnableIntervals", false);
+   public final BooleanValue switchOnlyEmptySlot = new BooleanValue(this, "SwitchOnlyEmptySlot", false);
+   public final BooleanValue switchGomme = new BooleanValue(this, "SwitchGomme", false);
+   public final StringValue switchMode = new StringValue(
+      this, "SwitchMode", "PreAttack", new String[]{"PreAttack", "PostAttack", "PrePosition", "PostPosition", "PrePostPosition"}
+   );
+   public final StringValue slotMode = new StringValue(this, "SlotMode", "PreAttack", new String[]{"PreAttack", "PostAttack", "PrePosition", "PostPosition"});
+   public final StringValue spamMode = new StringValue(this, "SpamMode", "PostPosition", new String[]{"PreAttack", "PostAttack", "PrePosition", "PostPosition"});
+   public final StringValue mode = new StringValue(this, "Mode", "Legit", new String[]{"Legit", "LegitMotion", "AllDirection", "AllDirectionMotion"});
+   private final SettingGroup sword = new SettingGroup(this, "Sword");
+   private final MultiOptionSetting swordOptions = new MultiOptionSetting(this, "Sword", NoSlowSwordOption.values(), this.sword);
+   public final DoubleValue swordForward = new DoubleValue(this, "SwordForward", 0.2, 0.2, 1.0, 2, this.sword)
+      .visibleWhen(NoSlowSwordOption.SLOWDOWN::isSelected);
+   public final DoubleValue swordStrafe = new DoubleValue(this, "SwordStrafe", 0.2, 0.2, 1.0, 2, this.sword)
+      .visibleWhen(NoSlowSwordOption.SLOWDOWN::isSelected);
+   public final StringValue swordSlowdownInterval;
+   public final DoubleValue swordSlowdownIntervalAir;
+   public final DoubleValue swordSlowdownIntervalGround;
+   public final DoubleValue timerSword;
+   public final DoubleValue swordSneakForward;
+   public final DoubleValue swordSneakStrafe;
+   public final DoubleValue swordMaxBlinkTicks;
+   public final BooleanValue swordNullItem;
+   public final BooleanValue swordEditFacing;
+   public final DoubleValue swordEnumFacingID;
+   public final BooleanValue swordCustomBlockPos;
+   public final RandomizedRangeSettings swordCustomBlockPosX;
+   public final RandomizedRangeSettings swordCustomBlockPosY;
+   public final RandomizedRangeSettings swordCustomBlockPosZ;
+   public final BooleanValue swordCustomFacing;
+   public final RandomizedRangeSettings swordCustomFacingX;
+   public final RandomizedRangeSettings swordCustomFacingY;
+   public final RandomizedRangeSettings swordCustomFacingZ;
+   private final SettingGroup bow;
+   public final MultiOptionSetting bowOptions;
+   public final DoubleValue bowForward;
+   public final DoubleValue bowStrafe;
+   public final StringValue bowSlowdownInterval;
+   public final DoubleValue bowSlowdownIntervalAir;
+   public final DoubleValue bowSlowdownIntervalGround;
+   public final DoubleValue timerBow;
+   public final DoubleValue bowSneakForward;
+   public final DoubleValue bowSneakStrafe;
+   public final BooleanValue bowNullItem;
+   public final BooleanValue bowEditFacing;
+   public final DoubleValue bowEnumFacingID;
+   public final BooleanValue bowCustomBlockPos;
+   public final RandomizedRangeSettings bowCustomBlockPosX;
+   public final RandomizedRangeSettings bowCustomBlockPosY;
+   public final RandomizedRangeSettings bowCustomBlockPosZ;
+   public final BooleanValue bowCustomFacing;
+   public final RandomizedRangeSettings bowCustomFacingX;
+   public final RandomizedRangeSettings bowCustomFacingY;
+   public final RandomizedRangeSettings bowCustomFacingZ;
+   private final SettingGroup rest;
+   public final MultiOptionSetting restOptions;
+   public final DoubleValue restForward;
+   public final DoubleValue restStrafe;
+   public final StringValue restSlowdownInterval;
+   public final DoubleValue restSlowdownIntervalAir;
+   public final DoubleValue restSlowdownIntervalGround;
+   public final DoubleValue timerRest;
+   public final DoubleValue restSneakForward;
+   public final DoubleValue restSneakStrafe;
+   public final BooleanValue restNullItem;
+   public final BooleanValue restEditFacing;
+   public final DoubleValue restEnumFacingID;
+   public final BooleanValue restCustomBlockPos;
+   public final RandomizedRangeSettings restCustomBlockPosX;
+   public final RandomizedRangeSettings restCustomBlockPosY;
+   public final RandomizedRangeSettings restCustomBlockPosZ;
+   public final BooleanValue restCustomFacing;
+   public final RandomizedRangeSettings restCustomFacingX;
+   public final RandomizedRangeSettings restCustomFacingY;
+   public final RandomizedRangeSettings restCustomFacingZ;
+   private final BooleanValue inputForwardLegit;
+   private final DoubleValue inputForward;
+   private final BooleanValue inputStrafeLegit;
+   private final DoubleValue inputStrafe;
+   private final BooleanValue inputJumpLegit;
+   private final BooleanValue inputJump;
+   private final BooleanValue inputSneakLegit;
+   private final BooleanValue inputSneak;
+   private final TimeHelper timeHelper;
+   private int bugBypassState;
+   private C_88708284 lastUsedItemStack;
+   private boolean shouldSendUnToggleRelease;
+   private boolean sneakInput;
+   private boolean lastSneakInput;
+   private float forwardInput;
+   private float lastForwardInput;
+   private int swordBlinkTicks;
+   private int usingTicks;
+   private int airUsingTicks;
+   private int groundUsingTicks;
+   private boolean grimRestItemActive;
+   private transient boolean blink2Delaying;
+   private transient int blink2Ticks;
+   private boolean timerModified;
+   public boolean pendingCustomSwitchPlace;
+
+   public NoSlow() {
+      super("NoSlow", "NichtLangsam", new Color(10, 40, 53), Categorys.MOVEMENT);
+      StringValue setting = (StringValue)new StringValue(
+            this, "SwordSlowdownInterval", "None", new String[]{"None", "TicksToNextSlowdownApply", "TicksToNextDelayApply"}, this.sword
+         )
+         .withDisplayName("SlowdownInterval");
+      SettingVisibilityCondition condition3 = () -> NoSlowSwordOption.SLOWDOWN.isSelected() && this.enableIntervals.getValue();
+      this.swordSlowdownInterval = (StringValue)setting.withVisibility(condition3);
+      DoubleValue swordSlowdownIntervalAir2 = new DoubleValue(this, "SwordSlowdownIntervalAir", 0.0, 1.0, 10.0, 0, this.sword).named("SlowdownIntervalAir");
+      SettingVisibilityCondition condition4 = () -> !this.swordSlowdownInterval.getSelectedValue().equals("None")
+         && NoSlowSwordOption.SLOWDOWN.isSelected()
+         && this.enableIntervals.getValue();
+      this.swordSlowdownIntervalAir = swordSlowdownIntervalAir2.visibleWhen(condition4);
+      this.swordSlowdownIntervalGround = new DoubleValue(this, "SwordSlowdownIntervalGround", 0.0, 1.0, 10.0, 0, this.sword)
+         .named("SlowdownIntervalGround")
+         .visibleWhen(() -> this.isSwordSlowdownIntervalGroundVisible());
+      this.timerSword = new DoubleValue(this, "TimerSword", 0.2, 0.1, 2.0, 2, this.sword).visibleWhen(NoSlowSwordOption.TIMER::isSelected);
+      this.swordSneakForward = new DoubleValue(this, "SwordSneakForward", 0.3, 0.3, 1.0, 2, this.sword).visibleWhen(NoSlowSwordOption.SNEAK::isSelected);
+      this.swordSneakStrafe = new DoubleValue(this, "SwordSneakStrafe", 0.3, 0.3, 1.0, 2, this.sword).visibleWhen(NoSlowSwordOption.SNEAK::isSelected);
+      this.swordMaxBlinkTicks = new DoubleValue(this, "SwordMaxBlinkTicks", 1.0, 0.0, 20.0, 0, this.sword).visibleWhen(NoSlowSwordOption.BLINK2::isSelected);
+      this.swordNullItem = (BooleanValue)new BooleanValue(this, "SwordNullItem", false).withVisibility(NoSlowSwordOption.INVALID_PACKET::isSelected);
+      this.swordEditFacing = (BooleanValue)new BooleanValue(this, "SwordEditFacing", false).withVisibility(NoSlowSwordOption.INVALID_PACKET::isSelected);
+      this.swordEnumFacingID = new DoubleValue(this, "SwordEnumFacingID", 0.0, 0.0, 5.0, 0).visibleWhen(() -> this.isSwordEnumFacingIdVisible());
+      this.swordCustomBlockPos = (BooleanValue)new BooleanValue(this, "SwordCustomBlockPos", true).withVisibility(NoSlowSwordOption.INVALID_PACKET::isSelected);
+      this.swordCustomBlockPosX = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "SwordCustomBlockPosX", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isSwordCustomBlockPosXVisible());
+      this.swordCustomBlockPosY = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "SwordCustomBlockPosY", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isSwordCustomBlockPosYVisible());
+      this.swordCustomBlockPosZ = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "SwordCustomBlockPosZ", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isSwordCustomBlockPosZVisible());
+      this.swordCustomFacing = (BooleanValue)new BooleanValue(this, "SwordCustomFacing", false).withVisibility(NoSlowSwordOption.INVALID_PACKET::isSelected);
+      this.swordCustomFacingX = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "SwordCustomFacingX", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isSwordCustomFacingXVisible());
+      this.swordCustomFacingY = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "SwordCustomFacingY", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isSwordCustomFacingYVisible());
+      this.swordCustomFacingZ = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "SwordCustomFacingZ", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isSwordCustomFacingZVisible());
+      this.bow = new SettingGroup(this, "Bow");
+      this.bowOptions = new MultiOptionSetting(this, "Bow", NoSlowBowOption.values(), this.bow);
+      this.bowForward = new DoubleValue(this, "BowForward", 0.2, 0.2, 1.0, 2, this.bow).visibleWhen(NoSlowBowOption.SLOWDOWN::isSelected);
+      this.bowStrafe = new DoubleValue(this, "BowStrafe", 0.2, 0.2, 1.0, 2, this.bow).visibleWhen(NoSlowBowOption.SLOWDOWN::isSelected);
+      this.bowSlowdownInterval = (StringValue)((StringValue)new StringValue(
+               this, "BowSlowdownInterval", "None", new String[]{"None", "TicksToNextSlowdownApply", "TicksToNextDelayApply"}, this.bow
+            )
+            .withDisplayName("SlowdownInterval"))
+         .withVisibility(() -> this.isBowSlowdownIntervalVisible());
+      this.bowSlowdownIntervalAir = new DoubleValue(this, "BowSlowdownIntervalAir", 0.0, 1.0, 10.0, 0, this.bow)
+         .named("SlowdownIntervalAir")
+         .visibleWhen(() -> this.isBowSlowdownIntervalAirVisible());
+      this.bowSlowdownIntervalGround = new DoubleValue(this, "BowSlowdownIntervalGround", 0.0, 1.0, 10.0, 0, this.bow)
+         .named("SlowdownIntervalGround")
+         .visibleWhen(() -> this.isBowSlowdownIntervalGroundVisible());
+      this.timerBow = new DoubleValue(this, "TimerBow", 0.2, 0.1, 2.0, 2, this.bow).visibleWhen(NoSlowBowOption.TIMER::isSelected);
+      this.bowSneakForward = new DoubleValue(this, "BowSneakForward", 0.3, 0.3, 1.0, 2, this.bow).visibleWhen(NoSlowBowOption.SNEAK::isSelected);
+      DoubleValue bowSneakStrafeSetting = new DoubleValue(this, "BowSneakStrafe", 0.3, 0.3, 1.0, 2, this.bow);
+      this.bowSneakStrafe = bowSneakStrafeSetting.visibleWhen(NoSlowBowOption.SNEAK::isSelected);
+      this.bowNullItem = (BooleanValue)new BooleanValue(this, "BowNullItem", false).withVisibility(NoSlowBowOption.INVALID_PACKET::isSelected);
+      this.bowEditFacing = (BooleanValue)new BooleanValue(this, "BowEditFacing", false).withVisibility(NoSlowBowOption.INVALID_PACKET::isSelected);
+      bowSneakStrafeSetting = new DoubleValue(this, "BowEnumFacingID", 0.0, 0.0, 5.0, 0);
+      this.bowEnumFacingID = bowSneakStrafeSetting.visibleWhen(() -> this.isBowEnumFacingIdVisible());
+      this.bowCustomBlockPos = (BooleanValue)new BooleanValue(this, "BowCustomBlockPos", true).withVisibility(NoSlowBowOption.INVALID_PACKET::isSelected);
+      this.bowCustomBlockPosX = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "BowCustomBlockPosX", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isBowCustomBlockPosXVisible());
+      this.bowCustomBlockPosY = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "BowCustomBlockPosY", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isBowCustomBlockPosYVisible());
+      this.bowCustomBlockPosZ = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "BowCustomBlockPosZ", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isBowCustomBlockPosZVisible());
+      this.bowCustomFacing = (BooleanValue)new BooleanValue(this, "BowCustomFacing", false).withVisibility(NoSlowBowOption.INVALID_PACKET::isSelected);
+      this.bowCustomFacingX = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "BowCustomFacingX", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isBowCustomFacingXVisible());
+      this.bowCustomFacingY = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "BowCustomFacingY", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isBowCustomFacingYVisible());
+      this.bowCustomFacingZ = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "BowCustomFacingZ", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isBowCustomFacingZVisible());
+      this.rest = new SettingGroup(this, "Rest");
+      this.restOptions = new MultiOptionSetting(this, "Rest", NoSlowRestItemOption.values(), this.rest);
+      bowSneakStrafeSetting = new DoubleValue(this, "RestForward", 0.2, 0.2, 1.0, 2, this.rest);
+      this.restForward = bowSneakStrafeSetting.visibleWhen(NoSlowRestItemOption.SLOWDOWN::isSelected);
+      bowSneakStrafeSetting = new DoubleValue(this, "RestStrafe", 0.2, 0.2, 1.0, 2, this.rest);
+      this.restStrafe = bowSneakStrafeSetting.visibleWhen(NoSlowRestItemOption.SLOWDOWN::isSelected);
+      StringValue setting2 = (StringValue)new StringValue(
+            this, "RestSlowdownInterval", "None", new String[]{"None", "TicksToNextSlowdownApply", "TicksToNextDelayApply"}, this.rest
+         )
+         .withDisplayName("SlowdownInterval");
+      SettingVisibilityCondition condition42 = () -> NoSlowRestItemOption.SLOWDOWN.isSelected() && this.enableIntervals.getValue();
+      this.restSlowdownInterval = (StringValue)setting2.withVisibility(condition42);
+      bowSneakStrafeSetting = new DoubleValue(this, "RestSlowdownIntervalAir", 0.0, 1.0, 10.0, 0, this.rest);
+      bowSneakStrafeSetting = bowSneakStrafeSetting.named("SlowdownIntervalAir");
+      this.restSlowdownIntervalAir = bowSneakStrafeSetting.visibleWhen(() -> this.isRestSlowdownIntervalAirVisible());
+      bowSneakStrafeSetting = new DoubleValue(this, "RestSlowdownIntervalGround", 0.0, 1.0, 10.0, 0, this.rest);
+      bowSneakStrafeSetting = bowSneakStrafeSetting.named("SlowdownIntervalGround");
+      this.restSlowdownIntervalGround = bowSneakStrafeSetting.visibleWhen(() -> this.isRestSlowdownIntervalGroundVisible());
+      bowSneakStrafeSetting = new DoubleValue(this, "TimerRest", 0.2, 0.1, 2.0, 2, this.rest);
+      this.timerRest = bowSneakStrafeSetting.visibleWhen(NoSlowRestItemOption.TIMER::isSelected);
+      bowSneakStrafeSetting = new DoubleValue(this, "RestSneakForward", 0.3, 0.3, 1.0, 2, this.rest);
+      this.restSneakForward = bowSneakStrafeSetting.visibleWhen(NoSlowRestItemOption.SNEAK::isSelected);
+      bowSneakStrafeSetting = new DoubleValue(this, "RestSneakStrafe", 0.3, 0.3, 1.0, 2, this.rest);
+      this.restSneakStrafe = bowSneakStrafeSetting.visibleWhen(NoSlowRestItemOption.SNEAK::isSelected);
+      this.restNullItem = (BooleanValue)new BooleanValue(this, "RestNullItem", false).withVisibility(NoSlowRestItemOption.INVALID_PACKET::isSelected);
+      this.restEditFacing = (BooleanValue)new BooleanValue(this, "RestEditFacing", false).withVisibility(NoSlowRestItemOption.INVALID_PACKET::isSelected);
+      bowSneakStrafeSetting = new DoubleValue(this, "RestEnumFacingID", 0.0, 0.0, 5.0, 0);
+      this.restEnumFacingID = bowSneakStrafeSetting.visibleWhen(() -> this.isRestEnumFacingIdVisible());
+      this.restCustomBlockPos = (BooleanValue)new BooleanValue(this, "RestCustomBlockPos", true)
+         .withVisibility(NoSlowRestItemOption.INVALID_PACKET::isSelected);
+      this.restCustomBlockPosX = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "RestCustomBlockPosX", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isRestCustomBlockPosXVisible());
+      this.restCustomBlockPosY = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "RestCustomBlockPosY", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isRestCustomBlockPosYVisible());
+      RandomizedRangeSettings randomizedRangeSettings15 = new RandomizedRangeSettings(this, "RestCustomBlockPosZ", 0.0, 0.0, -10.0, 10.0, 8).withoutNotInARow();
+      SettingVisibilityCondition condition54 = () -> NoSlowRestItemOption.INVALID_PACKET.isSelected() && this.restCustomBlockPos.getValue();
+      this.restCustomBlockPosZ = (RandomizedRangeSettings)randomizedRangeSettings15.withVisibility(condition54);
+      this.restCustomFacing = (BooleanValue)new BooleanValue(this, "RestCustomFacing", false).withVisibility(NoSlowRestItemOption.INVALID_PACKET::isSelected);
+      this.restCustomFacingX = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "RestCustomFacingX", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isRestCustomFacingXVisible());
+      this.restCustomFacingY = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "RestCustomFacingY", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isRestCustomFacingYVisible());
+      this.restCustomFacingZ = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "RestCustomFacingZ", 0.0, 0.0, -10.0, 10.0, 8)
+         .withoutNotInARow()
+         .withVisibility(() -> this.isRestCustomFacingZVisible());
+      BooleanValue booleanValue13 = new BooleanValue(this, "InputForwardLegit", false);
+      SettingVisibilityCondition condition59 = () -> NoSlowSwordOption.INPUT.isSelected()
+         || NoSlowBowOption.INPUT.isSelected()
+         || NoSlowRestItemOption.INPUT.isSelected();
+      this.inputForwardLegit = (BooleanValue)booleanValue13.withVisibility(condition59);
+      bowSneakStrafeSetting = new DoubleValue(this, "InputForward", 0.0, -1.0, 1.0, 2);
+      this.inputForward = bowSneakStrafeSetting.visibleWhen(() -> this.isInputForwardVisible());
+      BooleanValue booleanValue14 = new BooleanValue(this, "InputStrafeLegit", false);
+      SettingVisibilityCondition condition61 = () -> NoSlowSwordOption.INPUT.isSelected()
+         || NoSlowBowOption.INPUT.isSelected()
+         || NoSlowRestItemOption.INPUT.isSelected();
+      this.inputStrafeLegit = (BooleanValue)booleanValue14.withVisibility(condition61);
+      bowSneakStrafeSetting = new DoubleValue(this, "InputStrafe", 0.0, -1.0, 1.0, 2);
+      this.inputStrafe = bowSneakStrafeSetting.visibleWhen(() -> this.isInputStrafeVisible());
+      BooleanValue booleanValue15 = new BooleanValue(this, "InputJumpLegit", false);
+      SettingVisibilityCondition condition63 = () -> NoSlowSwordOption.INPUT.isSelected()
+         || NoSlowBowOption.INPUT.isSelected()
+         || NoSlowRestItemOption.INPUT.isSelected();
+      this.inputJumpLegit = (BooleanValue)booleanValue15.withVisibility(condition63);
+      BooleanValue booleanValue16 = new BooleanValue(this, "InputJump", false);
+      SettingVisibilityCondition condition64 = () -> this.inputJumpLegit.isVisible() && !this.inputJumpLegit.getValue();
+      this.inputJump = (BooleanValue)booleanValue16.withVisibility(condition64);
+      BooleanValue booleanValue17 = new BooleanValue(this, "InputSneakLegit", false);
+      SettingVisibilityCondition condition65 = () -> NoSlowSwordOption.INPUT.isSelected()
+         || NoSlowBowOption.INPUT.isSelected()
+         || NoSlowRestItemOption.INPUT.isSelected();
+      this.inputSneakLegit = (BooleanValue)booleanValue17.withVisibility(condition65);
+      this.inputSneak = (BooleanValue)new BooleanValue(this, "InputSneak", false).withVisibility(() -> this.isInputSneakVisible());
+      this.timeHelper = new TimeHelper();
+      this.bugBypassState = 0;
+      this.lastUsedItemStack = null;
+      this.shouldSendUnToggleRelease = true;
+      this.swordBlinkTicks = 0;
+      this.usingTicks = 0;
+      this.airUsingTicks = 0;
+      this.groundUsingTicks = 0;
+      this.grimRestItemActive = false;
+      this.blink2Delaying = false;
+      this.blink2Ticks = 0;
+      this.timerModified = false;
+      this.pendingCustomSwitchPlace = false;
+   }
+
+   @Override
+   public void onEnable() {
+      this.blink2Delaying = false;
+   }
+
+   @Override
+   public void onDisable() {
+      if (mc != null && mc.getTimer() != null) {
+         mc.getTimer().f_18308006 = 1.0F;
+      }
+
+      this.grimRestItemActive = false;
+   }
+
+   @Override
+   public void updateEventSubscriptions() {
+      this.toggleEventSubscription(7);
+      this.toggleEventSubscription(21);
+      this.toggleEventSubscription(23);
+      this.toggleEventSubscription(43);
+      this.toggleEventSubscription(18);
+      this.toggleEventSubscription(26);
+      this.toggleEventSubscription(1);
+      this.toggleEventSubscription(36, 18);
+      this.toggleEventSubscription(25);
+      this.toggleEventSubscription(40);
+   }
+
+   @Override
+   public void onEarlyTick() {
+      this.usingTicks++;
+      if (mc.f_28396371.f_47825615) {
+         this.groundUsingTicks++;
+      } else {
+         this.airUsingTicks++;
+      }
+
+      if (this.shouldSkipNoSlow(this.getCurrentHeldItem())) {
+         this.airUsingTicks = 0;
+         this.groundUsingTicks = 0;
+         this.usingTicks = 0;
+      }
+   }
+
+   @Override
+   public void onPacketSend(EventPacket event) {
+      C_03562565 packet = event.getPacket();
+      if (packet instanceof C_18902094 && !mc.f_28396371.m_14571956()) {
+         C_18902094 packet2 = (C_18902094)packet;
+         if (packet2.m_16292275() == 255 && this.isSwitchCustomItem(packet2.m_52538235()) && mc.f_28396371.airTicks < 2) {
+            if (mc.f_28396371.f_47825615) {
+               mc.f_28396371.m_47773948();
+            }
+
+            this.pendingCustomSwitchPlace = true;
+         }
+      }
+
+      if (packet instanceof C_20099658) {
+         C_88708284 currentHeldItem = this.getCurrentHeldItem();
+         if (this.shouldSkipNoSlow(currentHeldItem)) {
+            this.bugBypassState = 0;
+            return;
+         }
+
+         C_98888256 item = currentHeldItem.m_23235460();
+         C_20099658 packet3 = (C_20099658)packet;
+         if (this.isSwordItem(item)) {
+            if (NoSlowSwordOption.ON_GROUND.isSelected()) {
+               packet3.setOnGround(true);
+            }
+         } else if (this.isBowItem(item)) {
+            if (NoSlowBowOption.ON_GROUND.isSelected()) {
+               packet3.setOnGround(true);
+            }
+         } else if (this.isConsumableRestItem(item, currentHeldItem) && NoSlowRestItemOption.ON_GROUND.isSelected()) {
+            packet3.setOnGround(true);
+         }
+      }
+
+      if (NoSlowRestItemOption.GRIM.isSelected() && (packet instanceof C_18902094 || packet instanceof C_98608386)) {
+         C_88708284 currentHeldItem2 = this.getCurrentHeldItem();
+         if (!this.shouldSkipNoSlow(currentHeldItem2, false) && this.isConsumableRestItem(currentHeldItem2.m_23235460(), currentHeldItem2)) {
+            if (packet instanceof C_18902094) {
+               mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_18902094(mc.f_28396371.m_01577449()));
+               mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_98608386(C_61305662.f_67971457, C_32594356.f_39884733, C_28786548.f_49145803));
+               event.cancel();
+               C_23708450.m_57566831(mc.f_58088711.f_49149367.m_31350030(), false);
+               this.grimRestItemActive = true;
+            } else if (this.grimRestItemActive && ((C_98608386)packet).m_94032130() == C_61305662.f_00213045) {
+               this.grimRestItemActive = false;
+               event.cancel();
+            }
+         }
+      }
+
+      if (packet instanceof C_18902094) {
+         C_18902094 packet4 = (C_18902094)packet;
+         if (packet4.m_16292275() == 255) {
+            C_88708284 stack2 = packet4.m_52538235();
+            if (!this.shouldSkipNoSlow(stack2)) {
+               C_98888256 item4 = stack2.m_23235460();
+               if (item4 != null) {
+                  if (this.isSwordItem(item4)) {
+                     if (!NoSlowSwordOption.INVALID_PACKET.isSelected()) {
+                        return;
+                     }
+
+                     if (this.swordNullItem.getValue()) {
+                        packet4.setStack(null);
+                     }
+
+                     if (this.swordEditFacing.getValue()) {
+                        packet4.setPlacedBlockDirection((int)this.swordEnumFacingID.getValue());
+                     }
+
+                     if (this.swordCustomBlockPos.getValue()) {
+                        packet4.setPosition(
+                           new C_32594356(this.swordCustomBlockPosX.nextValue(), this.swordCustomBlockPosY.nextValue(), this.swordCustomBlockPosZ.nextValue())
+                        );
+                     }
+
+                     if (this.swordCustomFacing.getValue()) {
+                        packet4.setFacingX((float)this.swordCustomFacingX.nextValue());
+                        packet4.setFacingY((float)this.swordCustomFacingY.nextValue());
+                        packet4.setFacingZ((float)this.swordCustomFacingZ.nextValue());
+                     }
+                  } else if (this.isBowItem(item4)) {
+                     if (!NoSlowBowOption.INVALID_PACKET.isSelected()) {
+                        return;
+                     }
+
+                     if (this.bowNullItem.getValue()) {
+                        packet4.setStack(null);
+                     }
+
+                     if (this.bowEditFacing.getValue()) {
+                        packet4.setPlacedBlockDirection((int)this.bowEnumFacingID.getValue());
+                     }
+
+                     if (this.bowCustomBlockPos.getValue()) {
+                        packet4.setPosition(
+                           new C_32594356(this.bowCustomBlockPosX.nextValue(), this.bowCustomBlockPosY.nextValue(), this.bowCustomBlockPosZ.nextValue())
+                        );
+                     }
+
+                     if (this.bowCustomFacing.getValue()) {
+                        packet4.setFacingX((float)this.bowCustomFacingX.nextValue());
+                        packet4.setFacingY((float)this.bowCustomFacingY.nextValue());
+                        packet4.setFacingZ((float)this.bowCustomFacingZ.nextValue());
+                     }
+                  } else if (this.isConsumableRestItem(item4, stack2)) {
+                     if (!NoSlowRestItemOption.INVALID_PACKET.isSelected()) {
+                        return;
+                     }
+
+                     if (this.restNullItem.getValue()) {
+                        packet4.setStack(null);
+                     }
+
+                     if (this.restEditFacing.getValue()) {
+                        packet4.setPlacedBlockDirection((int)this.restEnumFacingID.getValue());
+                     }
+
+                     if (this.restCustomBlockPos.getValue()) {
+                        packet4.setPosition(
+                           new C_32594356(this.restCustomBlockPosX.nextValue(), this.restCustomBlockPosY.nextValue(), this.restCustomBlockPosZ.nextValue())
+                        );
+                     }
+
+                     if (this.restCustomFacing.getValue()) {
+                        packet4.setFacingX((float)this.restCustomFacingX.nextValue());
+                        packet4.setFacingY((float)this.restCustomFacingY.nextValue());
+                        packet4.setFacingZ((float)this.restCustomFacingZ.nextValue());
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   @Override
+   public void onOutgoingPacketDelay(EventPacketDelay event) {
+      C_03562565 packet = event.getPacket();
+      if (NoSlowSwordOption.BLINK.isSelected()) {
+         if (this.swordBlinkTicks > 0) {
+            event.setDelayed(true);
+         }
+
+         if (packet instanceof C_20099658) {
+            C_57778754 thePlayer = mc.f_28396371;
+            if (thePlayer != null && thePlayer.m_12809585()) {
+               this.swordBlinkTicks++;
+            } else {
+               this.swordBlinkTicks = 0;
+            }
+         }
+
+         if (this.swordBlinkTicks > 3) {
+            this.swordBlinkTicks = 0;
+         }
+      }
+
+      if (NoSlowSwordOption.BLINK2.isSelected()) {
+         if (packet instanceof C_18902094 || packet instanceof C_98608386 || packet instanceof C_20099658) {
+            C_88708284 currentHeldItem = this.getCurrentHeldItem();
+            if (currentHeldItem != null) {
+               if (this.isSwordItem(currentHeldItem.m_23235460())) {
+                  if (packet instanceof C_18902094) {
+                     C_18902094 packet2 = (C_18902094)packet;
+                     if (packet2.m_16292275() == 255
+                        && packet2.m_75135913().equals(C_18902094.f_18796378)
+                        && packet2.m_67084381() == 0.0F
+                        && packet2.m_65351486() == 0.0F
+                        && packet2.m_62926051() == 0.0F) {
+                        this.blink2Delaying = false;
+                        this.blink2Ticks = 0;
+                     }
+                  }
+
+                  if (packet instanceof C_98608386) {
+                     C_98608386 packet3 = (C_98608386)packet;
+                     if (packet3.m_94032130() == C_61305662.f_00213045
+                        && packet3.m_92482729().equals(C_32594356.f_39884733)
+                        && packet3.m_91614300() == C_28786548.f_49145803) {
+                        this.blink2Delaying = true;
+                        this.blink2Ticks = 0;
+                     }
+                  }
+
+                  if (packet instanceof C_20099658) {
+                     if (this.blink2Ticks >= this.swordMaxBlinkTicks.getValue() && this.blink2Delaying) {
+                        this.blink2Delaying = false;
+                        this.blink2Ticks = 0;
+                     }
+
+                     this.blink2Ticks++;
+                  }
+               } else if (this.blink2Delaying) {
+                  this.blink2Delaying = false;
+               }
+            } else if (this.blink2Delaying) {
+               this.blink2Delaying = false;
+            }
+         }
+
+         if (this.blink2Delaying) {
+            event.setDelayed(true);
+         }
+      }
+   }
+
+   @Override
+   public void onSprint(EventSprint event) {
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem)) {
+         this.timeHelper.reset();
+      } else if (this.timeHelper.reached(400L) || !this.startSlow.getValue()) {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (this.mode.getSelectedValue().equals("AllDirection")) {
+            if ((!this.isSwordItem(item) || !NoSlowSwordOption.SPRINT.isSelected())
+               && (!this.isBowItem(item) || !NoSlowBowOption.SPRINT.isSelected())
+               && (!this.isConsumableRestItem(item, currentHeldItem) || !NoSlowRestItemOption.SPRINT.isSelected())) {
+               return;
+            }
+
+            event.setForceSprint(true);
+         }
+      }
+   }
+
+   @Override
+   public void onMotionSprint(EventSprint event) {
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem)) {
+         this.timeHelper.reset();
+      } else if (this.timeHelper.reached(400L) || !this.startSlow.getValue()) {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (!this.mode.getSelectedValue().equals("AllDirectionMotion")) {
+            if (!this.mode.getSelectedValue().equals("LegitMotion")) {
+               return;
+            }
+
+            if (!this.canLegitSprint()) {
+               return;
+            }
+         }
+
+         if ((!this.isSwordItem(item) || !NoSlowSwordOption.SPRINT.isSelected())
+            && (!this.isBowItem(item) || !NoSlowBowOption.SPRINT.isSelected())
+            && (!this.isConsumableRestItem(item, currentHeldItem) || !NoSlowRestItemOption.SPRINT.isSelected())) {
+            return;
+         }
+
+         event.setMotionSprint(true);
+      }
+   }
+
+   @Override
+   public void onJumpSprint(EventSprint event) {
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem)) {
+         this.timeHelper.reset();
+      } else if (this.timeHelper.reached(400L) || !this.startSlow.getValue()) {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (MoveUtil.isMoving()) {
+            if (!this.mode.getSelectedValue().equals("AllDirectionMotion")) {
+               if (!this.mode.getSelectedValue().equals("LegitMotion")) {
+                  return;
+               }
+
+               if (!this.canLegitSprint()) {
+                  return;
+               }
+            }
+
+            if ((!this.isSwordItem(item) || !NoSlowSwordOption.SPRINT.isSelected())
+               && (!this.isBowItem(item) || !NoSlowBowOption.SPRINT.isSelected())
+               && (!this.isConsumableRestItem(item, currentHeldItem) || !NoSlowRestItemOption.SPRINT.isSelected())) {
+               return;
+            }
+
+            event.setOmniJumpSprint(true);
+         }
+      }
+   }
+
+   @Override
+   public void onPreMoveInput(EventMoveInput event) {
+      this.lastForwardInput = this.forwardInput;
+      this.lastSneakInput = this.sneakInput;
+      this.forwardInput = event.getMoveForward();
+      this.sneakInput = event.isSneak();
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem)) {
+         this.timeHelper.reset();
+      } else if (this.timeHelper.reached(400L) || !this.startSlow.getValue()) {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (this.isSwordItem(item)) {
+            if (NoSlowSwordOption.SNEAK.isSelected()) {
+               event.setSneak(true);
+               event.setSneakForwardMultiplier(this.swordSneakForward.getValue());
+               event.setSneakStrafeMultiplier(this.swordSneakStrafe.getValue());
+            }
+         } else if (this.isBowItem(item)) {
+            if (NoSlowBowOption.SNEAK.isSelected()) {
+               event.setSneak(true);
+               event.setSneakForwardMultiplier(this.bowSneakForward.getValue());
+               event.setSneakStrafeMultiplier(this.bowSneakStrafe.getValue());
+            }
+         } else if (this.isConsumableRestItem(item, currentHeldItem) && NoSlowRestItemOption.SNEAK.isSelected()) {
+            event.setSneak(true);
+            event.setSneakForwardMultiplier(this.restSneakForward.getValue());
+            event.setSneakStrafeMultiplier(this.restSneakStrafe.getValue());
+         }
+      }
+   }
+
+   @Override
+   public void onSlowDown(EventSlowDown event) {
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem)) {
+         this.timeHelper.reset();
+      } else if (this.timeHelper.reached(400L) || !this.startSlow.getValue()) {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (this.isSwordItem(item)) {
+            if (this.mode.getSelectedValue().equals("Legit")) {
+               event.setAllowSprint(NoSlowSwordOption.SPRINT.isSelected());
+            }
+
+            if (NoSlowSwordOption.SLOWDOWN.isSelected()) {
+               DoubleValue doubleSetting = this.swordSlowdownIntervalGround;
+               DoubleValue doubleSetting2 = this.swordSlowdownIntervalAir;
+               if (this.shouldApplySlowdownByInterval(this.swordSlowdownInterval, doubleSetting2, doubleSetting)) {
+                  if (this.switchOnlyEmptySlot.getValue()
+                     && NoSlowSwordOption.SWITCH.isSelected()
+                     && this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807) < 0) {
+                     return;
+                  }
+
+                  event.setForwardMultiplier((float)this.swordForward.getValue());
+                  event.setStrafeMultiplier((float)this.swordStrafe.getValue());
+               }
+            }
+         } else if (this.isBowItem(item)) {
+            if (this.mode.getSelectedValue().equals("Legit")) {
+               event.setAllowSprint(NoSlowBowOption.SPRINT.isSelected());
+            }
+
+            if (NoSlowBowOption.SLOWDOWN.isSelected()) {
+               DoubleValue doubleSetting3 = this.bowSlowdownIntervalGround;
+               DoubleValue bowSlowdownIntervalAir2 = this.bowSlowdownIntervalAir;
+               if (this.shouldApplySlowdownByInterval(this.bowSlowdownInterval, bowSlowdownIntervalAir2, doubleSetting3)) {
+                  if (this.switchOnlyEmptySlot.getValue()
+                     && NoSlowBowOption.SWITCH.isSelected()
+                     && this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807) < 0) {
+                     return;
+                  }
+
+                  event.setForwardMultiplier((float)this.bowForward.getValue());
+                  event.setStrafeMultiplier((float)this.bowStrafe.getValue());
+               }
+            }
+         } else if (this.isConsumableRestItem(item, currentHeldItem)) {
+            if (NoSlowRestItemOption.UN_TOGGLE.isSelected() && this.shouldSendUnToggleRelease) {
+               mc.f_28396371.f_92520382.m_43500316(new C_98608386(C_61305662.f_00213045, C_32594356.f_39884733, C_28786548.f_59813843));
+               this.shouldSendUnToggleRelease = false;
+            }
+
+            if (this.mode.getSelectedValue().equals("Legit")) {
+               event.setAllowSprint(NoSlowRestItemOption.SPRINT.isSelected());
+            }
+
+            if (NoSlowRestItemOption.SLOWDOWN.isSelected()) {
+               DoubleValue doubleSetting4 = this.restSlowdownIntervalGround;
+               DoubleValue doubleSetting5 = this.restSlowdownIntervalAir;
+               if (this.shouldApplySlowdownByInterval(this.restSlowdownInterval, doubleSetting5, doubleSetting4)) {
+                  if (this.switchOnlyEmptySlot.getValue()
+                     && NoSlowRestItemOption.SWITCH.isSelected()
+                     && this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807) < 0) {
+                     return;
+                  }
+
+                  event.setForwardMultiplier((float)this.restForward.getValue());
+                  event.setStrafeMultiplier((float)this.restStrafe.getValue());
+               }
+            }
+         }
+      }
+   }
+
+   @Override
+   public void onPreMotion(EventMotion event) {
+      if (NoSlowBowOption.SWITCH_CUSTOM.isSelected() || NoSlowRestItemOption.SWITCH_CUSTOM.isSelected()) {
+         if (mc.f_28396371.airTicks == 2 && this.pendingCustomSwitchPlace) {
+            this.pendingCustomSwitchPlace = false;
+            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_18902094(mc.f_28396371.m_68650840()));
+         } else if (mc.f_28396371.m_14571956() && this.isSwitchCustomItem(this.getCurrentHeldItem())) {
+            event.setY(event.getY() + 1.0E-14);
+         }
+      }
+
+      C_88708284 currentHeldItem2 = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem2)) {
+         this.grimRestItemActive = false;
+      } else {
+         C_98888256 item = currentHeldItem2.m_23235460();
+         if (this.isSwordItem(item)) {
+            if (NoSlowSwordOption.INPUT.isSelected()) {
+               this.sendCustomInputPacket();
+            }
+
+            if (MoveUtil.isMoving() && mc.f_28396371.f_41909716 % 5 == 0 && NoSlowSwordOption.INVALID_DELAY.isSelected()) {
+               mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_18902094(new C_32594356(-1, -1, -1), 1, null, 0.0F, 0.0F, 0.0F));
+            }
+
+            if (NoSlowSwordOption.TOGGLE.isSelected()) {
+               mc.f_28396371.f_92520382.m_43500316(new C_98608386(C_61305662.f_00213045, C_32594356.f_39884733, C_28786548.f_49145803));
+            }
+
+            if (NoSlowSwordOption.SWITCH.isSelected()
+               && (this.switchMode.getSelectedValue().equals("PrePosition") || this.switchMode.getSelectedValue().equals("PrePostPosition"))) {
+               int n = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n >= 0) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n));
+                  if (this.switchMode.getSelectedValue().equals("PrePosition")) {
+                     mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+                  }
+               }
+            }
+
+            if (NoSlowSwordOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PrePosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowSwordOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PrePosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         } else if (this.isBowItem(item)) {
+            if (NoSlowBowOption.INPUT.isSelected()) {
+               this.sendCustomInputPacket();
+            }
+
+            if (NoSlowBowOption.TOGGLE.isSelected()) {
+               mc.f_28396371.f_92520382.m_43500316(new C_98608386(C_61305662.f_00213045, C_32594356.f_39884733, C_28786548.f_49145803));
+            }
+
+            if (NoSlowBowOption.SWITCH.isSelected()
+               && (this.switchMode.getSelectedValue().equals("PrePosition") || this.switchMode.getSelectedValue().equals("PrePostPosition"))) {
+               int n2 = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n2 >= 0) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n2));
+                  if (this.switchMode.getSelectedValue().equals("PrePosition")) {
+                     mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+                  }
+               }
+            }
+
+            if (NoSlowBowOption.PLACE.isSelected()) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(new C_32594356(-1, -1, -1), C_28786548.f_59813843.m_56607180(), null, 0.0F, 0.0F, 0.0F));
+            }
+
+            if (NoSlowBowOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PrePosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowBowOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PrePosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         } else if (this.isConsumableRestItem(item, currentHeldItem2)) {
+            if (NoSlowRestItemOption.INPUT.isSelected()) {
+               this.sendCustomInputPacket();
+            }
+
+            if (NoSlowRestItemOption.TOGGLE.isSelected()) {
+               mc.f_28396371.f_92520382.m_43500316(new C_98608386(C_61305662.f_00213045, C_32594356.f_39884733, C_28786548.f_49145803));
+            }
+
+            if (NoSlowRestItemOption.SWITCH.isSelected()
+               && (this.switchMode.getSelectedValue().equals("PrePosition") || this.switchMode.getSelectedValue().equals("PrePostPosition"))) {
+               int n3 = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n3 >= 0 && !ClientManagers.moduleManager.scaffold.isToggled()) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n3));
+                  if (this.switchMode.getSelectedValue().equals("PrePosition")) {
+                     mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+                  }
+               }
+            }
+
+            if (NoSlowRestItemOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PrePosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowRestItemOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PrePosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+
+            if (NoSlowRestItemOption.SPAM2.isSelected() && MoveUtil.isMoving() && mc.f_28396371.f_41909716 % 5 == 0) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(new C_32594356(-1, -1, -1), 1, null, 0.0F, 0.0F, 0.0F));
+            }
+         }
+      }
+   }
+
+   private boolean shouldApplySlowdownByInterval(StringValue booleansSetting, DoubleValue stringValue, DoubleValue stringValue2) {
+      if (!this.enableIntervals.getValue() || booleansSetting.getSelectedValue().equalsIgnoreCase("None")) {
+         return true;
+      } else if (stringValue.getValue() == stringValue2.getValue()) {
+         if (stringValue.getValue() == 0.0) {
+            return true;
+         } else {
+            int n = (int)(stringValue.getValue() + 1.0);
+            return booleansSetting.getSelectedValue().equalsIgnoreCase("TicksToNextSlowdownApply") == (this.usingTicks % n == 0);
+         }
+      } else if (mc.f_28396371.f_47825615) {
+         if (stringValue2.getValue() == 0.0) {
+            return true;
+         } else {
+            int n2 = (int)(stringValue2.getValue() + 1.0);
+            return booleansSetting.getSelectedValue().equalsIgnoreCase("TicksToNextSlowdownApply") == (this.groundUsingTicks % n2 == 0);
+         }
+      } else if (stringValue.getValue() == 0.0) {
+         return true;
+      } else {
+         int n3 = (int)(stringValue.getValue() + 1.0);
+         return booleansSetting.getSelectedValue().equalsIgnoreCase("TicksToNextSlowdownApply") == (this.airUsingTicks % n3 == 0);
+      }
+   }
+
+   private int findSwitchHotbarSlot(int n) {
+      ArrayList list = new ArrayList();
+
+      for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
+         if (mc.f_28396371.f_67740326.m_89372629(i).m_96527510() == null && i != n + 36) {
+            list.add(i - 36);
+         }
+      }
+
+      if (!list.isEmpty()) {
+         return (Integer)list.get(DefaultRandomGenerator.instance.nextInt(0, list.size() - 1));
+      } else if (this.switchOnlyEmptySlot.getValue()) {
+         return -1;
+      } else if (this.switchGomme.getValue()) {
+         return n + (n == 0 ? 1 : -1);
+      } else {
+         int n4 = DefaultRandomGenerator.instance.nextInt(0, 8);
+         if (n4 == n) {
+            this.findSwitchHotbarSlot(n);
+         }
+
+         return n4;
+      }
+   }
+
+   private boolean canLegitSprint() {
+      float f = 0.8F;
+      boolean isSprinting = mc.f_28396371.m_27780286();
+      boolean flag = mc.f_28396371.m_78327552().m_29515665() > 6.0F || mc.f_28396371.f_77844715.f_77637162;
+      if (mc.f_28396371.f_47825615
+         && !this.lastSneakInput
+         && this.lastForwardInput < f
+         && this.forwardInput >= f
+         && !isSprinting
+         && flag
+         && !mc.f_28396371.m_27258118(C_26934808.f_80991810)) {
+         isSprinting = true;
+      }
+
+      if (!isSprinting && this.forwardInput >= f && flag && !mc.f_28396371.m_27258118(C_26934808.f_80991810)) {
+         isSprinting = true;
+      }
+
+      if (isSprinting && (this.forwardInput < f || mc.f_28396371.f_76585361 && !flag)) {
+         isSprinting = false;
+      }
+
+      return isSprinting;
+   }
+
+   @Override
+   public void onPostMotion() {
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem)) {
+         this.shouldSendUnToggleRelease = true;
+      } else {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (this.isSwordItem(item)) {
+            if (NoSlowSwordOption.TOGGLE.isSelected()) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+
+            if (NoSlowSwordOption.SWITCH.isSelected() && this.switchMode.getSelectedValue().equals("PostPosition")) {
+               int n = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n >= 0 && !ClientManagers.moduleManager.scaffold.isToggled()) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n));
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+               }
+            }
+
+            if (NoSlowSwordOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PostPosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowSwordOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PostPosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         } else if (this.isBowItem(item)) {
+            if (NoSlowBowOption.TOGGLE.isSelected()) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+
+            if (NoSlowBowOption.SWITCH.isSelected() && this.switchMode.getSelectedValue().equals("PostPosition")) {
+               int n2 = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n2 >= 0 && !ClientManagers.moduleManager.scaffold.isToggled()) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n2));
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+               }
+            }
+
+            if (NoSlowBowOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PostPosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowBowOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PostPosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         } else if (this.isConsumableRestItem(item, currentHeldItem)) {
+            if (NoSlowRestItemOption.TOGGLE.isSelected()) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+
+            if (NoSlowRestItemOption.SWITCH.isSelected() && this.switchMode.getSelectedValue().equals("PostPosition")) {
+               int n3 = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n3 >= 0 && !ClientManagers.moduleManager.scaffold.isToggled()) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n3));
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+               }
+            }
+
+            if (NoSlowRestItemOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PostPosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowBowOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PostPosition")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         }
+      }
+   }
+
+   @Override
+   public void onPreUpdate() {
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem)) {
+         if (this.timerModified) {
+            this.timerModified = false;
+            mc.getTimer().f_18308006 = 1.0F;
+         }
+      } else {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (this.isSwordItem(item)) {
+            if (NoSlowSwordOption.TIMER.isSelected()) {
+               mc.getTimer().f_18308006 = (float)this.timerSword.getValue();
+               this.timerModified = true;
+            } else {
+               mc.getTimer().f_18308006 = 1.0F;
+            }
+         } else if (this.isBowItem(item)) {
+            if (NoSlowBowOption.TIMER.isSelected()) {
+               mc.getTimer().f_18308006 = (float)this.timerBow.getValue();
+               this.timerModified = true;
+            } else {
+               mc.getTimer().f_18308006 = 1.0F;
+            }
+         } else if (this.isConsumableRestItem(item, currentHeldItem)) {
+            if (NoSlowRestItemOption.TIMER.isSelected()) {
+               mc.getTimer().f_18308006 = (float)this.timerRest.getValue();
+               this.timerModified = true;
+            } else {
+               mc.getTimer().f_18308006 = 1.0F;
+            }
+         }
+      }
+   }
+
+   @Override
+   public void onTick() {
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (!this.shouldSkipNoSlow(currentHeldItem)) {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (item instanceof C_64104387 && NoSlowSwordOption.GRIM.isSelected()) {
+            mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.m_01577449()));
+         }
+
+         if (this.isSwordItem(item)) {
+            if (NoSlowSwordOption.SWITCH.isSelected() && this.switchMode.getSelectedValue().equals("PostAttack")) {
+               int n = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n >= 0 && !ClientManagers.moduleManager.scaffold.isToggled()) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n));
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+               }
+            }
+
+            if (NoSlowSwordOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PostAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowSwordOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PostAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         } else if (this.isBowItem(item)) {
+            if (NoSlowBowOption.SWITCH.isSelected() && this.switchMode.getSelectedValue().equals("PostAttack")) {
+               int n2 = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n2 >= 0 && !ClientManagers.moduleManager.scaffold.isToggled()) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n2));
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+               }
+            }
+
+            if (NoSlowBowOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PostAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowBowOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PostAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         } else if (this.isConsumableRestItem(item, currentHeldItem)) {
+            if (NoSlowRestItemOption.SWITCH.isSelected() && this.switchMode.getSelectedValue().equals("PostAttack")) {
+               int n3 = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n3 >= 0 && !ClientManagers.moduleManager.scaffold.isToggled()) {
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(n3));
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+               }
+            }
+
+            if (NoSlowRestItemOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PostAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowRestItemOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PostAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         }
+      }
+   }
+
+   @Override
+   public void onClick(EventClick event) {
+      C_88708284 currentHeldItem = this.getCurrentHeldItem();
+      if (this.shouldSkipNoSlow(currentHeldItem)) {
+         this.bugBypassState = 0;
+      } else {
+         C_98888256 item = currentHeldItem.m_23235460();
+         if (this.lastUsedItemStack != null && !this.lastUsedItemStack.equals(currentHeldItem)) {
+            this.bugBypassState = 0;
+         }
+
+         if (this.isSwordItem(item)) {
+            if (NoSlowSwordOption.GRIM.isSelected()) {
+               mc.f_28396371.f_92520382.m_43500316(new C_98608386(C_61305662.f_00213045, new C_32594356(0, 0, 0), C_28786548.f_49145803));
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062((mc.f_28396371.f_29439708.f_13682807 + 1) % 8));
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+               mc.f_17639899.f_08673889 = mc.f_28396371.f_29439708.f_13682807;
+            }
+
+            if (NoSlowSwordOption.SWITCH.isSelected()
+               && (this.switchMode.getSelectedValue().equals("PreAttack") || this.switchMode.getSelectedValue().equals("PrePostPosition"))) {
+               int n = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n >= 0) {
+                  if (this.switchMode.getSelectedValue().equals("PreAttack")) {
+                     mc.f_28396371.f_92520382.m_43500316(new C_21412062(n));
+                  }
+
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+                  mc.f_17639899.f_08673889 = mc.f_28396371.f_29439708.f_13682807;
+               }
+            }
+
+            if (NoSlowSwordOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PreAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowSwordOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PreAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+
+            if (NoSlowSwordOption.BUG.isSelected()) {
+               event.setAllowRightClick(false);
+               if (this.bugBypassState != 1) {
+                  mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_43232316(C_83211847.f_80764515));
+                  mc.f_28396371.m_87971593();
+                  mc.f_28396371.m_13107648();
+                  event.cancel();
+                  this.bugBypassState = 1;
+               }
+            }
+         } else if (this.isBowItem(item)) {
+            if (NoSlowBowOption.SWITCH.isSelected()
+               && (this.switchMode.getSelectedValue().equals("PreAttack") || this.switchMode.getSelectedValue().equals("PrePostPosition"))) {
+               int n2 = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n2 >= 0) {
+                  if (this.switchMode.getSelectedValue().equals("PreAttack")) {
+                     mc.f_28396371.f_92520382.m_43500316(new C_21412062(n2));
+                  }
+
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+                  mc.f_17639899.f_08673889 = mc.f_28396371.f_29439708.f_13682807;
+               }
+            }
+
+            if (NoSlowBowOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PreAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowBowOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PreAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+         } else if (this.isConsumableRestItem(item, currentHeldItem)) {
+            if (NoSlowRestItemOption.SWITCH.isSelected()
+               && (this.switchMode.getSelectedValue().equals("PreAttack") || this.switchMode.getSelectedValue().equals("PrePostPosition"))) {
+               int n3 = this.findSwitchHotbarSlot(mc.f_28396371.f_29439708.f_13682807);
+               if (n3 >= 0 && !ClientManagers.moduleManager.scaffold.isToggled()) {
+                  if (this.switchMode.getSelectedValue().equals("PreAttack")) {
+                     mc.f_28396371.f_92520382.m_43500316(new C_21412062(n3));
+                  }
+
+                  mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+                  mc.f_17639899.f_08673889 = mc.f_28396371.f_29439708.f_13682807;
+               }
+            }
+
+            if (NoSlowRestItemOption.SLOT.isSelected() && this.slotMode.getSelectedValue().equals("PreAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_21412062(mc.f_28396371.f_29439708.f_13682807));
+            }
+
+            if (NoSlowRestItemOption.SPAM.isSelected() && this.spamMode.getSelectedValue().equals("PreAttack")) {
+               mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_27760697()));
+            }
+
+            if (NoSlowRestItemOption.BUG.isSelected()) {
+               event.setAllowRightClick(false);
+               if (this.bugBypassState != 3) {
+                  mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_43232316(C_83211847.f_80764515));
+                  mc.f_28396371.m_87971593();
+                  mc.f_28396371.m_13107648();
+                  event.cancel();
+                  this.bugBypassState = 3;
+               }
+            }
+         }
+
+         this.lastUsedItemStack = currentHeldItem;
+      }
+   }
+
+   private boolean shouldSkipNoSlow(C_88708284 stack) {
+      return this.shouldSkipNoSlow(stack, true);
+   }
+
+   private boolean shouldSkipNoSlow(C_88708284 stack, boolean flag) {
+      return stack == null
+         || !mc.f_28396371.m_14571956() && flag
+         || mc.f_28396371.f_21699669 == 0.0F && mc.f_28396371.f_33223369 == 0.0F && this.onlyWhileMove.getValue()
+         || ClientManagers.moduleManager.airStuck.isToggled()
+         || BlockUtil.isScaffoldActiveAndValid();
+   }
+
+   private C_88708284 getCurrentHeldItem() {
+      return mc.f_28396371.m_01577449();
+   }
+
+   private void sendCustomInputPacket() {
+      mc.f_28396371
+         .f_92520382
+         .m_43500316(
+            new C_74445000(
+               this.inputStrafeLegit.getValue() ? mc.f_28396371.f_33223369 : (float)this.inputStrafe.getValue(),
+               this.inputForwardLegit.getValue() ? mc.f_28396371.f_21699669 : (float)this.inputForward.getValue(),
+               this.inputJumpLegit.getValue() ? mc.f_28396371.f_92990329.f_92317429 : this.inputJump.getValue(),
+               this.inputSneakLegit.getValue() ? mc.f_28396371.f_92990329.f_28813338 : this.inputSneak.getValue()
+            )
+         );
+   }
+
+   @Override
+   public void onAttackEntity(EventAttackEntity event) {
+   }
+
+   private boolean isSwitchCustomItem(C_88708284 stack) {
+      if (stack == null) {
+         return false;
+      } else {
+         C_98888256 item = stack.m_23235460();
+         return this.isBowItem(item) && NoSlowBowOption.SWITCH_CUSTOM.isSelected()
+            || this.isConsumableRestItem(item, stack) && NoSlowRestItemOption.SWITCH_CUSTOM.isSelected();
+      }
+   }
+
+   private boolean isConsumableRestItem(C_98888256 item, C_88708284 stack) {
+      return item instanceof C_16776552 || item instanceof C_92086655 && !C_92086655.m_30601251(stack.m_21098843()) || item instanceof C_15146037;
+   }
+
+   private boolean isBowItem(C_98888256 item) {
+      return item instanceof C_76154632;
+   }
+
+   private boolean isSwordItem(C_98888256 item) {
+      return item instanceof C_64104387;
+   }
+
+   private boolean isInputSneakVisible() {
+      return this.inputSneakLegit.isVisible() && !this.inputSneakLegit.getValue();
+   }
+
+   private boolean isInputStrafeVisible() {
+      return this.inputStrafeLegit.isVisible() && !this.inputStrafeLegit.getValue();
+   }
+
+   private boolean isInputForwardVisible() {
+      return this.inputForwardLegit.isVisible() && !this.inputForwardLegit.getValue();
+   }
+
+   private boolean isRestCustomFacingZVisible() {
+      return NoSlowRestItemOption.INVALID_PACKET.isSelected() && this.restCustomFacing.getValue();
+   }
+
+   private boolean isRestCustomFacingYVisible() {
+      return NoSlowRestItemOption.INVALID_PACKET.isSelected() && this.restCustomFacing.getValue();
+   }
+
+   private boolean isRestCustomFacingXVisible() {
+      return NoSlowRestItemOption.INVALID_PACKET.isSelected() && this.restCustomFacing.getValue();
+   }
+
+   private boolean isRestCustomBlockPosYVisible() {
+      return NoSlowRestItemOption.INVALID_PACKET.isSelected() && this.restCustomBlockPos.getValue();
+   }
+
+   private boolean isRestCustomBlockPosXVisible() {
+      return NoSlowRestItemOption.INVALID_PACKET.isSelected() && this.restCustomBlockPos.getValue();
+   }
+
+   private boolean isRestEnumFacingIdVisible() {
+      return NoSlowRestItemOption.INVALID_PACKET.isSelected() && this.restEditFacing.getValue();
+   }
+
+   private boolean isRestSlowdownIntervalGroundVisible() {
+      return !this.restSlowdownInterval.getSelectedValue().equals("None") && NoSlowRestItemOption.SLOWDOWN.isSelected() && this.enableIntervals.getValue();
+   }
+
+   private boolean isRestSlowdownIntervalAirVisible() {
+      return !this.restSlowdownInterval.getSelectedValue().equals("None") && NoSlowRestItemOption.SLOWDOWN.isSelected() && this.enableIntervals.getValue();
+   }
+
+   private boolean isBowCustomFacingZVisible() {
+      return NoSlowBowOption.INVALID_PACKET.isSelected() && this.bowCustomFacing.getValue();
+   }
+
+   private boolean isBowCustomFacingYVisible() {
+      return NoSlowBowOption.INVALID_PACKET.isSelected() && this.bowCustomFacing.getValue();
+   }
+
+   private boolean isBowCustomFacingXVisible() {
+      return NoSlowBowOption.INVALID_PACKET.isSelected() && this.bowCustomFacing.getValue();
+   }
+
+   private boolean isBowCustomBlockPosZVisible() {
+      return NoSlowBowOption.INVALID_PACKET.isSelected() && this.bowCustomBlockPos.getValue();
+   }
+
+   private boolean isBowCustomBlockPosYVisible() {
+      return NoSlowBowOption.INVALID_PACKET.isSelected() && this.bowCustomBlockPos.getValue();
+   }
+
+   private boolean isBowCustomBlockPosXVisible() {
+      return NoSlowBowOption.INVALID_PACKET.isSelected() && this.bowCustomBlockPos.getValue();
+   }
+
+   private boolean isBowEnumFacingIdVisible() {
+      return NoSlowBowOption.INVALID_PACKET.isSelected() && this.bowEditFacing.getValue();
+   }
+
+   private boolean isBowSlowdownIntervalGroundVisible() {
+      return !this.bowSlowdownInterval.getSelectedValue().equals("None") && NoSlowBowOption.SLOWDOWN.isSelected() && this.enableIntervals.getValue();
+   }
+
+   private boolean isBowSlowdownIntervalAirVisible() {
+      return !this.bowSlowdownInterval.getSelectedValue().equals("None") && NoSlowBowOption.SLOWDOWN.isSelected() && this.enableIntervals.getValue();
+   }
+
+   private boolean isBowSlowdownIntervalVisible() {
+      return NoSlowBowOption.SLOWDOWN.isSelected() && this.enableIntervals.getValue();
+   }
+
+   private boolean isSwordCustomFacingZVisible() {
+      return NoSlowSwordOption.INVALID_PACKET.isSelected() && this.swordCustomFacing.getValue();
+   }
+
+   private boolean isSwordCustomFacingYVisible() {
+      return NoSlowSwordOption.INVALID_PACKET.isSelected() && this.swordCustomFacing.getValue();
+   }
+
+   private boolean isSwordCustomFacingXVisible() {
+      return NoSlowSwordOption.INVALID_PACKET.isSelected() && this.swordCustomFacing.getValue();
+   }
+
+   private boolean isSwordCustomBlockPosZVisible() {
+      return NoSlowSwordOption.INVALID_PACKET.isSelected() && this.swordCustomBlockPos.getValue();
+   }
+
+   private boolean isSwordCustomBlockPosYVisible() {
+      return NoSlowSwordOption.INVALID_PACKET.isSelected() && this.swordCustomBlockPos.getValue();
+   }
+
+   private boolean isSwordCustomBlockPosXVisible() {
+      return NoSlowSwordOption.INVALID_PACKET.isSelected() && this.swordCustomBlockPos.getValue();
+   }
+
+   private boolean isSwordEnumFacingIdVisible() {
+      return NoSlowSwordOption.INVALID_PACKET.isSelected() && this.swordEditFacing.getValue();
+   }
+
+   private boolean isSwordSlowdownIntervalGroundVisible() {
+      return !this.swordSlowdownInterval.getSelectedValue().equals("None") && NoSlowSwordOption.SLOWDOWN.isSelected() && this.enableIntervals.getValue();
+   }
+}

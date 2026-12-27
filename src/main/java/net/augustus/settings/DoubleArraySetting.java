@@ -1,0 +1,45 @@
+package net.augustus.settings;
+
+import net.augustus.modules.Module;
+import net.augustus.settings.property.DoubleArrayProperty;
+
+public class DoubleArraySetting extends AbstractArraySetting {
+   private final DoubleArrayProperty a = new DoubleArrayProperty(this, "A", new Double[0]);
+
+   @Override
+   public void resetToDefault() {
+      this.a.resetToDefault();
+   }
+
+   public DoubleArraySetting(Module module, String str, Double[] doubles) {
+      super(module, str);
+      this.setDoubleValues(doubles);
+      this.a.setDefaultValue(doubles);
+   }
+
+   public Double[] getDoubleValues() {
+      return (Double[])this.a.getValue();
+   }
+
+   @Override
+   public Object[] getValues() {
+      return this.getDoubleValues();
+   }
+
+   public void setDoubleValues(Double[] doubleValues) {
+      this.a.setValue(doubleValues);
+   }
+
+   @Override
+   public void renderTooltip() {
+   }
+
+   @Override
+   public void setValues(Object[] array) {
+      this.setDoubleValues((Double[])array);
+   }
+
+   public DoubleArraySetting(Module module, String str) {
+      super(module, str);
+   }
+}

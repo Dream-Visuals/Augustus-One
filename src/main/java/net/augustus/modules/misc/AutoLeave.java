@@ -1,0 +1,300 @@
+package net.augustus.modules.misc;
+
+import java.awt.Color;
+import net.augustus.Augustus;
+import net.augustus.ClientManagers;
+import net.augustus.events.EventKey;
+import net.augustus.events.EventLoadWorld;
+import net.augustus.events.EventMoveInput;
+import net.augustus.events.EventPacket;
+import net.augustus.events.EventSound;
+import net.augustus.events.listeners.KeyListener;
+import net.augustus.events.listeners.LoadWorldListener;
+import net.augustus.events.listeners.MoveInputListener;
+import net.augustus.events.listeners.PacketListener;
+import net.augustus.events.listeners.RenderListener;
+import net.augustus.events.listeners.SoundListener;
+import net.augustus.events.listeners.TickListener;
+import net.augustus.modules.Categorys;
+import net.augustus.modules.Module;
+import net.augustus.render.RenderUtil;
+import net.augustus.settings.BooleanValue;
+import net.augustus.settings.DoubleValue;
+import net.augustus.settings.KeybindSetting;
+import net.augustus.settings.MultiOptionSetting;
+import net.augustus.settings.StringValue;
+import net.augustus.settings.options.AutoLeaveAfkConditionOption;
+import net.augustus.utils.TimeHelper;
+import net.augustus.utils.math.MathStatisticsUtil;
+import net.augustus.utils.math.NumberFormatUtil;
+import net.minecraft.unmapped.C_03562565;
+import net.minecraft.unmapped.C_23014920;
+import net.minecraft.unmapped.C_34399650;
+import net.minecraft.unmapped.C_43718703;
+import net.minecraft.unmapped.C_84978437;
+import net.minecraft.unmapped.C_95462098;
+import net.minecraft.unmapped.C_20099658.C_04602016;
+import net.minecraft.unmapped.C_20099658.C_12465969;
+
+public class AutoLeave extends Module implements KeyListener, RenderListener, LoadWorldListener, TickListener, SoundListener, MoveInputListener, PacketListener {
+   public final BooleanValue calculateWithHit = (BooleanValue)new BooleanValue(this, "CalculateWithHit", true).markVisualOnly();
+   public final DoubleValue time;
+   public final BooleanValue displayTime;
+   public final DoubleValue xCoord;
+   public final DoubleValue yCoord;
+   public final BooleanValue autoLeaveIfHeatsLow;
+   public final DoubleValue hearts;
+   public final BooleanValue leaveOnDeath;
+   private final BooleanValue leaveIfAfk;
+   private final MultiOptionSetting afkConditions;
+   private final DoubleValue afktimerS;
+   private final BooleanValue resetAfkTimerOnWorldchange;
+   public final BooleanValue leaveIfStaffArrives;
+   public final BooleanValue leaveIfInLava;
+   public final BooleanValue leaveIfInWater;
+   public final BooleanValue leaveOnKey;
+   public final KeybindSetting key;
+   public final StringValue mode;
+   private final TimeHelper movementAfkTimer;
+   private final TimeHelper rotationAfkTimer;
+   private final TimeHelper otherKeyAfkTimer;
+   private boolean leftDueToAfk;
+   private long lastCombatHitTimeMs;
+   private final TimeHelper fallDamageSoundTimer;
+   private boolean wasDead;
+   private final TimeHelper staffLeaveCooldownTimer;
+
+   public AutoLeave() {
+      super("AutoLeave", "AutomatischesVerlassen", new Color(50, 168, 82), Categorys.MISC);
+      DoubleValue timeSetting = new DoubleValue(this, "Time", 12000.0, 0.0, 20000.0, 0);
+      BooleanValue calculateWithHit2 = this.calculateWithHit;
+      BooleanValue booleanValue = calculateWithHit2;
+      this.time = (DoubleValue)timeSetting.visibleWhen(() -> booleanValue.getValue()).markVisualOnly();
+      BooleanValue booleanValue2 = new BooleanValue(this, "DisplayTime", true);
+      calculateWithHit2 = this.calculateWithHit;
+      BooleanValue booleanValue3 = calculateWithHit2;
+      this.displayTime = (BooleanValue)((BooleanValue)booleanValue2.withVisibility(() -> booleanValue3.getValue())).markVisualOnly();
+      this.xCoord = (DoubleValue)new DoubleValue(this, "X-Coord", 100.0, 0.0, 100.0, 2).visibleWhen(() -> this.isTimerXCoordVisible()).markVisualOnly();
+      this.yCoord = (DoubleValue)new DoubleValue(this, "Y-Coord", 100.0, 0.0, 100.0, 2).visibleWhen(() -> this.isTimerYCoordVisible()).markVisualOnly();
+      this.autoLeaveIfHeatsLow = (BooleanValue)((BooleanValue)new BooleanValue(this, "AutoLeaveIfHeatsLow", false).withDisplayName("AutoLeaveIfHeatsLow"))
+         .markVisualOnly();
+      DoubleValue heartsSetting = new DoubleValue(this, "Hearts", 2.0, 0.0, 20.0, 0);
+      calculateWithHit2 = this.autoLeaveIfHeatsLow;
+      BooleanValue booleanValue5 = calculateWithHit2;
+      this.hearts = (DoubleValue)heartsSetting.visibleWhen(() -> booleanValue5.getValue()).markVisualOnly();
+      this.leaveOnDeath = (BooleanValue)new BooleanValue(this, "LeaveOnDeath", false).markVisualOnly();
+      this.leaveIfAfk = (BooleanValue)new BooleanValue(this, "LeaveIfAfk", false).markVisualOnly();
+      MultiOptionSetting multiOptionSetting = new MultiOptionSetting(this, "AfkConditions", AutoLeaveAfkConditionOption.values());
+      calculateWithHit2 = this.leaveIfAfk;
+      BooleanValue booleanValue6 = calculateWithHit2;
+      this.afkConditions = (MultiOptionSetting)multiOptionSetting.visibleWhen(() -> booleanValue6.getValue()).markVisualOnly();
+      DoubleValue afkTimerSSetting = new DoubleValue(this, "AfkTimer (s)", 30.0, 0.0, 120.0, 0);
+      calculateWithHit2 = this.leaveIfAfk;
+      BooleanValue booleanValue7 = calculateWithHit2;
+      this.afktimerS = (DoubleValue)afkTimerSSetting.visibleWhen(() -> booleanValue7.getValue()).markVisualOnly();
+      BooleanValue booleanValue8 = new BooleanValue(this, "Reset AfkTimer on worldchange", false);
+      final BooleanValue leaveIfAfk2 = this.leaveIfAfk;
+      this.resetAfkTimerOnWorldchange = (BooleanValue)((BooleanValue)booleanValue8.withVisibility(() -> leaveIfAfk2.getValue())).markVisualOnly();
+      this.leaveIfStaffArrives = (BooleanValue)((BooleanValue)new BooleanValue(this, "LeaveIfStaffArrives", false)
+            .withVisibility(() -> isStaffDetectorEnabled()))
+         .markVisualOnly();
+      this.leaveIfInLava = (BooleanValue)new BooleanValue(this, "LeaveIfInLava", false).markVisualOnly();
+      this.leaveIfInWater = (BooleanValue)new BooleanValue(this, "LeaveIfInWater", false).markVisualOnly();
+      this.leaveOnKey = (BooleanValue)new BooleanValue(this, "LeaveOnKey", false).markVisualOnly();
+      KeybindSetting keybindSetting = new KeybindSetting(this, "Key");
+      final BooleanValue leaveOnKey2 = this.leaveOnKey;
+      this.key = (KeybindSetting)keybindSetting.visibleWhen(() -> leaveOnKey2.getValue()).markVisualOnly();
+      this.mode = (StringValue)new StringValue(this, "Mode", "Lobby", new String[]{"Lobby", "Server"}).markVisualOnly();
+      this.movementAfkTimer = new TimeHelper();
+      this.rotationAfkTimer = new TimeHelper();
+      this.otherKeyAfkTimer = new TimeHelper();
+      this.leftDueToAfk = false;
+      this.lastCombatHitTimeMs = System.currentTimeMillis();
+      this.fallDamageSoundTimer = new TimeHelper();
+      this.wasDead = false;
+      this.staffLeaveCooldownTimer = new TimeHelper();
+   }
+
+   @Override
+   public void onEnable() {
+      this.wasDead = false;
+      this.leftDueToAfk = false;
+   }
+
+   @Override
+   public void onDisable() {
+   }
+
+   @Override
+   public void updateEventSubscriptions() {
+      this.toggleEventSubscription(14);
+      this.toggleEventSubscription(32);
+      this.toggleEventSubscription(17);
+      this.toggleEventSubscription(40);
+      this.toggleEventSubscription(35);
+      this.toggleEventSubscription(21);
+      this.toggleEventSubscription(26);
+   }
+
+   @Override
+   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+      if (this.calculateWithHit.getValue() && this.displayTime.getValue()) {
+         double d = (int)(System.currentTimeMillis() - this.lastCombatHitTimeMs);
+         String str = NumberFormatUtil.formatDecimal(d / 1000.0, 1);
+         C_23014920 fontRendererObj = mc.f_21497584;
+         int stringWidth = fontRendererObj.m_09235706(str);
+         int n = fontRendererObj.f_30706543 - 1;
+         fontRendererObj.m_72964882(
+            str,
+            (int)((sr.m_39119333() - stringWidth) / 100.0 * this.xCoord.getValue()),
+            (int)((sr.m_16103615() - n) / 100.0 * this.yCoord.getValue()),
+            d > this.time.getValue() ? Color.GREEN.getRGB() : Color.RED.getRGB()
+         );
+      }
+
+      RenderUtil.resetGlColorState();
+   }
+
+   @Override
+   public void onSound(EventSound event) {
+      if (MathStatisticsUtil.isWithinTolerance(event.getX(), mc.f_28396371.f_78826675, 0.01)
+         && MathStatisticsUtil.isWithinTolerance(event.getY(), mc.f_28396371.f_31030949, 0.01)
+         && MathStatisticsUtil.isWithinTolerance(event.getZ(), mc.f_28396371.f_97691941, 0.01)) {
+         if (event.getSoundName().equals("game.player.hurt.fall.small") || event.getSoundName().equals("game.player.hurt.fall.big")) {
+            this.fallDamageSoundTimer.reset();
+         }
+
+         if (event.getSoundName().equals("game.player.hurt") && this.fallDamageSoundTimer.reached(100L)) {
+            this.lastCombatHitTimeMs = System.currentTimeMillis();
+         }
+      }
+   }
+
+   @Override
+   public void onEarlyTick() {
+      if (this.autoLeaveIfHeatsLow.getValue() && mc.f_28396371.getCurrentHealth() <= this.hearts.getValue()) {
+         this.tryLeaveIfCombatSafe();
+      }
+
+      if (this.leaveIfInLava.getValue() && mc.f_28396371.m_16897760()) {
+         this.tryLeaveIfCombatSafe();
+      }
+
+      if (this.leaveIfInWater.getValue() && mc.f_28396371.m_26067036()) {
+         this.tryLeaveIfCombatSafe();
+      }
+
+      if (this.leaveIfStaffArrives.getValue()
+         && ClientManagers.moduleManager.staffDetector.isToggled()
+         && ClientManagers.moduleManager.staffDetector.hasConfirmedStaff()
+         && this.staffLeaveCooldownTimer.reached(1000L)) {
+         this.executeLeave();
+         this.staffLeaveCooldownTimer.reset();
+      }
+
+      if (mc.f_28396371.f_42219270 && !this.wasDead && this.leaveOnDeath.getValue()) {
+         this.executeLeave();
+      }
+
+      if (this.leaveIfAfk.getValue()) {
+         long afkTimeoutMs = (int)this.afktimerS.getValue() * 1000;
+         boolean isAfk = AutoLeaveAfkConditionOption.isOptionSelected(AutoLeaveAfkConditionOption.ROTATIONS) && this.rotationAfkTimer.reached(afkTimeoutMs)
+            || AutoLeaveAfkConditionOption.isOptionSelected(AutoLeaveAfkConditionOption.MOVEMENT) && this.movementAfkTimer.reached(afkTimeoutMs)
+            || AutoLeaveAfkConditionOption.isOptionSelected(AutoLeaveAfkConditionOption.OTHER_KEY_INPUTS) && this.otherKeyAfkTimer.reached(afkTimeoutMs);
+         if (isAfk) {
+            if (!this.leftDueToAfk) {
+               this.executeLeave();
+               this.leftDueToAfk = true;
+            }
+         } else {
+            this.leftDueToAfk = false;
+         }
+      }
+
+      this.wasDead = mc.f_28396371.f_42219270;
+   }
+
+   @Override
+   public void onToggleKey(EventKey event) {
+      int keyCode = event.getKeyCode();
+      if (this.leaveOnKey.getValue() && keyCode == this.key.getKeyCode()) {
+         this.tryLeaveIfCombatSafe();
+      }
+
+      if (keyCode != mc.f_58088711.f_15607202.m_31350030()
+         && keyCode != mc.f_58088711.f_46759128.m_31350030()
+         && keyCode != mc.f_58088711.f_20678369.m_31350030()
+         && keyCode != mc.f_58088711.f_25268871.m_31350030()
+         && keyCode != mc.f_58088711.f_94470987.m_31350030()
+         && keyCode != mc.f_58088711.f_89071996.m_31350030()) {
+         this.otherKeyAfkTimer.reset();
+      }
+   }
+
+   @Override
+   public void onPreMoveInput(EventMoveInput event) {
+   }
+
+   @Override
+   public void onPacketReceive(EventPacket event) {
+      C_03562565 packet = event.getPacket();
+      if (packet instanceof C_04602016 || packet instanceof C_12465969) {
+         this.rotationAfkTimer.reset();
+      }
+   }
+
+   @Override
+   public void onPostMoveInput(EventMoveInput event) {
+      if (event.getMoveForward() != 0.0F || event.getMoveStrafe() != 0.0F || event.isSneak() || event.isJump()) {
+         this.movementAfkTimer.reset();
+      }
+   }
+
+   @Override
+   public void onLoadWorld(EventLoadWorld event) {
+      this.lastCombatHitTimeMs = System.currentTimeMillis();
+      if (this.resetAfkTimerOnWorldchange.getValue()) {
+         this.rotationAfkTimer.reset();
+         this.movementAfkTimer.reset();
+         this.otherKeyAfkTimer.reset();
+      }
+   }
+
+   private void tryLeaveIfCombatSafe() {
+      if ((int)(System.currentTimeMillis() - this.lastCombatHitTimeMs) > this.time.getValue() || !this.calculateWithHit.getValue()) {
+         this.executeLeave();
+         this.lastCombatHitTimeMs = System.currentTimeMillis();
+      }
+   }
+
+   private void executeLeave() {
+      String str = this.mode.getSelectedValue();
+      switch (str) {
+         case "Lobby":
+            mc.f_28396371.m_83442988("/hub");
+            break;
+         case "Server":
+            mc.f_91843158 = true;
+            boolean flag2 = mc.m_16222516();
+            mc.f_26407825.m_99760164();
+            mc.m_85741928((C_34399650)null);
+            if (flag2) {
+               mc.m_52715402(new C_95462098());
+            } else {
+               mc.m_52715402(new C_84978437(new C_95462098()));
+            }
+      }
+   }
+
+   private static boolean isStaffDetectorEnabled() {
+      return Augustus.getInstance().getModuleManager().staffDetector.isToggled();
+   }
+
+   private boolean isTimerYCoordVisible() {
+      return this.calculateWithHit.getValue() && this.displayTime.getValue();
+   }
+
+   private boolean isTimerXCoordVisible() {
+      return this.calculateWithHit.getValue() && this.displayTime.getValue();
+   }
+}

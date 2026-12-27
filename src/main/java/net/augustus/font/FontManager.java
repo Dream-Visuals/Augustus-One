@@ -1,0 +1,207 @@
+package net.augustus.font;
+
+import java.awt.Font;
+import java.awt.FontFormatException;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import net.augustus.Augustus;
+import net.augustus.utils.file.ClientFileUtil;
+
+public class FontManager {
+   public static CustomFontUtil consolas30MultiMode;
+   public static CustomFontUtil consolas30Booleans;
+   public static CustomFontUtil consolas30MultiOption;
+   public static DynamicFontUtil tahomaBoldArrayList;
+   public static DynamicFontUtil verdanaArrayList;
+   public static DynamicFontUtil espArrayList;
+   public static CustomFontUtil esp32;
+   public static CustomFontUtil consolas30;
+   public static CustomFontUtil consolas30BooleanValue;
+   public static CustomFontUtil consolas30TextField;
+   public static CustomFontUtil rubikBold32;
+   public static HashMap customFormattedFonts = new HashMap();
+   public static DynamicFontUtil tahomaArrayList;
+   public static DynamicFontUtil productSansArrayList;
+   public static DynamicFontUtil rubikArrayList;
+   public static DynamicFontUtil robotoArrayList;
+   public static CustomFontUtil consolas40;
+   public static CustomFontUtil esp44;
+   public static DynamicFontUtil rubikBoldHud;
+   public static DynamicFontUtil arialArrayList;
+   public static DynamicFontUtil borelArrayList;
+   private static HashSet loadedFontFiles = new HashSet();
+   public static CustomFontUtil consolas30Default;
+   public static CustomFontUtil esp60;
+   public static DynamicFontUtil rubikBoldArrayList;
+   public static DynamicFontUtil museoSansArrayList;
+   public static CustomFontUtil esp16;
+   public static DynamicFontUtil goldBillArrayList;
+   public static DynamicFontUtil jelloArrayList;
+   public static HashMap customDynamicFonts = new HashMap();
+   public static CustomFontUtil consolas32;
+   public static final String CLIENT_DATA_DIR = ClientFileUtil.WORKING_DIR + Augustus.getInstance().getName().toLowerCase(Locale.ROOT);
+   public static DynamicFontUtil comfortaaArrayList;
+
+   public static void initFonts() {
+      esp44 = new CustomFontUtil("Esp", loadFontResource("esp.ttf", 44));
+      esp16 = new CustomFontUtil("Esp", loadFontResource("esp.ttf", 16));
+      verdanaArrayList = new DynamicFontUtil("verdanaArrayList", "verdana.ttf", 32, 1);
+      robotoArrayList = new DynamicFontUtil("robotoArrayList", "roboto.ttf", 32, 1);
+      arialArrayList = new DynamicFontUtil("arialArrayList", "arial.ttf", 32, 1);
+      comfortaaArrayList = new DynamicFontUtil("comfortaaArrayList", "comfortaa.ttf", 32, 1);
+      espArrayList = new DynamicFontUtil("espArrayList", "esp.ttf", 32, 1);
+      goldBillArrayList = new DynamicFontUtil("goldBilArrayList", "goldbill-xsextrabold.ttf", 32, 1);
+      jelloArrayList = new DynamicFontUtil("jelloArrayList", "jello.ttf", 32, 1);
+      productSansArrayList = new DynamicFontUtil("productSansArrayList", "productsans.ttf", 32, 1);
+      museoSansArrayList = new DynamicFontUtil("museosansarraylist", "museosans.ttf", 32, 1);
+      borelArrayList = new DynamicFontUtil("borelarraylist", "borel.ttf", 32, 1);
+      rubikArrayList = new DynamicFontUtil("rubikarraylist", "rubik.ttf", 32, 1);
+      rubikBoldArrayList = new DynamicFontUtil("rubikboldarraylist", "rubik-bold.ttf", 32, 1);
+      tahomaArrayList = new DynamicFontUtil("tahomaarraylist", "tahoma.ttf", 32, 1);
+      tahomaBoldArrayList = new DynamicFontUtil("tahomaboldarraylist", "tahoma-bold.ttf", 32, 1);
+      rubikBoldHud = new DynamicFontUtil("rubikboldhud", "rubik-bold.ttf", 32, 1);
+      esp60 = new CustomFontUtil("Esp", loadFontResource("esp.ttf", 60));
+      consolas30 = new CustomFontUtil("Consolas30", loadFontResource("consolas.ttf", 30), 1);
+      consolas40 = new CustomFontUtil("Consolas40", loadFontResource("consolas.ttf", 40), 1);
+      consolas30Booleans = new CustomFontUtil("Consolas301", loadFontResource("consolas.ttf", 30), 1);
+      consolas30Default = new CustomFontUtil("Consolas301", loadFontResource("consolas.ttf", 30), 1);
+      consolas30MultiMode = new CustomFontUtil("Consolas301", loadFontResource("consolas.ttf", 30), 1);
+      consolas30MultiOption = new CustomFontUtil("Consolas301", loadFontResource("consolas.ttf", 30), 1);
+      consolas30BooleanValue = new CustomFontUtil("Consolas301", loadFontResource("consolas.ttf", 30), 1);
+      consolas30TextField = new CustomFontUtil("Consolas301", loadFontResource("consolas.ttf", 30), 1);
+      consolas32 = new CustomFontUtil("Consolas32", loadFontResource("consolas.ttf", 32), 1);
+      esp32 = new CustomFontUtil("Esp", loadFontResource("esp.ttf", 32), 1);
+      rubikBold32 = new CustomFontUtil("RubikBold32", loadFontResource("rubik-bold.ttf", 32), 1);
+      reloadCustomFonts();
+   }
+
+   private static FormattedUnicodeFontRenderer createFormattedFont(Font font, String str) {
+      return new FormattedUnicodeFontRenderer(font.deriveFont(16.0F), 16.0F);
+   }
+
+   public static Font loadRawFontResource(String str) throws IOException, FontFormatException {
+      InputStream resourceAsStream = FontManager.class.getClassLoader().getResourceAsStream("assets/augustus/fonts/" + str);
+
+      Font font;
+      try {
+         font = Font.createFont(0, resourceAsStream);
+      } catch (Throwable e) {
+         if (resourceAsStream != null) {
+            try {
+               resourceAsStream.close();
+            } catch (Throwable e2) {
+               e2.addSuppressed(e2);
+            }
+         }
+
+         throw e;
+      }
+
+      if (resourceAsStream != null) {
+         resourceAsStream.close();
+      }
+
+      return font;
+   }
+
+   public static Font loadRawFontFile(File file) throws IOException, FontFormatException {
+      InputStream in = Files.newInputStream(file.toPath());
+
+      Font font;
+      try {
+         font = Font.createFont(0, in);
+      } catch (Throwable e) {
+         if (in != null) {
+            try {
+               in.close();
+            } catch (Throwable e2) {
+               e2.addSuppressed(e2);
+            }
+         }
+
+         throw e;
+      }
+
+      if (in != null) {
+         in.close();
+      }
+
+      return font;
+   }
+
+   public static Font loadFontResource(String str, int n) {
+      try {
+         return deriveFontSize(loadRawFontResource(str), n);
+      } catch (Exception e) {
+         e.printStackTrace();
+         return null;
+      }
+   }
+
+   public static void reloadCustomFonts() {
+      try {
+         File file = new File(CLIENT_DATA_DIR, "fonts");
+         if (!file.exists()) {
+            file.mkdirs();
+         }
+
+         File[] files = file.listFiles(file2 -> isVisibleDirectory(file, file2));
+         if (files == null) {
+            return;
+         }
+
+         for (File file3 : files) {
+            if (!loadedFontFiles.contains(file3)) {
+               try {
+                  Font font = loadRawFontFile(file3);
+                  String fontName = font.getFontName();
+                  customDynamicFonts.computeIfAbsent(fontName, obj -> createCustomDynamicFont(file3, (String)obj));
+                  customFormattedFonts.computeIfAbsent(fontName, obj2 -> createFormattedFont(font, (String)obj2));
+               } catch (Throwable e) {
+                  e.printStackTrace();
+               }
+
+               loadedFontFiles.add(file3);
+            }
+         }
+      } catch (Throwable e) {
+         e.printStackTrace();
+      }
+   }
+
+   public static DynamicFontUtil getCustomDynamicFont(String str) {
+      return (DynamicFontUtil)customDynamicFonts.get(str);
+   }
+
+   public static Font deriveFontSize(Font font, int n) {
+      try {
+         return font.deriveFont(0, n);
+      } catch (Exception e) {
+         e.printStackTrace();
+         System.err.println("Error loading font");
+         return new Font("default", 0, 10);
+      }
+   }
+
+   private static boolean isVisibleDirectory(File file, File file2) {
+      return file.isDirectory() && !file.isHidden();
+   }
+
+   public static Font loadFontFile(File file, int n) {
+      try {
+         return deriveFontSize(loadRawFontFile(file), n);
+      } catch (Exception e) {
+         e.printStackTrace();
+         return null;
+      }
+   }
+
+   private static DynamicFontUtil createCustomDynamicFont(File file, String str) {
+      return new DynamicFontUtil(str, file, 32, 1);
+   }
+}

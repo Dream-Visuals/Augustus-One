@@ -1,0 +1,43 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.augustusfabric.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "hook.MinecraftHookMixin",
+    "hook.MinecraftWorldHookMixin",
+    "hook.ClientWorldHookMixin",
+    "hook.TextRendererHookMixin",
+    "hook.GameRendererMouseHookMixin",
+    "hook.GameRendererVisualHookMixin",
+    "hook.WorldChunkEventsHookMixin",
+    "hook.ClientChunkCacheHookMixin",
+    "hook.GameGuiHookMixin",
+    "hook.GameRendererHookMixin",
+    "hook.VideoOptionsHookMixin",
+    "hook.WorldRendererHookMixin",
+    "hook.BlockModelRendererHookMixin",
+    "hook.ArgentumXRayMixin",
+    "hook.ChunkOcclusionGraphHookMixin",
+    "hook.BuiltInResourcePackHookMixin",
+    "hook.DiagMenusHookMixin",
+    "hook.DiagCloseMenuHookMixin",
+    "hook.DiagScreenHookMixin",
+    "hook.DiagClickPacketsHookMixin",
+    "hook.DiagClickCreateHookMixin",
+    "hook.DiagDoUseHookMixin",
+    "hook.RotationCameraHookMixin",
+    "hook.RotationSyncHookMixin",
+    "hook.EntityFallHookMixin",
+    "hook.LivingEntityTickHookMixin",
+    "hook.PlayerHeadHookMixin",
+    "hook.LocalPlayerDamageHookMixin",
+    "hook.InventoryMenuReceivedHookMixin",
+    "hook.ChunkAnimatorHookMixin",
+    "hook.RenderChunkOriginHookMixin",
+    "hook.SoundManagerHookMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

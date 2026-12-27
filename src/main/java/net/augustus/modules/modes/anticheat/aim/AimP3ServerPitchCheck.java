@@ -1,0 +1,67 @@
+package net.augustus.modules.modes.anticheat.aim;
+
+import java.util.ArrayList;
+import net.augustus.ClientManagers;
+import net.augustus.modules.ModuleMode;
+import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
+import net.augustus.utils.math.NumberFormatUtil;
+import net.minecraft.unmapped.C_03562565;
+import net.minecraft.unmapped.C_20099658.C_04602016;
+import net.minecraft.unmapped.C_20099658.C_12465969;
+
+public class AimP3ServerPitchCheck extends ModuleMode {
+   private float lastPitch;
+   private float violationBuffer = 0.0F;
+   private final ArrayList pitchDiffHistory = new ArrayList();
+
+   public AimP3ServerPitchCheck(String str, AntiCheatPlayerData antiCheatPlayerData2) {
+      super(str, antiCheatPlayerData2);
+      this.lastPitch = 0.0F;
+      this.visibleInGui = true;
+   }
+
+   @Override
+   public void onClientPacket(C_03562565 packet) {
+      if (packet instanceof C_12465969 || packet instanceof C_04602016) {
+         if (NumberFormatUtil.angleDistance(this.lastPitch, ClientManagers.rotationController.getPreviousRotation().pitch) > 0.5
+            && this.isMotionAboveThreshold(0.04)
+            && this.antiCheatPlayerData.getTargetEntity() != null) {
+            double d2 = 0.04;
+            if (this.isPlayerMovingFasterThan(this.antiCheatPlayerData, d2)) {
+               float f = NumberFormatUtil.angleDistance(
+                  this.antiCheatPlayerData.getServerPitchToTarget(), ClientManagers.rotationController.getPreviousRotation().pitch
+               );
+               this.pitchDiffHistory.add(f);
+
+               while (this.pitchDiffHistory.size() > 16) {
+                  this.pitchDiffHistory.remove(0);
+               }
+
+               double d3 = this.averageDoubles(this.pitchDiffHistory);
+               if (f < 1.0F) {
+                  this.violationBuffer++;
+                  if (this.violationBuffer > 8.0F) {
+                     this.sendAlert("Too precise Pitch (single)! PitchDiff: " + f);
+                     this.violationBuffer = 0.0F;
+                  }
+               } else {
+                  this.violationBuffer -= 0.3F;
+               }
+
+               if (this.pitchDiffHistory.size() >= 15 && d3 < 1.5) {
+                  this.violationBuffer++;
+                  this.sendAlert("Too precise Pitch (avg)! PitchDiff: " + d3);
+                  this.pitchDiffHistory.clear();
+                  this.violationBuffer = 0.0F;
+               }
+            }
+         }
+
+         this.lastPitch = ClientManagers.rotationController.getPreviousRotation().pitch;
+      }
+   }
+
+   @Override
+   public void onTick() {
+   }
+}

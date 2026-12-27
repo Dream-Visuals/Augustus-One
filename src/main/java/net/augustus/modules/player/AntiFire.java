@@ -1,0 +1,40 @@
+package net.augustus.modules.player;
+
+import java.awt.Color;
+import net.augustus.events.listeners.UpdateListener;
+import net.augustus.modules.Categorys;
+import net.augustus.modules.Module;
+import net.augustus.settings.BooleanValue;
+import net.augustus.settings.DoubleValue;
+import net.minecraft.unmapped.C_20099658;
+
+public class AntiFire extends Module implements UpdateListener {
+   public final BooleanValue onlyOnGround = new BooleanValue(this, "OnlyOnGround", false);
+   public final DoubleValue maxPacketsPerTick = new DoubleValue(this, "MaxPacketsPerTick", 20.0, 0.0, 100.0, 0);
+
+   public AntiFire() {
+      super("AntiFire", "GegenFeuer", new Color(252, 186, 3), Categorys.PLAYER);
+   }
+
+   @Override
+   public void onEnable() {
+   }
+
+   @Override
+   public void onDisable() {
+   }
+
+   @Override
+   public void updateEventSubscriptions() {
+      this.toggleEventSubscription(43);
+   }
+
+   @Override
+   public void onPreUpdate() {
+      if (mc.f_28396371.m_52552341() && (mc.f_28396371.f_47825615 || !this.onlyOnGround.getValue())) {
+         for (int i = 0; i < this.maxPacketsPerTick.getValue(); i++) {
+            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_20099658(mc.f_28396371.f_47825615));
+         }
+      }
+   }
+}

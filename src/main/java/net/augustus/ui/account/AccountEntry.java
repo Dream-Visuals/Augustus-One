@@ -1,0 +1,479 @@
+package net.augustus.ui.account;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import java.awt.Color;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map.Entry;
+import java.util.concurrent.CompletableFuture;
+import net.augustus.render.RenderUtil;
+import net.augustus.settings.property.codec.JsonCodecRegistryHolder;
+import net.augustus.settings.property.codec.JsonPropertyCodec;
+import net.augustus.ui.UiIconResources;
+import net.augustus.utils.MinotarAvatarCache;
+import net.augustus.utils.TimeHelper;
+import net.augustus.utils.TuplePair;
+import net.augustus.utils.animation.AnimationUtil;
+import net.augustus.utils.animation.EasingType;
+import net.augustus.utils.input.KeyboardInputUtil;
+import net.augustus.utils.interfaces.MC;
+import net.minecraft.unmapped.C_22168528;
+import net.minecraft.unmapped.C_23014920;
+import net.minecraft.unmapped.C_29058632;
+import net.minecraft.unmapped.C_37925375;
+import net.minecraft.unmapped.C_66554568;
+import org.lwjgl.opengl.GL11;
+
+public class AccountEntry implements MC {
+   private long lastLoginTime;
+   private final HashMap<Object, TuplePair> bannedServerIcons;
+   private boolean loggedIn;
+   private final AnimationUtil hoverAnimation = new AnimationUtil(0.0F, 0.0F, 0.0F, 0.0F);
+   private final TimeHelper timeHelper = new TimeHelper();
+   private final HashMap unbannedServerIcons;
+   private long playTimeMillis;
+   private boolean hovered;
+   private JsonObject accountData = null;
+   private AccountLoginType loginType = AccountLoginType.CRACKED;
+   private HashMap<String, Object> unbannedServers;
+   private String username = "";
+   private long sessionStartTime;
+   private boolean working;
+   private HashMap<String, Object> bannedServers;
+   private int renderY;
+   private int renderHeight;
+   private int renderWidth;
+   private int renderX;
+   private boolean marked = false;
+
+   public boolean isBannedOnServer(String str) {
+      return this.bannedServers.get(str) != null;
+   }
+
+   public int getRenderHeight() {
+      return this.renderHeight;
+   }
+
+   private void loginAsCracked() {
+      AccountAuthenticator.loginSavedCrackedAccount(this);
+   }
+
+   public AccountLoginType getLoginType() {
+      return this.loginType;
+   }
+
+   public int getRenderWidth() {
+      return this.renderWidth;
+   }
+
+   public void setWorking(boolean flag) {
+      this.working = flag;
+      if (!flag && (this.loginType == AccountLoginType.MICROSOFT_ACCESS_TOKEN || (Boolean)AccountManagerScreen.instance.removeInvalidAccounts.getValue())) {
+         AccountManagerScreen.accounts.remove(this);
+      }
+   }
+
+   public String getUsername() {
+      return this.username;
+   }
+
+   public JsonObject getAccountData() {
+      return this.accountData;
+   }
+
+   public AccountEntry() {
+      this.working = true;
+      this.lastLoginTime = 0L;
+      this.playTimeMillis = 0L;
+      this.sessionStartTime = 0L;
+      this.bannedServers = new HashMap();
+      this.unbannedServers = new HashMap();
+      this.bannedServerIcons = new HashMap();
+      this.unbannedServerIcons = new HashMap();
+      this.loggedIn = false;
+   }
+
+   public HashMap getBannedServerIcons() {
+      return this.bannedServerIcons;
+   }
+
+   public JsonObject toJson() {
+      JsonObject json = new JsonObject();
+      JsonPropertyCodec stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
+      String username2 = this.username;
+      stringCodec.write("Name", username2, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
+      String str2 = this.loginType.name();
+      stringCodec.write("Type", str2, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getLongCodec();
+      Long lastLoginTime2 = this.lastLoginTime;
+      stringCodec.write("LastLoginTime", lastLoginTime2, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getLongCodec();
+      Long playTimeMillis2 = this.playTimeMillis;
+      stringCodec.write("PlayTime", playTimeMillis2, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanCodec();
+      Boolean marked2 = this.marked;
+      stringCodec.write("Marked", marked2, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanCodec();
+      Boolean working2 = this.working;
+      stringCodec.write("Working", working2, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanCodec();
+      Boolean loggedIn2 = this.loggedIn;
+      stringCodec.write("LoggedIn", loggedIn2, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getJsonObjectCodec();
+      JsonObject accountData2 = this.accountData;
+      stringCodec.write("AccountData", accountData2, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getJsonArrayCodec();
+      JsonArray array = this.serializeServerMap(this.bannedServers);
+      stringCodec.write("Banned", array, json);
+      stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getJsonArrayCodec();
+      JsonArray array2 = this.serializeServerMap(this.unbannedServers);
+      stringCodec.write("Unbanned", array2, json);
+      return json;
+   }
+
+   public void drawEntry(int n, int n2, int n3, int n4, int n5, int n6, boolean flag, List list) {
+      this.renderX = n;
+      this.renderY = n2;
+      this.renderWidth = n3;
+      this.renderHeight = n4;
+      GL11.glPushMatrix();
+      C_23014920 fontRendererObj = mc.f_21497584;
+      float f = n3 / 2.0F;
+      float f2 = n4 / 2.0F;
+      float f3 = n + f;
+      float f4 = n2 + f2;
+      boolean isHovered = RenderUtil.isHovered(n, n2, n3, n4, n5, n6);
+      if (this.hovered != isHovered) {
+         this.hoverAnimation.start(100, EasingType.easeInSine, isHovered ? 1 : 0, false);
+      }
+
+      float f5 = (float)(1.0 - this.hoverAnimation.getEasedProgress() * 0.02F);
+      GL11.glScaled(f5, f5, 0.0);
+      f3 /= f5;
+      f4 /= f5;
+      this.hovered = isHovered;
+      C_29058632.m_57734177((int)(f3 - f), (int)(f4 - f2), (int)(f3 + f), (int)(f4 + f2), new Color(0, 0, 0, flag ? 200 : 100).getRGB());
+      GL11.glScaled(1.0F / f5, 1.0F / f5, 0.0);
+      int n7 = 10;
+      this.loggedIn = mc.m_69521290().m_46001946().equals(this.username)
+         && mc.m_69521290().getAccountEntry() != null
+         && mc.m_69521290().getAccountEntry().equals(this);
+      if (this.isMarked()) {
+         String str = mc.m_69521290() != null && mc.m_69521290().m_46001946().equals(this.username)
+            ? "§7Name: §a" + this.username
+            : "§7Name: §6" + this.username;
+         n7 += fontRendererObj.m_09235706(str);
+         fontRendererObj.drawString(str, n + 5.5F, n2 + 3.5F, Color.white.getRGB());
+         fontRendererObj.drawString(
+            "§7Login type: §6" + this.loginType.getDisplayName(), n + 5.5F, n2 + 7.0F + fontRendererObj.f_30706543, Color.white.getRGB()
+         );
+         StringBuilder sb = new StringBuilder();
+         sb = sb.append("§7Account state: §6");
+         String str2;
+         if (this.working) {
+            str2 = "Functional";
+         } else {
+            str2 = "§cInvalid";
+         }
+
+         fontRendererObj.drawString(sb.append(str2).toString(), n + 5.5F, n2 + 10.5F + fontRendererObj.f_30706543 * 2, Color.white.getRGB());
+      } else {
+         String str3 = mc.m_69521290() != null && mc.m_69521290().m_46001946().equals(this.username)
+            ? "§7Name: §a" + this.username
+            : "§7Name: §f" + this.username;
+         n7 += fontRendererObj.m_09235706(str3);
+         fontRendererObj.drawString(str3, n + 5.5F, n2 + 3.5F, Color.white.getRGB());
+         fontRendererObj.drawString(
+            "§7Login type: §f" + this.loginType.getDisplayName(), n + 5.5F, n2 + 7.0F + fontRendererObj.f_30706543, Color.white.getRGB()
+         );
+         StringBuilder sb2 = new StringBuilder();
+         short s = 1245;
+         sb2 = sb2.append("§7Account state: §f");
+         String str4;
+         if (this.working) {
+            str4 = "Functional";
+         } else {
+            s = 16287;
+            str4 = "§cInvalid";
+         }
+
+         fontRendererObj.drawString(sb2.append(str4).toString(), n + 5.5F, n2 + 10.5F + fontRendererObj.f_30706543 * 2, Color.white.getRGB());
+      }
+
+      int n8 = 0;
+
+      for (TuplePair tuplePair : this.bannedServerIcons.values()) {
+         if (tuplePair.getSecond() != null) {
+            C_37925375.m_38257475(1.0F, 1.0F, 1.0F);
+            this.drawServerIcon(n + n7 + n8, n2 + 2, (C_22168528)tuplePair.getFirst());
+            n8 += 12;
+         }
+      }
+
+      GL11.glScaled(f5, f5, 0.0);
+      C_22168528 location = (C_22168528)MinotarAvatarCache.avatarCache.get(this.username);
+      if (location != null) {
+         UiIconResources.drawIcon(location, (int)(f3 - f + n3 - n4), (int)(f4 - f2), n4, n4, 1.0);
+      }
+
+      GL11.glPopMatrix();
+   }
+
+   public boolean isWorking() {
+      return this.working;
+   }
+
+   public void refreshServerIcons(HashMap map) {
+      this.unbannedServerIcons.clear();
+
+      for (String str : this.unbannedServers.keySet()) {
+         TuplePair tuplePair = (TuplePair)map.get(str);
+         if (tuplePair != null) {
+            this.unbannedServerIcons.put(str, tuplePair);
+         }
+      }
+
+      this.bannedServerIcons.clear();
+
+      for (String str2 : this.bannedServers.keySet()) {
+         TuplePair tuplePair2 = (TuplePair)map.get(str2);
+         if (tuplePair2 != null) {
+            this.bannedServerIcons.put(str2, tuplePair2);
+         }
+      }
+   }
+
+   public void fromJson(JsonObject json) {
+      JsonPropertyCodec stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
+      String username2 = this.username;
+      this.username = (String)stringCodec.read("Name", username2, json);
+      JsonPropertyCodec stringCodec2 = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
+      String str3 = this.loginType.name();
+      this.loginType = AccountLoginType.valueOf((String)stringCodec2.read("Type", str3, json));
+      JsonPropertyCodec longCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getLongCodec();
+      Long lastLoginTime2 = this.lastLoginTime;
+      this.lastLoginTime = (Long)longCodec.read("LastLoginTime", lastLoginTime2, json);
+      longCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getLongCodec();
+      Long playTimeMillis2 = this.playTimeMillis;
+      this.playTimeMillis = (Long)longCodec.read("PlayTime", playTimeMillis2, json);
+      JsonPropertyCodec booleanCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanCodec();
+      Boolean marked2 = this.marked;
+      this.marked = (Boolean)booleanCodec.read("Marked", marked2, json);
+      JsonPropertyCodec booleanCodec2 = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanCodec();
+      Boolean working2 = this.working;
+      this.working = (Boolean)booleanCodec2.read("Working", working2, json);
+      JsonPropertyCodec booleanCodec3 = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanCodec();
+      Boolean loggedIn2 = this.loggedIn;
+      this.loggedIn = (Boolean)booleanCodec3.read("LoggedIn", loggedIn2, json);
+      JsonPropertyCodec jsonObjectCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getJsonObjectCodec();
+      JsonObject accountData2 = this.accountData;
+      this.accountData = (JsonObject)jsonObjectCodec.read("AccountData", accountData2, json);
+      longCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getJsonArrayCodec();
+      this.bannedServers = this.deserializeServerMap((JsonArray)longCodec.read("Banned", null, json));
+      longCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getJsonArrayCodec();
+      this.unbannedServers = this.deserializeServerMap((JsonArray)longCodec.read("Unbanned", null, json));
+      if (this.loggedIn) {
+         this.authenticateAsync();
+      }
+   }
+
+   public boolean isUnbannedOnServer(String str) {
+      return this.unbannedServers.get(str) != null;
+   }
+
+   public synchronized void updateAccountData(JsonObject json, String str) {
+      this.accountData = json;
+      this.username = str;
+      this.lastLoginTime = System.currentTimeMillis();
+   }
+
+   public int getRenderY() {
+      return this.renderY;
+   }
+
+   private void loginWithCredentials() {
+      AccountAuthenticator.refreshCredentialsAccount(this);
+   }
+
+   public JsonArray serializeServerMap(HashMap map) {
+      JsonArray array = new JsonArray();
+
+      for (Entry entry : (Iterable<Entry>)map.entrySet()) {
+         JsonObject json = new JsonObject();
+         JsonPropertyCodec stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
+         Object key = entry.getKey();
+         stringCodec.write("Key", key, json);
+         stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getLongCodec();
+         Object value = entry.getValue();
+         stringCodec.write("Value", value, json);
+         array.add(json);
+      }
+
+      return array;
+   }
+
+   public long getSessionStartTime() {
+      return this.sessionStartTime;
+   }
+
+   private void loginWithDeviceCode() {
+      AccountAuthenticator.refreshDeviceCodeAccount(this);
+   }
+
+   public void addPlayTime(long l) {
+      this.playTimeMillis += l;
+   }
+
+   public void markUnbannedOnServer(String str) {
+      this.bannedServers.remove(str);
+      this.bannedServerIcons.remove(str);
+      if ((Long)this.unbannedServers.get(str) == null) {
+         this.unbannedServers.put(str, System.currentTimeMillis());
+         C_22168528 location = new C_22168528("servers/" + str + "/icon");
+         this.unbannedServerIcons.put(str, new TuplePair(location, (C_66554568)mc.m_65924382().m_17123242(location)));
+      } else {
+         this.unbannedServers.remove(str);
+         this.unbannedServers.put(str, System.currentTimeMillis());
+      }
+   }
+
+   public HashMap getBannedServers() {
+      return this.bannedServers;
+   }
+
+   public int getRenderX() {
+      return this.renderX;
+   }
+
+   public HashMap getUnbannedServers() {
+      return this.unbannedServers;
+   }
+
+   public void markBannedOnServer(String str, Long val) {
+      this.unbannedServers.remove(str);
+      this.unbannedServerIcons.remove(str);
+      if ((Long)this.bannedServers.get(str) == null) {
+         this.bannedServers.put(str, val);
+         C_22168528 location = new C_22168528("servers/" + str + "/icon");
+         this.bannedServerIcons.put(str, new TuplePair(location, (C_66554568)mc.m_65924382().m_17123242(location)));
+      } else {
+         this.bannedServers.remove(str);
+         this.bannedServers.put(str, val);
+      }
+   }
+
+   public long getLastLoginTime() {
+      return this.lastLoginTime;
+   }
+
+   public HashMap getUnbannedServerIcons() {
+      return this.unbannedServerIcons;
+   }
+
+   public void setSessionStartTime(long l) {
+      this.sessionStartTime = l;
+   }
+
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
+      if (mouseButton == 0 && RenderUtil.isHovered(this.renderX, this.renderY, this.renderWidth, this.renderHeight, mouseX, mouseY)) {
+         if (!KeyboardInputUtil.isKeyDown(157) && !KeyboardInputUtil.isKeyDown(29)) {
+            if (!this.timeHelper.reached(250L)
+               && (AccountManagerScreen.instance.getActiveLoginTask() == null || AccountManagerScreen.instance.getActiveLoginTask().isDone())) {
+               this.authenticateAsync();
+            }
+
+            this.timeHelper.reset();
+         } else {
+            this.marked = !this.marked;
+         }
+      }
+   }
+
+   private void loginWithExternalBrowser() {
+      AccountAuthenticator.refreshExternalBrowserAccount(this);
+   }
+
+   public long getPlayTimeMillis() {
+      return this.playTimeMillis;
+   }
+
+   public AccountEntry(String str, JsonObject json, AccountLoginType accountLoginType) {
+      this.working = true;
+      this.lastLoginTime = 0L;
+      this.playTimeMillis = 0L;
+      this.sessionStartTime = 0L;
+      this.bannedServers = new HashMap();
+      this.unbannedServers = new HashMap();
+      this.bannedServerIcons = new HashMap();
+      this.unbannedServerIcons = new HashMap();
+      this.loggedIn = false;
+      this.username = str;
+      this.accountData = json;
+      this.loginType = accountLoginType;
+      this.lastLoginTime = System.currentTimeMillis();
+   }
+
+   public boolean isMarked() {
+      return this.marked;
+   }
+
+   private void authenticateAsync() {
+      switch (this.loginType) {
+         case MICROSOFT_CREDENTIALS:
+            AccountManagerScreen.instance.setActiveLoginTask(CompletableFuture.runAsync(() -> this.loginWithCredentials()));
+            break;
+         case MICROSOFT_DEVICE_CODE:
+            AccountManagerScreen.instance.setActiveLoginTask(CompletableFuture.runAsync(() -> this.loginWithDeviceCode()));
+            break;
+         case MICROSOFT_EXTERNAL_BROWSER:
+            AccountManagerScreen.instance.setActiveLoginTask(CompletableFuture.runAsync(() -> this.loginWithExternalBrowser()));
+            break;
+         case MICROSOFT_ACCESS_TOKEN:
+            AccountManagerScreen.instance.setActiveLoginTask(CompletableFuture.runAsync(() -> AccountAuthenticator.loginWithSavedAccessToken(this)));
+            break;
+         case CRACKED:
+            AccountManagerScreen.instance.setActiveLoginTask(CompletableFuture.runAsync(() -> this.loginAsCracked()));
+            break;
+         case THE_ALTENING:
+            AccountManagerScreen.instance.setActiveLoginTask(CompletableFuture.runAsync(() -> AccountAuthenticator.loginSavedTheAlteningAccount(this)));
+      }
+   }
+
+   private void drawServerIcon(int n, int n2, C_22168528 location) {
+      mc.m_65924382().m_69671809(location);
+      C_37925375.m_94088189();
+      C_29058632.m_38144770(n, n2, 0.0F, 0.0F, 10, 10, 10.0F, 10.0F);
+      C_37925375.m_72824863();
+   }
+
+   public HashMap deserializeServerMap(JsonArray array) {
+      if (array == null) {
+         return new HashMap();
+      } else {
+         HashMap map = new HashMap();
+
+         for (JsonElement elem : array) {
+            if (elem instanceof JsonObject) {
+               try {
+                  JsonObject json = (JsonObject)elem;
+                  JsonPropertyCodec stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
+                  String str = "";
+                  String str3 = (String)stringCodec.read("Key", str, json);
+                  stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getLongCodec();
+                  Long minvalue = Long.MIN_VALUE;
+                  Long val2 = (Long)stringCodec.read("Value", minvalue, json);
+                  if (!str3.isEmpty() && val2 != Long.MIN_VALUE) {
+                     map.put(str3, val2);
+                  }
+               } catch (Exception e) {
+               }
+            }
+         }
+
+         return map;
+      }
+   }
+}

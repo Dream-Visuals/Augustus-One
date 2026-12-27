@@ -1,0 +1,92 @@
+package net.augustus.modules.render;
+
+import net.augustus.ClientManagers;
+import net.augustus.render.RenderUtil;
+import net.augustus.utils.animation.AnimationUtil;
+import net.augustus.utils.animation.EasingType;
+import net.augustus.utils.interfaces.MC;
+import net.augustus.utils.render.BlurShadowManager;
+import net.augustus.utils.render.ColorUtil;
+import net.augustus.utils.render.ShaderRenderPass;
+import net.minecraft.unmapped.C_23014920;
+import net.minecraft.unmapped.C_23708450;
+
+public class KeyStrokeTile {
+   private final String label;
+   private final C_23708450 keyBinding;
+   private final int offsetX;
+   private final int offsetY;
+   private final int width;
+   private final int height;
+   private final C_23014920 fontRenderer = MC.mc.f_21497584;
+   private boolean wasKeyDown = false;
+   private final AnimationUtil pressAnimation = new AnimationUtil(0.0F, 0.0F, 0.0F, 0.0F);
+
+   public KeyStrokeTile(String str, C_23708450 keyBinding2, int n, int n2, int n3, int n4) {
+      this.label = str;
+      this.keyBinding = keyBinding2;
+      this.offsetX = n;
+      this.offsetY = n2;
+      this.width = n3;
+      this.height = n4;
+   }
+
+   public void render(int n, int n2) {
+      if (this.wasKeyDown != this.keyBinding.m_70603120()) {
+         this.pressAnimation
+            .start((int)ClientManagers.moduleManager.keyStrokes.fadeSpeed.getValue(), EasingType.easeInOutSine, this.keyBinding.m_70603120() ? 1 : 0, false);
+      }
+
+      this.wasKeyDown = this.keyBinding.m_70603120();
+      float easedProgress = (float)this.pressAnimation.getEasedProgress();
+      int colorInt = ClientManagers.moduleManager.keyStrokes.backgroundColorPressed.getColorInt(0);
+      int n3 = ColorUtil.lerpRgba(colorInt, ClientManagers.moduleManager.keyStrokes.backgroundColor.getColorInt(0), easedProgress);
+      colorInt = ClientManagers.moduleManager.keyStrokes.keyColorPressed.getColorInt(0);
+      int n4 = ColorUtil.lerpRgba(colorInt, ClientManagers.moduleManager.keyStrokes.keyColor.getColorInt(0), easedProgress);
+      BlurShadowManager.enableOneShotPass(
+         ClientManagers.moduleManager.keyStrokes.blurShadowSettings.isBlurActive(), ClientManagers.moduleManager.keyStrokes.blurShadowSettings.isShadowActive()
+      );
+      BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackgroundPass(n, n2, n3, shaderRenderPass));
+      this.fontRenderer
+         .drawString(
+            this.label,
+            n + this.offsetX + this.width / 2.0F - this.fontRenderer.m_09235706(this.label) / 2.0F + 0.5F,
+            n2 + this.offsetY + this.height / 2.0F - 3.5F,
+            n4
+         );
+   }
+
+   public String getLabel() {
+      return this.label;
+   }
+
+   public C_23708450 getKeyBinding() {
+      return this.keyBinding;
+   }
+
+   public int getOffsetX() {
+      return this.offsetX;
+   }
+
+   public int getOffsetY() {
+      return this.offsetY;
+   }
+
+   public int getWidth() {
+      return this.width;
+   }
+
+   public int getHeight() {
+      return this.height;
+   }
+
+   private void renderBackgroundPass(int n, int n2, int n3, ShaderRenderPass shaderRenderPass) {
+      RenderUtil.drawRect(
+         n + this.offsetX,
+         n2 + this.offsetY,
+         n + this.offsetX + this.width,
+         n2 + this.offsetY + this.height,
+         ClientManagers.moduleManager.keyStrokes.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n3))
+      );
+   }
+}
