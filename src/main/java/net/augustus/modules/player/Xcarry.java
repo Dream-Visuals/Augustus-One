@@ -5,7 +5,7 @@ import net.augustus.events.EventPacket;
 import net.augustus.events.listeners.PacketListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.minecraft.unmapped.C_07273679;
+import net.minecraft.network.packet.c2s.play.CloseInventoryMenuC2SPacket;
 
 public class Xcarry extends Module implements PacketListener {
    public Xcarry() {
@@ -27,7 +27,8 @@ public class Xcarry extends Module implements PacketListener {
 
    @Override
    public void onPacketSend(EventPacket event) {
-      if (event.getPacket() instanceof C_07273679 && ((C_07273679)event.getPacket()).getWindowId() == mc.f_28396371.f_25936683.f_66294390) {
+      if (event.getPacket() instanceof CloseInventoryMenuC2SPacket
+         && ((CloseInventoryMenuC2SPacket)event.getPacket()).getWindowId() == mc.player.menu.networkId) {
          event.cancel();
       }
    }

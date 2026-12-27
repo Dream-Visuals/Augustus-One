@@ -6,14 +6,14 @@ import net.augustus.render.RenderUtil;
 import net.augustus.ui.GuiButtonClickHandler;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43588014;
-import net.minecraft.unmapped.C_84978437;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_88528069;
+import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
+import net.minecraft.client.gui.screen.menu.options.OptionsScreen;
+import net.minecraft.client.gui.screen.menu.world.SelectWorldScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.render.platform.GlStateManager;
 
 public class ClassicMainMenuScreen extends AbstractMainMenuScreen {
-   private void onClientMenuClick(C_85125467 button) {
+   private void onClientMenuClick(ButtonWidget button) {
       this.openScreen(new ClientTabContainerScreen(this, 0));
    }
 
@@ -44,11 +44,11 @@ public class ClassicMainMenuScreen extends AbstractMainMenuScreen {
       int n6 = this.getCenterX() + 2;
       n3 = n + 60;
       optionsLabel2 = this.quitLabel;
-      this.addButton(n6, n3, 98, 20, optionsLabel2, button2 -> this.f_78495264.m_12353564());
+      this.addButton(n6, n3, 98, 20, optionsLabel2, button2 -> this.minecraft.stop());
       n3 = this.getCenterX() - 100;
       int n9 = n - 24;
       String singleplayerLabel2 = this.singleplayerLabel;
-      GuiButtonClickHandler guiButtonClickHandler3 = button3 -> this.openScreen(new C_43588014(this));
+      GuiButtonClickHandler guiButtonClickHandler3 = button3 -> this.openScreen(new SelectWorldScreen(this));
       this.addButton(n3, n9, 200, 20, singleplayerLabel2, guiButtonClickHandler3);
       int n12 = this.getCenterX() - 100;
       optionsLabel2 = this.multiplayerLabel;
@@ -59,8 +59,8 @@ public class ClassicMainMenuScreen extends AbstractMainMenuScreen {
       this.addButton(n14, n3, 200, 20, optionsLabel2, button5 -> this.onClientMenuClick(button5));
    }
 
-   private void onMultiplayerClick(C_85125467 button) {
-      this.openScreen(new C_84978437(this));
+   private void onMultiplayerClick(ButtonWidget button) {
+      this.openScreen(new MultiplayerScreen(this));
    }
 
    @Override
@@ -69,13 +69,13 @@ public class ClassicMainMenuScreen extends AbstractMainMenuScreen {
       BlurShadowManager.enableNormalPassOnce();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderMenuBackdrop(shaderRenderPass));
       super.drawContent(n, n2, f);
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       this.drawCenteredScaledString(
          Augustus.getInstance().getName(), this.getCenterX() / 5.0F, ((this.getCenterY() / 2.0F - 24.0F) / 5.0F - 3.0F) / 2.0F + 3.0F, 5.0F
       );
    }
 
-   private void onOptionsClick(C_85125467 button) {
-      this.openScreen(new C_88528069(this, this.f_78495264.f_58088711));
+   private void onOptionsClick(ButtonWidget button) {
+      this.openScreen(new OptionsScreen(this, this.minecraft.options));
    }
 }

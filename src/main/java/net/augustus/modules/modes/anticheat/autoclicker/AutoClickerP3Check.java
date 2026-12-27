@@ -6,17 +6,17 @@ import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
+import net.minecraft.world.HitResult.Type;
 
 public class AutoClickerP3Check extends ModuleMode {
    private int attacksThisTick;
    private final TimeHelper timeHelper;
-   private C_74425583 currentTarget;
+   private LivingEntity currentTarget;
    private final ArrayList zeroHurtTimeAttackSamples;
    private double violationLevel = 0.0;
 
@@ -39,19 +39,19 @@ public class AutoClickerP3Check extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_20099658) {
-         boolean flag = mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583;
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerMoveC2SPacket) {
+         boolean flag = mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity;
          if (this.timeHelper.reached(3000L)) {
             this.currentTarget = null;
          }
 
          if (flag && this.attacksThisTick > 0) {
             this.timeHelper.reset();
-            this.currentTarget = (C_74425583)mc.f_81460813.f_38514196;
+            this.currentTarget = (LivingEntity)mc.crosshairTarget.entity;
          }
 
-         if (flag && ((C_74425583)mc.f_81460813.f_38514196).f_51635995 == 0 && ((C_74425583)mc.f_81460813.f_38514196).prevHurtTime == 0) {
+         if (flag && ((LivingEntity)mc.crosshairTarget.entity).damagedTimer == 0 && ((LivingEntity)mc.crosshairTarget.entity).prevHurtTime == 0) {
             if (this.currentTarget == null) {
                return;
             }
@@ -93,7 +93,7 @@ public class AutoClickerP3Check extends ModuleMode {
          this.attacksThisTick = 0;
       }
 
-      if (packet instanceof C_94816707 && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+      if (packet instanceof PlayerInteractEntityC2SPacket && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK) {
          this.attacksThisTick++;
       }
    }

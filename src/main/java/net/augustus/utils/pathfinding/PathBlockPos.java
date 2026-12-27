@@ -1,19 +1,19 @@
 package net.augustus.utils.pathfinding;
 
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 public class PathBlockPos {
-   private C_94584382 cachedVec;
+   private Vec3d cachedVec;
    public final int y;
    private int cachedHash = 0;
    public final int z;
-   private C_15815210 blockState;
+   private BlockState blockState;
    public final int x;
    private String cachedKey = null;
 
-   public C_15815210 getBlockState() {
+   public BlockState getBlockState() {
       return this.blockState;
    }
 
@@ -61,7 +61,7 @@ public class PathBlockPos {
       return Math.sqrt(d * d + d2 * d2 + d3 * d3);
    }
 
-   public void setBlockState(C_15815210 state) {
+   public void setBlockState(BlockState state) {
       this.blockState = state;
    }
 
@@ -69,13 +69,13 @@ public class PathBlockPos {
       return this.cachedKey == null ? (this.cachedKey = this.x + "_" + this.y + "_" + this.z) : this.cachedKey;
    }
 
-   public C_32594356 toBlockPos() {
-      return new C_32594356(this.x, this.y, this.z);
+   public BlockPos toBlockPos() {
+      return new BlockPos(this.x, this.y, this.z);
    }
 
-   public C_94584382 toVec3() {
+   public Vec3d toVec3() {
       if (this.cachedVec == null) {
-         this.cachedVec = new C_94584382(this.x, this.y, this.z);
+         this.cachedVec = new Vec3d(this.x, this.y, this.z);
       }
 
       return this.cachedVec;

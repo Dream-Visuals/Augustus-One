@@ -41,12 +41,12 @@ import net.augustus.settings.StringValue;
 import net.augustus.settings.options.VelocityCancelPacketOption;
 import net.augustus.settings.options.VelocityLagTimingOption;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04411667;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_81132206;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.SoundEventS2CPacket;
 
 public class Velocity extends Module implements MoveInputListener, PacketListener, TickListener, PacketDelayListener {
    public final MultiModeSetting mode;
@@ -140,11 +140,11 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
       this.toggleEventSubscription(25);
    }
 
-   private boolean canProcessVelocity(C_57778754 player) {
+   private boolean canProcessVelocity(LocalClientPlayerEntity player) {
       return player == null
          ? false
          : (!this.notWhileSPressed.getValue() || !this.movingBackward)
-            && (!player.m_52552341() || !this.ignoreFire.getValue())
+            && (!player.isOnFire() || !this.ignoreFire.getValue())
             && (!ClientManagers.moduleManager.longJump.isToggled() || !this.notWhileLongJump.getValue());
    }
 
@@ -155,38 +155,40 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
-      C_57778754 thePlayer = mc.f_28396371;
+      LocalClientPlayerEntity thePlayer = mc.player;
       if (this.canProcessVelocity(thePlayer)) {
-         C_03562565 packet = event.getPacket();
-         if (this.lagDuration.getValue() > 0.0 && packet instanceof C_27971442 && ((C_27971442)packet).m_74342766() == thePlayer.m_27036738()) {
+         Packet packet = event.getPacket();
+         if (this.lagDuration.getValue() > 0.0
+            && packet instanceof EntityVelocityS2CPacket
+            && ((EntityVelocityS2CPacket)packet).getId() == thePlayer.getNetworkId()) {
             this.velocityLagTimer.reset();
          }
 
-         if (this.lagDurationExplosion.getValue() > 0.0 && packet instanceof C_04411667) {
+         if (this.lagDurationExplosion.getValue() > 0.0 && packet instanceof ExplosionS2CPacket) {
             this.explosionLagTimer.reset();
          }
 
-         if (thePlayer.f_47825615 && VelocityLagTimingOption.isOptionSelected(VelocityLagTimingOption.ON_GROUND)
-            || !thePlayer.f_47825615 && VelocityLagTimingOption.isOptionSelected(VelocityLagTimingOption.IN_AIR)) {
+         if (thePlayer.onGround && VelocityLagTimingOption.isOptionSelected(VelocityLagTimingOption.ON_GROUND)
+            || !thePlayer.onGround && VelocityLagTimingOption.isOptionSelected(VelocityLagTimingOption.IN_AIR)) {
             TimeHelper velocityLagTimer2 = this.velocityLagTimer;
-            event.setDelayed(!velocityLagTimer2.reached(this.lagDuration.getValue()) && thePlayer.f_41909716 > 20);
+            event.setDelayed(!velocityLagTimer2.reached(this.lagDuration.getValue()) && thePlayer.ticks > 20);
             velocityLagTimer2 = this.explosionLagTimer;
-            event.setDelayed(!velocityLagTimer2.reached(this.lagDurationExplosion.getValue()) && thePlayer.f_41909716 > 20);
+            event.setDelayed(!velocityLagTimer2.reached(this.lagDurationExplosion.getValue()) && thePlayer.ticks > 20);
          }
       }
    }
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (this.canProcessVelocity(mc.f_28396371)) {
-         C_03562565 packet = event.getPacket();
-         if (mc.f_28396371 != null && mc.f_28396371.f_41909716 > 20) {
+      if (this.canProcessVelocity(mc.player)) {
+         Packet packet = event.getPacket();
+         if (mc.player != null && mc.player.ticks > 20) {
             this.handlePacketCanceling(event);
          }
 
-         if (packet instanceof C_81132206 && this.cancelDamageSoundsFromOtherPlayers.getValue()) {
-            C_81132206 packet2 = (C_81132206)packet;
-            if (packet2.m_80028015().equalsIgnoreCase("game.player.hurt") || packet2.m_80028015().equalsIgnoreCase("game.player.die")) {
+         if (packet instanceof SoundEventS2CPacket && this.cancelDamageSoundsFromOtherPlayers.getValue()) {
+            SoundEventS2CPacket packet2 = (SoundEventS2CPacket)packet;
+            if (packet2.getSound().equalsIgnoreCase("game.player.hurt") || packet2.getSound().equalsIgnoreCase("game.player.die")) {
                event.cancel();
             }
          }
@@ -199,10 +201,10 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
    }
 
    public void handlePacketCanceling(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_27971442) {
-         C_27971442 packet2 = (C_27971442)packet;
-         if (packet2.m_74342766() == mc.f_28396371.m_27036738() && packet2.m_07745354() != 0 && packet2.m_21923455() != 0) {
+      Packet packet = event.getPacket();
+      if (packet instanceof EntityVelocityS2CPacket) {
+         EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+         if (packet2.getId() == mc.player.getNetworkId() && packet2.getVelocityX() != 0 && packet2.getVelocityZ() != 0) {
             for (VelocityCancelPacketOption option : VelocityCancelPacketOption.values()) {
                if (this.shouldCancelPacketOption(option)) {
                   VelocityCancelPacketOption.setRemainingCancelCount(option, (int)VelocityCancelPacketOption.getPacketCountSetting(option).getValue());
@@ -211,7 +213,7 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
 
             return;
          }
-      } else if (packet instanceof C_24866764) {
+      } else if (packet instanceof PlayerMoveS2CPacket) {
          for (VelocityCancelPacketOption option2 : VelocityCancelPacketOption.values()) {
             VelocityCancelPacketOption.setRemainingCancelCount(option2, 0);
          }
@@ -235,8 +237,8 @@ public class Velocity extends Module implements MoveInputListener, PacketListene
       return option.isSelected()
          && (
             VelocityCancelPacketOption.getCancelTypeSetting(option).getSelectedValue().equals("Always")
-               || VelocityCancelPacketOption.getCancelTypeSetting(option).getSelectedValue().equals("OnlyInAir") && !mc.f_28396371.f_47825615
-               || VelocityCancelPacketOption.getCancelTypeSetting(option).getSelectedValue().equals("OnlyOnGround") && mc.f_28396371.f_47825615
+               || VelocityCancelPacketOption.getCancelTypeSetting(option).getSelectedValue().equals("OnlyInAir") && !mc.player.onGround
+               || VelocityCancelPacketOption.getCancelTypeSetting(option).getSelectedValue().equals("OnlyOnGround") && mc.player.onGround
          );
    }
 

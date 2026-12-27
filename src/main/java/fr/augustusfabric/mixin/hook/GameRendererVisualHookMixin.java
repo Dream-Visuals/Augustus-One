@@ -15,162 +15,143 @@ import net.augustus.events.listeners.WorldColorListener;
 import net.augustus.modules.render.Ambiance;
 import net.augustus.modules.render.NoBob;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_03140863;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(C_03140863.class)
+/**
+ * Ajouts visuels d'Augustus dans EntityRenderer qui n'étaient pas portés :
+ * distance du brouillard (Ambiance), balancement de l'écran (NoBob), format d'image (événement Perspective),
+ * couleur du brouillard (événement WorldColor), AntiBlind et vision nocturne forcée dans le brouillard.
+ * Toutes les injections sont facultatives (require = 0) : un autre mod qui réécrit ces lignes ne fait pas planter le jeu.
+ */
+@Mixin(GameRenderer.class)
 public abstract class GameRendererVisualHookMixin {
-   @Shadow
-   private float f_67645408;
-   @Shadow
-   private float f_99338360;
-   @Shadow
-   private float f_36114896;
-   @Shadow
-   private float f_02365637;
-   @Unique
-   private boolean augustus$fogNightVision;
+	@Shadow private float renderDistance;
+	@Shadow private float fogRed;
+	@Shadow private float fogGreen;
+	@Shadow private float fogBlue;
 
-   @Inject(
-      method = "m_93047407(FI)V",
-      at = @At(value = "FIELD", target = "Lnet/minecraft/unmapped/C_03140863;f_67645408:F", opcode = 181, ordinal = 0, shift = Shift.AFTER),
-      require = 0
-   )
-   private void augustus$fogDistance(float tickDelta, int anaglyphFilter, CallbackInfo ci) {
-      try {
-         Ambiance a = ClientManagers.moduleManager.ambiance;
-         if (a.isToggled() && a.customFogDistance.getValue()) {
-            this.f_67645408 = (float)a.fogDistance.getValue();
-         }
-      } catch (Throwable e) {
-      }
-   }
+	@Unique private boolean augustus$fogNightVision;
 
-   @ModifyArg(
-      method = "m_93047407(FI)V",
-      at = @At(value = "INVOKE", target = "Lorg/lwjgl/util/glu/Project;gluPerspective(FFFF)V", remap = false),
-      index = 1,
-      require = 0
-   )
-   private float augustus$aspectRatio(float aspect) {
-      try {
-         return PerspectiveListener.onPerspective(aspect, false).getAspectRatio();
-      } catch (Throwable e) {
-         return aspect;
-      }
-   }
+	// ---- setupCamera ----
 
-   @ModifyArg(
-      method = "m_38540407(FI)V",
-      at = @At(value = "INVOKE", target = "Lorg/lwjgl/util/glu/Project;gluPerspective(FFFF)V", remap = false),
-      index = 1,
-      require = 0
-   )
-   private float augustus$handAspectRatio(float aspect) {
-      try {
-         return PerspectiveListener.onPerspective(aspect, true).getAspectRatio();
-      } catch (Throwable e) {
-         return aspect;
-      }
-   }
+	@Inject(method = "setupCamera(FI)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/render/GameRenderer;renderDistance:F",
+		opcode = org.objectweb.asm.Opcodes.PUTFIELD, ordinal = 0, shift = At.Shift.AFTER), require = 0)
+	private void augustus$fogDistance(float tickDelta, int anaglyphFilter, CallbackInfo ci) {
+		try {
+			Ambiance a = ClientManagers.moduleManager.ambiance;
+			if (a.isToggled() && a.customFogDistance.getValue()) renderDistance = (float) a.fogDistance.getValue();
+		} catch (Throwable ignored) {
+		}
+	}
 
-   @WrapWithCondition(method = "m_93047407(FI)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_03140863;m_21321075(F)V"), require = 0)
-   private boolean augustus$noBob(C_03140863 self, float tickDelta) {
-      try {
-         NoBob n = ClientManagers.moduleManager.noBob;
-         return !n.isToggled() || !n.mode.getSelectedValue().equals("NoScreenBobbing");
-      } catch (Throwable e) {
-         return true;
-      }
-   }
+	@ModifyArg(method = "setupCamera(FI)V", at = @At(value = "INVOKE", target = "Lorg/lwjgl/util/glu/Project;gluPerspective(FFFF)V", remap = false), index = 1, require = 0)
+	private float augustus$aspectRatio(float aspect) {
+		try {
+			return PerspectiveListener.onPerspective(aspect, false).getAspectRatio();
+		} catch (Throwable t) {
+			return aspect;
+		}
+	}
 
-   @Inject(
-      method = "m_71540342(F)V",
-      at = @At(value = "FIELD", target = "Lnet/minecraft/unmapped/C_03140863;f_35850235:F", opcode = 180, ordinal = 0),
-      require = 0
-   )
-   private void augustus$worldColor(
-      float tickDelta, CallbackInfo ci, @Local(index = 14) LocalFloatRef red, @Local(index = 15) LocalFloatRef green, @Local(index = 16) LocalFloatRef blue
-   ) {
-      try {
-         EventWorldColor e = WorldColorListener.onWorldColor(red.get(), green.get(), blue.get(), WorldColorType.WORLD_COLOR);
-         red.set(e.getRed());
-         green.set(e.getGreen());
-         blue.set(e.getBlue());
-      } catch (Throwable e2) {
-      }
-   }
+	@ModifyArg(method = "renderItemInHand(FI)V", at = @At(value = "INVOKE", target = "Lorg/lwjgl/util/glu/Project;gluPerspective(FFFF)V", remap = false), index = 1, require = 0)
+	private float augustus$handAspectRatio(float aspect) {
+		try {
+			return PerspectiveListener.onPerspective(aspect, true).getAspectRatio();
+		} catch (Throwable t) {
+			return aspect;
+		}
+	}
 
-   @Inject(
-      method = "m_87314042(F)V",
-      at = @At(value = "FIELD", target = "Lnet/minecraft/unmapped/C_03140863;f_02365637:F", opcode = 181, ordinal = 0, shift = Shift.AFTER),
-      require = 0
-   )
-   private void augustus$fogColor(float tickDelta, CallbackInfo ci) {
-      try {
-         EventWorldColor e = WorldColorListener.onWorldColor(this.f_99338360, this.f_36114896, this.f_02365637, WorldColorType.FOG_COLOR);
-         this.f_99338360 = e.getRed();
-         this.f_36114896 = e.getGreen();
-         this.f_02365637 = e.getBlue();
-      } catch (Throwable e2) {
-      }
+	/** NoBob en mode « NoScreenBobbing » : pas de balancement de la caméra. */
+	@WrapWithCondition(method = "setupCamera(FI)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;applyViewBobbing(F)V"), require = 0)
+	private boolean augustus$noBob(GameRenderer self, float tickDelta) {
+		try {
+			NoBob n = ClientManagers.moduleManager.noBob;
+			return !(n.isToggled() && n.mode.getSelectedValue().equals("NoScreenBobbing"));
+		} catch (Throwable t) {
+			return true;
+		}
+	}
 
-      try {
-         this.augustus$fogNightVision = NightVisionListener.onNightVision(false, NightVisionPhase.FOG_NIGHT_VISION).isEnabled();
-      } catch (Throwable e2) {
-         this.augustus$fogNightVision = false;
-      }
-   }
+	// ---- updateLightMap (couleur du monde) ----
 
-   @WrapOperation(
-      method = "m_87314042(F)V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_74425583;m_27258118(Lnet/minecraft/unmapped/C_26934808;)Z"),
-      require = 0
-   )
-   private boolean augustus$clearColorEffect(C_74425583 entity, C_26934808 effect, Operation<Boolean> original) {
-      if (effect == C_26934808.f_80991810 && augustus$antiBlind(entity)) {
-         return false;
-      } else {
-         boolean has = (Boolean)original.call(new Object[]{entity, effect});
-         return effect == C_26934808.f_03016022 && this.augustus$fogNightVision ? true : has;
-      }
-   }
+	/**
+	 * Événement WorldColor WORLD_COLOR (Ambiance « CustomWorldColor »), au même endroit que l'original :
+	 * juste après le « * 0.96F + 0.03F » des trois canaux de la lightmap, avant l'assombrissement du ciel.
+	 */
+	@Inject(method = "updateLightMap(F)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/render/GameRenderer;skyDarkness:F",
+		opcode = org.objectweb.asm.Opcodes.GETFIELD, ordinal = 0), require = 0)
+	private void augustus$worldColor(float tickDelta, CallbackInfo ci,
+			@Local(index = 14) LocalFloatRef red, @Local(index = 15) LocalFloatRef green, @Local(index = 16) LocalFloatRef blue) {
+		try {
+			EventWorldColor e = WorldColorListener.onWorldColor(red.get(), green.get(), blue.get(), WorldColorType.WORLD_COLOR);
+			red.set(e.getRed());
+			green.set(e.getGreen());
+			blue.set(e.getBlue());
+		} catch (Throwable ignored) {
+		}
+	}
 
-   @WrapOperation(
-      method = "m_87314042(F)V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_03140863;m_36341285(Lnet/minecraft/unmapped/C_74425583;F)F"),
-      require = 0
-   )
-   private float augustus$fogNightVisionScale(C_03140863 self, C_74425583 entity, float tickDelta, Operation<Float> original) {
-      return !this.augustus$fogNightVision && entity.m_71815087(C_26934808.f_03016022) != null
-         ? (Float)original.call(new Object[]{self, entity, tickDelta})
-         : 1.0F;
-   }
+	// ---- setupClearColor (couleur du brouillard) ----
 
-   @WrapOperation(
-      method = "m_64444646(IF)V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_74425583;m_27258118(Lnet/minecraft/unmapped/C_26934808;)Z"),
-      require = 0
-   )
-   private boolean augustus$fogEffect(C_74425583 entity, C_26934808 effect, Operation<Boolean> original) {
-      return effect == C_26934808.f_80991810 && augustus$antiBlind(entity) ? false : (Boolean)original.call(new Object[]{entity, effect});
-   }
+	/** Événement WorldColor FOG_COLOR, juste après la couleur de brouillard du monde. */
+	@Inject(method = "setupClearColor(F)V", at = @At(value = "FIELD", target = "Lnet/minecraft/client/render/GameRenderer;fogBlue:F",
+		opcode = org.objectweb.asm.Opcodes.PUTFIELD, ordinal = 0, shift = At.Shift.AFTER), require = 0)
+	private void augustus$fogColor(float tickDelta, CallbackInfo ci) {
+		try {
+			EventWorldColor e = WorldColorListener.onWorldColor(fogRed, fogGreen, fogBlue, WorldColorType.FOG_COLOR);
+			fogRed = e.getRed();
+			fogGreen = e.getGreen();
+			fogBlue = e.getBlue();
+		} catch (Throwable ignored) {
+		}
+		try {
+			augustus$fogNightVision = NightVisionListener.onNightVision(false, NightVisionPhase.FOG_NIGHT_VISION).isEnabled();
+		} catch (Throwable t) {
+			augustus$fogNightVision = false;
+		}
+	}
 
-   @Unique
-   private static boolean augustus$antiBlind(C_74425583 entity) {
-      try {
-         return entity == Minecraft.m_20213497().f_28396371 && ClientManagers.moduleManager.antiBlind.isToggled();
-      } catch (Throwable e) {
-         return false;
-      }
-   }
+	/** AntiBlind (pas de brouillard de cécité pour le joueur) et vision nocturne forcée dans la couleur du brouillard. */
+	@WrapOperation(method = "setupClearColor(F)V", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/entity/living/LivingEntity;hasStatusEffect(Lnet/minecraft/entity/living/effect/StatusEffect;)Z"), require = 0)
+	private boolean augustus$clearColorEffect(LivingEntity entity, StatusEffect effect, Operation<Boolean> original) {
+		if (effect == StatusEffect.BLINDNESS && augustus$antiBlind(entity)) return false;
+		boolean has = original.call(entity, effect);
+		if (effect == StatusEffect.NIGHTVISION && augustus$fogNightVision) return true;
+		return has;
+	}
+
+	@WrapOperation(method = "setupClearColor(F)V", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/render/GameRenderer;getNightVisionScale(Lnet/minecraft/entity/living/LivingEntity;F)F"), require = 0)
+	private float augustus$fogNightVisionScale(GameRenderer self, LivingEntity entity, float tickDelta, Operation<Float> original) {
+		// Vision nocturne forcée, ou effet absent : getNightVisionScale lirait un effet null (plantage).
+		if (augustus$fogNightVision || entity.getEffectInstance(StatusEffect.NIGHTVISION) == null) return 1.0F;
+		return original.call(self, entity, tickDelta);
+	}
+
+	@WrapOperation(method = "setupFog(IF)V", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/entity/living/LivingEntity;hasStatusEffect(Lnet/minecraft/entity/living/effect/StatusEffect;)Z"), require = 0)
+	private boolean augustus$fogEffect(LivingEntity entity, StatusEffect effect, Operation<Boolean> original) {
+		if (effect == StatusEffect.BLINDNESS && augustus$antiBlind(entity)) return false;
+		return original.call(entity, effect);
+	}
+
+	@Unique
+	private static boolean augustus$antiBlind(LivingEntity entity) {
+		try {
+			return entity == Minecraft.getInstance().player && ClientManagers.moduleManager.antiBlind.isToggled();
+		} catch (Throwable t) {
+			return false;
+		}
+	}
 }

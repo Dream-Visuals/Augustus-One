@@ -16,11 +16,11 @@ public class GeoBone implements IGeoBone {
    private float positionOffsetY;
    public boolean hidden;
    private float positionOffsetX;
-   public List<GeoCube> childCubes;
+   public List childCubes;
    private GeoBoneSnapshot initialSnapshot;
    public GeoBone parent;
    public Double inflate;
-   public List<GeoBone> childBones = new ArrayList();
+   public List childBones = new ArrayList();
    public Boolean reset;
    public float rotationPointY;
    public Object extraData;

@@ -27,14 +27,14 @@ import net.augustus.settings.options.AutoLeaveAfkConditionOption;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.math.NumberFormatUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_34399650;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_84978437;
-import net.minecraft.unmapped.C_95462098;
-import net.minecraft.unmapped.C_20099658.C_04602016;
-import net.minecraft.unmapped.C_20099658.C_12465969;
+import net.minecraft.client.gui.screen.menu.TitleScreen;
+import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Angles;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
 
 public class AutoLeave extends Module implements KeyListener, RenderListener, LoadWorldListener, TickListener, SoundListener, MoveInputListener, PacketListener {
    public final BooleanValue calculateWithHit = (BooleanValue)new BooleanValue(this, "CalculateWithHit", true).markVisualOnly();
@@ -93,8 +93,9 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
       BooleanValue booleanValue7 = calculateWithHit2;
       this.afktimerS = (DoubleValue)afkTimerSSetting.visibleWhen(() -> booleanValue7.getValue()).markVisualOnly();
       BooleanValue booleanValue8 = new BooleanValue(this, "Reset AfkTimer on worldchange", false);
-      final BooleanValue leaveIfAfk2 = this.leaveIfAfk;
-      this.resetAfkTimerOnWorldchange = (BooleanValue)((BooleanValue)booleanValue8.withVisibility(() -> leaveIfAfk2.getValue())).markVisualOnly();
+      calculateWithHit2 = this.leaveIfAfk;
+      BooleanValue booleanValue9 = calculateWithHit2;
+      this.resetAfkTimerOnWorldchange = (BooleanValue)((BooleanValue)booleanValue8.withVisibility(() -> booleanValue9.getValue())).markVisualOnly();
       this.leaveIfStaffArrives = (BooleanValue)((BooleanValue)new BooleanValue(this, "LeaveIfStaffArrives", false)
             .withVisibility(() -> isStaffDetectorEnabled()))
          .markVisualOnly();
@@ -102,8 +103,9 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
       this.leaveIfInWater = (BooleanValue)new BooleanValue(this, "LeaveIfInWater", false).markVisualOnly();
       this.leaveOnKey = (BooleanValue)new BooleanValue(this, "LeaveOnKey", false).markVisualOnly();
       KeybindSetting keybindSetting = new KeybindSetting(this, "Key");
-      final BooleanValue leaveOnKey2 = this.leaveOnKey;
-      this.key = (KeybindSetting)keybindSetting.visibleWhen(() -> leaveOnKey2.getValue()).markVisualOnly();
+      calculateWithHit2 = this.leaveOnKey;
+      BooleanValue booleanValue11 = calculateWithHit2;
+      this.key = (KeybindSetting)keybindSetting.visibleWhen(() -> booleanValue11.getValue()).markVisualOnly();
       this.mode = (StringValue)new StringValue(this, "Mode", "Lobby", new String[]{"Lobby", "Server"}).markVisualOnly();
       this.movementAfkTimer = new TimeHelper();
       this.rotationAfkTimer = new TimeHelper();
@@ -137,17 +139,17 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.calculateWithHit.getValue() && this.displayTime.getValue()) {
          double d = (int)(System.currentTimeMillis() - this.lastCombatHitTimeMs);
          String str = NumberFormatUtil.formatDecimal(d / 1000.0, 1);
-         C_23014920 fontRendererObj = mc.f_21497584;
-         int stringWidth = fontRendererObj.m_09235706(str);
-         int n = fontRendererObj.f_30706543 - 1;
-         fontRendererObj.m_72964882(
+         TextRenderer fontRendererObj = mc.textRenderer;
+         int stringWidth = fontRendererObj.getWidth(str);
+         int n = fontRendererObj.fontHeight - 1;
+         fontRendererObj.draw(
             str,
-            (int)((sr.m_39119333() - stringWidth) / 100.0 * this.xCoord.getValue()),
-            (int)((sr.m_16103615() - n) / 100.0 * this.yCoord.getValue()),
+            (int)((sr.getWidth() - stringWidth) / 100.0 * this.xCoord.getValue()),
+            (int)((sr.getHeight() - n) / 100.0 * this.yCoord.getValue()),
             d > this.time.getValue() ? Color.GREEN.getRGB() : Color.RED.getRGB()
          );
       }
@@ -157,9 +159,9 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
 
    @Override
    public void onSound(EventSound event) {
-      if (MathStatisticsUtil.isWithinTolerance(event.getX(), mc.f_28396371.f_78826675, 0.01)
-         && MathStatisticsUtil.isWithinTolerance(event.getY(), mc.f_28396371.f_31030949, 0.01)
-         && MathStatisticsUtil.isWithinTolerance(event.getZ(), mc.f_28396371.f_97691941, 0.01)) {
+      if (MathStatisticsUtil.isWithinTolerance(event.getX(), mc.player.x, 0.01)
+         && MathStatisticsUtil.isWithinTolerance(event.getY(), mc.player.y, 0.01)
+         && MathStatisticsUtil.isWithinTolerance(event.getZ(), mc.player.z, 0.01)) {
          if (event.getSoundName().equals("game.player.hurt.fall.small") || event.getSoundName().equals("game.player.hurt.fall.big")) {
             this.fallDamageSoundTimer.reset();
          }
@@ -172,15 +174,15 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
 
    @Override
    public void onEarlyTick() {
-      if (this.autoLeaveIfHeatsLow.getValue() && mc.f_28396371.getCurrentHealth() <= this.hearts.getValue()) {
+      if (this.autoLeaveIfHeatsLow.getValue() && mc.player.getCurrentHealth() <= this.hearts.getValue()) {
          this.tryLeaveIfCombatSafe();
       }
 
-      if (this.leaveIfInLava.getValue() && mc.f_28396371.m_16897760()) {
+      if (this.leaveIfInLava.getValue() && mc.player.isInLava()) {
          this.tryLeaveIfCombatSafe();
       }
 
-      if (this.leaveIfInWater.getValue() && mc.f_28396371.m_26067036()) {
+      if (this.leaveIfInWater.getValue() && mc.player.isInWater()) {
          this.tryLeaveIfCombatSafe();
       }
 
@@ -192,7 +194,7 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
          this.staffLeaveCooldownTimer.reset();
       }
 
-      if (mc.f_28396371.f_42219270 && !this.wasDead && this.leaveOnDeath.getValue()) {
+      if (mc.player.removed && !this.wasDead && this.leaveOnDeath.getValue()) {
          this.executeLeave();
       }
 
@@ -211,7 +213,7 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
          }
       }
 
-      this.wasDead = mc.f_28396371.f_42219270;
+      this.wasDead = mc.player.removed;
    }
 
    @Override
@@ -221,12 +223,12 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
          this.tryLeaveIfCombatSafe();
       }
 
-      if (keyCode != mc.f_58088711.f_15607202.m_31350030()
-         && keyCode != mc.f_58088711.f_46759128.m_31350030()
-         && keyCode != mc.f_58088711.f_20678369.m_31350030()
-         && keyCode != mc.f_58088711.f_25268871.m_31350030()
-         && keyCode != mc.f_58088711.f_94470987.m_31350030()
-         && keyCode != mc.f_58088711.f_89071996.m_31350030()) {
+      if (keyCode != mc.options.forwardKey.getKeyCode()
+         && keyCode != mc.options.backKey.getKeyCode()
+         && keyCode != mc.options.leftKey.getKeyCode()
+         && keyCode != mc.options.rightKey.getKeyCode()
+         && keyCode != mc.options.jumpKey.getKeyCode()
+         && keyCode != mc.options.sneakKey.getKeyCode()) {
          this.otherKeyAfkTimer.reset();
       }
    }
@@ -237,8 +239,8 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_04602016 || packet instanceof C_12465969) {
+      Packet packet = event.getPacket();
+      if (packet instanceof Angles || packet instanceof PositionAndAngles) {
          this.rotationAfkTimer.reset();
       }
    }
@@ -268,20 +270,19 @@ public class AutoLeave extends Module implements KeyListener, RenderListener, Lo
    }
 
    private void executeLeave() {
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "Lobby":
-            mc.f_28396371.m_83442988("/hub");
+            mc.player.sendChat("/hub");
             break;
          case "Server":
-            mc.f_91843158 = true;
-            boolean flag2 = mc.m_16222516();
-            mc.f_26407825.m_99760164();
-            mc.m_85741928((C_34399650)null);
+            mc.paused = true;
+            boolean flag2 = mc.isIntegratedServerRunning();
+            mc.world.disconnect();
+            mc.setWorld((ClientWorld)null);
             if (flag2) {
-               mc.m_52715402(new C_95462098());
+               mc.openScreen(new TitleScreen());
             } else {
-               mc.m_52715402(new C_84978437(new C_95462098()));
+               mc.openScreen(new MultiplayerScreen(new TitleScreen()));
             }
       }
    }

@@ -13,7 +13,7 @@ public class CosmeticsWidgetList {
    private int countedRows;
    private int posX;
    private int topY;
-   private ArrayList<CosmeticsMenuEntry> entries = new ArrayList();
+   private ArrayList entries = new ArrayList();
    private int visibleRowCount;
    private int currentDrawY;
    private int scrollOffset;
@@ -75,13 +75,15 @@ public class CosmeticsWidgetList {
             int n5 = this.currentDrawY - 1;
             int n6 = this.posX + n3 + 3;
             int bordercolor = CosmeticsColors.BORDER_COLOR;
-            renderer.drawRoundedRect(this.posX, n5, n6, n4, bordercolor, 5);
+            int n7 = n6;
+            renderer.drawRoundedRect(this.posX, n5, n7, n4, bordercolor, 5);
             renderer = this.parentGui.getRenderer();
             int n9 = this.posX + 1;
             n6 = this.posX + n3 + 3 - 1;
             int n10 = n4 - 1;
             int panelbackground = CosmeticsColors.PANEL_BACKGROUND;
-            renderer.drawRoundedRect(n9, this.currentDrawY, n6, n10, panelbackground, 5);
+            int n12 = n6;
+            renderer.drawRoundedRect(n9, this.currentDrawY, n12, n10, panelbackground, 5);
          }
 
          for (int i = this.scrollOffset; i < this.entries.size(); i++) {
@@ -118,7 +120,7 @@ public class CosmeticsWidgetList {
    private void countEntryRows(CosmeticsMenuEntry cosmeticsMenuEntry) {
       this.countedRows++;
       if (cosmeticsMenuEntry.isExpanded()) {
-         for (CosmeticsMenuEntry cosmeticsMenuEntry2 : cosmeticsMenuEntry.getChildren()) {
+         for (CosmeticsMenuEntry cosmeticsMenuEntry2 : (Iterable<CosmeticsMenuEntry>)(Iterable)cosmeticsMenuEntry.getChildren()) {
             this.countEntryRows(cosmeticsMenuEntry2);
          }
       }
@@ -165,7 +167,7 @@ public class CosmeticsWidgetList {
    public void recalculateScroll() {
       this.countedRows = 0;
 
-      for (CosmeticsMenuEntry cosmeticsMenuEntry : this.entries) {
+      for (CosmeticsMenuEntry cosmeticsMenuEntry : (Iterable<CosmeticsMenuEntry>)(Iterable)this.entries) {
          this.countEntryRows(cosmeticsMenuEntry);
       }
 

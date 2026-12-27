@@ -8,9 +8,9 @@ import net.augustus.utils.UnaryFunction;
 public interface ConfigurableFeature extends NamedConfigComponent {
    List getProperties();
 
-   void deserialize(ConfigSerializerProvider configSerializerProvider, JsonObject jsonObject, boolean flag, UnaryFunction unaryFunction);
+   void deserialize(ConfigSerializerProvider var1, JsonObject var2, boolean var3, UnaryFunction var4);
 
-   void addProperty(ConfigProperty configProperty);
+   void addProperty(ConfigProperty var1);
 
-   JsonObject serialize(ConfigSerializerProvider configSerializerProvider, JsonObject jsonObject, UnaryFunction unaryFunction);
+   JsonObject serialize(ConfigSerializerProvider var1, JsonObject var2, UnaryFunction var3);
 }

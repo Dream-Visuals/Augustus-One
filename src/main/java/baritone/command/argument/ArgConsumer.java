@@ -26,7 +26,7 @@ public class ArgConsumer implements IArgConsumer {
 
    @Override
    public ICommandArgument consumed() {
-      return (ICommandArgument)(this.consumed.size() > 0 ? (ICommandArgument)this.consumed.getLast() : CommandArguments.createUnknown());
+      return this.consumed.size() > 0 ? (ICommandArgument)this.consumed.getLast() : CommandArguments.createUnknown();
    }
 
    @Override
@@ -322,9 +322,9 @@ public class ArgConsumer implements IArgConsumer {
    public Stream tabCompleteDatatype(IDatatype datatype) {
       try {
          return datatype.tabComplete(this.context);
-      } catch (CommandException e) {
-      } catch (Exception e) {
-         e.printStackTrace();
+      } catch (CommandException var3) {
+      } catch (Exception e2) {
+         e2.printStackTrace();
       }
 
       return Stream.empty();

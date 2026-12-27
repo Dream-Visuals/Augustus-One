@@ -2,16 +2,16 @@ package net.augustus.events.listeners;
 
 import net.augustus.events.EventManager;
 import net.augustus.events.EventPotionParticle;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public interface PotionParticleListener {
    EventPotionParticle POTION_PARTICLE_EVENT = new EventPotionParticle();
 
-   static EventPotionParticle postPotionParticle(C_42232651 entity) {
+   static EventPotionParticle postPotionParticle(Entity entity) {
       EventPotionParticle.reset(POTION_PARTICLE_EVENT, entity);
       EventManager.getEventBus().post(65, POTION_PARTICLE_EVENT);
       return POTION_PARTICLE_EVENT;
    }
 
-   void onPotionParticle(EventPotionParticle eventPotionParticle);
+   void onPotionParticle(EventPotionParticle var1);
 }

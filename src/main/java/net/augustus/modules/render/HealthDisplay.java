@@ -15,11 +15,11 @@ import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
 
 public class HealthDisplay extends Module implements RenderListener {
-   private static final int HEART_SYMBOL_WIDTH = mc.f_21497584.m_09235706("❤");
+   private static final int HEART_SYMBOL_WIDTH = mc.textRenderer.getWidth("❤");
    private final DoubleValue scale = new DoubleValue(this, "Scale", 2.0, 0.5, 4.0, 2);
    private final DoubleValue posX = new DoubleValue(this, "PosX", 0.0, 0.0, 100.0, 2);
    private final DoubleValue posY = new DoubleValue(this, "PosY", 0.0, 0.0, 100.0, 2);
@@ -65,27 +65,27 @@ public class HealthDisplay extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      C_37925375.m_55305366();
-      C_37925375.m_77345436(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0F);
+   public void onRender2DPost(float partialTicks, Window sr) {
+      GlStateManager.pushMatrix();
+      GlStateManager.scalef(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0F);
       String str;
       String str2;
       int n;
       if (this.absorptionMode.getSelectedValue().equals("Separate")) {
-         str = MathStatisticsUtil.formatRounded(mc.f_28396371.getCurrentHealth(), (int)this.decimalPlaces.getValue());
-         str2 = MathStatisticsUtil.formatRounded(mc.f_28396371.m_25185826(), (int)this.decimalPlaces.getValue());
-         n = mc.f_21497584.m_09235706(str2) + (int)this.spacing.getValue(true);
+         str = MathStatisticsUtil.formatRounded(mc.player.getCurrentHealth(), (int)this.decimalPlaces.getValue());
+         str2 = MathStatisticsUtil.formatRounded(mc.player.getAbsorption(), (int)this.decimalPlaces.getValue());
+         n = mc.textRenderer.getWidth(str2) + (int)this.spacing.getValue(true);
       } else {
          str = MathStatisticsUtil.formatRounded(
-            mc.f_28396371.getCurrentHealth() + (this.absorptionMode.getSelectedValue().equals("Combined") ? mc.f_28396371.m_25185826() : 0.0F),
+            mc.player.getCurrentHealth() + (this.absorptionMode.getSelectedValue().equals("Combined") ? mc.player.getAbsorption() : 0.0F),
             (int)this.decimalPlaces.getValue()
          );
          str2 = null;
          n = 0;
       }
 
-      boolean flag2 = this.absorptionMode.getSelectedValue().equals("Separate") && mc.f_28396371.m_25185826() > 0.0F;
-      int n2 = mc.f_21497584.m_09235706(str) + (int)this.spacing.getValue(true);
+      boolean flag2 = this.absorptionMode.getSelectedValue().equals("Separate") && mc.player.getAbsorption() > 0.0F;
+      int n2 = mc.textRenderer.getWidth(str) + (int)this.spacing.getValue(true);
       double d = n2 + HEART_SYMBOL_WIDTH;
       double d2;
       if (flag2) {
@@ -95,12 +95,12 @@ public class HealthDisplay extends Module implements RenderListener {
       }
 
       int n3 = (int)(d + d2);
-      C_37925375.m_55521633(this.scale.getValue(), this.scale.getValue(), 1.0);
-      int n4 = (int)(mc.f_31800787 / this.scale.getValue());
-      int n5 = (int)(mc.f_74192110 / this.scale.getValue());
-      C_37925375.m_89474766(
+      GlStateManager.scaled(this.scale.getValue(), this.scale.getValue(), 1.0);
+      int n4 = (int)(mc.width / this.scale.getValue());
+      int n5 = (int)(mc.height / this.scale.getValue());
+      GlStateManager.translated(
          this.posX.getValue() / 100.0 * (n4 - (n3 + (this.background.getValue() ? 7 : 0))),
-         this.posY.getValue() / 100.0 * (n5 - (mc.f_21497584.f_30706543 + (this.background.getValue() ? 6 : 0))),
+         this.posY.getValue() / 100.0 * (n5 - (mc.textRenderer.fontHeight + (this.background.getValue() ? 6 : 0))),
          0.0
       );
       BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
@@ -108,7 +108,7 @@ public class HealthDisplay extends Module implements RenderListener {
       String str3 = str2;
       String str4 = str;
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderHealthPass(n3, str4, n2, flag2, str3, n6, shaderRenderPass));
-      C_37925375.m_23590488();
+      GlStateManager.popMatrix();
       RenderUtil.resetGlColorState();
    }
 
@@ -119,21 +119,21 @@ public class HealthDisplay extends Module implements RenderListener {
          b = 4;
          b2 = 4;
          RenderUtil.drawRect(
-            0, 0, b + n + 3, b2 + mc.f_21497584.f_30706543 + 2, ColorUtil.resolvePassColor(shaderRenderPass, this.backgroundColor.getColorInt(0))
+            0, 0, b + n + 3, b2 + mc.textRenderer.fontHeight + 2, ColorUtil.resolvePassColor(shaderRenderPass, this.backgroundColor.getColorInt(0))
          );
       }
 
       if (shaderRenderPass == ShaderRenderPass.NONE || !this.background.getValue() && shaderRenderPass != ShaderRenderPass.BLUR) {
-         mc.f_21497584.drawStringInt(str, b, b2, this.textColor.getColorInt(0), this.fontShadow.getValue());
+         mc.textRenderer.drawStringInt(str, b, b2, this.textColor.getColorInt(0), this.fontShadow.getValue());
          int n6 = b + n2;
          int n7 = b2 - 1;
-         mc.f_21497584.drawStringInt("❤", n6, n7, this.heartColor.getColorInt(0), this.fontShadow.getValue());
+         mc.textRenderer.drawStringInt("❤", n6, n7, this.heartColor.getColorInt(0), this.fontShadow.getValue());
          if (flag) {
             int n9 = n2 + HEART_SYMBOL_WIDTH + (int)this.spacing.getValue(true) * 2 + b;
-            mc.f_21497584.drawStringInt(str2, n9, b2, this.absorptionTextColor.getColorInt(0), this.fontShadow.getValue());
+            mc.textRenderer.drawStringInt(str2, n9, b2, this.absorptionTextColor.getColorInt(0), this.fontShadow.getValue());
             n6 = n9 + n3;
             n7 = b2 - 1;
-            mc.f_21497584.drawStringInt("❤", n6, n7, this.absorptionHeartColor.getColorInt(0), this.fontShadow.getValue());
+            mc.textRenderer.drawStringInt("❤", n6, n7, this.absorptionHeartColor.getColorInt(0), this.fontShadow.getValue());
          }
       }
    }

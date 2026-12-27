@@ -3,20 +3,20 @@ package baritone.api.pathing.goals;
 import baritone.api.utils.BetterBlockPos;
 import baritone.api.utils.SettingsUtil;
 import baritone.api.utils.interfaces.IGoalRenderPos;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class GoalTwoBlocks implements IGoalRenderPos, Goal {
    public final int x;
    public final int y;
    public final int z;
 
-   public GoalTwoBlocks(C_32594356 pos) {
-      this(pos.m_32364273(), pos.m_62825721(), pos.m_23514936());
+   public GoalTwoBlocks(BlockPos pos) {
+      this(pos.getX(), pos.getY(), pos.getZ());
    }
 
    @Override
-   public C_32594356 getGoalPos() {
-      return new C_32594356(this.x, this.y, this.z);
+   public BlockPos getGoalPos() {
+      return new BlockPos(this.x, this.y, this.z);
    }
 
    @Override

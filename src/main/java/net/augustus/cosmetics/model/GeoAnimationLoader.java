@@ -10,7 +10,7 @@ public class GeoAnimationLoader {
    public GeoAnimationFile loadAllAnimations(MolangParser molangParser, JsonObject json) {
       GeoAnimationFile geoAnimationFile = new GeoAnimationFile();
 
-      for (Entry entry : GeoAnimationJsonParser.getAnimations(json)) {
+      for (Entry entry : (Iterable<Entry>)(Iterable)GeoAnimationJsonParser.getAnimations(json)) {
          String key = (String)entry.getKey();
 
          try {

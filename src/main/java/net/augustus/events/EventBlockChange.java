@@ -2,18 +2,18 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.BlockChangeListener;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
 
 public class EventBlockChange extends AbstractEvent<BlockChangeListener> {
-   private C_32594356 blockPos;
-   private C_15815210 blockState;
+   private BlockPos blockPos;
+   private BlockState blockState;
    private int y;
    public static final int ID = 55;
    private int z;
    private int x;
 
-   public EventBlockChange(int n, int n2, int n3, C_15815210 state, C_32594356 pos) {
+   public EventBlockChange(int n, int n2, int n3, BlockState state, BlockPos pos) {
       this.x = n;
       this.y = n2;
       this.z = n3;
@@ -29,7 +29,7 @@ public class EventBlockChange extends AbstractEvent<BlockChangeListener> {
       return this.x;
    }
 
-   public C_32594356 getBlockPos() {
+   public BlockPos getBlockPos() {
       return this.blockPos;
    }
 
@@ -37,7 +37,7 @@ public class EventBlockChange extends AbstractEvent<BlockChangeListener> {
       listener.onBlockChange(this);
    }
 
-   public C_15815210 getBlockState() {
+   public BlockState getBlockState() {
       return this.blockState;
    }
 

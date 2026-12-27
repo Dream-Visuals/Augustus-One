@@ -19,8 +19,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
 
 public final class CachedRegion implements ICachedRegion {
    private static final byte CHUNK_NOT_PRESENT = 0;
@@ -53,100 +53,65 @@ public final class CachedRegion implements ICachedRegion {
                Files.createFile(regionFile);
             }
 
-            FileOutputStream fileOutputStream = new FileOutputStream(regionFile.toFile());
-
-            try {
+            try (
+               FileOutputStream fileOutputStream = new FileOutputStream(regionFile.toFile());
                GZIPOutputStream gzipOutputStream = new GZIPOutputStream(fileOutputStream, 16384);
+               DataOutputStream out = new DataOutputStream(gzipOutputStream);
+            ) {
+               out.writeInt(456022910);
 
-               try {
-                  DataOutputStream out = new DataOutputStream(gzipOutputStream);
-
-                  try {
-                     out.writeInt(456022910);
-
-                     for (int i = 0; i < 32; i++) {
-                        for (int j = 0; j < 32; j++) {
-                           CachedChunk cachedChunk = this.chunks[i][j];
-                           if (cachedChunk == null) {
-                              out.write(0);
-                           } else {
-                              out.write(1);
-                              byte[] bytes = cachedChunk.toByteArray();
-                              out.write(bytes);
-                              out.write(new byte[16384 - bytes.length]);
-                           }
-                        }
+               for (int i = 0; i < 32; i++) {
+                  for (int j = 0; j < 32; j++) {
+                     CachedChunk cachedChunk = this.chunks[i][j];
+                     if (cachedChunk == null) {
+                        out.write(0);
+                     } else {
+                        out.write(1);
+                        byte[] bytes = cachedChunk.toByteArray();
+                        out.write(bytes);
+                        out.write(new byte[16384 - bytes.length]);
                      }
-
-                     for (int k = 0; k < 32; k++) {
-                        for (int m = 0; m < 32; m++) {
-                           if (this.chunks[k][m] != null) {
-                              for (int idx = 0; idx < 256; idx++) {
-                                 out.writeUTF(BlockUtils.blockToString(this.chunks[k][m].getTopBlocks()[idx].m_41958956()));
-                              }
-                           }
-                        }
-                     }
-
-                     for (int index = 0; index < 32; index++) {
-                        for (int i2 = 0; i2 < 32; i2++) {
-                           if (this.chunks[index][i2] != null) {
-                              Map<String, List<C_32594356>> specialBlocks = this.chunks[index][i2].getSpecialBlocks();
-                              out.writeShort(specialBlocks.entrySet().size());
-
-                              for (Entry<String, List<C_32594356>> entry : specialBlocks.entrySet()) {
-                                 out.writeUTF((String)entry.getKey());
-                                 out.writeShort(((List)entry.getValue()).size());
-
-                                 for (C_32594356 pos : entry.getValue()) {
-                                    out.writeByte((byte)(pos.m_23514936() << 4 | pos.m_32364273()));
-                                    out.writeByte((byte)pos.m_62825721());
-                                 }
-                              }
-                           }
-                        }
-                     }
-
-                     for (int i3 = 0; i3 < 32; i3++) {
-                        for (int i4 = 0; i4 < 32; i4++) {
-                           if (this.chunks[i3][i4] != null) {
-                              out.writeLong(this.chunks[i3][i4].timestamp);
-                           }
-                        }
-                     }
-                  } catch (Throwable e) {
-                     try {
-                        out.close();
-                     } catch (Throwable e2) {
-                        e2.addSuppressed(e2);
-                     }
-
-                     throw e;
                   }
-
-                  out.close();
-               } catch (Throwable e) {
-                  try {
-                     gzipOutputStream.close();
-                  } catch (Throwable e3) {
-                     e3.addSuppressed(e3);
-                  }
-
-                  throw e;
                }
 
-               gzipOutputStream.close();
-            } catch (Throwable e) {
-               try {
-                  fileOutputStream.close();
-               } catch (Throwable e4) {
-                  e4.addSuppressed(e4);
+               for (int k = 0; k < 32; k++) {
+                  for (int m = 0; m < 32; m++) {
+                     if (this.chunks[k][m] != null) {
+                        for (int idx = 0; idx < 256; idx++) {
+                           out.writeUTF(BlockUtils.blockToString(this.chunks[k][m].getTopBlocks()[idx].getBlock()));
+                        }
+                     }
+                  }
                }
 
-               throw e;
+               for (int index = 0; index < 32; index++) {
+                  for (int i2 = 0; i2 < 32; i2++) {
+                     if (this.chunks[index][i2] != null) {
+                        Map specialBlocks = this.chunks[index][i2].getSpecialBlocks();
+                        out.writeShort(specialBlocks.entrySet().size());
+
+                        for (Entry entry : (Iterable<Entry>)(Iterable)specialBlocks.entrySet()) {
+                           out.writeUTF((String)entry.getKey());
+                           out.writeShort(((List)entry.getValue()).size());
+
+                           for (BlockPos pos : (Iterable<BlockPos>)(Iterable)(List)entry.getValue()) {
+                              out.writeByte((byte)(pos.getZ() << 4 | pos.getX()));
+                              out.writeByte((byte)pos.getY());
+                           }
+                        }
+                     }
+                  }
+               }
+
+               for (int i3 = 0; i3 < 32; i3++) {
+                  for (int i4 = 0; i4 < 32; i4++) {
+                     if (this.chunks[i3][i4] != null) {
+                        out.writeLong(this.chunks[i3][i4].timestamp);
+                     }
+                  }
+               }
             }
 
-            fileOutputStream.close();
             this.dirty = false;
             System.out.println("Saved region successfully");
          } catch (Exception e) {
@@ -188,7 +153,7 @@ public final class CachedRegion implements ICachedRegion {
    }
 
    @Override
-   public final C_15815210 getBlock(int n, int n2, int n3) {
+   public final BlockState getBlock(int n, int n2, int n3) {
       CachedChunk cachedChunk = this.chunks[n >> 4][n3 >> 4];
       return cachedChunk != null ? cachedChunk.getBlock(n & 15, n2, n3 & 15, this.dimension) : null;
    }
@@ -233,136 +198,105 @@ public final class CachedRegion implements ICachedRegion {
 
          System.out.println("Loading region " + this.x + "," + this.z + " from disk " + path);
          long l = System.nanoTime() / 1000000L;
-         FileInputStream fileInputStream = new FileInputStream(regionFile.toFile());
 
-         try {
+         try (
+            FileInputStream fileInputStream = new FileInputStream(regionFile.toFile());
             GZIPInputStream gzipInputStream = new GZIPInputStream(fileInputStream, 32768);
-
-            try {
-               DataInputStream in = new DataInputStream(gzipInputStream);
-
-               try {
-                  int n = in.readInt();
-                  if (n != 456022910) {
-                     throw new IOException("Bad magic value " + n);
-                  }
-
-                  boolean[][] flagsArr = new boolean[32][32];
-                  BitSet[][] bitSetsArr = new BitSet[32][32];
-                  Map[][] mapsArr = new Map[32][32];
-                  C_15815210[][][] statesArrs = new C_15815210[32][32][];
-                  long[][] longsArr = new long[32][32];
-
-                  for (int i = 0; i < 32; i++) {
-                     for (int j = 0; j < 32; j++) {
-                        switch (in.read()) {
-                           case 0:
-                           default:
-                              throw new IOException("Malformed stream");
-                           case 1:
-                              byte[] bytes = new byte[16384];
-                              in.readFully(bytes);
-                              bitSetsArr[i][j] = BitSet.valueOf(bytes);
-                              mapsArr[i][j] = new HashMap();
-                              statesArrs[i][j] = new C_15815210[256];
-                              flagsArr[i][j] = true;
-                        }
-                     }
-                  }
-
-                  for (int k = 0; k < 32; k++) {
-                     for (int m = 0; m < 32; m++) {
-                        if (flagsArr[k][m]) {
-                           for (int idx = 0; idx < 256; idx++) {
-                              statesArrs[k][m][idx] = BlockUtils.stringToBlockRequired(in.readUTF()).m_52891069();
-                           }
-                        }
-                     }
-                  }
-
-                  for (int index = 0; index < 32; index++) {
-                     for (int i2 = 0; i2 < 32; i2++) {
-                        if (flagsArr[index][i2]) {
-                           int n3 = in.readShort() & '\uffff';
-
-                           for (int i3 = 0; i3 < n3; i3++) {
-                              String str2 = in.readUTF();
-                              BlockUtils.stringToBlockRequired(str2);
-                              ArrayList list = new ArrayList();
-                              mapsArr[index][i2].put(str2, list);
-                              int n4 = in.readShort() & '\uffff';
-                              if (n4 == 0) {
-                                 n4 = 65536;
-                              }
-
-                              for (int i4 = 0; i4 < n4; i4++) {
-                                 byte b = in.readByte();
-                                 int n5 = b & 15;
-                                 int n6 = b >>> 4 & 15;
-                                 int n7 = in.readByte() & 255;
-                                 list.add(new C_32594356(n5, n7, n6));
-                              }
-                           }
-                        }
-                     }
-                  }
-
-                  for (int i5 = 0; i5 < 32; i5++) {
-                     for (int i6 = 0; i6 < 32; i6++) {
-                        if (flagsArr[i5][i6]) {
-                           longsArr[i5][i6] = in.readLong();
-                        }
-                     }
-                  }
-
-                  for (int i7 = 0; i7 < 32; i7++) {
-                     for (int i8 = 0; i8 < 32; i8++) {
-                        if (flagsArr[i7][i8]) {
-                           int n8 = this.x;
-                           int n9 = this.z;
-                           int n10 = i7 + 32 * n8;
-                           int n11 = i8 + 32 * n9;
-                           this.chunks[i7][i8] = new CachedChunk(n10, n11, bitSetsArr[i7][i8], statesArrs[i7][i8], mapsArr[i7][i8], longsArr[i7][i8]);
-                        }
-                     }
-                  }
-               } catch (Throwable e) {
-                  try {
-                     in.close();
-                  } catch (Throwable e2) {
-                     e2.addSuppressed(e2);
-                  }
-
-                  throw e;
-               }
-
-               in.close();
-            } catch (Throwable e) {
-               try {
-                  gzipInputStream.close();
-               } catch (Throwable e3) {
-                  e3.addSuppressed(e3);
-               }
-
-               throw e;
+            DataInputStream in = new DataInputStream(gzipInputStream);
+         ) {
+            int n = in.readInt();
+            if (n != 456022910) {
+               throw new IOException("Bad magic value " + n);
             }
 
-            gzipInputStream.close();
-         } catch (Throwable e) {
-            try {
-               fileInputStream.close();
-            } catch (Throwable e4) {
-               e4.addSuppressed(e4);
+            boolean[][] flagsArr = new boolean[32][32];
+            BitSet[][] bitSetsArr = new BitSet[32][32];
+            Map[][] mapsArr = new Map[32][32];
+            BlockState[][][] statesArrs = new BlockState[32][32][];
+            long[][] longsArr = new long[32][32];
+
+            for (int i = 0; i < 32; i++) {
+               int j = 0;
+
+               while (j < 32) {
+                  switch (in.read()) {
+                     case 0:
+                     default:
+                        throw new IOException("Malformed stream");
+                     case 1:
+                        byte[] bytes = new byte[16384];
+                        in.readFully(bytes);
+                        bitSetsArr[i][j] = BitSet.valueOf(bytes);
+                        mapsArr[i][j] = new HashMap();
+                        statesArrs[i][j] = new BlockState[256];
+                        flagsArr[i][j] = true;
+                        j++;
+                  }
+               }
             }
 
-            throw e;
+            for (int k = 0; k < 32; k++) {
+               for (int m = 0; m < 32; m++) {
+                  if (flagsArr[k][m]) {
+                     for (int idx = 0; idx < 256; idx++) {
+                        statesArrs[k][m][idx] = BlockUtils.stringToBlockRequired(in.readUTF()).defaultState();
+                     }
+                  }
+               }
+            }
+
+            for (int index = 0; index < 32; index++) {
+               for (int i2 = 0; i2 < 32; i2++) {
+                  if (flagsArr[index][i2]) {
+                     int n3 = in.readShort() & '\uffff';
+
+                     for (int i3 = 0; i3 < n3; i3++) {
+                        String str2 = in.readUTF();
+                        BlockUtils.stringToBlockRequired(str2);
+                        ArrayList list = new ArrayList();
+                        mapsArr[index][i2].put(str2, list);
+                        int n4 = in.readShort() & '\uffff';
+                        if (n4 == 0) {
+                           n4 = 65536;
+                        }
+
+                        for (int i4 = 0; i4 < n4; i4++) {
+                           byte b = in.readByte();
+                           int n5 = b & 15;
+                           int n6 = b >>> 4 & 15;
+                           int n7 = in.readByte() & 255;
+                           list.add(new BlockPos(n5, n7, n6));
+                        }
+                     }
+                  }
+               }
+            }
+
+            for (int i5 = 0; i5 < 32; i5++) {
+               for (int i6 = 0; i6 < 32; i6++) {
+                  if (flagsArr[i5][i6]) {
+                     longsArr[i5][i6] = in.readLong();
+                  }
+               }
+            }
+
+            for (int i7 = 0; i7 < 32; i7++) {
+               for (int i8 = 0; i8 < 32; i8++) {
+                  if (flagsArr[i7][i8]) {
+                     int n8 = this.x;
+                     int n9 = this.z;
+                     int n10 = i7 + 32 * n8;
+                     int n11 = i8 + 32 * n9;
+                     this.chunks[i7][i8] = new CachedChunk(n10, n11, bitSetsArr[i7][i8], statesArrs[i7][i8], mapsArr[i7][i8], longsArr[i7][i8]);
+                  }
+               }
+            }
          }
 
-         fileInputStream.close();
          this.pruneExpiredChunks();
          this.dirty = false;
-         long value = System.nanoTime() / 1000000L;
-         System.out.println("Loaded region successfully in " + (value - l) + "ms");
+         long l2 = System.nanoTime() / 1000000L;
+         System.out.println("Loaded region successfully in " + (l2 - l) + "ms");
       } catch (Exception e) {
          e.printStackTrace();
       }

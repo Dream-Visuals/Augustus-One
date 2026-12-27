@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import net.augustus.commands.Command;
 import net.augustus.utils.ChatUtil;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public class GenRotationsCommand extends Command {
    @Override
@@ -23,7 +23,7 @@ public class GenRotationsCommand extends Command {
 
    @Override
    public void commandAction(String[] args, String rawMessage) {
-      if (mc.f_26407825 != null) {
+      if (mc.world != null) {
          ArrayList list = new ArrayList();
          ArrayList list2 = new ArrayList();
          ArrayList list3 = new ArrayList();
@@ -42,8 +42,8 @@ public class GenRotationsCommand extends Command {
 
             while (in.available() > 0) {
                list3.add(new double[]{in.readDouble(), in.readDouble()});
-               list.add(new C_94584382(in.readDouble(), in.readDouble(), in.readDouble()));
-               list2.add(new C_94584382(in.readDouble(), in.readDouble(), in.readDouble()));
+               list.add(new Vec3d(in.readDouble(), in.readDouble(), in.readDouble()));
+               list2.add(new Vec3d(in.readDouble(), in.readDouble(), in.readDouble()));
                int n = in.readInt();
                int n2 = in.readInt();
                list4.add(n2);
@@ -53,8 +53,8 @@ public class GenRotationsCommand extends Command {
                   int n3 = in.readInt();
                   int n4 = in.readInt();
                   int n5 = in.readInt();
-                  C_94584382 vec = new C_94584382(in.readDouble(), in.readDouble(), in.readDouble());
-                  C_94584382 vec2 = new C_94584382(in.readDouble(), in.readDouble(), in.readDouble());
+                  Vec3d vec = new Vec3d(in.readDouble(), in.readDouble(), in.readDouble());
+                  Vec3d vec2 = new Vec3d(in.readDouble(), in.readDouble(), in.readDouble());
                   list6.add(new Object[]{n3, n4, n5, vec, vec2});
                   map2.put(n3 + "_" + n5, vec);
                   map.put(n4 + "_" + n5, vec2);
@@ -65,8 +65,8 @@ public class GenRotationsCommand extends Command {
                ArrayList list8 = new ArrayList();
 
                for (int j = 0; j < n6; j++) {
-                  list7.add(new C_94584382(in.readDouble(), in.readDouble(), in.readDouble()));
-                  list8.add(new C_94584382(in.readDouble(), in.readDouble(), in.readDouble()));
+                  list7.add(new Vec3d(in.readDouble(), in.readDouble(), in.readDouble()));
+                  list8.add(new Vec3d(in.readDouble(), in.readDouble(), in.readDouble()));
                }
 
                map4.put(n2, list7);
@@ -78,10 +78,10 @@ public class GenRotationsCommand extends Command {
 
             ChatUtil.sendChat("Loaded " + list3.size() + " ticks!");
             new File(file.getCanonicalPath() + "_" + System.currentTimeMillis()).createNewFile();
-            C_94584382 interpolatedPos = mc.f_28396371.getInterpolatedPos(1.0F);
-            int ticksExisted = mc.f_28396371.f_41909716;
-            mc.f_28396371.m_70517412(interpolatedPos.f_96140729, interpolatedPos.f_95060918, interpolatedPos.f_88390642);
-            mc.f_28396371.f_41909716 = ticksExisted;
+            Vec3d interpolatedPos = mc.player.getInterpolatedPos(1.0F);
+            int ticksExisted = mc.player.ticks;
+            mc.player.setPosition(interpolatedPos.x, interpolatedPos.y, interpolatedPos.z);
+            mc.player.ticks = ticksExisted;
          } catch (Throwable e) {
             e.printStackTrace();
             ChatUtil.sendChat("Failed to load file");

@@ -20,31 +20,13 @@ public class SettingsUtil {
    private static final Pattern SETTING_PATTERN = Pattern.compile("^(?<setting>[^ ]+) +(?<value>.+)");
 
    private static Path settingsByName(String str) {
-      return Minecraft.m_20213497().f_25803373.toPath().resolve("baritone").resolve(str);
+      return Minecraft.getInstance().gameDir.toPath().resolve("baritone").resolve(str);
    }
 
    public static synchronized void save(Settings settings) {
-      try {
-         BufferedWriter writer = Files.newBufferedWriter(settingsByName("settings.txt"));
-
-         try {
-            for (Settings.Setting setting : modifiedSettings(settings)) {
-               writer.write(settingToString(setting) + "\n");
-            }
-         } catch (Throwable e) {
-            if (writer != null) {
-               try {
-                  writer.close();
-               } catch (Throwable e2) {
-                  e2.addSuppressed(e2);
-               }
-            }
-
-            throw e;
-         }
-
-         if (writer != null) {
-            writer.close();
+      try (BufferedWriter writer = Files.newBufferedWriter(settingsByName("settings.txt"))) {
+         for (Settings.Setting setting : modifiedSettings(settings)) {
+            writer.write(settingToString(setting) + "\n");
          }
       } catch (Exception e) {
          Helper.HELPER.logDirect2("Exception thrown while saving Baritone settings!");
@@ -66,29 +48,13 @@ public class SettingsUtil {
    }
 
    private static void forEachLine(Path path, Consumer consumer) throws IOException {
-      BufferedReader reader = Files.newBufferedReader(path);
-
       String str;
-      try {
+      try (BufferedReader reader = Files.newBufferedReader(path)) {
          while ((str = reader.readLine()) != null) {
             if (!str.isEmpty() && !isComment(str)) {
                consumer.accept(str);
             }
          }
-      } catch (Throwable e) {
-         if (reader != null) {
-            try {
-               reader.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-         }
-
-         throw e;
-      }
-
-      if (reader != null) {
-         reader.close();
       }
    }
 
@@ -96,16 +62,16 @@ public class SettingsUtil {
       Settings.Setting setting = (Settings.Setting)settings.byLowerName.get(str);
       if (setting == null) {
          throw new IllegalStateException("No setting by that name");
-      } else {
-         Class valueClass = setting.getValueClass();
-         SettingParser parser = SettingParser.getParser(setting.getType());
-         Object obj = parser.parse(new SettingParserContext(setting, null), str2);
-         if (!valueClass.isInstance(obj)) {
-            throw new IllegalStateException(parser + " parser returned incorrect type, expected " + valueClass + " got " + obj + " which is " + obj.getClass());
-         } else {
-            setting.value = obj;
-         }
       }
+
+      Class valueClass = setting.getValueClass();
+      SettingParser parser = SettingParser.getParser(setting.getType());
+      Object obj = parser.parse(new SettingParserContext(setting, null), str2);
+      if (!valueClass.isInstance(obj)) {
+         throw new IllegalStateException(parser + " parser returned incorrect type, expected " + valueClass + " got " + obj + " which is " + obj.getClass());
+      }
+
+      setting.value = obj;
    }
 
    public static List<Settings.Setting> modifiedSettings(Settings settings) {
@@ -157,11 +123,11 @@ public class SettingsUtil {
                }
             }
          });
-      } catch (NoSuchFileException e) {
+      } catch (NoSuchFileException e2) {
          Helper.HELPER.logDirect2("Baritone settings file not found, resetting.");
-      } catch (Exception e) {
+      } catch (Exception e3) {
          Helper.HELPER.logDirect2("Exception while reading Baritone settings, some settings may be reset to default values!");
-         e.printStackTrace();
+         e3.printStackTrace();
       }
    }
 

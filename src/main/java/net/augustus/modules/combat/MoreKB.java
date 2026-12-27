@@ -28,13 +28,13 @@ import net.augustus.utils.combat.CombatOptimizationUtil;
 import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_39385348.C_47412649;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
+import net.minecraft.world.HitResult.Type;
 
 public class MoreKB extends Module implements LoadWorldListener, MoveInputListener, TickListener, OrientCameraListener, PacketListener, AttackEntityListener {
    private final MultiOptionSetting modes = new MultiOptionSetting(this, "Modes", MoreKbModeOption.values());
@@ -68,7 +68,7 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
    private int hitsSinceLastFail;
    private int ticksSinceHit;
    private boolean pendingSprintReset;
-   private C_74425583 target;
+   private LivingEntity target;
    private boolean resettingSprint;
    private int ticksSinceLegitSneak;
    private boolean doubleResetPerformed;
@@ -110,8 +110,9 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
       double d19 = 5.0;
       double d20 = 0.5;
       randomizedRangeSettings = randomizedRangeSettings.withNormalDistribution(1.0, d20, d19, false);
-      final BooleanValue doubleSprintReset2 = this.doubleSprintReset;
-      this.doubleResetTiming = (RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> doubleSprintReset2.getValue());
+      BooleanValue doubleSprintReset2 = this.doubleSprintReset;
+      BooleanValue booleanValue = doubleSprintReset2;
+      this.doubleResetTiming = (RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> booleanValue.getValue());
       randomizedRangeSettings = new RandomizedRangeSettings(this, "DoubleResetDelay", 10.0, 15.0, 0.0, 30.0, 0, this.doubleReset).withoutNotInARow();
       double d22 = 15.0;
       double d23 = 10.0;
@@ -119,8 +120,9 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
       double d25 = 0.0;
       double d26 = 20.0;
       randomizedRangeSettings = randomizedRangeSettings.withOutliers(5.0, d26, d25, d24, d23, d22);
-      final BooleanValue doubleSprintReset3 = this.doubleSprintReset;
-      this.doubleResetDelay = (RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> doubleSprintReset3.getValue());
+      doubleSprintReset2 = this.doubleSprintReset;
+      BooleanValue booleanValue2 = doubleSprintReset2;
+      this.doubleResetDelay = (RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> booleanValue2.getValue());
       this.noDoubleSprintresetWhenReducingNeeded = new BooleanValue(this, "No double sprintreset when reducing needed", false, this.doubleReset);
       this.fail = new SettingGroup(this, "Fail", true);
       this.failSprintReset = new BooleanValue(this, "FailSprintReset", true, this.fail);
@@ -215,16 +217,16 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
    @Override
    public void onTick() {
       this.setSuffix(this.activeMode.getName());
-      C_74425583 entity = this.findTarget();
+      LivingEntity entity = this.findTarget();
       if (entity != null) {
          this.target = entity;
       }
 
-      if (this.target != null && this.target.f_51635995 == 10) {
+      if (this.target != null && this.target.damagedTimer == 10) {
          this.legitResetDetected = false;
       }
 
-      if (mc.f_28396371.m_12809585()) {
+      if (mc.player.isSwordBlocking()) {
          this.legitResetDetected = true;
       }
 
@@ -234,15 +236,15 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
          this.remainingResetTicks = 0;
       }
 
-      if (mc.f_28396371.f_51635995 == 10) {
+      if (mc.player.damagedTimer == 10) {
          this.timeHelper.reset();
       }
 
-      if (this.target != null && this.target.f_51635995 == 10 && !this.isBacktrackTooFar() && this.isTargetAllowed()) {
+      if (this.target != null && this.target.damagedTimer == 10 && !this.isBacktrackTooFar() && this.isTargetAllowed()) {
          this.activeMode = this.selectWeightedMode();
          this.sentStartSprintingPacket = false;
          if (RotationUtil.getEntityLookAngleToPlayer(this.target) <= this.fov.getValue()
-            && (!this.onlyWhileKBItem.getValue() || C_47465897.m_81396724(mc.f_28396371) > 0)) {
+            && (!this.onlyWhileKBItem.getValue() || EnchantmentHelper.getKnockbackLevel(mc.player) > 0)) {
             this.pendingSprintReset = !this.shouldFailSprintReset();
          }
 
@@ -267,9 +269,9 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
          n = this.ticksSinceHit;
       }
 
-      boolean isServerSprintState = mc.f_28396371.isServerSprintState();
+      boolean isServerSprintState = mc.player.isServerSprintState();
       if (this.onlyWhenNotClicking.getValue()) {
-         isServerSprintState = mc.f_28396371.m_27780286();
+         isServerSprintState = mc.player.isSprinting();
       }
 
       if (this.pendingSprintReset && n == this.sprintResetTime.getLastIntValue() && (!this.onlyAtSprinting.getValue() || isServerSprintState)) {
@@ -300,7 +302,7 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
             && !this.doubleResetPerformed
             && (
                !this.noDoubleSprintresetWhenReducingNeeded.getValue()
-                  || this.target != null && CombatOptimizationUtil.shouldReduceSprintKnockback(this.target, mc.f_28396371.f_80130373)
+                  || this.target != null && CombatOptimizationUtil.shouldReduceSprintKnockback(this.target, mc.player.yaw)
             )) {
             this.executeSprintReset(true);
             this.doubleResetDelay.nextValue();
@@ -313,10 +315,10 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
       this.ticksSinceHit++;
    }
 
-   private C_74425583 findTarget() {
-      C_74425583 entity = null;
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583) {
-         entity = (C_74425583)mc.f_81460813.f_38514196;
+   private LivingEntity findTarget() {
+      LivingEntity entity = null;
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity) {
+         entity = (LivingEntity)mc.crosshairTarget.entity;
       }
 
       return CombatTargetUtil.getActiveTargetOrDefault(entity);
@@ -355,11 +357,11 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
       return ClientManagers.moduleManager.backTrack.isToggled()
          && ClientManagers.moduleManager.backTrack.improve.getValue()
          && ClientManagers.moduleManager.backTrack.isBacktracking()
-         && mc.f_28396371.m_65039111(this.target.realPosX, this.target.realPosY, this.target.realPosZ) > 3.0;
+         && mc.player.distanceTo(this.target.realPosX, this.target.realPosY, this.target.realPosZ) > 3.0;
    }
 
    private boolean isTargetAllowed() {
-      return !this.ignoreEatingTargets.getValue() || !this.target.m_96360515();
+      return !this.ignoreEatingTargets.getValue() || !this.target.isUsingItem();
    }
 
    @Override
@@ -376,8 +378,8 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      C_42232651 target2 = event.getTarget();
-      if (target2 instanceof C_74425583 && ((C_74425583)target2).f_51635995 < 3) {
+      Entity target2 = event.getTarget();
+      if (target2 instanceof LivingEntity && ((LivingEntity)target2).damagedTimer < 3) {
          this.restartedSprintBeforeHit = this.sentStartSprintingPacket;
          this.sentStartSprintingPacket = false;
       }
@@ -385,8 +387,8 @@ public class MoreKB extends Module implements LoadWorldListener, MoveInputListen
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_39385348 && ((C_39385348)packet).m_16305494() == C_47412649.f_67198469) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerMovementActionC2SPacket && ((PlayerMovementActionC2SPacket)packet).getAction() == Action.START_SPRINTING) {
          this.sentStartSprintingPacket = true;
       }
    }

@@ -1,6 +1,5 @@
 package net.augustus.modules;
 
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -259,6 +258,7 @@ import net.augustus.modules.world.Scaffold;
 import net.augustus.modules.world.SmartRaytrace;
 import net.augustus.settings.Setting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.PacketUtils;
 
 public class ModuleManager {
    public final Blur blur = new Blur();
@@ -515,7 +515,7 @@ public class ModuleManager {
    public final SkinDerp skinDerp = new SkinDerp();
 
    public ModuleManager() {
-      for (Module module : this.getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)this.getModules()) {
          java.util.ArrayList list = new java.util.ArrayList();
 
          for (Object obj : module.getSettings()) {
@@ -538,11 +538,11 @@ public class ModuleManager {
       }
    }
 
-   public List<Module> getModulesByCategory(Categorys categorys) {
+   public List getModulesByCategory(Categorys categorys) {
       return categorys.getModules();
    }
 
-   public CopyOnWriteArrayList<Module> getModules() {
+   public CopyOnWriteArrayList getModules() {
       return ClientManagers.moduleRegistry.getModules();
    }
 
@@ -561,7 +561,7 @@ public class ModuleManager {
       ClientManagers.moduleRegistry.setModules(copyOnWriteArrayList);
    }
 
-   public CopyOnWriteArrayList<Module> getSortedModules() {
+   public CopyOnWriteArrayList getSortedModules() {
       return ClientManagers.moduleRegistry.getSortedModules();
    }
 
@@ -570,8 +570,8 @@ public class ModuleManager {
    }
 
    public void sortModules() {
-      if (!Minecraft.m_20213497().m_33616981()) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> sortModulesOnMainThread());
+      if (!Minecraft.getInstance().isOnSameThread()) {
+         PacketUtils.runOnMainThreadImmediate(() -> sortModulesOnMainThread());
       } else {
          for (Object obj : ClientManagers.moduleRegistry.getSortedModules()) {
             ((Module)obj).updateDisplayDimensions();

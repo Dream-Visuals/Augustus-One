@@ -29,6 +29,7 @@ public enum GeoDirectionPlane implements Iterable, Predicate {
       return geoDirections[rand.nextInt(geoDirections.length)];
    }
 
+   @Override
    public boolean apply(Object obj) {
       return this.apply2((GeoDirection)obj);
    }

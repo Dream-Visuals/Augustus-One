@@ -25,38 +25,38 @@ public class RotationDeltaTracker {
          this.cumulativeYawDelta = 0.0;
          this.cumulativePitchDelta = 0.0;
          return rotation2;
-      } else {
-         double d = 1.0;
-         Rotation rotation4 = rotation3.subtract(rotation2);
-         Vec2d vec2d = new Vec2d(rotation4.yaw, rotation4.pitch);
-         Rotation rotation5 = rotation2.subtract(rotation);
-         Vec2d vec2d2 = new Vec2d(rotation5.yaw, rotation5.pitch);
-         double d2 = vec2d.x / vec2d2.x;
-         double d3 = vec2d.y / vec2d2.y;
-         if (vec2d2.length() < d) {
-            return rotation2;
-         } else {
-            this.cumulativeYawDelta = this.cumulativeYawDelta + vec2d2.x;
-            this.cumulativePitchDelta = this.cumulativePitchDelta + vec2d2.y;
-            if (Math.abs(this.cumulativeYawDelta) > MAX_CUMULATIVE_YAW) {
-               this.triggerCooldownReset();
-            }
-
-            if (Math.abs(this.cumulativePitchDelta) > MAX_CUMULATIVE_PITCH) {
-               this.triggerCooldownReset();
-            }
-
-            if (Math.abs(this.cumulativeYawDelta) > YAW_RESET_THRESHOLD && Math.abs(vec2d.x) < YAW_RESET_THRESHOLD) {
-               this.triggerCooldownReset();
-            }
-
-            if (Math.abs(this.cumulativePitchDelta) > PITCH_RESET_THRESHOLD && Math.abs(vec2d.y) < PITCH_RESET_THRESHOLD) {
-               this.triggerCooldownReset();
-            }
-
-            return new Rotation();
-         }
       }
+
+      double d = 1.0;
+      Rotation rotation4 = rotation3.subtract(rotation2);
+      Vec2d vec2d = new Vec2d(rotation4.yaw, rotation4.pitch);
+      Rotation rotation5 = rotation2.subtract(rotation);
+      Vec2d vec2d2 = new Vec2d(rotation5.yaw, rotation5.pitch);
+      double d2 = vec2d.x / vec2d2.x;
+      double d3 = vec2d.y / vec2d2.y;
+      if (vec2d2.length() < d) {
+         return rotation2;
+      }
+
+      this.cumulativeYawDelta = this.cumulativeYawDelta + vec2d2.x;
+      this.cumulativePitchDelta = this.cumulativePitchDelta + vec2d2.y;
+      if (Math.abs(this.cumulativeYawDelta) > MAX_CUMULATIVE_YAW) {
+         this.triggerCooldownReset();
+      }
+
+      if (Math.abs(this.cumulativePitchDelta) > MAX_CUMULATIVE_PITCH) {
+         this.triggerCooldownReset();
+      }
+
+      if (Math.abs(this.cumulativeYawDelta) > YAW_RESET_THRESHOLD && Math.abs(vec2d.x) < YAW_RESET_THRESHOLD) {
+         this.triggerCooldownReset();
+      }
+
+      if (Math.abs(this.cumulativePitchDelta) > PITCH_RESET_THRESHOLD && Math.abs(vec2d.y) < PITCH_RESET_THRESHOLD) {
+         this.triggerCooldownReset();
+      }
+
+      return new Rotation();
    }
 
    public RotationDeltaTracker(long l) {

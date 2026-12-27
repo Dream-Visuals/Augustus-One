@@ -12,7 +12,7 @@ public interface ICustomGoalProcess extends IBaritoneProcess {
 
    Goal mostRecentGoal();
 
-   void setGoal(Goal goal);
+   void setGoal(Goal var1);
 
    Goal getGoal();
 }

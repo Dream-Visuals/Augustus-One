@@ -9,7 +9,7 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.MultiOptionSetting;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.options.AutoJumpBlockOption;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public class AutoJump extends Module implements MoveInputListener {
    private final BooleanValue inInv = new BooleanValue(this, "InInv", false);
@@ -52,8 +52,8 @@ public class AutoJump extends Module implements MoveInputListener {
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if ((mc.f_70816363 == null || this.inInv.getValue()) && mc.f_28396371.f_47825615) {
-         C_15815210 blockState = mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941);
+      if ((mc.screen == null || this.inInv.getValue()) && mc.player.onGround) {
+         BlockState blockState = mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z);
 
          for (AutoJumpBlockOption autoJumpBlockOption : AutoJumpBlockOption.values()) {
             if (autoJumpBlockOption.isSelected() && autoJumpBlockOption.shouldAutoJump(blockState)) {

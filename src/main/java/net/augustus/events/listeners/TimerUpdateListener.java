@@ -6,7 +6,7 @@ import net.augustus.events.EventTimerUpdate;
 public interface TimerUpdateListener {
    EventTimerUpdate TIMER_UPDATE_EVENT = new EventTimerUpdate();
 
-   void onTimerUpdate(EventTimerUpdate eventTimerUpdate);
+   void onTimerUpdate(EventTimerUpdate var1);
 
    static EventTimerUpdate onTimerUpdate(float f, int n) {
       EventTimerUpdate.reset(TIMER_UPDATE_EVENT, f, n);

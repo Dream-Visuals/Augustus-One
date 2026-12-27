@@ -3,8 +3,8 @@ package net.augustus.modules.modes.killaura.unoise3;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.rotation.HitboxAngleUtil;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class UNoise3EsoundAimMode extends UNoise3AimMode {
    private final EsoundAimAxisState verticalState;
@@ -21,8 +21,8 @@ public class UNoise3EsoundAimMode extends UNoise3AimMode {
       if (flag) {
          d2 = esoundAimAxisState.startAngle + (esoundAimAxisState.targetAngle - esoundAimAxisState.startAngle) * d;
       } else {
-         double d3 = C_45510667.m_83449261((float)esoundAimAxisState.startAngle);
-         double d5 = C_45510667.m_83449261((float)esoundAimAxisState.targetAngle) - d3;
+         double d3 = MathHelper.wrapDegrees((float)esoundAimAxisState.startAngle);
+         double d5 = MathHelper.wrapDegrees((float)esoundAimAxisState.targetAngle) - d3;
          if (d5 > 180.0) {
             d5 -= 360.0;
          } else if (d5 < -180.0) {
@@ -30,7 +30,7 @@ public class UNoise3EsoundAimMode extends UNoise3AimMode {
          }
 
          d2 = d3 + d5 * d;
-         d2 = C_45510667.m_83449261((float)d2);
+         d2 = MathHelper.wrapDegrees((float)d2);
       }
 
       esoundAimAxisState.interpolationStep++;
@@ -70,8 +70,8 @@ public class UNoise3EsoundAimMode extends UNoise3AimMode {
          esoundAimAxisState.angleBounds[0] = effectiveAngleBounds[0];
          esoundAimAxisState.angleBounds[1] = effectiveAngleBounds[1];
          if (flag) {
-            C_94584382 vec = uNoise3AimContext.closestTargetPoint.m_70240096(uNoise3AimContext.playerEyePos);
-            esoundAimAxisState.targetAngle = -Math.atan2(vec.f_95060918, vec.horizontalLength()) / Math.PI * 180.0;
+            Vec3d vec = uNoise3AimContext.closestTargetPoint.subtract(uNoise3AimContext.playerEyePos);
+            esoundAimAxisState.targetAngle = -Math.atan2(vec.y, vec.horizontalLength()) / Math.PI * 180.0;
             double d = HitboxAngleUtil.inverseLerpRange(effectiveAngleBounds, esoundAimAxisState.targetAngle);
             d += esoundAimAxisState.normalizedAimOffset;
             esoundAimAxisState.targetAngle = HitboxAngleUtil.lerpRange(effectiveAngleBounds, d);
@@ -128,25 +128,25 @@ public class UNoise3EsoundAimMode extends UNoise3AimMode {
          double d = 0.1;
          double d2 = -0.1;
          return DefaultRandomGenerator.instance.nextDouble(d2, d);
-      } else {
-         double d3 = this.computeNormalizedPosition(uNoise3AimContext, doubles);
-         double d4;
-         if (d3 < 0.1) {
-            double d5 = 0.15;
-            double d6 = 0.0;
-            d4 = 0.7 + DefaultRandomGenerator.instance.nextDouble(d6, d5);
-         } else if (d3 > 0.9) {
-            double d7 = 0.15;
-            double d8 = 0.0;
-            d4 = 0.15 + DefaultRandomGenerator.instance.nextDouble(d8, d7);
-         } else {
-            double d9 = 0.35;
-            double d10 = -0.35;
-            d4 = 0.5 + DefaultRandomGenerator.instance.nextDouble(d10, d9);
-         }
-
-         return d4;
       }
+
+      double d3 = this.computeNormalizedPosition(uNoise3AimContext, doubles);
+      double d4;
+      if (d3 < 0.1) {
+         double d5 = 0.15;
+         double d6 = 0.0;
+         d4 = 0.7 + DefaultRandomGenerator.instance.nextDouble(d6, d5);
+      } else if (d3 > 0.9) {
+         double d7 = 0.15;
+         double d8 = 0.0;
+         d4 = 0.15 + DefaultRandomGenerator.instance.nextDouble(d8, d7);
+      } else {
+         double d9 = 0.35;
+         double d10 = -0.35;
+         d4 = 0.5 + DefaultRandomGenerator.instance.nextDouble(d10, d9);
+      }
+
+      return d4;
    }
 
    public UNoise3EsoundAimMode(UNoise3SettingContext uNoise3SettingContext2, boolean flag) {

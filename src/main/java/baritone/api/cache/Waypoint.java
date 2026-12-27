@@ -23,12 +23,14 @@ public class Waypoint implements IWaypoint {
    public boolean equals(Object obj) {
       if (obj == null) {
          return false;
-      } else if (!(obj instanceof IWaypoint)) {
-         return false;
-      } else {
-         IWaypoint waypoint = (IWaypoint)obj;
-         return this.name.equals(waypoint.getName()) && this.tag == waypoint.getTag() && this.location.equals(waypoint.getLocation());
       }
+
+      if (!(obj instanceof IWaypoint)) {
+         return false;
+      }
+
+      IWaypoint waypoint = (IWaypoint)obj;
+      return this.name.equals(waypoint.getName()) && this.tag == waypoint.getTag() && this.location.equals(waypoint.getLocation());
    }
 
    public Waypoint(String str, WaypointTag waypointTag, BetterBlockPos betterBlockPos, long l) {

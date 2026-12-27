@@ -6,10 +6,10 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_20099658.C_04602016;
-import net.minecraft.unmapped.C_20099658.C_12465969;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Angles;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
 
 public class Intave13P56RotationSmoothnessCheck extends ModuleMode {
    private int violationLevel;
@@ -22,10 +22,10 @@ public class Intave13P56RotationSmoothnessCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_12465969 || packet instanceof C_04602016) {
-         float rotationYaw = mc.f_28396371.f_80130373;
-         float rotationPitch = mc.f_28396371.f_03549461;
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PositionAndAngles || packet instanceof Angles) {
+         float rotationYaw = mc.player.yaw;
+         float rotationPitch = mc.player.pitch;
          float yaw = ClientManagers.rotationController.getPreviousRotation().yaw;
          float pitch = ClientManagers.rotationController.getPreviousRotation().pitch;
          float f = Math.abs(yaw - rotationYaw);
@@ -51,7 +51,7 @@ public class Intave13P56RotationSmoothnessCheck extends ModuleMode {
          }
       }
 
-      if (packet instanceof C_94816707) {
+      if (packet instanceof PlayerInteractEntityC2SPacket) {
          this.timeHelper.reset();
       }
    }
@@ -65,7 +65,7 @@ public class Intave13P56RotationSmoothnessCheck extends ModuleMode {
                return;
             }
 
-            ChatUtil.sendChat("P56 (Intave13 Debug) " + mc.f_28396371.m_98997855() + " is rotating suspiciously unsmooth | vl: " + this.violationLevel);
+            ChatUtil.sendChat("P56 (Intave13 Debug) " + mc.player.getName() + " is rotating suspiciously unsmooth | vl: " + this.violationLevel);
          }
       }
    }

@@ -30,14 +30,14 @@ public class OldMatrixSpeedMode extends SpeedMode {
 
    @Override
    public void onMotion(EventMotion event) {
-      if ((mc.f_28396371.f_24826402 != 0.0 || mc.f_28396371.f_21201587 != 0.0) && !MoveUtil.isMoving()) {
-         mc.f_28396371.f_35148123 -= 0.009999F;
-         if (mc.f_28396371.f_47825615) {
+      if ((mc.player.velocityX != 0.0 || mc.player.velocityZ != 0.0) && !MoveUtil.isMoving()) {
+         mc.player.velocityY -= 0.009999F;
+         if (mc.player.onGround) {
             MoveUtil.strafeCurrentSpeed();
-         } else if (mc.f_28396371.f_92990329.f_81168741 > 0.0F && mc.f_28396371.f_92990329.f_54482307 != 0.0F) {
-            mc.f_28396371.setSpeedInAir(0.02F);
+         } else if (mc.player.input.movementForward > 0.0F && mc.player.input.movementSideways != 0.0F) {
+            mc.player.setSpeedInAir(0.02F);
          } else {
-            mc.f_28396371.setSpeedInAir(0.0208F);
+            mc.player.setSpeedInAir(0.0208F);
          }
       }
    }

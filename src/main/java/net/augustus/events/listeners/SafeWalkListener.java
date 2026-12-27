@@ -7,7 +7,7 @@ import net.augustus.events.EventSafeWalk;
 public interface SafeWalkListener {
    EventSafeWalk SAFE_WALK_EVENT = new EventSafeWalk();
 
-   void onPreSafeWalk(EventSafeWalk eventSafeWalk);
+   void onPreSafeWalk(EventSafeWalk var1);
 
    static EventSafeWalk onSafeWalk(StateTypes stateTypes, boolean flag) {
       EventSafeWalk.reset(SAFE_WALK_EVENT, stateTypes, flag);

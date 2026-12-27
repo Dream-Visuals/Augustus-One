@@ -1,6 +1,5 @@
 package net.augustus.modules.misc;
 
-import fr.augustusfabric.added.ConnectScreenStatics;
 import java.awt.Color;
 import net.augustus.events.listeners.DisconnectListener;
 import net.augustus.events.listeners.TickListener;
@@ -12,10 +11,10 @@ import net.augustus.settings.StringValue;
 import net.augustus.settings.TextInputSetting;
 import net.augustus.ui.menu.AbstractMainMenuScreen;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_19869088;
-import net.minecraft.unmapped.C_43496149;
-import net.minecraft.unmapped.C_84978437;
-import net.minecraft.unmapped.C_91543234;
+import net.minecraft.client.gui.screen.menu.multiplayer.ConnectScreen;
+import net.minecraft.client.gui.screen.menu.multiplayer.DisconnectedScreen;
+import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
+import net.minecraft.client.options.ServerListEntry;
 
 public class AutoReconnect extends Module implements TickListener, DisconnectListener {
    private final StringValue mode = (StringValue)new StringValue(this, "Mode", "LastServer", new String[]{"LastServer", "CustomServer"}).markVisualOnly();
@@ -57,7 +56,7 @@ public class AutoReconnect extends Module implements TickListener, DisconnectLis
 
    @Override
    public void onDisconnect() {
-      if (this.reconnectOnManualDisconnect.getValue() && !mc.m_10057689()) {
+      if (this.reconnectOnManualDisconnect.getValue() && !mc.isSingleplayer()) {
          this.captureLastServerAddress();
          this.reconnectPending = true;
          this.timeHelper.reset();
@@ -66,18 +65,18 @@ public class AutoReconnect extends Module implements TickListener, DisconnectLis
 
    @Override
    public void onPreTick() {
-      if (mc.f_70816363 instanceof C_19869088 && !mc.m_10057689() && !this.reconnectPending) {
+      if (mc.screen instanceof DisconnectedScreen && !mc.isSingleplayer() && !this.reconnectPending) {
          this.captureLastServerAddress();
          this.reconnectPending = true;
          this.timeHelper.reset();
       }
 
-      if (mc.f_26407825 != null && mc.f_28396371 != null && this.reconnectedFlag && this.reconnectMessage.getValue()) {
+      if (mc.world != null && mc.player != null && this.reconnectedFlag && this.reconnectMessage.getValue()) {
          this.sendChatMessage("Automatic reconnect successfully :)");
          this.reconnectedFlag = false;
       }
 
-      if ((mc.f_70816363 instanceof C_43496149 || mc.m_10057689() || mc.f_70816363 == null)
+      if ((mc.screen instanceof ConnectScreen || mc.isSingleplayer() || mc.screen == null)
          && this.reconnectPending
          && this.abortReconnectProcessAtJoin.getValue()) {
          this.reconnectPending = false;
@@ -117,16 +116,16 @@ public class AutoReconnect extends Module implements TickListener, DisconnectLis
 
       if (str != null && !str.isEmpty()) {
          String str2 = str + ":" + n;
-         C_91543234 serverData = new C_91543234(str2, str2, false);
-         mc.m_52715402(new C_43496149(new C_84978437(AbstractMainMenuScreen.createMainMenuScreen()), mc, serverData));
+         ServerListEntry serverData = new ServerListEntry(str2, str2, false);
+         mc.openScreen(new ConnectScreen(new MultiplayerScreen(AbstractMainMenuScreen.createMainMenuScreen()), mc, serverData));
          this.reconnectDelay.nextValue();
          this.reconnectedFlag = true;
       }
    }
 
    private void captureLastServerAddress() {
-      this.lastServerIp = ConnectScreenStatics.lastServerIp;
-      this.lastServerPort = ConnectScreenStatics.lastServerPort;
+      this.lastServerIp = ConnectScreen.lastServerIp;
+      this.lastServerPort = ConnectScreen.lastServerPort;
    }
 
    private boolean isCustomServerMode() {

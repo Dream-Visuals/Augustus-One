@@ -25,5 +25,5 @@ public abstract class Command implements MC {
       this.command = str;
    }
 
-   public abstract void commandAction(String[] strs, String str);
+   public abstract void commandAction(String[] var1, String var2);
 }

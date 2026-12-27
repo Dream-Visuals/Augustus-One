@@ -45,27 +45,27 @@ import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.rotation.EntityBoundsUtil;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04411667;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_07273679;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_21412062;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45955098;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_71252617;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_88033048;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.projectile.PotionEntity;
+import net.minecraft.item.BlockItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.CloseInventoryMenuC2SPacket;
+import net.minecraft.network.packet.c2s.play.InventoryMenuClickSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.SelectSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class Ping
    extends Module
@@ -106,12 +106,12 @@ public class Ping
    public final BlurShadowSettings player;
    private final BooleanValue onlyInThirdPerson;
    private final TimeHelper flushMarkerTimer;
-   private final List<C_74425583> renderedTargets;
+   private final List renderedTargets;
    private final AtomicBoolean combatPaused;
    private final TimeHelper combatStartTimer;
    private final AtomicBoolean outgoingDelayedSinceAttack;
    private int failHitCounter;
-   private volatile C_74425583 lastAttackedTarget;
+   private volatile LivingEntity lastAttackedTarget;
    private final TimeHelper targetTimeoutTimer;
    private final AtomicLong lastOutgoingDelayTimeMs;
    private final AtomicBoolean hurtTimeCounted;
@@ -139,16 +139,18 @@ public class Ping
       this.limitDistanceToTarget = new BooleanValue(this, "LimitDistanceToTarget", false, this.outgoingGroup);
       this.maxDistanceToTarget = new DoubleValue(this, "MaxDistanceToTarget", 6.0, 3.0, 15.0, 1, this.outgoingGroup);
       TargetSelectionSettings targetSelectionSettings = new TargetSelectionSettings(this, TargetFilterPresets.createCombatFilter(), this.outgoingGroup);
-      final BooleanValue combatMode3 = this.combatMode;
-      this.combatTargetSelection = targetSelectionSettings.withVisibility(() -> combatMode3.getValue());
+      combatMode2 = this.combatMode;
+      BooleanValue booleanValue5 = combatMode2;
+      this.combatTargetSelection = targetSelectionSettings.withVisibility(() -> booleanValue5.getValue());
       this.flushConditionsGroup = (SettingGroup)new SettingGroup(this, "FlushConditionsGroup").withDisplayName("FlushConditions");
       this.flushConditions = new MultiOptionSetting(this, "FlushConditions", PingFlushConditionOption.values(), this.flushConditionsGroup);
       this.targetESPs = new SettingGroup(this, "TargetESPs");
       this.targetESP = new StringValue(this, "TargetESP", "Classic", new String[]{"None", "Classic", "PlayerModel", "PlayerModelArmor"}, this.targetESPs);
       Color color2 = new Color(0, 255, 0, 255);
       SettingGroup targetESPs2 = this.targetESPs;
+      Color color3 = color2;
       String str2 = "ClassicColorTarget";
-      this.classicColor = (ColorSetting)((ColorSetting)new ColorSetting(this, str2, color2, targetESPs2).withDisplayName("ClassicColor"))
+      this.classicColor = (ColorSetting)((ColorSetting)new ColorSetting(this, str2, color3, targetESPs2).withDisplayName("ClassicColor"))
          .withVisibility(() -> this.isTargetClassicColorVisible());
       this.lineWidthTarget = new DoubleValue(this, "LineWidthTarget", 3.0, 0.0, 10.0, 0, this.targetESPs)
          .named("LineWidth")
@@ -164,8 +166,9 @@ public class Ping
       this.playerESP = new StringValue(this, "PlayerESP", "Classic", new String[]{"None", "Classic", "PlayerModel", "PlayerModelArmor"}, this.playerESPs);
       color2 = new Color(0, 255, 0, 255);
       targetESPs2 = this.playerESPs;
+      color3 = color2;
       str2 = "ClassicColorMe";
-      this.classicColor2 = (ColorSetting)((ColorSetting)new ColorSetting(this, str2, color2, targetESPs2).withDisplayName("ClassicColor"))
+      this.classicColor2 = (ColorSetting)((ColorSetting)new ColorSetting(this, str2, color3, targetESPs2).withDisplayName("ClassicColor"))
          .withVisibility(() -> this.isPlayerClassicColorVisible());
       this.lineWidthMe = new DoubleValue(this, "LineWidthMe", 3.0, 0.0, 10.0, 0, this.playerESPs)
          .named("LineWidth")
@@ -240,7 +243,7 @@ public class Ping
    @Override
    public void onOutgoingPacketDelay(EventPacketDelay event) {
       this.handleOutgoingFlushTriggers(event.getPacket());
-      boolean canDelay = !this.combatMode.getValue() || !this.combatPaused.get() && this.combatStartTimer.reached((long)this.pingStartDelay.getLastIntValue());
+      boolean canDelay = !this.combatMode.getValue() || !this.combatPaused.get() && this.combatStartTimer.reached(this.pingStartDelay.getLastIntValue());
       if (canDelay && !this.isAnyFlushConditionActive()) {
          int n = this.outgoingController.resumeAndGetDelay();
          if (n > 0) {
@@ -264,25 +267,24 @@ public class Ping
    @Override
    public void onClick(EventClick event) {
       if (PingFlushConditionOption.HOLDING_BLOCKS.isSelected()
-         && mc.f_28396371 != null
-         && mc.f_28396371.m_01577449() != null
-         && mc.f_28396371.m_01577449().m_23235460() instanceof C_71827890) {
+         && mc.player != null
+         && mc.player.getItemInHand() != null
+         && mc.player.getItemInHand().getItem() instanceof BlockItem) {
          PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.HOLDING_BLOCKS).reset();
       }
    }
 
    @Override
    public void onPreMotion(EventMotion event) {
-      if (mc.f_28396371 != null) {
-         if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SPRINT_RESET)
-            && mc.f_28396371.m_27780286() != mc.f_28396371.isServerSprintState()) {
+      if (mc.player != null) {
+         if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SPRINT_RESET) && mc.player.isSprinting() != mc.player.isServerSprintState()) {
             PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.SPRINT_RESET).reset();
          }
 
          if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SPLASH_POTION)) {
-            mc.f_26407825.f_97717459.stream().filter(obj -> obj instanceof C_45955098).forEach(obj2 -> {
-               double distanceToEntity = mc.f_28396371.m_22973163(obj2);
-               double distance2DToEntity = mc.f_28396371.getDistance2DToEntity(obj2);
+            ((java.util.List<net.minecraft.entity.Entity>)(java.util.List)mc.world.entities).stream().filter(obj -> obj instanceof PotionEntity).forEach(obj2 -> {
+               double distanceToEntity = mc.player.distanceTo((Entity)obj2);
+               double distance2DToEntity = mc.player.getDistance2DToEntity((Entity)obj2);
                if (distanceToEntity < 2.0 && distance2DToEntity < 1.0) {
                   PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.SPLASH_POTION).reset();
                }
@@ -301,24 +303,21 @@ public class Ping
             PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.SCAFFOLD_TOGGLED).reset();
          }
 
-         if (PingFlushConditionOption.USE_ITEM.isSelected() && mc.f_28396371.m_14571956()) {
+         if (PingFlushConditionOption.USE_ITEM.isSelected() && mc.player.hasItemInUse()) {
             PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.USE_ITEM).reset();
          }
 
-         if (mc.m_55181026() != null && mc.m_55181026().m_35397109() != null) {
-            mc.m_55181026().m_35397109().receivePacketAsync(new PacketFlushMarker());
-            mc.m_55181026().m_35397109().m_48086380(new PacketFlushMarker());
+         if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() != null) {
+            mc.getNetworkHandler().getConnection().receivePacketAsync(new PacketFlushMarker());
+            mc.getNetworkHandler().getConnection().send(new PacketFlushMarker());
          }
       }
    }
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (mc.f_26407825 != null
-         && this.combatMode.getValue()
-         && this.outgoingController.getConfiguredMaxDelay() > 0.0
-         && event.getTarget() instanceof C_74425583) {
-         this.lastAttackedTarget = (C_74425583)event.getTarget();
+      if (mc.world != null && this.combatMode.getValue() && this.outgoingController.getConfiguredMaxDelay() > 0.0 && event.getTarget() instanceof LivingEntity) {
+         this.lastAttackedTarget = (LivingEntity)event.getTarget();
          this.targetTimeoutTimer.reset();
       }
    }
@@ -336,13 +335,13 @@ public class Ping
          this.lastAttackedTarget = null;
       }
 
-      C_74425583 lastAttackedTarget2 = this.lastAttackedTarget;
+      LivingEntity lastAttackedTarget2 = this.lastAttackedTarget;
       if (this.failRate.getValue() && lastAttackedTarget2 != null) {
-         if (mc.f_28396371.m_22973163(lastAttackedTarget2) > 4.5 && this.failHitCounter >= this.failInterval.getLastIntValue()) {
+         if (mc.player.distanceTo(lastAttackedTarget2) > 4.5 && this.failHitCounter >= this.failInterval.getLastIntValue()) {
             this.targetMovedAway = true;
          }
 
-         if (lastAttackedTarget2.f_51635995 == 10
+         if (lastAttackedTarget2.damagedTimer == 10
             && (
                System.currentTimeMillis() - this.lastOutgoingDelayTimeMs.get() <= 200L && !this.hurtTimeCounted.get()
                   || this.failHitCounter >= this.failInterval.getLastIntValue() && this.targetMovedAway
@@ -358,47 +357,47 @@ public class Ping
 
       boolean flag2 = true;
 
-      for (C_42232651 entity : mc.f_26407825.f_97717459) {
+      for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
          if (this.isRenderTarget(entity)) {
-            this.renderedTargets.add((C_74425583)entity);
+            this.renderedTargets.add((LivingEntity)entity);
          }
 
          if (this.isCombatTarget(entity)) {
-            C_74425583 entity2 = (C_74425583)entity;
+            LivingEntity entity2 = (LivingEntity)entity;
             if (this.outgoingController.getConfiguredMaxDelay() > 0.0 && this.combatMode.getValue()) {
-               double distanceToEntityBox = mc.f_28396371.getDistanceToEntityBox(entity2);
+               double distanceToEntityBox = mc.player.getDistanceToEntityBox(entity2);
                if (distanceToEntityBox < this.resetPingAtDistanceToTarget.getValue()) {
                   if (!this.combatPaused.get()) {
                      this.pingStartDelay.nextInt();
                   }
 
                   this.combatPaused.set(true);
-                  mc.m_55181026().m_35397109().m_48086380(new PacketFlushMarker());
+                  mc.getNetworkHandler().getConnection().send(new PacketFlushMarker());
                   this.combatStartTimer.reset();
                   flag = true;
-               } else if (mc.f_28396371.getDistanceToEntityBox(entity2) < 15.0F) {
-                  C_94584382 vec = new C_94584382(mc.f_28396371.f_09368719, mc.f_28396371.f_93723721 + mc.f_28396371.m_75246573(), mc.f_28396371.f_84066837);
-                  float collisionBorderSize = entity2.m_27118460();
+               } else if (mc.player.getDistanceToEntityBox(entity2) < 15.0F) {
+                  Vec3d vec = new Vec3d(mc.player.prevX, mc.player.prevY + mc.player.getEyeHeight(), mc.player.prevZ);
+                  float collisionBorderSize = entity2.getPickRadius();
                   boolean flag3 = distanceToEntityBox
-                     > vec.m_74339345(
-                        RotationUtil.clampPointToBox(vec, entity2.m_41837471().m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize))
+                     > vec.distanceTo(
+                        RotationUtil.clampPointToBox(vec, entity2.getShape().grown(collisionBorderSize, collisionBorderSize, collisionBorderSize))
                      );
-                  float f = mc.f_28396371.f_89295741 / 2.0F;
-                  float collisionBorderSize2 = mc.f_28396371.m_27118460();
-                  C_82690114 box2 = new C_82690114(
-                        mc.f_28396371.getServerPos().f_96140729 - f,
-                        mc.f_28396371.getServerPos().f_95060918,
-                        mc.f_28396371.getServerPos().f_88390642 - f,
-                        mc.f_28396371.getServerPos().f_96140729 + f,
-                        mc.f_28396371.getServerPos().f_95060918 + mc.f_28396371.f_80245663,
-                        mc.f_28396371.getServerPos().f_88390642 + f
+                  float f = mc.player.width / 2.0F;
+                  float collisionBorderSize2 = mc.player.getPickRadius();
+                  Box box2 = new Box(
+                        mc.player.getServerPos().x - f,
+                        mc.player.getServerPos().y,
+                        mc.player.getServerPos().z - f,
+                        mc.player.getServerPos().x + f,
+                        mc.player.getServerPos().y + mc.player.height,
+                        mc.player.getServerPos().z + f
                      )
-                     .m_76425512(collisionBorderSize2, collisionBorderSize2, collisionBorderSize2);
-                  C_94584382 vec3 = new C_94584382(entity2.realPosX, entity2.realPosY, entity2.realPosZ);
-                  C_94584382 vec4 = RotationUtil.clampPointToBox(vec3, box2);
-                  if (flag3 && vec3.m_74339345(vec4) < 5.0) {
+                     .grown(collisionBorderSize2, collisionBorderSize2, collisionBorderSize2);
+                  Vec3d vec3 = new Vec3d(entity2.realPosX, entity2.realPosY, entity2.realPosZ);
+                  Vec3d vec4 = RotationUtil.clampPointToBox(vec3, box2);
+                  if (flag3 && vec3.distanceTo(vec4) < 5.0) {
                      this.combatPaused.set(true);
-                     mc.m_55181026().m_35397109().m_48086380(new PacketFlushMarker());
+                     mc.getNetworkHandler().getConnection().send(new PacketFlushMarker());
                      flag = true;
                   }
                }
@@ -427,31 +426,31 @@ public class Ping
       }
    }
 
-   private boolean isTargetOutsideMaxDistance(C_74425583 entity) {
-      return this.limitDistanceToTarget.getValue() ? mc.f_28396371.getDistanceToEntityBox(entity) >= this.maxDistanceToTarget.getValue() : false;
+   private boolean isTargetOutsideMaxDistance(LivingEntity entity) {
+      return this.limitDistanceToTarget.getValue() ? mc.player.getDistanceToEntityBox(entity) >= this.maxDistanceToTarget.getValue() : false;
    }
 
    private boolean isProjectileHeadingTowardsPlayer() {
       if (this.outgoingController.getCurrentDelayMs() > 0) {
          ArrayList list = new ArrayList();
-         C_57778754 thePlayer = mc.f_28396371;
-         C_94584382 serverPos = thePlayer.getServerPos();
+         LocalClientPlayerEntity thePlayer = mc.player;
+         Vec3d serverPos = thePlayer.getServerPos();
          if (serverPos == null) {
             return false;
          }
 
-         Projectiles.simulateLoadedProjectiles(list, Math.min(serverPos.f_95060918, thePlayer.f_31030949));
+         Projectiles.simulateLoadedProjectiles(list, Math.min(serverPos.y, thePlayer.y));
          if (!list.isEmpty()) {
-            float collisionBorderSize = thePlayer.m_27118460();
-            C_82690114 box2 = thePlayer.m_41837471()
-               .m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize)
-               .m_15856033(EntityBoundsUtil.createPlayerBoundingBox(serverPos, true));
+            float collisionBorderSize = thePlayer.getPickRadius();
+            Box box2 = thePlayer.getShape()
+               .grown(collisionBorderSize, collisionBorderSize, collisionBorderSize)
+               .union(EntityBoundsUtil.createPlayerBoundingBox(serverPos, true));
 
             for (int i = 0; i < list.size(); i++) {
                ArrayList list2 = (ArrayList)list.get(i);
 
                for (int j = 0; j < list2.size(); j++) {
-                  if (box2.m_95858943((C_94584382)list2.get(j))) {
+                  if (box2.contains((Vec3d)list2.get(j))) {
                      return true;
                   }
                }
@@ -466,8 +465,8 @@ public class Ping
    public void onRender3D(float partialTicks) {
       if (this.flushMarkerTimer.reached(3L)) {
          this.flushMarkerTimer.reset();
-         mc.m_55181026().m_35397109().receivePacketAsync(new PacketFlushMarker());
-         mc.m_55181026().m_35397109().m_48086380(new PacketFlushMarker());
+         mc.getNetworkHandler().getConnection().receivePacketAsync(new PacketFlushMarker());
+         mc.getNetworkHandler().getConnection().send(new PacketFlushMarker());
       }
 
       RenderUtil.begin3DRender();
@@ -479,8 +478,8 @@ public class Ping
 
          if (ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()
             && this.playerESP.getSelectedValue().equals("Classic")
-            && mc.f_28396371 != null
-            && (mc.f_58088711.f_33865429 != 0 || !this.onlyInThirdPerson.getValue())) {
+            && mc.player != null
+            && (mc.options.perspective != 0 || !this.onlyInThirdPerson.getValue())) {
             BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderClassicPlayerBox(shaderRenderPass2));
          }
@@ -491,80 +490,82 @@ public class Ping
 
    @Override
    public void onRenderEntity(EventRenderEntity event) {
-      C_74425583 entity = event.getEntity();
+      LivingEntity entity = event.getEntity();
       if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() && this.isRenderTarget(entity) && this.isPlayerModelEspMode(this.targetESP)) {
          this.renderTargetModel(event, entity, this.targetESP.getSelectedValue().equals("PlayerModelArmor"));
       }
 
-      if (mc.f_28396371 != null
+      if (mc.player != null
          && ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()
-         && mc.f_28396371.equals(event.getEntity())
+         && mc.player.equals(event.getEntity())
          && this.isPlayerModelEspMode(this.playerESP)
-         && (mc.f_58088711.f_33865429 != 0 || !this.onlyInThirdPerson.getValue())) {
-         this.renderPlayerModel(event, mc.f_28396371.getServerPos(), this.playerESP.getSelectedValue().equals("PlayerModelArmor"));
+         && (mc.options.perspective != 0 || !this.onlyInThirdPerson.getValue())) {
+         this.renderPlayerModel(event, mc.player.getServerPos(), this.playerESP.getSelectedValue().equals("PlayerModelArmor"));
       }
    }
 
-   private void handleOutgoingFlushTriggers(C_03562565 packet) {
+   private void handleOutgoingFlushTriggers(Packet packet) {
       if (this.combatMode.getValue()
-         && packet instanceof C_94816707
-         && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237
+         && packet instanceof PlayerInteractEntityC2SPacket
+         && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK
          && this.outgoingDelayedSinceAttack.compareAndSet(true, false)) {
          this.combatStartTimer.reset();
       }
 
       if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.ATTACK)
-         && packet instanceof C_94816707
-         && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+         && packet instanceof PlayerInteractEntityC2SPacket
+         && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK) {
          PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.ATTACK).reset();
       }
 
       if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.INVENTORY_ACTIONS)
-         && (packet instanceof C_88033048 || packet instanceof C_07273679)) {
+         && (packet instanceof InventoryMenuClickSlotC2SPacket || packet instanceof CloseInventoryMenuC2SPacket)) {
          PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.INVENTORY_ACTIONS).reset();
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.BREAK_BLOCKS) && packet instanceof C_98608386) {
+      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.BREAK_BLOCKS) && packet instanceof PlayerHandActionC2SPacket) {
          PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.BREAK_BLOCKS).reset();
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.PROJECTILE) && packet instanceof C_20099658 && this.incomingProjectileDetected) {
+      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.PROJECTILE)
+         && packet instanceof PlayerMoveC2SPacket
+         && this.incomingProjectileDetected) {
          PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.PROJECTILE).reset();
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SLOT_SWITCH) && packet instanceof C_21412062) {
+      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.SLOT_SWITCH) && packet instanceof SelectSlotC2SPacket) {
          PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.SLOT_SWITCH).reset();
       }
 
-      if (packet instanceof C_18902094 && PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.PLACE_BLOCK)) {
-         C_18902094 packet2 = (C_18902094)packet;
-         if (packet2.m_67084381() != 0.0F && packet2.m_65351486() != 0.0F && packet2.m_62926051() != 0.0F && packet2.m_16292275() != 255) {
+      if (packet instanceof PlayerUseC2SPacket && PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.PLACE_BLOCK)) {
+         PlayerUseC2SPacket packet2 = (PlayerUseC2SPacket)packet;
+         if (packet2.getFaceX() != 0.0F && packet2.getFaceY() != 0.0F && packet2.getFaceZ() != 0.0F && packet2.getFace() != 255) {
             PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.PLACE_BLOCK).reset();
          }
       }
    }
 
-   private void handleIncomingFlushTriggers(C_03562565 packet) {
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.VELOCITY) && packet instanceof C_27971442) {
-         C_27971442 packet2 = (C_27971442)packet;
-         C_57778754 thePlayer = mc.f_28396371;
-         if (thePlayer != null && packet2.m_74342766() == thePlayer.m_27036738()) {
+   private void handleIncomingFlushTriggers(Packet packet) {
+      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.VELOCITY) && packet instanceof EntityVelocityS2CPacket) {
+         EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+         LocalClientPlayerEntity thePlayer = mc.player;
+         if (thePlayer != null && packet2.getId() == thePlayer.getNetworkId()) {
             PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.VELOCITY).reset();
          }
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.EXPLOSION) && packet instanceof C_04411667) {
-         C_04411667 packet3 = (C_04411667)packet;
+      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.EXPLOSION) && packet instanceof ExplosionS2CPacket) {
+         ExplosionS2CPacket packet3 = (ExplosionS2CPacket)packet;
          if (packet3.getMotionX() != 0.0F || packet3.getMotionY() != 0.0F || packet3.getMotionZ() != 0.0F) {
             PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.EXPLOSION).reset();
          }
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.TELEPORT) && packet instanceof C_24866764) {
+      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.TELEPORT) && packet instanceof PlayerMoveS2CPacket) {
          PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.TELEPORT).reset();
       }
 
-      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.WORLD_CHANGE) && packet instanceof C_04694721) {
+      if (PingFlushConditionOption.isOptionSelected(PingFlushConditionOption.WORLD_CHANGE) && packet instanceof PlayerRespawnS2CPacket) {
          PingFlushConditionOption.getFlushTimer(PingFlushConditionOption.WORLD_CHANGE).reset();
       }
    }
@@ -580,11 +581,11 @@ public class Ping
       return false;
    }
 
-   private boolean isCombatTarget(C_42232651 entity) {
+   private boolean isCombatTarget(Entity entity) {
       return this.combatTargetSelection.getTargetFilter().matches(entity);
    }
 
-   private boolean isRenderTarget(C_42232651 entity) {
+   private boolean isRenderTarget(Entity entity) {
       return this.render.getTargetFilter().matches(entity);
    }
 
@@ -592,50 +593,47 @@ public class Ping
       return booleansSetting.getSelectedValue().equals("PlayerModel") || booleansSetting.getSelectedValue().equals("PlayerModelArmor");
    }
 
-   public void renderTargetModel(EventRenderEntity event, C_74425583 entity, boolean flag) {
+   public void renderTargetModel(EventRenderEntity event, LivingEntity entity, boolean flag) {
       double d;
       double d2;
       double d3;
       if (this.smoothRendering.getValue() && entity.interpolatedServerPos != null && entity.prevInterpolatedServerPos != null) {
-         d = entity.prevInterpolatedServerPos.f_96140729
-            + (entity.interpolatedServerPos.f_96140729 - entity.prevInterpolatedServerPos.f_96140729) * mc.getTimer().f_09102819;
-         d2 = entity.prevInterpolatedServerPos.f_95060918
-            + (entity.interpolatedServerPos.f_95060918 - entity.prevInterpolatedServerPos.f_95060918) * mc.getTimer().f_09102819;
-         d3 = entity.prevInterpolatedServerPos.f_88390642
-            + (entity.interpolatedServerPos.f_88390642 - entity.prevInterpolatedServerPos.f_88390642) * mc.getTimer().f_09102819;
+         d = entity.prevInterpolatedServerPos.x + (entity.interpolatedServerPos.x - entity.prevInterpolatedServerPos.x) * mc.getTimer().partialTick;
+         d2 = entity.prevInterpolatedServerPos.y + (entity.interpolatedServerPos.y - entity.prevInterpolatedServerPos.y) * mc.getTimer().partialTick;
+         d3 = entity.prevInterpolatedServerPos.z + (entity.interpolatedServerPos.z - entity.prevInterpolatedServerPos.z) * mc.getTimer().partialTick;
       } else {
-         d = entity.prevRawServerPos.f_96140729 + (entity.rawServerPos.f_96140729 - entity.prevRawServerPos.f_96140729) * mc.getTimer().f_09102819;
-         d2 = entity.prevRawServerPos.f_95060918 + (entity.rawServerPos.f_95060918 - entity.prevRawServerPos.f_95060918) * mc.getTimer().f_09102819;
-         d3 = entity.prevRawServerPos.f_88390642 + (entity.rawServerPos.f_88390642 - entity.prevRawServerPos.f_88390642) * mc.getTimer().f_09102819;
+         d = entity.prevRawServerPos.x + (entity.rawServerPos.x - entity.prevRawServerPos.x) * mc.getTimer().partialTick;
+         d2 = entity.prevRawServerPos.y + (entity.rawServerPos.y - entity.prevRawServerPos.y) * mc.getTimer().partialTick;
+         d3 = entity.prevRawServerPos.z + (entity.rawServerPos.z - entity.prevRawServerPos.z) * mc.getTimer().partialTick;
       }
 
       BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
-      C_71252617 renderer = event.getRenderer();
+      LivingEntityRenderer renderer = event.getRenderer();
       double d4 = d3;
       double d5 = d2;
       double d6 = d;
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderTargetModelPass(event, entity, renderer, d6, d5, d4, flag, shaderRenderPass));
    }
 
-   public void renderPlayerModel(EventRenderEntity event, C_94584382 vec, boolean flag) {
+   public void renderPlayerModel(EventRenderEntity event, Vec3d vec, boolean flag) {
       BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
-      C_71252617 renderer = event.getRenderer();
+      LivingEntityRenderer renderer = event.getRenderer();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderPlayerModelPass(event, renderer, vec, flag, shaderRenderPass));
    }
 
    private static void renderPlayerModelPass(
-      EventRenderEntity event, C_71252617 rendererLivingEntity, C_94584382 vec, boolean flag, ShaderRenderPass shaderRenderPass
+      EventRenderEntity event, LivingEntityRenderer rendererLivingEntity, Vec3d vec, boolean flag, ShaderRenderPass shaderRenderPass
    ) {
-      double zCoord = vec.f_88390642;
-      double yCoord = vec.f_95060918;
-      double xCoord = vec.f_96140729;
-      event.renderEntityModel(mc.f_28396371, rendererLivingEntity, xCoord, yCoord, zCoord, flag);
+      double zCoord = vec.z;
+      double yCoord = vec.y;
+      double xCoord = vec.x;
+      event.renderEntityModel(mc.player, rendererLivingEntity, xCoord, yCoord, zCoord, flag);
    }
 
    private static void renderTargetModelPass(
       EventRenderEntity event,
-      C_74425583 entity,
-      C_71252617 rendererLivingEntity,
+      LivingEntity entity,
+      LivingEntityRenderer rendererLivingEntity,
       double d,
       double d2,
       double d3,
@@ -646,12 +644,12 @@ public class Ping
    }
 
    private void renderClassicPlayerBox(ShaderRenderPass shaderRenderPass) {
-      RenderUtil.drawEntityEspBox(mc.f_28396371, this.classicColor2, (float)this.lineWidthMe.getValue(), 255, true);
+      RenderUtil.drawEntityEspBox(mc.player, this.classicColor2, (float)this.lineWidthMe.getValue(), 255, true);
    }
 
    private void renderClassicTargetBoxes(ShaderRenderPass shaderRenderPass) {
-      for (C_74425583 entity : this.renderedTargets) {
-         if (!(entity instanceof C_57778754)) {
+      for (LivingEntity entity : (Iterable<LivingEntity>)(Iterable)this.renderedTargets) {
+         if (!(entity instanceof LocalClientPlayerEntity)) {
             RenderUtil.drawEntityEspBox(entity, this.classicColor, (float)this.lineWidthTarget.getValue(), 255, this.smoothRendering.getValue());
             BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
          }

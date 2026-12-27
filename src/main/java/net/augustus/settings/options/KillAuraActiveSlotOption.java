@@ -16,7 +16,7 @@ public enum KillAuraActiveSlotOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private KillAuraActiveSlotOption(String str) {
+   KillAuraActiveSlotOption(String str) {
       this.name = str;
       this.selected = true;
    }

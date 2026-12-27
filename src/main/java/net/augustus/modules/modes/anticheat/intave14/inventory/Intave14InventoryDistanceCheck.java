@@ -8,9 +8,9 @@ import net.augustus.utils.ChatUtil;
 import net.augustus.utils.math.DataPoint2D;
 import net.augustus.utils.math.DoubleSampleWindow;
 import net.augustus.utils.math.Vec2d;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_37565076;
-import net.minecraft.unmapped.C_88033048;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.InventoryMenuClickSlotC2SPacket;
+import net.minecraft.network.packet.s2c.play.OpenInventoryMenuS2CPacket;
 
 public class Intave14InventoryDistanceCheck extends ModuleMode {
    private Vec2d lastSlotPosition;
@@ -22,17 +22,17 @@ public class Intave14InventoryDistanceCheck extends ModuleMode {
 
    @Override
    public void onServerPacket(EventPacket event) {
-      if (event.getPacket() instanceof C_37565076) {
+      if (event.getPacket() instanceof OpenInventoryMenuS2CPacket) {
          this.firstClickInWindow = true;
       }
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_88033048) {
-         C_88033048 packet2 = (C_88033048)packet;
-         Vec2d vec2d = this.slotToGridPosition(packet2.m_35864179());
-         if (packet2.m_62315148() == null) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof InventoryMenuClickSlotC2SPacket) {
+         InventoryMenuClickSlotC2SPacket packet2 = (InventoryMenuClickSlotC2SPacket)packet;
+         Vec2d vec2d = this.slotToGridPosition(packet2.getSlot());
+         if (packet2.getItem() == null) {
             return;
          }
 
@@ -76,14 +76,14 @@ public class Intave14InventoryDistanceCheck extends ModuleMode {
    private double calculateVariance(DoubleSampleWindow doubleSampleWindow) {
       double d = 0.0;
 
-      for (double d2 : doubleSampleWindow.getSamples()) {
+      for (double d2 : (Iterable<Double>)(Iterable)doubleSampleWindow.getSamples()) {
          d += d2;
       }
 
       double d3 = d / doubleSampleWindow.getSamples().size();
       double d4 = 0.0;
 
-      for (double d5 : doubleSampleWindow.getSamples()) {
+      for (double d5 : (Iterable<Double>)(Iterable)doubleSampleWindow.getSamples()) {
          d4 += Math.pow(d5 - d3, 2.0);
       }
 

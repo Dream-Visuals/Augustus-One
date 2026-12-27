@@ -6,11 +6,11 @@ import net.augustus.modules.modes.anticheat.AntiCheatCheckTracker;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.modules.modes.anticheat.FlagCertainty;
 import net.augustus.modules.modes.anticheat.HitbugFlagType;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_74445000;
-import net.minecraft.unmapped.C_39385348.C_47412649;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
 
 public class Intave14P41ActionToggleCheck extends ModuleMode {
    private boolean flagEnabled = true;
@@ -20,13 +20,13 @@ public class Intave14P41ActionToggleCheck extends ModuleMode {
    private static final String c = "sent too many sprint/sneak toggles";
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_39385348) {
-         C_47412649 action = ((C_39385348)packet).m_16305494();
-         boolean flag = action == C_47412649.f_67198469 || action == C_47412649.f_88255035;
-         boolean flag2 = action == C_47412649.f_38620522 || action == C_47412649.f_34422704;
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerMovementActionC2SPacket) {
+         Action action = ((PlayerMovementActionC2SPacket)packet).getAction();
+         boolean flag = action == Action.START_SPRINTING || action == Action.STOP_SPRINTING;
+         boolean flag2 = action == Action.START_SNEAKING || action == Action.STOP_SNEAKING;
          if (flag || flag2) {
-            if (mc.f_28396371.m_13836848()) {
+            if (mc.player.isSpectator()) {
                this.resetToggleCounts();
             } else {
                boolean flag3;
@@ -50,7 +50,7 @@ public class Intave14P41ActionToggleCheck extends ModuleMode {
          }
       }
 
-      if (packet instanceof C_20099658 || packet instanceof C_74445000) {
+      if (packet instanceof PlayerMoveC2SPacket || packet instanceof PlayerInputC2SPacket) {
          this.resetToggleCounts();
       }
    }

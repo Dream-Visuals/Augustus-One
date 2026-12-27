@@ -2,14 +2,14 @@ package baritone.api.schematic;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public class CompositeSchematic extends AbstractSchematic {
-   private final List<CompositeSchematicEntry> schematics = new ArrayList();
+   private final List schematics = new ArrayList();
    private CompositeSchematicEntry[] schematicArr;
 
    private void recalcArr() {
-      this.schematicArr = this.schematics.toArray(new CompositeSchematicEntry[0]);
+      this.schematicArr = (CompositeSchematicEntry[])this.schematics.toArray(new CompositeSchematicEntry[0]);
 
       for (CompositeSchematicEntry compositeSchematicEntry : this.schematicArr) {
          this.x = Math.max(this.x, compositeSchematicEntry.x + compositeSchematicEntry.schematic.widthX());
@@ -18,7 +18,7 @@ public class CompositeSchematic extends AbstractSchematic {
       }
    }
 
-   private CompositeSchematicEntry getSchematic(int n, int n2, int n3, C_15815210 state) {
+   private CompositeSchematicEntry getSchematic(int n, int n2, int n3, BlockState state) {
       for (CompositeSchematicEntry compositeSchematicEntry : this.schematicArr) {
          if (n >= compositeSchematicEntry.x
             && n2 >= compositeSchematicEntry.y
@@ -38,7 +38,7 @@ public class CompositeSchematic extends AbstractSchematic {
    }
 
    @Override
-   public C_15815210 desiredState(int n, int n2, int n3, C_15815210 state, List<C_15815210> list) {
+   public BlockState desiredState(int n, int n2, int n3, BlockState state, List list) {
       CompositeSchematicEntry schematic = this.getSchematic(n, n2, n3, state);
       if (schematic == null) {
          throw new IllegalStateException("couldn't find schematic for this position");
@@ -60,7 +60,7 @@ public class CompositeSchematic extends AbstractSchematic {
    }
 
    @Override
-   public boolean inSchematic(int n, int n2, int n3, C_15815210 state) {
+   public boolean inSchematic(int n, int n2, int n3, BlockState state) {
       CompositeSchematicEntry schematic = this.getSchematic(n, n2, n3, state);
       return schematic != null && schematic.schematic.inSchematic(n - schematic.x, n2 - schematic.y, n3 - schematic.z, state);
    }

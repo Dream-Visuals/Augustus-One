@@ -34,17 +34,16 @@ public final class ExecutionWrapper {
       try {
          this.command.execute(this.label, this.args);
       } catch (Throwable e) {
-         ((ICommandException)(e instanceof ICommandException ? (ICommandException)e : new CommandUnhandledException(e)))
-            .handle(this.command, this.args.getArgs());
+         (e instanceof ICommandException ? (ICommandException)e : new CommandUnhandledException(e)).handle(this.command, this.args.getArgs());
       }
    }
 
    private Stream tabComplete() {
       try {
          return this.command.tabComplete(this.label, this.args);
-      } catch (CommandException e) {
-      } catch (Throwable e) {
-         e.printStackTrace();
+      } catch (CommandException var2) {
+      } catch (Throwable e2) {
+         e2.printStackTrace();
       }
 
       return Stream.empty();

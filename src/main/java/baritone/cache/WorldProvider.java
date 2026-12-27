@@ -11,19 +11,19 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.unmapped.C_22977370;
-import net.minecraft.unmapped.C_27018031;
-import net.minecraft.unmapped.C_64041439;
-import net.minecraft.unmapped.C_87593838;
-import net.minecraft.unmapped.C_91543234;
+import net.minecraft.client.options.ServerListEntry;
+import net.minecraft.server.world.chunk.ServerChunkCache;
+import net.minecraft.util.Pair;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.storage.AnvilChunkStorage;
 import org.apache.commons.lang3.SystemUtils;
 
 public class WorldProvider implements IWorldProvider {
-   private static final Map<Path, WorldData> worldCache = new HashMap();
+   private static final Map worldCache = new HashMap();
    private final Baritone baritone;
    private final IPlayerContext ctx;
    private WorldData currentWorld;
-   private C_64041439 currentMcWorld;
+   private World currentMcWorld;
 
    public final void closeWorld() {
       WorldData currentWorld2 = this.currentWorld;
@@ -50,7 +50,9 @@ public class WorldProvider implements IWorldProvider {
             System.out.println("mc.world loaded unnoticed! Loading Baritone cache now.");
             this.loadWorld(this.ctx.world());
          }
-      } else if (this.currentWorld == null && this.ctx.world() != null && (this.ctx.getMc().m_10057689() || this.ctx.getMc().m_73689431() != null)) {
+      } else if (this.currentWorld == null
+         && this.ctx.world() != null
+         && (this.ctx.getMc().isSingleplayer() || this.ctx.getMc().getCurrentServerEntry() != null)) {
          System.out.println("Retrying to load Baritone cache");
          this.loadWorld(this.ctx.world());
       }
@@ -61,20 +63,20 @@ public class WorldProvider implements IWorldProvider {
       this.ctx = baritone2.getPlayerContext();
    }
 
-   private Optional getWorldDirectory(C_64041439 world) {
+   private Optional getWorldDirectory(World world) {
       Path path;
       Path path2;
-      if (this.ctx.getMc().m_10057689()) {
-         int dimensionId = world.f_00524883.m_94051470();
-         path2 = ((C_87593838)((C_27018031)this.ctx.getMc().m_37046522().m_54705229(dimensionId).m_42764957()).f_44910827).f_35814245.toPath();
-         if (path2.relativize(this.ctx.getMc().f_25803373.toPath()).getNameCount() != 2) {
+      if (this.ctx.getMc().isSingleplayer()) {
+         int dimensionId = world.dimension.getId();
+         path2 = ((AnvilChunkStorage)((ServerChunkCache)this.ctx.getMc().getServer().getWorld(dimensionId).getChunkSource()).storage).dir.toPath();
+         if (path2.relativize(this.ctx.getMc().gameDir.toPath()).getNameCount() != 2) {
             path2 = path2.getParent();
          }
 
          path2 = path2.resolve("baritone");
          path = path2;
       } else {
-         C_91543234 currentServerData = this.ctx.getMc().m_73689431();
+         ServerListEntry currentServerData = this.ctx.getMc().getCurrentServerEntry();
          if (currentServerData == null) {
             System.out.println("World seems to be a replay. Not loading Baritone cache.");
             this.currentWorld = null;
@@ -82,7 +84,7 @@ public class WorldProvider implements IWorldProvider {
             return Optional.empty();
          }
 
-         String serverIP = currentServerData.f_01631523;
+         String serverIP = currentServerData.ip;
          if (SystemUtils.IS_OS_WINDOWS) {
             serverIP = serverIP.replace(":", "_");
          }
@@ -91,7 +93,7 @@ public class WorldProvider implements IWorldProvider {
          path = this.baritone.getDirectory();
       }
 
-      return Optional.of(new C_22977370(path2, path));
+      return Optional.of(new Pair(path2, path));
    }
 
    public final WorldData getCurrentWorld2() {
@@ -99,32 +101,32 @@ public class WorldProvider implements IWorldProvider {
       return this.currentWorld;
    }
 
-   private Path getDimensionDirectory(Path path, C_64041439 world) {
-      return path.resolve("DIM" + world.f_00524883.m_94051470());
+   private Path getDimensionDirectory(Path path, World world) {
+      return path.resolve("DIM" + world.dimension.getId());
    }
 
-   public final void loadWorld(C_64041439 world) {
+   public final void loadWorld(World world) {
       this.getWorldDirectory(world).ifPresent(obj -> {
-         Path first = (Path)((C_22977370)obj).m_78984803();
-         Path second = (Path)((C_22977370)obj).m_25244225();
+         Path first = (Path)((Pair)obj).getLeft();
+         Path second = (Path)((Pair)obj).getRight();
 
          try {
             Files.createDirectories(second);
             Files.write(second.resolve("readme.txt"), "https://github.com/cabaletta/baritone\n".getBytes(StandardCharsets.US_ASCII));
-         } catch (IOException e) {
+         } catch (IOException var11) {
          }
 
          Path dimensionDirectory = this.getDimensionDirectory(first, world);
 
          try {
             Files.createDirectories(dimensionDirectory);
-         } catch (IOException e) {
+         } catch (IOException var10) {
          }
 
          System.out.println("Baritone world data dir: " + dimensionDirectory);
          synchronized (worldCache) {
-            int dimensionId = world.f_00524883.m_94051470();
-            this.currentWorld = worldCache.computeIfAbsent(dimensionDirectory, obj2 -> new WorldData(obj2, dimensionId));
+            int dimensionId = world.dimension.getId();
+            this.currentWorld = (WorldData)worldCache.computeIfAbsent(dimensionDirectory, obj2 -> new WorldData((Path)obj2, dimensionId));
          }
 
          this.currentMcWorld = this.ctx.world();

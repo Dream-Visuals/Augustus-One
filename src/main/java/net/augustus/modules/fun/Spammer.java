@@ -18,8 +18,8 @@ import net.augustus.settings.ModeSetting;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.TextInputSetting;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_72377497;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.gui.screen.game.DeathScreen;
+import net.minecraft.client.network.PlayerInfo;
 
 public class Spammer extends Module implements TickListener {
    private final RandomizedRangeSettings tickDelay = new RandomizedRangeSettings(this, "TickDelay", 20.0, 40.0, 0.0, 200.0, 0).withoutNotInARow();
@@ -60,11 +60,11 @@ public class Spammer extends Module implements TickListener {
    @Override
    public void onPreTick() {
       this.tickCounter++;
-      if (mc.f_28396371 != null
-         && !mc.f_28396371.f_42219270
-         && !(mc.f_70816363 instanceof C_72377497)
-         && mc.f_26407825 != null
-         && mc.f_28396371.f_41909716 > 10
+      if (mc.player != null
+         && !mc.player.removed
+         && !(mc.screen instanceof DeathScreen)
+         && mc.world != null
+         && mc.player.ticks > 10
          && this.canSendInCurrentScreen()
          && this.tickCounter > this.tickDelay.getLastIntValue()
          && (!this.isPlayerListEmpty() || !this.stopSpammingIfYouAreAlone.getValue())) {
@@ -84,7 +84,7 @@ public class Spammer extends Module implements TickListener {
          if (textInputSetting != null) {
             this.blockedCommandAttempts = 0;
             String message = this.replacePlaceholders(textInputSetting.getValue(), str);
-            mc.f_28396371.m_83442988(message);
+            mc.player.sendChat(message);
          }
       }
    }
@@ -95,9 +95,9 @@ public class Spammer extends Module implements TickListener {
    }
 
    private String pickRandomPlayerName() {
-      Collection<C_97147141> values = mc.m_55181026().getPlayerInfoMap2().values();
-      Collection items = values.stream()
-         .filter(obj -> obj != null && ((C_97147141)obj).m_15269411() != null && !this.usedPlayerNames.contains(((C_97147141)obj).m_15269411().getName()))
+      Collection values = mc.getNetworkHandler().getPlayerInfoMap2().values();
+      Collection items = (Collection)values.stream()
+         .filter(obj -> obj != null && ((PlayerInfo)obj).getProfile() != null && !this.usedPlayerNames.contains(((PlayerInfo)obj).getProfile().getName()))
          .collect(Collectors.toList());
       if (items.isEmpty() && !values.isEmpty()) {
          items = values;
@@ -107,9 +107,9 @@ public class Spammer extends Module implements TickListener {
       int n3 = 0;
       String str = "";
 
-      for (C_97147141 networkPlayerInfo : values) {
+      for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)values) {
          if (n3 == n2) {
-            str = networkPlayerInfo.m_15269411().getName();
+            str = networkPlayerInfo.getProfile().getName();
             break;
          }
 
@@ -120,7 +120,7 @@ public class Spammer extends Module implements TickListener {
    }
 
    private boolean isPlayerListEmpty() {
-      return mc.m_55181026().m_14477822().isEmpty();
+      return mc.getNetworkHandler().getOnlinePlayers().isEmpty();
    }
 
    private boolean canSendInCurrentScreen() {

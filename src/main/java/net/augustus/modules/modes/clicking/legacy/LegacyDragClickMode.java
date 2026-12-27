@@ -10,9 +10,9 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.ActionRateAccumulator;
 import net.augustus.utils.TickCounter;
 import net.augustus.utils.combat.CombatOptimizationUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class LegacyDragClickMode extends AbstractLegacyClickMode {
    private final RandomizedRangeSettings dragCPSInAir = (RandomizedRangeSettings)new RandomizedRangeSettings(
@@ -49,8 +49,8 @@ public class LegacyDragClickMode extends AbstractLegacyClickMode {
    }
 
    @Override
-   public int computeClicks(C_74425583 entity) {
-      C_24654288 objectMouseOver = mc.f_81460813;
+   public int computeClicks(LivingEntity entity) {
+      HitResult objectMouseOver = mc.crosshairTarget;
       int n;
       if (this.recentClickCounts.size() < 5) {
          n = 1;
@@ -70,7 +70,7 @@ public class LegacyDragClickMode extends AbstractLegacyClickMode {
          n = 0;
       }
 
-      if (objectMouseOver == null || objectMouseOver.f_92820457 != C_25850426.f_19478796) {
+      if (objectMouseOver == null || objectMouseOver.type != Type.ENTITY) {
          if (this.airCpsRecalcCounter.hasReached(this.dragCPSInAirRecalculateTickDelay.getLastIntValue())) {
             this.airCpsRecalcCounter.reset();
             this.dragCPSInAirRecalculateTickDelay.nextSecureValue();
@@ -90,7 +90,7 @@ public class LegacyDragClickMode extends AbstractLegacyClickMode {
    }
 
    @Override
-   public void onClickPerformed(C_74425583 entity) {
+   public void onClickPerformed(LivingEntity entity) {
    }
 
    @Override

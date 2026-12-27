@@ -23,7 +23,7 @@ public enum NoSlowRestItemOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private NoSlowRestItemOption(String str) {
+   NoSlowRestItemOption(String str) {
       this.name = str;
    }
 

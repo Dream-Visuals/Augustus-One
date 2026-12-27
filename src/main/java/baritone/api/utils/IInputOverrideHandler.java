@@ -6,7 +6,7 @@ import baritone.api.utils.input.Input;
 public interface IInputOverrideHandler extends IBehavior {
    void clearAllKeys();
 
-   boolean isInputForcedDown(Input input);
+   boolean isInputForcedDown(Input var1);
 
-   void setInputForceState(Input input, boolean flag);
+   void setInputForceState(Input var1, boolean var2);
 }

@@ -34,14 +34,16 @@ public class AntiAFK extends Module implements MoveInputListener {
       this.moveDelay = (RandomizedRangeSettings)((RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> booleanValue.getValue()))
          .markAllVisualOnly();
       RandomizedRangeSettings randomizedRangeSettings2 = new RandomizedRangeSettings(this, "MoveDuration", 200.0, 400.0, 0.0, 1000.0, 0).withoutNotInARow();
-      final BooleanValue move3 = this.move;
-      this.moveDuration = (RandomizedRangeSettings)((RandomizedRangeSettings)randomizedRangeSettings2.withVisibility(() -> move3.getValue()))
+      move2 = this.move;
+      BooleanValue booleanValue2 = move2;
+      this.moveDuration = (RandomizedRangeSettings)((RandomizedRangeSettings)randomizedRangeSettings2.withVisibility(() -> booleanValue2.getValue()))
          .markAllVisualOnly();
       this.inInv = (BooleanValue)new BooleanValue(this, "InInv", false).markVisualOnly();
       this.onlyIfAfk = (BooleanValue)new BooleanValue(this, "OnlyIfAfk", false).markVisualOnly();
       DoubleValue doubleSetting = new DoubleValue(this, "DelayToStartAntiAfkAfterBeingAFK", 10000.0, 0.0, 20000.0, 0);
-      final BooleanValue onlyIfAfk2 = this.onlyIfAfk;
-      this.delayToStartAntiAfkAfterBeingAFK = (DoubleValue)doubleSetting.visibleWhen(() -> onlyIfAfk2.getValue()).markVisualOnly();
+      move2 = this.onlyIfAfk;
+      BooleanValue booleanValue3 = move2;
+      this.delayToStartAntiAfkAfterBeingAFK = (DoubleValue)doubleSetting.visibleWhen(() -> booleanValue3.getValue()).markVisualOnly();
       this.jumpTimer = new TimeHelper();
       this.moveTimer = new TimeHelper();
       this.activityTimer = new TimeHelper();
@@ -68,19 +70,19 @@ public class AntiAFK extends Module implements MoveInputListener {
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (!this.isPlayerActive(event) && (this.inInv.getValue() || mc.f_70816363 == null)) {
+      if (!this.isPlayerActive(event) && (this.inInv.getValue() || mc.screen == null)) {
          if (!this.move.getValue() && (event.getMoveForward() != 0.0F || event.getMoveStrafe() != 0.0F)) {
             this.jumpTimer.reset();
          }
 
          TimeHelper jumpTimer2 = this.jumpTimer;
-         if (jumpTimer2.reached((long)this.afkDelay.getLastIntValue())) {
+         if (jumpTimer2.reached(this.afkDelay.getLastIntValue())) {
             event.setJump(true);
             this.jumpTimer.reset();
          }
 
          jumpTimer2 = this.moveTimer;
-         if (jumpTimer2.reached((long)(this.moveDelay.getLastIntValue() + this.moveDuration.getLastIntValue()))) {
+         if (jumpTimer2.reached(this.moveDelay.getLastIntValue() + this.moveDuration.getLastIntValue())) {
             this.moveDirectionIndex++;
             this.moveDelay.nextValue();
             this.moveDuration.nextValue();
@@ -89,7 +91,7 @@ public class AntiAFK extends Module implements MoveInputListener {
          }
 
          jumpTimer2 = this.moveTimer;
-         if (jumpTimer2.reached((long)this.moveDelay.getLastIntValue())) {
+         if (jumpTimer2.reached(this.moveDelay.getLastIntValue())) {
             this.isMoving = true;
          }
 
@@ -109,8 +111,8 @@ public class AntiAFK extends Module implements MoveInputListener {
          || event.getMoveStrafe() != 0.0F
          || event.isJump()
          || event.isSneak()
-         || mc.f_28396371.f_80130373 != mc.f_28396371.f_65100635
-         || mc.f_28396371.f_03549461 != mc.f_28396371.f_61765645) {
+         || mc.player.yaw != mc.player.sentYaw
+         || mc.player.pitch != mc.player.sentPitch) {
          this.activityTimer.reset();
       }
 

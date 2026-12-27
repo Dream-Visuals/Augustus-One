@@ -11,10 +11,12 @@ public class RotationRecorderExclusionStrategy implements ExclusionStrategy {
       this.rotationRecorder = rotationRecorder2;
    }
 
+   @Override
    public boolean shouldSkipField(FieldAttributes fieldAttributes) {
       return false;
    }
 
+   @Override
    public boolean shouldSkipClass(Class clazz) {
       return clazz.getName().equals("net.49pz");
    }

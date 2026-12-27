@@ -10,21 +10,21 @@ import baritone.utils.pathing.BetterWorldBorder;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_64041439;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97448347;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 public class CalculationContext {
-   private static final C_88708284 STACK_BUCKET_WATER = new C_88708284(C_97448347.f_13410684);
+   private static final ItemStack STACK_BUCKET_WATER = new ItemStack(Items.WATER_BUCKET);
    public final boolean safeForThreadedUse;
    public final IBaritone baritone;
-   public final C_64041439 world;
+   public final World world;
    public final WorldData worldData;
    public final BlockStateInterface bsi;
    public final ToolSet toolSet;
@@ -54,16 +54,16 @@ public class CalculationContext {
    public final BetterWorldBorder worldBorder;
    public final PrecomputedData precomputedData = new PrecomputedData();
 
-   public C_15815210 get(int n, int n2, int n3) {
+   public BlockState get(int n, int n2, int n3) {
       return this.bsi.get0(n, n2, n3);
    }
 
-   public static boolean hasWaterBucket(C_40996800 player) {
+   public static boolean hasWaterBucket(PlayerEntity player) {
       boolean flag = false;
 
       for (int i = 0; i <= 8; i++) {
-         C_88708284 stackInSlot = player.f_29439708.m_87969967(i);
-         if (stackInSlot != null && stackInSlot.m_52048659(STACK_BUCKET_WATER)) {
+         ItemStack stackInSlot = player.inventory.getItem(i);
+         if (stackInSlot != null && stackInSlot.matchesItem(STACK_BUCKET_WATER)) {
             flag = true;
             break;
          }
@@ -72,7 +72,7 @@ public class CalculationContext {
       return flag;
    }
 
-   public double costOfPlacingAt(int n, int n2, int n3, C_15815210 state) {
+   public double costOfPlacingAt(int n, int n2, int n3, BlockState state) {
       if (!this.hasThrowaway) {
          return 1000000.0;
       } else if (this.isPossiblyProtected(n, n2, n3)) {
@@ -82,21 +82,21 @@ public class CalculationContext {
       }
    }
 
-   public C_15815210 get(C_32594356 pos) {
-      return this.get(pos.m_32364273(), pos.m_62825721(), pos.m_23514936());
+   public BlockState get(BlockPos pos) {
+      return this.get(pos.getX(), pos.getY(), pos.getZ());
    }
 
    public CalculationContext(IBaritone baritone2, boolean flag) {
       this.safeForThreadedUse = flag;
       this.baritone = baritone2;
-      C_57778754 player = baritone2.getPlayerContext().player();
+      LocalClientPlayerEntity player = baritone2.getPlayerContext().player();
       this.world = baritone2.getPlayerContext().world();
       this.worldData = (WorldData)baritone2.getPlayerContext().worldData();
       this.bsi = new BlockStateInterface(baritone2.getPlayerContext(), flag);
       this.toolSet = new ToolSet(player);
       this.hasThrowaway = (Boolean)Baritone.settings().allowPlace.value && ((Baritone)baritone2).getInventoryBehavior().hasGenericThrowaway();
-      this.hasWaterBucket = (Boolean)Baritone.settings().allowWaterBucketFall.value && hasWaterBucket(player) && this.world.f_00524883.m_94051470() != -1;
-      this.canSprint = (Boolean)Baritone.settings().allowSprint.value && player.m_78327552().m_29515665() > 6;
+      this.hasWaterBucket = (Boolean)Baritone.settings().allowWaterBucketFall.value && hasWaterBucket(player) && this.world.dimension.getId() != -1;
+      this.canSprint = (Boolean)Baritone.settings().allowSprint.value && player.getHungerManager().getFoodLevel() > 6;
       this.placeBlockCost = (Double)Baritone.settings().blockPlacementPenalty.value;
       this.allowBreak = (Boolean)Baritone.settings().allowBreak.value;
       this.allowBreakAnyway = new ArrayList((Collection)Baritone.settings().allowBreakAnyway.value);
@@ -112,7 +112,7 @@ public class CalculationContext {
       this.minFallHeight = 3;
       this.maxFallHeightNoWater = (Integer)Baritone.settings().maxFallHeightNoWater.value;
       this.maxFallHeightBucket = (Integer)Baritone.settings().maxFallHeightBucket.value;
-      int depthStriderModifier = C_47465897.m_04992863(player);
+      int depthStriderModifier = EnchantmentHelper.getDepthStriderLevel(player);
       if (depthStriderModifier > 3) {
          depthStriderModifier = 3;
       }
@@ -123,7 +123,7 @@ public class CalculationContext {
       this.backtrackCostFavoringCoefficient = (Double)Baritone.settings().backtrackCostFavoringCoefficient.value;
       this.jumpPenalty = (Double)Baritone.settings().jumpPenalty.value;
       this.walkOnWaterOnePenalty = (Double)Baritone.settings().walkOnWaterOnePenalty.value;
-      this.worldBorder = new BetterWorldBorder(this.world.m_03846112());
+      this.worldBorder = new BetterWorldBorder(this.world.getWorldBorder());
    }
 
    public CalculationContext(IBaritone baritone2) {
@@ -138,8 +138,8 @@ public class CalculationContext {
       return this.bsi.isLoaded(n, n2);
    }
 
-   public double breakCostMultiplierAt(int n, int n2, int n3, C_15815210 state) {
-      if (!this.allowBreak && !this.allowBreakAnyway.contains(state.m_41958956())) {
+   public double breakCostMultiplierAt(int n, int n2, int n3, BlockState state) {
+      if (!this.allowBreak && !this.allowBreakAnyway.contains(state.getBlock())) {
          return 1000000.0;
       } else {
          return this.isPossiblyProtected(n, n2, n3) ? 1000000.0 : 1.0;
@@ -150,8 +150,8 @@ public class CalculationContext {
       return this.baritone;
    }
 
-   public C_81592558 getBlock(int n, int n2, int n3) {
-      return this.get(n, n2, n3).m_41958956();
+   public Block getBlock(int n, int n2, int n3) {
+      return this.get(n, n2, n3).getBlock();
    }
 
    public double getPlaceBlockCost() {

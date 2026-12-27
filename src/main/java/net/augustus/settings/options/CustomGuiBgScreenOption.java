@@ -5,16 +5,16 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.SelectableOption;
 import net.augustus.utils.UnaryFunction;
-import net.minecraft.unmapped.C_55401126;
-import net.minecraft.unmapped.C_70699216;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.game.inventory.CreativeInventoryScreen;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.client.gui.screen.menu.GameMenuScreen;
 
 public enum CustomGuiBgScreenOption implements SelectableOption {
-   CLICK_GUI("ClickGui", true, obj -> isClickGuiScreen((C_85740840)obj)),
-   INVENTORY("Inventory", true, obj -> isInventoryScreen((C_85740840)obj)),
-   ESCAPE_MENU("EscapeMenu", true, obj -> isEscapeMenuScreen((C_85740840)obj)),
-   OTHER_MENUS("OtherMenus", true, obj -> isOtherMenuScreen((C_85740840)obj));
+   CLICK_GUI("ClickGui", true, obj -> isClickGuiScreen((Screen)obj)),
+   INVENTORY("Inventory", true, obj -> isInventoryScreen((Screen)obj)),
+   ESCAPE_MENU("EscapeMenu", true, obj -> isEscapeMenuScreen((Screen)obj)),
+   OTHER_MENUS("OtherMenus", true, obj -> isOtherMenuScreen((Screen)obj));
 
    private final String name;
    private boolean selected;
@@ -22,7 +22,7 @@ public enum CustomGuiBgScreenOption implements SelectableOption {
    private ColorSetting backgroundColorSetting;
    private BooleanValue blurSetting;
 
-   private CustomGuiBgScreenOption(String str, boolean flag, UnaryFunction unaryFunction) {
+   CustomGuiBgScreenOption(String str, boolean flag, UnaryFunction unaryFunction) {
       this.name = str;
       this.selected = flag;
       this.screenMatcher = unaryFunction;
@@ -43,21 +43,21 @@ public enum CustomGuiBgScreenOption implements SelectableOption {
       this.selected = flag;
    }
 
-   private static Boolean isOtherMenuScreen(C_85740840 screen) {
+   private static Boolean isOtherMenuScreen(Screen screen) {
       return !(Boolean)CLICK_GUI.screenMatcher.apply(screen)
          || !(Boolean)INVENTORY.screenMatcher.apply(screen)
          || !(Boolean)ESCAPE_MENU.screenMatcher.apply(screen);
    }
 
-   private static Boolean isEscapeMenuScreen(C_85740840 screen) {
-      return screen instanceof C_55401126;
+   private static Boolean isEscapeMenuScreen(Screen screen) {
+      return screen instanceof GameMenuScreen;
    }
 
-   private static Boolean isInventoryScreen(C_85740840 screen) {
-      return screen instanceof C_85589673 || screen instanceof C_70699216;
+   private static Boolean isInventoryScreen(Screen screen) {
+      return screen instanceof SurvivalInventoryScreen || screen instanceof CreativeInventoryScreen;
    }
 
-   private static Boolean isClickGuiScreen(C_85740840 screen) {
+   private static Boolean isClickGuiScreen(Screen screen) {
       return screen instanceof ClickGuiScreen;
    }
 

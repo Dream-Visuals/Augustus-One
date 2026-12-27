@@ -5,9 +5,9 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatCategory;
 import net.augustus.modules.modes.anticheat.AntiCheatCheckTracker;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_24866764;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 
 public class Intave14TimerCheck extends ModuleMode {
    private double timerBalance;
@@ -22,13 +22,13 @@ public class Intave14TimerCheck extends ModuleMode {
 
    @Override
    public void onServerPacket(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_04694721) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerRespawnS2CPacket) {
          this.lastRespawnTime = System.currentTimeMillis();
          this.timerBalance -= 20.0;
       }
 
-      if (packet instanceof C_24866764) {
+      if (packet instanceof PlayerMoveS2CPacket) {
          this.packetBalanceMs = 0L;
          this.timerBalance -= 2.0;
          this.lastTeleportTime = System.currentTimeMillis();
@@ -40,7 +40,7 @@ public class Intave14TimerCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    @Override

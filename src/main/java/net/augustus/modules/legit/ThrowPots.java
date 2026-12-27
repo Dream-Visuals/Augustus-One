@@ -15,9 +15,9 @@ import net.augustus.settings.KeybindSetting;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.utils.TuplePair;
 import net.augustus.utils.player.SilentSlotManager;
-import net.minecraft.unmapped.C_30281404;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_92086655;
+import net.minecraft.entity.living.effect.StatusEffectInstance;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.PotionItem;
 
 public class ThrowPots extends Module implements SilentSlotListener, ClickListener, KeyListener {
    private final RandomizedRangeSettings delayBetweenSwitchAndClick = (RandomizedRangeSettings)new RandomizedRangeSettings(
@@ -32,7 +32,7 @@ public class ThrowPots extends Module implements SilentSlotListener, ClickListen
       .markAllVisualOnly();
    private final BooleanValue silentSlotSwitching = new BooleanValue(this, "SilentSlotSwitching", true);
    private final ArrayList queuedPotions = new ArrayList();
-   private final ArrayList<TuplePair> potionKeybinds = new ArrayList();
+   private final ArrayList potionKeybinds = new ArrayList();
    private int ticksSinceSlotSwitch = 0;
    private int ticksSinceThrow = 0;
    private boolean potionThrown = false;
@@ -77,7 +77,7 @@ public class ThrowPots extends Module implements SilentSlotListener, ClickListen
       if (!this.queuedPotions.isEmpty() && this.canThrowPotion()) {
          TuplePair tuplePair = (TuplePair)this.queuedPotions.get(0);
          if (this.ticksSinceSlotSwitch > this.delayBetweenSwitchAndClick.getLastIntValue()
-            && mc.f_28396371.f_29439708.f_13682807 == (Integer)tuplePair.getSecond()
+            && mc.player.inventory.selectedSlot == (Integer)tuplePair.getSecond()
             && !this.potionThrown) {
             event.addRightClicks(1);
             this.potionThrown = true;
@@ -100,7 +100,7 @@ public class ThrowPots extends Module implements SilentSlotListener, ClickListen
    public void onPostSilentSlot() {
       if (!this.queuedPotions.isEmpty() && this.canThrowPotion()) {
          TuplePair tuplePair = (TuplePair)this.queuedPotions.get(0);
-         if (mc.f_28396371.f_29439708.f_13682807 != (Integer)tuplePair.getSecond()) {
+         if (mc.player.inventory.selectedSlot != (Integer)tuplePair.getSecond()) {
             this.resetThrowState();
          }
 
@@ -113,7 +113,7 @@ public class ThrowPots extends Module implements SilentSlotListener, ClickListen
    public void onToggleKey(EventKey event) {
       int keyCode = event.getKeyCode();
 
-      for (TuplePair tuplePair : this.potionKeybinds) {
+      for (TuplePair tuplePair : (Iterable<TuplePair>)(Iterable)this.potionKeybinds) {
          if (((KeybindSetting)tuplePair.getFirst()).getKeyCode() == keyCode) {
             int second = (Integer)tuplePair.getSecond();
             TuplePair tuplePair2 = this.findSplashPotionInHotbar(second);
@@ -138,10 +138,10 @@ public class ThrowPots extends Module implements SilentSlotListener, ClickListen
 
    private TuplePair findSplashPotionInHotbar(int n) {
       for (int i = 0; i < 9; i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i + 36).m_96527510();
-         if (stack != null && stack.m_23235460() instanceof C_92086655 && C_92086655.m_30601251(stack.m_21098843())) {
-            List effects = ((C_92086655)stack.m_23235460()).m_91904504(stack);
-            if (!effects.isEmpty() && ((C_30281404)effects.get(0)).m_18765928() == n) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i + 36).getItem();
+         if (stack != null && stack.getItem() instanceof PotionItem && PotionItem.isSplashPotion(stack.getMetadata())) {
+            List effects = ((PotionItem)stack.getItem()).getPotionEffects(stack);
+            if (!effects.isEmpty() && ((StatusEffectInstance)effects.get(0)).getId() == n) {
                return new TuplePair(stack, i);
             }
          }

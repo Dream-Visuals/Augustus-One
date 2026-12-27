@@ -1,49 +1,47 @@
 package wdl.gui;
 
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_40996800.C_42934102;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.player.PlayerEntity.ChatVisibility;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
 import wdl.WDL;
 
-public abstract class GuiTurningCameraBase extends C_85740840 {
+public abstract class GuiTurningCameraBase extends Screen {
    private float yaw;
    private float yawNextTick;
    private int oldCameraMode;
    private boolean oldHideHud;
    private boolean oldShowDebug;
-   private C_42934102 oldChatVisibility;
-   private C_57778754 cam;
-   private C_42232651 oldRenderViewEntity;
+   private ChatVisibility oldChatVisibility;
+   private LocalClientPlayerEntity cam;
+   private Entity oldRenderViewEntity;
    private boolean initializedCamera = false;
    private static final float ROTATION_SPEED = 1.0F;
    private static final float ROTATION_VARIANCE = 0.7F;
 
-   public void m_41805697() {
+   @Override
+   public void init() {
       if (!this.initializedCamera) {
-         this.cam = new C_57778754(WDL.mc, WDL.worldClient, WDL.thePlayer.f_92520382, WDL.thePlayer.m_82713258());
-         this.cam
-            .m_12877971(
-               WDL.thePlayer.f_78826675, WDL.thePlayer.f_31030949 - WDL.thePlayer.m_03779218(), WDL.thePlayer.f_97691941, WDL.thePlayer.f_80130373, 0.0F
-            );
-         this.yaw = this.yawNextTick = WDL.thePlayer.f_80130373;
-         this.oldShowDebug = WDL.mc.f_58088711.f_25049607;
-         this.oldChatVisibility = WDL.mc.f_58088711.f_29432737;
-         WDL.mc.f_58088711.f_25049607 = false;
-         WDL.mc.f_58088711.f_29432737 = C_42934102.f_03841634;
-         this.oldRenderViewEntity = WDL.mc.m_67314413();
+         this.cam = new LocalClientPlayerEntity(WDL.mc, WDL.worldClient, WDL.thePlayer.networkHandler, WDL.thePlayer.getStats());
+         this.cam.setPositionAndAngles(WDL.thePlayer.x, WDL.thePlayer.y - WDL.thePlayer.getRideHeight(), WDL.thePlayer.z, WDL.thePlayer.yaw, 0.0F);
+         this.yaw = this.yawNextTick = WDL.thePlayer.yaw;
+         this.oldShowDebug = WDL.mc.options.debugProfilerEnabled;
+         this.oldChatVisibility = WDL.mc.options.chatVisibility;
+         WDL.mc.options.debugProfilerEnabled = false;
+         WDL.mc.options.chatVisibility = ChatVisibility.HIDDEN;
+         this.oldRenderViewEntity = WDL.mc.getCamera();
          this.initializedCamera = true;
       }
 
-      C_57778754 cam2 = this.cam;
-      WDL.mc.m_07664876(cam2);
+      LocalClientPlayerEntity cam2 = this.cam;
+      WDL.mc.setCamera(cam2);
    }
 
    private double truncateDistanceIfBlockInWay(double d, double d2, double d3) {
-      C_94584382 vec = WDL.thePlayer.m_22446477().m_88858529(0.0, WDL.thePlayer.m_75246573(), 0.0);
-      C_94584382 vec2 = new C_94584382(WDL.thePlayer.f_78826675 - d3 * d, WDL.thePlayer.f_31030949 + WDL.thePlayer.m_75246573(), WDL.thePlayer.f_97691941 + d2);
+      Vec3d vec = WDL.thePlayer.getCommandSourcePos().add(0.0, WDL.thePlayer.getEyeHeight(), 0.0);
+      Vec3d vec2 = new Vec3d(WDL.thePlayer.x - d3 * d, WDL.thePlayer.y + WDL.thePlayer.getEyeHeight(), WDL.thePlayer.z + d2);
 
       for (int i = 0; i < 9; i++) {
          float f = (i & 1) != 0 ? -0.1F : 0.1F;
@@ -55,13 +53,11 @@ public abstract class GuiTurningCameraBase extends C_85740840 {
             f3 = 0.0F;
          }
 
-         C_94584382 vec3 = vec.m_88858529(f, f2, f3);
-         C_94584382 vec4 = vec2.m_88858529(f, f2, f3);
-         C_24654288 hit = this.f_78495264
-            .f_26407825
-            .rayTraceBlocks(vec3.f_96140729, vec3.f_95060918, vec3.f_88390642, vec4.f_96140729, vec4.f_95060918, vec4.f_88390642);
+         Vec3d vec3 = vec.add(f, f2, f3);
+         Vec3d vec4 = vec2.add(f, f2, f3);
+         HitResult hit = this.minecraft.world.rayTraceBlocks(vec3.x, vec3.y, vec3.z, vec4.x, vec4.y, vec4.z);
          if (hit != null) {
-            double d4 = hit.f_94083482.m_74339345(vec);
+            double d4 = hit.facePos.distanceTo(vec);
             if (d4 < d3 && d4 > 0.0) {
                d3 = d4;
             }
@@ -71,19 +67,21 @@ public abstract class GuiTurningCameraBase extends C_85740840 {
       return d3 - 0.25;
    }
 
-   public void m_47002234() {
-      super.m_47002234();
-      WDL.mc.f_58088711.f_25049607 = this.oldShowDebug;
-      WDL.mc.f_58088711.f_29432737 = this.oldChatVisibility;
-      C_42232651 oldRenderViewEntity2 = this.oldRenderViewEntity;
-      WDL.mc.m_07664876(oldRenderViewEntity2);
+   @Override
+   public void removed() {
+      super.removed();
+      WDL.mc.options.debugProfilerEnabled = this.oldShowDebug;
+      WDL.mc.options.chatVisibility = this.oldChatVisibility;
+      Entity oldRenderViewEntity2 = this.oldRenderViewEntity;
+      WDL.mc.setCamera(oldRenderViewEntity2);
    }
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
       if (this.cam != null) {
          float f = this.yaw + (this.yawNextTick - this.yaw) * partialTicks;
-         this.cam.f_45219594 = this.cam.f_03549461 = 0.0F;
-         this.cam.f_74900774 = this.cam.f_80130373 = f;
+         this.cam.lastPitch = this.cam.pitch = 0.0F;
+         this.cam.lastYaw = this.cam.yaw = f;
          double d = Math.cos(f / 180.0 * Math.PI);
          double d2 = Math.sin((f - 90.0F) / 180.0 * Math.PI);
 
@@ -94,15 +92,16 @@ public abstract class GuiTurningCameraBase extends C_85740840 {
             return;
          }
 
-         this.cam.f_93723721 = this.cam.f_90348373 = this.cam.f_31030949 = WDL.thePlayer.f_31030949;
-         this.cam.f_09368719 = this.cam.f_59999765 = this.cam.f_78826675 = WDL.thePlayer.f_78826675 - d3 * d;
-         this.cam.f_84066837 = this.cam.f_88346412 = this.cam.f_97691941 = WDL.thePlayer.f_97691941 + d3 * d2;
+         this.cam.prevY = this.cam.lastY = this.cam.y = WDL.thePlayer.y;
+         this.cam.prevX = this.cam.lastX = this.cam.x = WDL.thePlayer.x - d3 * d;
+         this.cam.prevZ = this.cam.lastZ = this.cam.z = WDL.thePlayer.z + d3 * d2;
       }
 
-      super.m_93956703(mouseX, mouseY, partialTicks);
+      super.render(mouseX, mouseY, partialTicks);
    }
 
-   public void m_53520780() {
+   @Override
+   public void tick() {
       this.yaw = this.yawNextTick;
       this.yawNextTick = this.yaw + 1.0F * (float)(1.0 + 0.7F * Math.cos((this.yaw + 45.0F) / 45.0 * Math.PI));
    }

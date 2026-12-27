@@ -5,8 +5,8 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatCategory;
 import net.augustus.modules.modes.anticheat.AntiCheatCheckTracker;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_24654288;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.world.HitResult;
 
 public class Intave14P231AutomatedAttackCheck extends ModuleMode {
    private int tickCounter = 0;
@@ -16,7 +16,7 @@ public class Intave14P231AutomatedAttackCheck extends ModuleMode {
    private final AntiCheatCheckTracker antiCheatCheckTracker;
    private boolean raytraceHit = false;
    private int consecutiveAutoHits = 0;
-   private C_24654288 lastMouseOver = null;
+   private HitResult lastMouseOver = null;
    private static final String c = "attacks seem automated";
 
    @Override
@@ -24,7 +24,7 @@ public class Intave14P231AutomatedAttackCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    @Override

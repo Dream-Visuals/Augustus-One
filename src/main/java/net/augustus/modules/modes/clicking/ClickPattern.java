@@ -38,14 +38,14 @@ public class ClickPattern {
    public float[] getCurrentRotation() {
       if (this.recordedRotations.isEmpty()) {
          return new float[2];
-      } else {
-         int rotationIndex2 = this.rotationIndex;
-         if (rotationIndex2 >= this.recordedRotations.size()) {
-            rotationIndex2 = this.recordedRotations.size() - 1;
-         }
-
-         return (float[])this.recordedRotations.get(rotationIndex2);
       }
+
+      int rotationIndex2 = this.rotationIndex;
+      if (rotationIndex2 >= this.recordedRotations.size()) {
+         rotationIndex2 = this.recordedRotations.size() - 1;
+      }
+
+      return (float[])this.recordedRotations.get(rotationIndex2);
    }
 
    public int getRandomPressedDelay() {
@@ -53,9 +53,16 @@ public class ClickPattern {
    }
 
    public void alignToEvenDelayIndex(int n, int n2, int n3) {
-      if (this.delayIndex % 2 != 0) {
-         this.delayIndex--;
+      ClickPattern clickPattern = this;
+      if (null == null) {
+         if (this.delayIndex % 2 == 0) {
+            return;
+         }
+
+         clickPattern = this;
       }
+
+      clickPattern.delayIndex--;
    }
 
    public int nextDelay() {

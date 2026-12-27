@@ -42,10 +42,10 @@ public class GeoMatrixStack implements MatrixTransformBridge {
    public void pop() {
       if (this.modelStack.size() == 1) {
          throw new IllegalStateException("A one level stack can't be popped!");
-      } else {
-         this.modelStack.pop();
-         this.normalStack.pop();
       }
+
+      this.modelStack.pop();
+      this.normalStack.pop();
    }
 
    public void scale(GeoBone geoBone) {

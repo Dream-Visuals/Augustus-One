@@ -33,7 +33,7 @@ public enum RelativeFile implements IDatatypePost {
    }
 
    public static File gameDir(Minecraft mc) {
-      File absoluteFile = mc.f_25803373.getAbsoluteFile();
+      File absoluteFile = mc.gameDir.getAbsoluteFile();
       return absoluteFile.getName().equals(".") ? absoluteFile.getParentFile() : absoluteFile;
    }
 

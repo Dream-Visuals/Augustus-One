@@ -27,15 +27,15 @@ import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.ProjectileSimulator;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_75579916;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.Entity;
+import net.minecraft.item.EnderPearlItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class AutoEnderPearl extends Module implements ClickListener, TickListener, PacketListener, SilentSlotListener, KeyListener, LoadWorldListener {
    private final BooleanValue pearlOnKeyPressed = new BooleanValue(this, "Pearl on key pressed", true);
@@ -69,13 +69,15 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
       this.autoDisable = (BooleanValue)booleanValue2.withVisibility(condition2);
       this.autoAirstuck = new BooleanValue(this, "Auto airstuck", true);
       BooleanValue booleanValue3 = new BooleanValue(this, "Unstuck if combatPearl didn't land", true);
-      final BooleanValue autoAirstuck2 = this.autoAirstuck;
-      this.unstuckIfCombatPearlDidnTLand = (BooleanValue)booleanValue3.withVisibility(() -> autoAirstuck2.getValue());
+      pearlOnKeyPressed2 = this.autoAirstuck;
+      BooleanValue booleanValue4 = pearlOnKeyPressed2;
+      this.unstuckIfCombatPearlDidnTLand = (BooleanValue)booleanValue3.withVisibility(() -> booleanValue4.getValue());
       this.onlyIfPlayerIsFallingIntoTheVoid = new BooleanValue(this, "Only if player is falling into the void", true);
       this.avoidLandingNearOtherPlayers = new BooleanValue(this, "Avoid landing near other players", true);
       DoubleValue minFallDistanceIntoVoid2 = new DoubleValue(this, "Min fall distance into void", 3.0, 0.0, 10.0, 1);
-      final BooleanValue onlyIfPlayerIsFallingIntoTheVoid2 = this.onlyIfPlayerIsFallingIntoTheVoid;
-      this.minFallDistanceIntoVoid = minFallDistanceIntoVoid2.visibleWhen(() -> onlyIfPlayerIsFallingIntoTheVoid2.getValue());
+      pearlOnKeyPressed2 = this.onlyIfPlayerIsFallingIntoTheVoid;
+      BooleanValue booleanValue5 = pearlOnKeyPressed2;
+      this.minFallDistanceIntoVoid = minFallDistanceIntoVoid2.visibleWhen(() -> booleanValue5.getValue());
       this.silentSlotSwitching = new BooleanValue(this, "Silent slot switching", true);
       this.pearlHotbarSlot = -1;
       this.readyToThrow = false;
@@ -128,7 +130,7 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
       }
 
       if (this.pearlThrown) {
-         if (!mc.f_28396371.f_47825615 || !this.receivedTeleportPacket) {
+         if (!mc.player.onGround || !this.receivedTeleportPacket) {
             return;
          }
 
@@ -151,39 +153,35 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
                return;
             }
 
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(this.pearlHotbarSlot + 36).m_96527510();
-            double d = mc.f_28396371.f_78826675 + (mc.f_28396371.f_59999765 - mc.f_28396371.f_78826675);
-            double d2 = mc.f_28396371.f_31030949 + (mc.f_28396371.f_90348373 - mc.f_28396371.f_31030949);
-            double d3 = mc.f_28396371.f_97691941 + (mc.f_28396371.f_88346412 - mc.f_28396371.f_97691941);
+            ItemStack stack = mc.player.playerMenu.getSlot(this.pearlHotbarSlot + 36).getItem();
+            double d = mc.player.x + (mc.player.lastX - mc.player.x);
+            double d2 = mc.player.y + (mc.player.lastY - mc.player.y);
+            double d3 = mc.player.z + (mc.player.lastZ - mc.player.z);
 
             for (int i = this.recentSafePositions.size() - 1; i >= 0; i--) {
-               C_32594356 pos = (C_32594356)this.recentSafePositions.get(i);
-               if (this.isSafeLandingPlatform(pos.m_32364273(), pos.m_62825721(), pos.m_23514936())) {
+               BlockPos pos = (BlockPos)this.recentSafePositions.get(i);
+               if (this.isSafeLandingPlatform(pos.getX(), pos.getY(), pos.getZ())) {
                   if (this.avoidLandingNearOtherPlayers.getValue()) {
-                     Stream stream = mc.f_26407825.f_51003174.stream();
-                     C_32594356 pos2 = pos;
-                     if (stream.anyMatch(obj -> ((C_42232651)obj).m_65039111(pos2.m_32364273() + 0.5, pos2.m_62825721() + 0.5, pos2.m_23514936() + 0.5) < 10.0)
-                        )
-                      {
+                     Stream stream = ((java.util.List<net.minecraft.entity.living.player.PlayerEntity>)(java.util.List)mc.world.players).stream();
+                     BlockPos pos2 = pos;
+                     if (stream.anyMatch(obj -> ((Entity)obj).distanceTo(pos2.getX() + 0.5, pos2.getY() + 0.5, pos2.getZ() + 0.5) < 10.0)) {
                         continue;
                      }
                   }
 
-                  double d4 = pos.m_32364273() + 0.5 - d;
-                  float f = (float)(C_45510667.m_25598974(pos.m_23514936() + 0.5 - d3, d4) * 180.0 / Math.PI - 90.0);
+                  double d4 = pos.getX() + 0.5 - d;
+                  float f = (float)(MathHelper.fastAtan2(pos.getZ() + 0.5 - d3, d4) * 180.0 / Math.PI - 90.0);
 
                   for (int j = -90; j < 90; j++) {
                      ProjectileSimulator projectileSimulator = new ProjectileSimulator();
                      float f2 = j;
-                     projectileSimulator.initFromPosAndAngles(mc.f_28396371, stack, f, f2, d, d2, d3);
+                     projectileSimulator.initFromPosAndAngles(mc.player, stack, f, f2, d, d2, d3);
                      projectileSimulator.stepThrowableTicks(200);
-                     C_24654288 hitResult = projectileSimulator.getHitResult();
+                     HitResult hitResult = projectileSimulator.getHitResult();
                      if (hitResult != null
-                        && hitResult.f_92820457 == C_25850426.f_13890456
-                        && hitResult.f_72698539 == C_28786548.f_59813843
-                        && this.isSafeLandingPlatform(
-                           hitResult.m_76126067().m_32364273(), hitResult.m_76126067().m_62825721(), hitResult.m_76126067().m_23514936()
-                        )) {
+                        && hitResult.type == Type.BLOCK
+                        && hitResult.face == Direction.UP
+                        && this.isSafeLandingPlatform(hitResult.getPos().getX(), hitResult.getPos().getY(), hitResult.getPos().getZ())) {
                         Rotation rotation = RotationUtil.applyGcdFix(
                            RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f, 180.0F),
                            j,
@@ -203,15 +201,13 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
                   ProjectileSimulator projectileSimulator2 = new ProjectileSimulator();
                   float f3 = k;
                   float f4 = m;
-                  projectileSimulator2.initFromPosAndAngles(mc.f_28396371, stack, f3, f4, d, d2, d3);
+                  projectileSimulator2.initFromPosAndAngles(mc.player, stack, f3, f4, d, d2, d3);
                   projectileSimulator2.stepThrowableTicks(200);
-                  C_24654288 hitResult2 = projectileSimulator2.getHitResult();
+                  HitResult hitResult2 = projectileSimulator2.getHitResult();
                   if (hitResult2 != null
-                     && hitResult2.f_92820457 == C_25850426.f_13890456
-                     && hitResult2.f_72698539 == C_28786548.f_59813843
-                     && this.isSafeLandingPlatform(
-                        hitResult2.m_76126067().m_32364273(), hitResult2.m_76126067().m_62825721(), hitResult2.m_76126067().m_23514936()
-                     )) {
+                     && hitResult2.type == Type.BLOCK
+                     && hitResult2.face == Direction.UP
+                     && this.isSafeLandingPlatform(hitResult2.getPos().getX(), hitResult2.getPos().getY(), hitResult2.getPos().getZ())) {
                      Rotation rotation2 = RotationUtil.applyGcdFix(
                         RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, k, 180.0F),
                         m,
@@ -235,7 +231,7 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_24866764 && this.autoAirstuck.getValue()) {
+      if (event.getPacket() instanceof PlayerMoveS2CPacket && this.autoAirstuck.getValue()) {
          if (this.shouldAutoDisable()) {
             this.setToggled(false);
          }
@@ -248,7 +244,7 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
    @Override
    public void onClick(EventClick event) {
       if (ClientManagers.rotationController.isOwnedBy(this)) {
-         if (this.readyToThrow && mc.f_28396371.m_01577449() != null && mc.f_28396371.m_01577449().m_23235460() instanceof C_75579916 && !this.airStuckEnabled) {
+         if (this.readyToThrow && mc.player.getItemInHand() != null && mc.player.getItemInHand().getItem() instanceof EnderPearlItem && !this.airStuckEnabled) {
             event.addRightClicks(1);
             this.throwTimer.reset();
             if (this.autoAirstuck.getValue()) {
@@ -269,8 +265,8 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
    public void onToggleKey(EventKey event) {
       if (this.pearlOnKeyPressed.getValue()
          && event.getKeyCode() == this.keyToThrowPearl.getKeyCode()
-         && mc.f_28396371 != null
-         && (!mc.f_28396371.f_47825615 || !this.onlyIfPlayerIsFallingIntoTheVoid.getValue())) {
+         && mc.player != null
+         && (!mc.player.onGround || !this.onlyIfPlayerIsFallingIntoTheVoid.getValue())) {
          this.keyPressTimer.reset();
       }
    }
@@ -283,9 +279,9 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
    }
 
    public int findPearlHotbarSlot() {
-      for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-         if (stack != null && stack.m_23235460() instanceof C_75579916) {
+      for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack != null && stack.getItem() instanceof EnderPearlItem) {
             return i - 36;
          }
       }
@@ -294,9 +290,9 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
    }
 
    public boolean hasPearlInInventory() {
-      for (int i = 9; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-         if (stack != null && stack.m_23235460() instanceof C_75579916) {
+      for (int i = 9; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack != null && stack.getItem() instanceof EnderPearlItem) {
             return true;
          }
       }
@@ -309,7 +305,7 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
 
       for (int i = -1; i <= 1; i++) {
          for (int j = -1; j <= 1; j++) {
-            if (!mc.f_26407825.getBlockState2(n + i, n2, n3 + j).m_41958956().m_80741346() && !BlockUtil.hasCollisionBox(n + i, n2 + 1, n3 + j)) {
+            if (!mc.world.getBlockState2(n + i, n2, n3 + j).getBlock().isOpaque() && !BlockUtil.hasCollisionBox(n + i, n2 + 1, n3 + j)) {
                flag = false;
                break;
             }
@@ -322,38 +318,33 @@ public class AutoEnderPearl extends Module implements ClickListener, TickListene
    private boolean shouldThrowPearl() {
       if (!this.onlyIfPlayerIsFallingIntoTheVoid.getValue()) {
          return true;
-      } else if (mc.f_28396371.f_47825615) {
-         return false;
-      } else if (mc.f_28396371.f_80036488 < this.minFallDistanceIntoVoid.getValue()) {
-         return false;
-      } else {
-         C_24654288 hit = mc.f_26407825
-            .rayTraceBlocks(
-               mc.f_28396371.f_78826675,
-               mc.f_28396371.f_31030949,
-               mc.f_28396371.f_97691941,
-               mc.f_28396371.f_78826675,
-               Math.min(0.0, mc.f_28396371.f_31030949 - 50.0),
-               mc.f_28396371.f_97691941,
-               true
-            );
-         if ((hit == null || hit.f_92820457 != C_25850426.f_13890456) && !PlayerUtil.willEntityLandOnGround(mc.f_28396371, 50)) {
-            return true;
-         } else {
-            this.pearlHotbarSlot = -1;
-            return false;
-         }
       }
+
+      if (mc.player.onGround) {
+         return false;
+      }
+
+      if (mc.player.fallDistance < this.minFallDistanceIntoVoid.getValue()) {
+         return false;
+      }
+
+      HitResult hit = mc.world.rayTraceBlocks(mc.player.x, mc.player.y, mc.player.z, mc.player.x, Math.min(0.0, mc.player.y - 50.0), mc.player.z, true);
+      if ((hit == null || hit.type != Type.BLOCK) && !PlayerUtil.willEntityLandOnGround(mc.player, 50)) {
+         return true;
+      }
+
+      this.pearlHotbarSlot = -1;
+      return false;
    }
 
    private void recordSafeGroundPosition() {
-      if (mc.f_28396371.f_47825615) {
+      if (mc.player.onGround) {
          while (this.recentSafePositions.size() > 100) {
             this.recentSafePositions.removeFirst();
          }
 
-         C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941);
-         if (!this.recentSafePositions.contains(pos) && this.isSafeLandingPlatform(pos.m_32364273(), pos.m_62825721(), pos.m_23514936())) {
+         BlockPos pos = new BlockPos(mc.player.x, mc.player.y - 0.5, mc.player.z);
+         if (!this.recentSafePositions.contains(pos) && this.isSafeLandingPlatform(pos.getX(), pos.getY(), pos.getZ())) {
             this.recentSafePositions.add(pos);
          }
       }

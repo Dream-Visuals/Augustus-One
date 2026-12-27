@@ -17,7 +17,7 @@ public abstract class AbstractEspBox implements MC {
    public float halfWidth;
    public float widthExpand;
 
-   public abstract void updateBounds(float f);
+   public abstract void updateBounds(float var1);
 
    public float getExpandedHalfWidth() {
       return this.halfWidth + this.widthExpand;

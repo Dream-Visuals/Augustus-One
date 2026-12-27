@@ -1,10 +1,10 @@
 package baritone.api.schematic;
 
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public class WallsSchematic extends MaskSchematic {
    @Override
-   public boolean partOfMask(int n, int n2, int n3, C_15815210 state) {
+   public boolean partOfMask(int n, int n2, int n3, BlockState state) {
       return n == 0 || n3 == 0 || n == this.widthX() - 1 || n3 == this.lengthZ() - 1;
    }
 

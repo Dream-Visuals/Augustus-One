@@ -1,46 +1,46 @@
 package baritone.api.utils;
 
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32290952;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_64041439;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.block.FireBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 
 public final class VecUtils {
-   public static C_94584382 calculateBlockCenter(C_64041439 world, C_32594356 pos) {
-      C_15815210 blockState = world.m_77852500(pos);
-      C_82690114 selectedBoundingBox = blockState.m_41958956().m_25332652(world, pos);
-      double d = (selectedBoundingBox.f_87518512 + selectedBoundingBox.f_89130367) / 2.0;
-      double d2 = (selectedBoundingBox.f_80314167 + selectedBoundingBox.f_98553650) / 2.0;
-      double d3 = (selectedBoundingBox.f_85940458 + selectedBoundingBox.f_24562106) / 2.0;
-      if (blockState.m_41958956() instanceof C_32290952) {
-         d2 = selectedBoundingBox.f_80314167;
+   public static Vec3d calculateBlockCenter(World world, BlockPos pos) {
+      BlockState blockState = world.getBlockState(pos);
+      Box selectedBoundingBox = blockState.getBlock().getOutlineShape(world, pos);
+      double d = (selectedBoundingBox.minX + selectedBoundingBox.maxX) / 2.0;
+      double d2 = (selectedBoundingBox.minY + selectedBoundingBox.maxY) / 2.0;
+      double d3 = (selectedBoundingBox.minZ + selectedBoundingBox.maxZ) / 2.0;
+      if (blockState.getBlock() instanceof FireBlock) {
+         d2 = selectedBoundingBox.minY;
       }
 
-      return new C_94584382(d, d2, d3);
+      return new Vec3d(d, d2, d3);
    }
 
    private VecUtils() {
    }
 
-   public static double entityFlatDistanceToCenter(C_42232651 entity, C_32594356 pos) {
-      return distanceToCenter(pos, entity.f_78826675, pos.m_62825721() + 0.5, entity.f_97691941);
+   public static double entityFlatDistanceToCenter(Entity entity, BlockPos pos) {
+      return distanceToCenter(pos, entity.x, pos.getY() + 0.5, entity.z);
    }
 
-   public static double distanceToCenter(C_32594356 pos, double d, double d2, double d3) {
-      double d4 = pos.m_32364273() + 0.5 - d;
-      double d5 = pos.m_62825721() + 0.5 - d2;
-      double d6 = pos.m_23514936() + 0.5 - d3;
+   public static double distanceToCenter(BlockPos pos, double d, double d2, double d3) {
+      double d4 = pos.getX() + 0.5 - d;
+      double d5 = pos.getY() + 0.5 - d2;
+      double d6 = pos.getZ() + 0.5 - d3;
       return Math.sqrt(d4 * d4 + d5 * d5 + d6 * d6);
    }
 
-   public static C_94584382 getBlockPosCenter(C_32594356 pos) {
-      return new C_94584382(pos.m_32364273() + 0.5, pos.m_62825721() + 0.5, pos.m_23514936() + 0.5);
+   public static Vec3d getBlockPosCenter(BlockPos pos) {
+      return new Vec3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
    }
 
-   public static double entityDistanceToCenter(C_42232651 entity, C_32594356 pos) {
-      return distanceToCenter(pos, entity.f_78826675, entity.f_31030949, entity.f_97691941);
+   public static double entityDistanceToCenter(Entity entity, BlockPos pos) {
+      return distanceToCenter(pos, entity.x, entity.y, entity.z);
    }
 }

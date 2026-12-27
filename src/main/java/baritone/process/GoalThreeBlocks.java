@@ -3,7 +3,7 @@ package baritone.process;
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalTwoBlocks;
 import baritone.api.utils.SettingsUtil;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class GoalThreeBlocks extends GoalTwoBlocks {
    @Override
@@ -16,7 +16,7 @@ public class GoalThreeBlocks extends GoalTwoBlocks {
       return super.equals(obj);
    }
 
-   public GoalThreeBlocks(C_32594356 pos) {
+   public GoalThreeBlocks(BlockPos pos) {
       super(pos);
    }
 

@@ -10,7 +10,7 @@ public class ExtensionModEntryList extends ArrayList {
    public ExtensionModEntryList(ExtensionModList extensionModList) {
       this.parentList = extensionModList;
 
-      for (ModInfo modInfo : WDLApi.getWDLMods().values()) {
+      for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getWDLMods().values()) {
          this.add(new GuiWDLExtensionsModEntry(this.parentList, modInfo));
       }
    }

@@ -32,30 +32,30 @@ public class IntaveOldNoWebMode extends AbstractNoWebMode implements UpdateListe
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.isInWeb()) {
-         mc.f_28396371.f_47825615 = false;
-         if (mc.f_28396371.f_09676126) {
-            if (mc.f_28396371.f_92990329.f_54482307 == 0.0F && mc.f_58088711.f_15607202.m_70603120()) {
-               mc.f_28396371.f_12506421 = 0.74F;
+      if (mc.player.isInWeb()) {
+         mc.player.onGround = false;
+         if (mc.player.collidingVertically) {
+            if (mc.player.input.movementSideways == 0.0F && mc.options.forwardKey.isPressed()) {
+               mc.player.speedInAir = 0.74F;
                return;
             }
 
-            mc.f_28396371.f_12506421 = 0.2F;
-            mc.f_28396371.f_47825615 = true;
+            mc.player.speedInAir = 0.2F;
+            mc.player.onGround = true;
          } else {
-            mc.f_28396371.f_12506421 = 1.0F;
+            mc.player.speedInAir = 1.0F;
          }
       }
    }
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (mc.f_28396371.f_09676126) {
-         if (mc.f_28396371.isInWeb() && event.getMoveStrafe() == 0.0F && mc.f_58088711.f_15607202.m_70603120()) {
-            event.setMoveForward(mc.f_28396371.f_41909716 % 2 == 0 ? 0.0F : 1.0F);
+      if (mc.player.collidingVertically) {
+         if (mc.player.isInWeb() && event.getMoveStrafe() == 0.0F && mc.options.forwardKey.isPressed()) {
+            event.setMoveForward(mc.player.ticks % 2 == 0 ? 0.0F : 1.0F);
          }
-      } else if (mc.f_28396371.isInWeb()) {
-         if (mc.f_28396371.m_27780286()) {
+      } else if (mc.player.isInWeb()) {
+         if (mc.player.isSprinting()) {
             event.setMoveForward(0.0F);
          }
 
@@ -65,7 +65,7 @@ public class IntaveOldNoWebMode extends AbstractNoWebMode implements UpdateListe
 
    @Override
    public void onOrientCamera(EventOrientCamera event) {
-      if (mc.f_28396371.isInWeb() && this.intaveOldHideSneakAnimation.getValue()) {
+      if (mc.player.isInWeb() && this.intaveOldHideSneakAnimation.getValue()) {
          event.setEyeHeight(1.62F);
       }
    }

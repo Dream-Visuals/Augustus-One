@@ -15,13 +15,13 @@ public class CubeCraftFlyMode extends FlyMode {
 
    @Override
    public void onEnable() {
-      this.baseY = mc.f_28396371.f_31030949;
+      this.baseY = mc.player.y;
    }
 
    @Override
    public void onDisable() {
-      mc.f_28396371.f_24826402 = 0.0;
-      mc.f_28396371.f_21201587 = 0.0;
+      mc.player.velocityX = 0.0;
+      mc.player.velocityZ = 0.0;
    }
 
    @Override
@@ -29,8 +29,8 @@ public class CubeCraftFlyMode extends FlyMode {
       if (MoveUtil.isMoving()) {
          if (this.moveTickCounter % this.fly.cubeCraftStopDuration.getValue() == 0.0) {
             MoveUtil.setSpeed((float)this.fly.cubeCraftSpeed.getValue());
-            if (mc.f_28396371.f_31030949 < this.baseY) {
-               mc.f_28396371.f_35148123 = 0.2;
+            if (mc.player.y < this.baseY) {
+               mc.player.velocityY = 0.2;
             }
          } else {
             MoveUtil.setSpeed(0.0F);
@@ -44,12 +44,12 @@ public class CubeCraftFlyMode extends FlyMode {
 
    @Override
    public void onMoveEntity(EventMoveEntity event) {
-      if (mc.f_58088711.f_94470987.m_70603120()) {
+      if (mc.options.jumpKey.isPressed()) {
          if (this.moveTickCounter % this.fly.cubeCraftStopDuration.getValue() == 0.0) {
             event.setY(event.getY() + 2.0);
             this.baseY += 2.0;
          }
-      } else if (mc.f_58088711.f_89071996.m_70603120()) {
+      } else if (mc.options.sneakKey.isPressed()) {
          if (this.moveTickCounter % this.fly.cubeCraftStopDuration.getValue() == 0.0) {
             event.setY(event.getY() - 2.0);
             this.baseY -= 2.0;

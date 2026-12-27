@@ -15,9 +15,9 @@ import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_20099658.C_12465969;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
 
 public class Regen extends Module implements UpdateListener, PacketListener, TickListener {
    public final StringValue mode = new StringValue(this, "Mode", "Default", new String[]{"Default", "Legit", "Grim-1.17", "/heal"});
@@ -64,7 +64,7 @@ public class Regen extends Module implements UpdateListener, PacketListener, Tic
       this.setSuffix(this.mode.getSelectedValue());
       if (this.shouldRegenerate()) {
          for (int i = 0; i < this.packets.getValue() && (this.shouldRegenerate() || !this.stopSendPacketsIfHpReached.getValue()); i++) {
-            if (!this.groundCheck.getValue() || mc.f_28396371.f_47825615) {
+            if (!this.groundCheck.getValue() || mc.player.onGround) {
                i += this.sendRegenPacket();
             }
          }
@@ -73,13 +73,13 @@ public class Regen extends Module implements UpdateListener, PacketListener, Tic
 
    @Override
    public void onPreTick() {
-      if (mc.f_28396371 != null
+      if (mc.player != null
          && this.mode.getSelectedValue().equals("/heal")
          && this.timeHelper.reached(this.minDelay.getValue())
-         && mc.f_28396371.getCurrentHealth() < this.health.getValue()
+         && mc.player.getCurrentHealth() < this.health.getValue()
          && (!ClientManagers.moduleManager.killAura.isToggled() || ClientManagers.moduleManager.killAura.target == null || !this.notWhileKillAura.getValue())
          && (!ClientManagers.moduleManager.scaffold.isToggled() || !this.notWhileScaffold.getValue())) {
-         mc.f_28396371.m_83442988("/heal");
+         mc.player.sendChat("/heal");
          this.timeHelper.reset();
       }
    }
@@ -101,36 +101,35 @@ public class Regen extends Module implements UpdateListener, PacketListener, Tic
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (mc.f_28396371 != null
-         && mc.f_26407825 != null
+      Packet packet = event.getPacket();
+      if (mc.player != null
+         && mc.world != null
          && this.mode.getSelectedValue().equals("Grim-1.17")
          && this.shouldRegenerate()
-         && packet instanceof C_12465969) {
+         && packet instanceof PositionAndAngles) {
          for (int i = 0; i < this.packets.getValue() && (this.shouldRegenerate() || !this.stopSendPacketsIfHpReached.getValue()); i++) {
-            if (!this.groundCheck.getValue() || mc.f_28396371.f_47825615) {
-               mc.f_28396371.f_92520382.addToSendQueueUnchecked(packet);
+            if (!this.groundCheck.getValue() || mc.player.onGround) {
+               mc.player.networkHandler.addToSendQueueUnchecked(packet);
             }
          }
       }
    }
 
    private int sendRegenPacket() {
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "Default":
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_20099658(true));
+            mc.player.networkHandler.addToSendQueueUnchecked(new PlayerMoveC2SPacket(true));
             break;
          case "Legit":
-            mc.f_28396371.onUpdateWalkingPlayer(false);
+            mc.player.onUpdateWalkingPlayer(false);
       }
 
       return 0;
    }
 
    private boolean shouldRegenerate() {
-      return mc.f_28396371.m_78327552().m_29515665() > this.minHunger.getValue()
-         && mc.f_28396371.getCurrentHealth() < this.health.getValue()
+      return mc.player.getHungerManager().getFoodLevel() > this.minHunger.getValue()
+         && mc.player.getCurrentHealth() < this.health.getValue()
          && (!ClientManagers.moduleManager.killAura.isToggled() || ClientManagers.moduleManager.killAura.target == null || !this.notWhileKillAura.getValue())
          && (!ClientManagers.moduleManager.scaffold.isToggled() || !this.notWhileScaffold.getValue());
    }

@@ -151,200 +151,172 @@ public abstract class CosmeticModelLoader {
    }
 
    public void loadModelFile(File file, boolean flag) {
-      try {
-         InputStreamReader inputStreamReader = new InputStreamReader(new BufferedInputStream(new FileInputStream(file)), Charset.forName("UTF-8"));
-
-         try {
-            JsonObject asJsonObject = MoreCosmeticsCore.JSON_PARSER.parse(inputStreamReader).getAsJsonObject();
-            if (!asJsonObject.has("name")) {
-               throw new IllegalArgumentException("Missing name");
-            }
-
-            if (!asJsonObject.has("model")) {
-               throw new IllegalArgumentException("Missing model");
-            }
-
-            String asString = asJsonObject.get("name").getAsString();
-            if (asJsonObject.has("minVersion")) {
-               int asInt = asJsonObject.get("minVersion").getAsInt();
-               if (asInt > 1200) {
-                  throw new IllegalStateException("Model requieres version " + asInt);
-               }
-            }
-
-            int n = !flag && asJsonObject.has("id") ? asJsonObject.get("id").getAsInt() : asString.hashCode();
-            int n2 = asJsonObject.has("category") ? asJsonObject.get("category").getAsInt() : 0;
-            int n3 = asJsonObject.has("version") ? asJsonObject.get("version").getAsInt() : 0;
-            String str = null;
-            if (asJsonObject.has("texture")) {
-               try {
-                  ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(Base64.getDecoder().decode(asJsonObject.get("texture").getAsString()));
-
-                  try {
-                     str = asString.replace(" ", "").toLowerCase() + n;
-                     this.registerModelTexture(str, ImageIO.read(byteArrayInputStream));
-                  } catch (Throwable e) {
-                     try {
-                        byteArrayInputStream.close();
-                     } catch (Throwable e2) {
-                        e2.addSuppressed(e2);
-                     }
-
-                     throw e;
-                  }
-
-                  byteArrayInputStream.close();
-               } catch (IOException e) {
-                  MoreCosmeticsCore.logInfo("Failed to load texture from " + asString);
-               }
-            }
-
-            ModelConfig[] modelConfigs = null;
-            if (asJsonObject.has("config")) {
-               JsonArray asJsonArray = asJsonObject.get("config").getAsJsonArray();
-               modelConfigs = new ModelConfig[asJsonArray.size()];
-
-               for (int i = 0; i < asJsonArray.size(); i++) {
-                  modelConfigs[i] = (ModelConfig)MoreCosmeticsCore.GSON.fromJson(asJsonArray.get(i), ModelConfig.class);
-                  JsonObject asJsonObject2 = asJsonArray.get(i).getAsJsonObject();
-                  if (asJsonObject2.has("value")) {
-                     if (modelConfigs[i].value.getClass().equals(Double.class) && !asJsonObject2.get("value").getAsString().contains(".")) {
-                        modelConfigs[i].value = asJsonObject2.get("value").getAsInt();
-                     }
-
-                     if (modelConfigs[i].value.getClass().equals(String.class)) {
-                        String asString3 = asJsonObject2.get("value").getAsString();
-                        if (asString3.startsWith("http") && !TrustedHostWhitelist.isTrustedHost(asString3)) {
-                           MoreCosmeticsCore.logInfo("Removed url: " + asString3);
-                           modelConfigs[i].value = "";
-                        }
-                     }
-
-                     if (modelConfigs[i].src != null && !TrustedHostWhitelist.isTrustedHost(modelConfigs[i].src)) {
-                        MoreCosmeticsCore.logInfo("Removed mask url: " + modelConfigs[i].src);
-                        modelConfigs[i].src = null;
-                     }
-                  }
-               }
-            }
-
-            GeoModel geoModel = GeckoLibRegistry.MODEL_PARSER.loadModel(asString, asJsonObject.get("model").getAsJsonObject().toString());
-            CosmeticSubModel[] cosmeticSubModels = new CosmeticSubModel[0];
-            if (asJsonObject.has("models")) {
-               JsonArray asJsonArray2 = asJsonObject.get("models").getAsJsonArray();
-               cosmeticSubModels = new CosmeticSubModel[asJsonArray2.size()];
-
-               for (int j = 0; j < asJsonArray2.size(); j++) {
-                  JsonObject asJsonObject3 = asJsonArray2.get(j).getAsJsonObject();
-                  String str4 = asJsonObject3.has("name") ? asJsonObject3.get("name").getAsString() : "ModelComponent " + (j + 1);
-                  int n4 = asJsonObject3.has("color") ? 0xFF000000 | asJsonObject3.get("color").getAsInt() : -1;
-                  cosmeticSubModels[j] = new CosmeticSubModel(str4, n4, true);
-                  this.readPartData(asJsonObject3, cosmeticSubModels[j]);
-               }
-            }
-
-            for (int k = 0; k < cosmeticSubModels.length; k++) {
-               CosmeticSubModel cosmeticSubModel2 = cosmeticSubModels[k];
-               this.bindSubModelToBones(geoModel.topLevelBones, cosmeticSubModel2, k);
-            }
-
-            CosmeticModel cosmeticModel = new CosmeticModel(asString, n, n2, n3, flag, str, geoModel, cosmeticSubModels, modelConfigs, file);
-            if (asJsonObject.has("animation")) {
-               cosmeticModel.setAnimationFile(
-                  GeckoLibRegistry.ANIMATION_LOADER.loadAllAnimations(GeckoLibRegistry.MOLANG_PARSER, asJsonObject.get("animation").getAsJsonObject())
-               );
-            }
-
-            if (asJsonObject.has("items")) {
-               JsonArray asJsonArray3 = asJsonObject.get("items").getAsJsonArray();
-
-               for (int m = 0; m < asJsonArray3.size(); m++) {
-                  JsonObject asJsonObject5 = asJsonArray3.get(m).getAsJsonObject();
-                  CosmeticItemModel cosmeticItemModel = new CosmeticItemModel(asJsonObject5.get("item").getAsInt());
-                  this.readPartData(asJsonObject5, cosmeticItemModel);
-                  cosmeticModel.getItemModels().add(cosmeticItemModel);
-               }
-            }
-
-            if (asJsonObject.has("textures")) {
-               JsonArray asJsonArray4 = asJsonObject.get("textures").getAsJsonArray();
-
-               for (int idx = 0; idx < asJsonArray4.size(); idx++) {
-                  JsonObject asJsonObject6 = asJsonArray4.get(idx).getAsJsonObject();
-                  String asString4 = asJsonObject6.get("url").getAsString();
-                  if (asString4 != null && !asString4.isEmpty() && !TrustedHostWhitelist.isTrustedHost(asString4)) {
-                     MoreCosmeticsCore.logInfo("Removed texture url: " + asString4);
-                     asString4 = "";
-                  }
-
-                  CosmeticTextureModel cosmeticTextureModel = new CosmeticTextureModel(asString4, idx);
-                  if (asJsonObject6.has("opacity")) {
-                     cosmeticTextureModel.setOpacity(asJsonObject6.get("opacity").getAsFloat());
-                  }
-
-                  if (asJsonObject6.has("color")) {
-                     cosmeticTextureModel.setColor(asJsonObject6.get("color").getAsInt());
-                  }
-
-                  if (asJsonObject6.has("bound")) {
-                     cosmeticTextureModel.setBoundSubModelIndex(asJsonObject6.get("bound").getAsInt());
-                     if (cosmeticTextureModel.getBoundSubModelIndex() >= 0) {
-                        cosmeticModel.getSubModels()[cosmeticTextureModel.getBoundSubModelIndex()].getBoundTextures().add(cosmeticTextureModel);
-                     }
-                  }
-
-                  if (asJsonObject6.has("mask")) {
-                     this.loadTextureMask(cosmeticTextureModel, asString, asJsonObject6.get("mask").getAsString(), (Consumer)null);
-                  }
-
-                  this.readPartData(asJsonObject6, cosmeticTextureModel);
-                  cosmeticModel.getTextureModels().add(cosmeticTextureModel);
-               }
-            }
-
-            if (asJsonObject.has("height")) {
-               cosmeticModel.setHeight(asJsonObject.get("height").getAsFloat());
-            }
-
-            if (asJsonObject.has("resize")) {
-               cosmeticModel.setResizeFactor(asJsonObject.get("resize").getAsFloat());
-            }
-
-            if (asJsonObject.has("previewScale")) {
-               cosmeticModel.setPreviewScale(asJsonObject.get("previewScale").getAsFloat());
-            }
-
-            if (asJsonObject.has("previewY")) {
-               cosmeticModel.setPreviewY(asJsonObject.get("previewY").getAsFloat());
-            }
-
-            if (asJsonObject.has("previewRot")) {
-               cosmeticModel.setPreviewRotation((float[])MoreCosmeticsCore.GSON.fromJson(asJsonObject.get("previewRot"), float[].class));
-            }
-
-            if (asJsonObject.has("adjustment")) {
-               cosmeticModel.setAdjustment((float[])MoreCosmeticsCore.GSON.fromJson(asJsonObject.get("adjustment"), float[].class));
-            }
-
-            if (asJsonObject.has("sideTransform")) {
-               cosmeticModel.setSideTransform((float[])MoreCosmeticsCore.GSON.fromJson(asJsonObject.get("sideTransform"), float[].class));
-            }
-
-            this.readPartData(asJsonObject, cosmeticModel);
-            this.modelsById.put(n, cosmeticModel);
-            this.modelsByName.put(cosmeticModel.getName(), cosmeticModel);
-         } catch (Throwable e) {
-            try {
-               inputStreamReader.close();
-            } catch (Throwable e3) {
-               e3.addSuppressed(e3);
-            }
-
-            throw e;
+      try (InputStreamReader inputStreamReader = new InputStreamReader(new BufferedInputStream(new FileInputStream(file)), Charset.forName("UTF-8"))) {
+         JsonObject asJsonObject = MoreCosmeticsCore.JSON_PARSER.parse(inputStreamReader).getAsJsonObject();
+         if (!asJsonObject.has("name")) {
+            throw new IllegalArgumentException("Missing name");
          }
 
-         inputStreamReader.close();
-      } catch (Exception e) {
+         if (!asJsonObject.has("model")) {
+            throw new IllegalArgumentException("Missing model");
+         }
+
+         String asString = asJsonObject.get("name").getAsString();
+         if (asJsonObject.has("minVersion")) {
+            int asInt = asJsonObject.get("minVersion").getAsInt();
+            if (asInt > 1200) {
+               throw new IllegalStateException("Model requieres version " + asInt);
+            }
+         }
+
+         int n = !flag && asJsonObject.has("id") ? asJsonObject.get("id").getAsInt() : asString.hashCode();
+         int n2 = asJsonObject.has("category") ? asJsonObject.get("category").getAsInt() : 0;
+         int n3 = asJsonObject.has("version") ? asJsonObject.get("version").getAsInt() : 0;
+         String str = null;
+         if (asJsonObject.has("texture")) {
+            try (ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(Base64.getDecoder().decode(asJsonObject.get("texture").getAsString()))) {
+               str = asString.replace(" ", "").toLowerCase() + n;
+               this.registerModelTexture(str, ImageIO.read(byteArrayInputStream));
+            } catch (IOException e) {
+               MoreCosmeticsCore.logInfo("Failed to load texture from " + asString);
+            }
+         }
+
+         ModelConfig[] modelConfigs = null;
+         if (asJsonObject.has("config")) {
+            JsonArray asJsonArray = asJsonObject.get("config").getAsJsonArray();
+            modelConfigs = new ModelConfig[asJsonArray.size()];
+
+            for (int i = 0; i < asJsonArray.size(); i++) {
+               modelConfigs[i] = MoreCosmeticsCore.GSON.fromJson(asJsonArray.get(i), ModelConfig.class);
+               JsonObject asJsonObject2 = asJsonArray.get(i).getAsJsonObject();
+               if (asJsonObject2.has("value")) {
+                  if (modelConfigs[i].value.getClass().equals(Double.class) && !asJsonObject2.get("value").getAsString().contains(".")) {
+                     modelConfigs[i].value = asJsonObject2.get("value").getAsInt();
+                  }
+
+                  if (modelConfigs[i].value.getClass().equals(String.class)) {
+                     String asString3 = asJsonObject2.get("value").getAsString();
+                     if (asString3.startsWith("http") && !TrustedHostWhitelist.isTrustedHost(asString3)) {
+                        MoreCosmeticsCore.logInfo("Removed url: " + asString3);
+                        modelConfigs[i].value = "";
+                     }
+                  }
+
+                  if (modelConfigs[i].src != null && !TrustedHostWhitelist.isTrustedHost(modelConfigs[i].src)) {
+                     MoreCosmeticsCore.logInfo("Removed mask url: " + modelConfigs[i].src);
+                     modelConfigs[i].src = null;
+                  }
+               }
+            }
+         }
+
+         GeoModel geoModel = GeckoLibRegistry.MODEL_PARSER.loadModel(asString, asJsonObject.get("model").getAsJsonObject().toString());
+         CosmeticSubModel[] cosmeticSubModels = new CosmeticSubModel[0];
+         if (asJsonObject.has("models")) {
+            JsonArray asJsonArray2 = asJsonObject.get("models").getAsJsonArray();
+            cosmeticSubModels = new CosmeticSubModel[asJsonArray2.size()];
+
+            for (int j = 0; j < asJsonArray2.size(); j++) {
+               JsonObject asJsonObject3 = asJsonArray2.get(j).getAsJsonObject();
+               String str4 = asJsonObject3.has("name") ? asJsonObject3.get("name").getAsString() : "ModelComponent " + (j + 1);
+               int n4 = asJsonObject3.has("color") ? 0xFF000000 | asJsonObject3.get("color").getAsInt() : -1;
+               cosmeticSubModels[j] = new CosmeticSubModel(str4, n4, true);
+               this.readPartData(asJsonObject3, cosmeticSubModels[j]);
+            }
+         }
+
+         for (int k = 0; k < cosmeticSubModels.length; k++) {
+            CosmeticSubModel cosmeticSubModel2 = cosmeticSubModels[k];
+            this.bindSubModelToBones(geoModel.topLevelBones, cosmeticSubModel2, k);
+         }
+
+         CosmeticModel cosmeticModel = new CosmeticModel(asString, n, n2, n3, flag, str, geoModel, cosmeticSubModels, modelConfigs, file);
+         if (asJsonObject.has("animation")) {
+            cosmeticModel.setAnimationFile(
+               GeckoLibRegistry.ANIMATION_LOADER.loadAllAnimations(GeckoLibRegistry.MOLANG_PARSER, asJsonObject.get("animation").getAsJsonObject())
+            );
+         }
+
+         if (asJsonObject.has("items")) {
+            JsonArray asJsonArray3 = asJsonObject.get("items").getAsJsonArray();
+
+            for (int m = 0; m < asJsonArray3.size(); m++) {
+               JsonObject asJsonObject5 = asJsonArray3.get(m).getAsJsonObject();
+               CosmeticItemModel cosmeticItemModel = new CosmeticItemModel(asJsonObject5.get("item").getAsInt());
+               this.readPartData(asJsonObject5, cosmeticItemModel);
+               cosmeticModel.getItemModels().add(cosmeticItemModel);
+            }
+         }
+
+         if (asJsonObject.has("textures")) {
+            JsonArray asJsonArray4 = asJsonObject.get("textures").getAsJsonArray();
+
+            for (int idx = 0; idx < asJsonArray4.size(); idx++) {
+               JsonObject asJsonObject6 = asJsonArray4.get(idx).getAsJsonObject();
+               String asString4 = asJsonObject6.get("url").getAsString();
+               if (asString4 != null && !asString4.isEmpty() && !TrustedHostWhitelist.isTrustedHost(asString4)) {
+                  MoreCosmeticsCore.logInfo("Removed texture url: " + asString4);
+                  asString4 = "";
+               }
+
+               CosmeticTextureModel cosmeticTextureModel = new CosmeticTextureModel(asString4, idx);
+               if (asJsonObject6.has("opacity")) {
+                  cosmeticTextureModel.setOpacity(asJsonObject6.get("opacity").getAsFloat());
+               }
+
+               if (asJsonObject6.has("color")) {
+                  cosmeticTextureModel.setColor(asJsonObject6.get("color").getAsInt());
+               }
+
+               if (asJsonObject6.has("bound")) {
+                  cosmeticTextureModel.setBoundSubModelIndex(asJsonObject6.get("bound").getAsInt());
+                  if (cosmeticTextureModel.getBoundSubModelIndex() >= 0) {
+                     cosmeticModel.getSubModels()[cosmeticTextureModel.getBoundSubModelIndex()].getBoundTextures().add(cosmeticTextureModel);
+                  }
+               }
+
+               if (asJsonObject6.has("mask")) {
+                  this.loadTextureMask(cosmeticTextureModel, asString, asJsonObject6.get("mask").getAsString(), (Consumer)null);
+               }
+
+               this.readPartData(asJsonObject6, cosmeticTextureModel);
+               cosmeticModel.getTextureModels().add(cosmeticTextureModel);
+            }
+         }
+
+         if (asJsonObject.has("height")) {
+            cosmeticModel.setHeight(asJsonObject.get("height").getAsFloat());
+         }
+
+         if (asJsonObject.has("resize")) {
+            cosmeticModel.setResizeFactor(asJsonObject.get("resize").getAsFloat());
+         }
+
+         if (asJsonObject.has("previewScale")) {
+            cosmeticModel.setPreviewScale(asJsonObject.get("previewScale").getAsFloat());
+         }
+
+         if (asJsonObject.has("previewY")) {
+            cosmeticModel.setPreviewY(asJsonObject.get("previewY").getAsFloat());
+         }
+
+         if (asJsonObject.has("previewRot")) {
+            cosmeticModel.setPreviewRotation(MoreCosmeticsCore.GSON.fromJson(asJsonObject.get("previewRot"), float[].class));
+         }
+
+         if (asJsonObject.has("adjustment")) {
+            cosmeticModel.setAdjustment(MoreCosmeticsCore.GSON.fromJson(asJsonObject.get("adjustment"), float[].class));
+         }
+
+         if (asJsonObject.has("sideTransform")) {
+            cosmeticModel.setSideTransform(MoreCosmeticsCore.GSON.fromJson(asJsonObject.get("sideTransform"), float[].class));
+         }
+
+         this.readPartData(asJsonObject, cosmeticModel);
+         this.modelsById.put(n, cosmeticModel);
+         this.modelsByName.put(cosmeticModel.getName(), cosmeticModel);
+      } catch (Exception var48) {
       }
    }
 
@@ -365,7 +337,7 @@ public abstract class CosmeticModelLoader {
    private void writePartEffects(JsonObject json, AnimatedCosmeticPart animatedCosmeticPart) {
       JsonArray array = new JsonArray();
 
-      for (CosmeticEffect cosmeticEffect : animatedCosmeticPart.getEffects().values()) {
+      for (CosmeticEffect cosmeticEffect : (Iterable<CosmeticEffect>)(Iterable)animatedCosmeticPart.getEffects().values()) {
          JsonObject json2 = new JsonObject();
          json2.addProperty("type", cosmeticEffect.getType().getId());
          if (cosmeticEffect.getAxis() != null) {
@@ -386,53 +358,24 @@ public abstract class CosmeticModelLoader {
             MoreCosmeticsCore.EXECUTOR.execute(() -> {
                try {
                   Object[] array = new Object[0];
-                  InputStream in = CosmeticsHttpUtil.openUrlStream(str2, 5000, array);
 
-                  try {
+                  try (InputStream in = CosmeticsHttpUtil.openUrlStream(str2, 5000, array)) {
                      cosmeticTextureModel.setMaskImage(ImageIO.read(in));
                      cosmeticTextureModel.setMaskUrl(str2);
                      optional.ifPresent(obj -> ((Consumer)obj).accept(true));
-                  } catch (Throwable var9x) {
-                     if (in != null) {
-                        try {
-                           in.close();
-                        } catch (Throwable e) {
-                           var9x.addSuppressed(e);
-                        }
-                     }
-
-                     throw var9x;
                   }
-
-                  if (in != null) {
-                     in.close();
-                  }
-               } catch (IOException var10x) {
-                  MoreCosmeticsCore.logInfo("Failed to load mask from " + str + ": " + var10x.getMessage());
+               } catch (IOException e) {
+                  MoreCosmeticsCore.logInfo("Failed to load mask from " + str + ": " + e.getMessage());
                   optional.ifPresent(obj2 -> ((Consumer)obj2).accept(false));
                }
             });
          }
       } else {
-         try {
-            ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(Base64.getDecoder().decode(str2));
-
-            try {
-               cosmeticTextureModel.setMaskImage(ImageIO.read(byteArrayInputStream));
-               optional.ifPresent(obj3 -> ((Consumer)obj3).accept(true));
-            } catch (Throwable e) {
-               try {
-                  byteArrayInputStream.close();
-               } catch (Throwable e2) {
-                  e2.addSuppressed(e2);
-               }
-
-               throw e;
-            }
-
-            byteArrayInputStream.close();
-         } catch (IOException e) {
-            MoreCosmeticsCore.logInfo("Failed to load mask from " + str + ": " + e.getMessage());
+         try (ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(Base64.getDecoder().decode(str2))) {
+            cosmeticTextureModel.setMaskImage(ImageIO.read(byteArrayInputStream));
+            optional.ifPresent(obj3 -> ((Consumer)obj3).accept(true));
+         } catch (IOException e2) {
+            MoreCosmeticsCore.logInfo("Failed to load mask from " + str + ": " + e2.getMessage());
             optional.ifPresent(obj4 -> ((Consumer)obj4).accept(false));
          }
       }
@@ -454,88 +397,74 @@ public abstract class CosmeticModelLoader {
    }
 
    public void saveModelFile(CosmeticModel cosmeticModel) {
-      try {
-         BufferedReader reader = new BufferedReader(new FileReader(cosmeticModel.getSourceFile()));
-
-         try {
-            JsonObject asJsonObject = MoreCosmeticsCore.JSON_PARSER.parse(reader).getAsJsonObject();
-            asJsonObject.addProperty("name", cosmeticModel.getName());
-            asJsonObject.addProperty("category", cosmeticModel.getCategoryId());
-            asJsonObject.addProperty("height", cosmeticModel.getHeight());
-            asJsonObject.addProperty("previewY", cosmeticModel.getPreviewY());
-            asJsonObject.addProperty("previewScale", cosmeticModel.getPreviewScale());
-            if (cosmeticModel.getPreviewRotation() != null) {
-               asJsonObject.add("previewRot", MoreCosmeticsCore.GSON.toJsonTree(cosmeticModel.getPreviewRotation()));
-            }
-
-            this.writePartData(asJsonObject, cosmeticModel);
-            if (cosmeticModel.hasItemModels()) {
-               JsonArray array = new JsonArray();
-
-               for (CosmeticItemModel cosmeticItemModel : cosmeticModel.getItemModels()) {
-                  JsonObject json = new JsonObject();
-                  json.addProperty("item", cosmeticItemModel.getItemId());
-                  this.writePartData(json, cosmeticItemModel);
-                  array.add(json);
-               }
-
-               asJsonObject.add("items", array);
-            }
-
-            if (cosmeticModel.hasTextureModels()) {
-               JsonArray array2 = new JsonArray();
-
-               for (CosmeticTextureModel cosmeticTextureModel : cosmeticModel.getTextureModels()) {
-                  JsonObject json2 = new JsonObject();
-                  json2.addProperty("url", cosmeticTextureModel.getUrl());
-                  json2.addProperty("opacity", cosmeticTextureModel.getOpacity());
-                  json2.addProperty("color", cosmeticTextureModel.getColor());
-                  json2.addProperty("bound", cosmeticTextureModel.getBoundSubModelIndex());
-                  if (cosmeticTextureModel.getMaskUrl() != null && cosmeticTextureModel.getMaskUrl().startsWith("http")) {
-                     json2.addProperty("mask", cosmeticTextureModel.getMaskUrl());
-                  }
-
-                  this.writePartData(json2, cosmeticTextureModel);
-                  array2.add(json2);
-               }
-
-               asJsonObject.add("textures", array2);
-            }
-
-            if (cosmeticModel.hasSubModels()) {
-               JsonArray asJsonArray = asJsonObject.get("models").getAsJsonArray();
-
-               for (int i = 0; i < asJsonArray.size(); i++) {
-                  JsonObject asJsonObject2 = asJsonArray.get(i).getAsJsonObject();
-                  CosmeticSubModel cosmeticSubModel = cosmeticModel.getSubModels()[i];
-                  asJsonObject2.addProperty("visible", cosmeticSubModel.isVisible());
-                  this.writePartData(asJsonObject2, cosmeticSubModel);
-               }
-            }
-
-            if (cosmeticModel.hasConfigs()) {
-               asJsonObject.add("config", MoreCosmeticsCore.GSON.toJsonTree(cosmeticModel.getConfigs()));
-            }
-
-            FileUtils.writeStringToFile(cosmeticModel.getSourceFile(), asJsonObject.toString());
-         } catch (Throwable e) {
-            try {
-               reader.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-
-            throw e;
+      try (BufferedReader reader = new BufferedReader(new FileReader(cosmeticModel.getSourceFile()))) {
+         JsonObject asJsonObject = MoreCosmeticsCore.JSON_PARSER.parse(reader).getAsJsonObject();
+         asJsonObject.addProperty("name", cosmeticModel.getName());
+         asJsonObject.addProperty("category", cosmeticModel.getCategoryId());
+         asJsonObject.addProperty("height", cosmeticModel.getHeight());
+         asJsonObject.addProperty("previewY", cosmeticModel.getPreviewY());
+         asJsonObject.addProperty("previewScale", cosmeticModel.getPreviewScale());
+         if (cosmeticModel.getPreviewRotation() != null) {
+            asJsonObject.add("previewRot", MoreCosmeticsCore.GSON.toJsonTree(cosmeticModel.getPreviewRotation()));
          }
 
-         reader.close();
+         this.writePartData(asJsonObject, cosmeticModel);
+         if (cosmeticModel.hasItemModels()) {
+            JsonArray array = new JsonArray();
+
+            for (CosmeticItemModel cosmeticItemModel : (Iterable<CosmeticItemModel>)(Iterable)cosmeticModel.getItemModels()) {
+               JsonObject json = new JsonObject();
+               json.addProperty("item", cosmeticItemModel.getItemId());
+               this.writePartData(json, cosmeticItemModel);
+               array.add(json);
+            }
+
+            asJsonObject.add("items", array);
+         }
+
+         if (cosmeticModel.hasTextureModels()) {
+            JsonArray array2 = new JsonArray();
+
+            for (CosmeticTextureModel cosmeticTextureModel : (Iterable<CosmeticTextureModel>)(Iterable)cosmeticModel.getTextureModels()) {
+               JsonObject json2 = new JsonObject();
+               json2.addProperty("url", cosmeticTextureModel.getUrl());
+               json2.addProperty("opacity", cosmeticTextureModel.getOpacity());
+               json2.addProperty("color", cosmeticTextureModel.getColor());
+               json2.addProperty("bound", cosmeticTextureModel.getBoundSubModelIndex());
+               if (cosmeticTextureModel.getMaskUrl() != null && cosmeticTextureModel.getMaskUrl().startsWith("http")) {
+                  json2.addProperty("mask", cosmeticTextureModel.getMaskUrl());
+               }
+
+               this.writePartData(json2, cosmeticTextureModel);
+               array2.add(json2);
+            }
+
+            asJsonObject.add("textures", array2);
+         }
+
+         if (cosmeticModel.hasSubModels()) {
+            JsonArray asJsonArray = asJsonObject.get("models").getAsJsonArray();
+
+            for (int i = 0; i < asJsonArray.size(); i++) {
+               JsonObject asJsonObject2 = asJsonArray.get(i).getAsJsonObject();
+               CosmeticSubModel cosmeticSubModel = cosmeticModel.getSubModels()[i];
+               asJsonObject2.addProperty("visible", cosmeticSubModel.isVisible());
+               this.writePartData(asJsonObject2, cosmeticSubModel);
+            }
+         }
+
+         if (cosmeticModel.hasConfigs()) {
+            asJsonObject.add("config", MoreCosmeticsCore.GSON.toJsonTree(cosmeticModel.getConfigs()));
+         }
+
+         FileUtils.writeStringToFile(cosmeticModel.getSourceFile(), asJsonObject.toString());
       } catch (IOException e) {
          MoreCosmeticsCore.logError(e);
       }
    }
 
-   private void bindSubModelToBones(List<GeoBone> list, CosmeticSubModel cosmeticSubModel, int n) {
-      for (GeoBone geoBone : list) {
+   private void bindSubModelToBones(List list, CosmeticSubModel cosmeticSubModel, int n) {
+      for (GeoBone geoBone : (Iterable<GeoBone>)(Iterable)list) {
          if (geoBone.getName().toLowerCase().startsWith(cosmeticSubModel.getName().toLowerCase())) {
             geoBone.subModelIndex = n;
          } else {
@@ -566,5 +495,5 @@ public abstract class CosmeticModelLoader {
       return this.modelsById;
    }
 
-   public abstract void registerModelTexture(String str, BufferedImage bufferedImage);
+   public abstract void registerModelTexture(String var1, BufferedImage var2);
 }

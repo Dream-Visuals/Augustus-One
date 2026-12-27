@@ -5,10 +5,10 @@ import java.lang.reflect.Type;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_93816630;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.block.Block;
+import net.minecraft.item.Item;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3i;
 
 public enum SettingParser implements ISettingParser {
    DOUBLE(Double.class, Double::parseDouble),
@@ -17,29 +17,29 @@ public enum SettingParser implements ISettingParser {
    FLOAT(Float.class, Float::parseFloat),
    LONG(Long.class, Long::parseLong),
    STRING(String.class, String::new),
-   ENUMFACING(C_28786548.class, C_28786548::m_73469088),
+   ENUMFACING(Direction.class, Direction::byKey),
    COLOR(
       Color.class,
       str -> new Color(Integer.parseInt(str.split(",")[0]), Integer.parseInt(str.split(",")[1]), Integer.parseInt(str.split(",")[2])),
       color -> color.getRed() + "," + color.getGreen() + "," + color.getBlue()
    ),
    VEC3I(
-      C_93816630.class,
-      str -> new C_93816630(Integer.parseInt(str.split(",")[0]), Integer.parseInt(str.split(",")[1]), Integer.parseInt(str.split(",")[2])),
-      vec -> vec.m_32364273() + "," + vec.m_62825721() + "," + vec.m_23514936()
+      Vec3i.class,
+      str -> new Vec3i(Integer.parseInt(str.split(",")[0]), Integer.parseInt(str.split(",")[1]), Integer.parseInt(str.split(",")[2])),
+      vec -> vec.getX() + "," + vec.getY() + "," + vec.getZ()
    ),
-   BLOCK(C_81592558.class, str -> BlockUtils.stringToBlockRequired(str.trim()), BlockUtils::blockToString),
-   ITEM(C_98888256.class, str -> C_98888256.m_57542431(str.trim()), item -> C_98888256.f_01608225.m_55287479(item).toString());
+   BLOCK(Block.class, str -> BlockUtils.stringToBlockRequired(str.trim()), BlockUtils::blockToString),
+   ITEM(Item.class, str -> Item.byKey(str.trim()), item -> Item.REGISTRY.getKey(item).toString());
 
    private final Class type;
    private final Function parser;
    private final Function toString;
 
-   private <T> SettingParser(Class<T> clazz, Function<String, T> function) {
+   <T> SettingParser(Class<T> clazz, Function<String, T> function) {
       this(clazz, function, Object::toString);
    }
 
-   private <T> SettingParser(Class<T> clazz, Function<String, T> function, Function<T, String> function2) {
+   <T> SettingParser(Class<T> clazz, Function<String, T> function, Function<T, String> function2) {
       this.type = clazz;
       this.parser = obj -> function.apply((String)obj);
       this.toString = obj2 -> function2.apply((T)obj2);
@@ -52,7 +52,7 @@ public enum SettingParser implements ISettingParser {
       return obj;
    }
 
-   private SettingParser() {
+   SettingParser() {
       this.type = null;
       this.parser = null;
       this.toString = null;

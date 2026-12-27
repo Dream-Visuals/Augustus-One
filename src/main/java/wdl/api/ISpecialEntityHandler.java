@@ -1,14 +1,14 @@
 package wdl.api;
 
 import com.google.common.collect.Multimap;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public interface ISpecialEntityHandler extends IWDLMod {
-   String getSpecialEntityCategory(String str);
+   String getSpecialEntityCategory(String var1);
 
-   String getSpecialEntityName(C_42232651 value);
+   String getSpecialEntityName(Entity var1);
 
    Multimap getSpecialEntities();
 
-   int getSpecialEntityTrackDistance(String str);
+   int getSpecialEntityTrackDistance(String var1);
 }

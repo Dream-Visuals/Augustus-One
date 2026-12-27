@@ -53,14 +53,14 @@ public class MineCommand extends Command {
    public void execute(String str, IArgConsumer argConsumer) throws CommandException {
       int asOrDefault = (Integer)argConsumer.getAsOrDefault(Integer.class, 0);
       argConsumer.requireMin(1);
-      ArrayList<BlockOptionalMeta> list = new ArrayList();
+      ArrayList list = new ArrayList();
 
       while (argConsumer.hasAny()) {
-         list.add((BlockOptionalMeta)argConsumer.getDatatypeFor(ForBlockOptionalMeta.INSTANCE));
+         list.add(argConsumer.getDatatypeFor(ForBlockOptionalMeta.INSTANCE));
       }
 
       BaritoneAPI.getProvider().getInstance3().repack(this.ctx);
       this.logDirect2(String.format("Mining %s", list.toString()));
-      this.baritone.getMineProcess().mine2(asOrDefault, list.toArray(new BlockOptionalMeta[0]));
+      this.baritone.getMineProcess().mine2(asOrDefault, (BlockOptionalMeta[])list.toArray(new BlockOptionalMeta[0]));
    }
 }

@@ -1,15 +1,15 @@
 package net.augustus.render;
 
-import net.minecraft.unmapped.C_22168528;
+import net.minecraft.resource.Identifier;
 
 public class EmojiSprite {
    public int halfSize;
    public int offsetY;
    public int offsetX;
    public String textureName;
-   private C_22168528 resourceLocation;
+   private Identifier resourceLocation;
 
-   public C_22168528 getResourceLocation() {
+   public Identifier getResourceLocation() {
       return this.resourceLocation;
    }
 
@@ -23,7 +23,7 @@ public class EmojiSprite {
       this.offsetX = n;
       this.offsetY = n2;
       this.halfSize = n3;
-      this.resourceLocation = new C_22168528("augustus", "emojifymod/" + this.textureName);
+      this.resourceLocation = new Identifier("augustus", "emojifymod/" + this.textureName);
    }
 
    public EmojiSprite(String str, int n, int n2) {
@@ -31,6 +31,6 @@ public class EmojiSprite {
       this.offsetX = 0;
       this.offsetY = n;
       this.halfSize = n2;
-      this.resourceLocation = new C_22168528("augustus", "emojifymod/" + this.textureName);
+      this.resourceLocation = new Identifier("augustus", "emojifymod/" + this.textureName);
    }
 }

@@ -1,6 +1,5 @@
 package net.augustus.utils.input;
 
-import fr.augustusfabric.added.ScreenStatics;
 import java.util.LinkedList;
 import java.util.Queue;
 import net.augustus.Augustus;
@@ -9,7 +8,7 @@ import net.augustus.events.KeyInputSource;
 import net.augustus.events.listeners.KeyListener;
 import net.augustus.modules.Module;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
@@ -19,8 +18,8 @@ public class ToggleUtil {
    public static final int MOUSE_BUTTON_OFFSET = 10000;
 
    private static boolean isScreenBlockingInput() {
-      C_85740840 currentScreen = Minecraft.m_20213497().f_70816363;
-      return currentScreen != null && ScreenStatics.NO_TOGGLE_SCREENS.contains(currentScreen);
+      Screen currentScreen = Minecraft.getInstance().screen;
+      return currentScreen != null && Screen.NO_TOGGLE_SCREENS.contains(currentScreen);
    }
 
    public static void flushPendingToggles() {
@@ -33,7 +32,7 @@ public class ToggleUtil {
    }
 
    public static void onMouseInput(boolean flag) {
-      if (Minecraft.m_20213497().f_26407825 != null && Minecraft.m_20213497().f_28396371 != null) {
+      if (Minecraft.getInstance().world != null && Minecraft.getInstance().player != null) {
          int n = Mouse.getEventButton() + 10000;
          boolean eventButtonState = Mouse.getEventButtonState();
          handleBindInput(n, eventButtonState, flag);
@@ -57,15 +56,15 @@ public class ToggleUtil {
       double holdThresholdMs = getHoldThresholdMs();
       long currentTimeMs = System.currentTimeMillis();
 
-      for (Module module : Augustus.getInstance().getModuleManager().getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)Augustus.getInstance().getModuleManager().getModules()) {
          if (n != 0 && module.getKeyCode() == n) {
             boolean flag3 = !flag
                && module.isToggled()
                && module.isToggledByKey()
                && (currentTimeMs - module.getLastToggleTimeMs() > holdThresholdMs || module.isKeyHoldMode());
             if (flag && !flag2 || flag3) {
-               Queue<Runnable> queue = PENDING_TOGGLES;
-               queue.add(() -> module.toggle());
+               Queue queue = PENDING_TOGGLES;
+               queue.add((Runnable)() -> module.toggle());
             }
 
             if (!flag) {
@@ -76,7 +75,7 @@ public class ToggleUtil {
    }
 
    public static void onKeyboardInput(boolean flag) {
-      if (Minecraft.m_20213497().f_26407825 != null && Minecraft.m_20213497().f_28396371 != null) {
+      if (Minecraft.getInstance().world != null && Minecraft.getInstance().player != null) {
          boolean eventKeyState = Keyboard.getEventKeyState();
          int eventKey = Keyboard.getEventKey();
          boolean flag2 = flag || isScreenBlockingInput();

@@ -12,11 +12,11 @@ import net.augustus.utils.ActionRateAccumulator;
 import net.augustus.utils.TickCounter;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.input.MouseInputUtil;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_87711245;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.client.render.Window;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.ItemStack;
 import org.lwjgl.input.Mouse;
 
 public class InventoryClicker extends Module implements TickListener, InventoryClickListener {
@@ -72,14 +72,14 @@ public class InventoryClicker extends Module implements TickListener, InventoryC
 
    @Override
    public void onInventoryClick(EventInventoryClick event) {
-      if (mc.f_70816363 instanceof C_87711245
+      if (mc.screen instanceof InventoryMenuScreen
          && (!this.onlyOnShiftClick.getValue() || KeyboardInputUtil.isKeyDown(42) || KeyboardInputUtil.isKeyDown(54))
          && (!this.onlyOnShiftClick.getValue() || !this.onlyOnLeftClick.getValue() || MouseInputUtil.isButtonDown(0))) {
          if (this.onlyOnShiftClick.getValue() && this.onlyOnLeftClick.getValue()) {
             event.setOverrideMouseInput(true);
          }
 
-         C_87711245 currentScreen = (C_87711245)mc.f_70816363;
+         InventoryMenuScreen currentScreen = (InventoryMenuScreen)mc.screen;
          TickCounter cpsRecalculateCounter2 = this.cpsRecalculateCounter;
          if (cpsRecalculateCounter2.hasReached(this.cpsRecalculateDelay.getLastIntValue())) {
             this.cpsRecalculateCounter.reset();
@@ -94,7 +94,7 @@ public class InventoryClicker extends Module implements TickListener, InventoryC
             this.dcps.nextValue();
          }
 
-         C_12356698 slotUnderMouse = this.getSlotUnderMouse(currentScreen, Mouse.getX(), Mouse.getY());
+         InventorySlot slotUnderMouse = this.getSlotUnderMouse(currentScreen, Mouse.getX(), Mouse.getY());
          boolean isHotbarFullForSlot = this.isHotbarFullForSlot(currentScreen, slotUnderMouse);
          if (!isHotbarFullForSlot && !this.wasHotbarFullForHoveredItem) {
             this.wasHotbarFullForHoveredItem = false;
@@ -105,7 +105,7 @@ public class InventoryClicker extends Module implements TickListener, InventoryC
                n += dcpsAccumulator2.accumulate(lastIntValue4);
             }
 
-            if (n == 0 && this.forceClickOnItem.getValue() && slotUnderMouse != null && slotUnderMouse.m_66326040()) {
+            if (n == 0 && this.forceClickOnItem.getValue() && slotUnderMouse != null && slotUnderMouse.hasItem()) {
                n++;
             }
 
@@ -122,14 +122,14 @@ public class InventoryClicker extends Module implements TickListener, InventoryC
       }
    }
 
-   private C_12356698 getSlotUnderMouse(C_87711245 guiContainer, int n, int n2) {
-      C_43718703 sr = new C_43718703(mc);
+   private InventorySlot getSlotUnderMouse(InventoryMenuScreen guiContainer, int n, int n2) {
+      Window sr = new Window(mc);
 
-      for (int i = 0; i < guiContainer.f_76651046.f_84566804.size(); i++) {
-         C_12356698 slot = guiContainer.f_76651046.m_89372629(i);
-         int scaledWidth = sr.m_39119333();
-         int scaledHeight = sr.m_16103615();
-         if (guiContainer.m_42710124(slot, n * scaledWidth / mc.f_31800787, scaledHeight - n2 * scaledHeight / mc.f_74192110 - 1)) {
+      for (int i = 0; i < guiContainer.menu.slots.size(); i++) {
+         InventorySlot slot = guiContainer.menu.getSlot(i);
+         int scaledWidth = sr.getWidth();
+         int scaledHeight = sr.getHeight();
+         if (guiContainer.isMouseOverSlot(slot, n * scaledWidth / mc.width, scaledHeight - n2 * scaledHeight / mc.height - 1)) {
             return slot;
          }
       }
@@ -137,31 +137,31 @@ public class InventoryClicker extends Module implements TickListener, InventoryC
       return null;
    }
 
-   private boolean isHotbarFullForSlot(C_87711245 guiContainer, C_12356698 slot) {
-      if (guiContainer instanceof C_85589673 && slot != null && !this.rightClick.getValue()) {
-         C_88708284 stack = slot.m_96527510();
+   private boolean isHotbarFullForSlot(InventoryMenuScreen guiContainer, InventorySlot slot) {
+      if (guiContainer instanceof SurvivalInventoryScreen && slot != null && !this.rightClick.getValue()) {
+         ItemStack stack = slot.getItem();
          if (stack == null) {
             return false;
-         } else {
-            for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-               if (slot.equals(mc.f_28396371.f_67740326.m_89372629(i))) {
-                  return false;
-               }
-            }
-
-            for (int j = 36; j < mc.f_28396371.f_67740326.f_84566804.size(); j++) {
-               C_88708284 stack2 = mc.f_28396371.f_67740326.m_89372629(j).m_96527510();
-               if (stack2 == null) {
-                  return false;
-               }
-
-               if (stack2.m_23235460().getClass().equals(stack.m_23235460().getClass()) && stack.m_72175305() && stack2.f_60602012 < stack2.m_02549920()) {
-                  return false;
-               }
-            }
-
-            return true;
          }
+
+         for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+            if (slot.equals(mc.player.playerMenu.getSlot(i))) {
+               return false;
+            }
+         }
+
+         for (int j = 36; j < mc.player.playerMenu.slots.size(); j++) {
+            ItemStack stack2 = mc.player.playerMenu.getSlot(j).getItem();
+            if (stack2 == null) {
+               return false;
+            }
+
+            if (stack2.getItem().getClass().equals(stack.getItem().getClass()) && stack.isStackable() && stack2.size < stack2.getMaxSize()) {
+               return false;
+            }
+         }
+
+         return true;
       } else {
          return false;
       }

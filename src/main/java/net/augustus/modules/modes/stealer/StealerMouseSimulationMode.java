@@ -15,9 +15,9 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.utils.math.MutableDoubleRef;
 import net.augustus.utils.math.Vec2d;
 import net.augustus.utils.player.ContainerUtil;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_46053237;
+import net.minecraft.client.render.Window;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
 
 public class StealerMouseSimulationMode extends AbstractStealerMouseMode {
    private Vec2d actualCursorPos;
@@ -98,8 +98,8 @@ public class StealerMouseSimulationMode extends AbstractStealerMouseMode {
    }
 
    @Override
-   public Vec2d computeNextCursorPos(C_46053237 container, List list) {
-      C_12356698 slot = (C_12356698)list.get(0);
+   public Vec2d computeNextCursorPos(InventoryMenu container, List list) {
+      InventorySlot slot = (InventorySlot)list.get(0);
       double slotCenterX = ContainerUtil.getSlotCenterX(slot);
       double slotCenterY = ContainerUtil.getSlotCenterY(container, slot);
       MutableDoubleRef mutableDoubleRef = new MutableDoubleRef(slotCenterX - this.baseCursorPos.x);
@@ -140,8 +140,8 @@ public class StealerMouseSimulationMode extends AbstractStealerMouseMode {
 
    @Override
    public void resetCursorPosition() {
-      C_43718703 sr = new C_43718703(mc);
-      this.actualCursorPos = this.baseCursorPos = new Vec2d(sr.m_31221441() / 2.0, sr.m_98453558() / 2.0);
+      Window sr = new Window(mc);
+      this.actualCursorPos = this.baseCursorPos = new Vec2d(sr.getScaledWidth() / 2.0, sr.getScaledHeight() / 2.0);
       this.uNoise3MouseSimulator.setAcceleration(this.uNoise3Aimspeed.sample(), false);
       this.uNoise3MouseSimulator.preDecelerationFactor = this.uNoise3DecelerationFactorPre.sample();
       this.uNoise3MouseSimulator.postDecelerationFactor = this.uNoise3DecelerationFactorPost.sample();

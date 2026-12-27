@@ -9,12 +9,12 @@ import net.augustus.events.listeners.MoveInputListener;
 import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_32594356.C_55814880;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.BlockPos.Mutable;
 
 public class FlyDebug extends Module implements ClickListener, TickListener, MoveInputListener {
    private boolean wasInWater;
@@ -41,8 +41,8 @@ public class FlyDebug extends Module implements ClickListener, TickListener, Mov
 
    @Override
    public void onClick(EventClick event) {
-      if (mc.f_58088711.f_49149367.m_70603120()) {
-         System.out.println("Right Click " + mc.f_28396371.f_41909716);
+      if (mc.options.useKey.isPressed()) {
+         System.out.println("Right Click " + mc.player.ticks);
       }
    }
 
@@ -52,48 +52,48 @@ public class FlyDebug extends Module implements ClickListener, TickListener, Mov
 
    @Override
    public void onEarlyTick() {
-      if (Augustus.getInstance().getModuleManager().fly.isToggled() || !mc.f_28396371.f_47825615) {
-         System.out.println("In Air Ticks: " + mc.f_28396371.airTicks + " " + mc.f_28396371.f_41909716);
-         System.out.println("Is in water: " + mc.f_28396371.m_26067036() + " " + mc.f_28396371.f_41909716);
+      if (Augustus.getInstance().getModuleManager().fly.isToggled() || !mc.player.onGround) {
+         System.out.println("In Air Ticks: " + mc.player.airTicks + " " + mc.player.ticks);
+         System.out.println("Is in water: " + mc.player.isInWater() + " " + mc.player.ticks);
       }
 
-      this.wasInWater = mc.f_28396371.m_26067036();
+      this.wasInWater = mc.player.isInWater();
       this.lastWaterLevel = this.getMinIntersectingWaterLevel();
    }
 
    @Override
    public void onLateTick() {
       int n = Integer.MAX_VALUE;
-      if (!Augustus.getInstance().getModuleManager().fly.isToggled() && (n = this.getMinIntersectingWaterLevel()) > 0 && n < 10 && mc.f_28396371.f_47825615) {
+      if (!Augustus.getInstance().getModuleManager().fly.isToggled() && (n = this.getMinIntersectingWaterLevel()) > 0 && n < 10 && mc.player.onGround) {
          Augustus.getInstance().getModuleManager().fly.setToggled(true);
-         this.sendChatMessage(mc.f_28396371.f_24826402 + " " + mc.f_28396371.f_35148123 + " " + mc.f_28396371.f_21201587);
+         this.sendChatMessage(mc.player.velocityX + " " + mc.player.velocityY + " " + mc.player.velocityZ);
          this.sendChatMessage(n);
       }
    }
 
    public int getMinIntersectingWaterLevel() {
-      C_82690114 entityBoundingBox = mc.f_28396371.m_41837471();
-      int n = C_45510667.m_80489169(entityBoundingBox.f_87518512);
-      int n2 = C_45510667.m_80489169(entityBoundingBox.f_89130367 + 1.0);
-      int n3 = C_45510667.m_80489169(entityBoundingBox.f_80314167);
-      int n4 = C_45510667.m_80489169(entityBoundingBox.f_98553650 + 1.0);
-      int n5 = C_45510667.m_80489169(entityBoundingBox.f_85940458);
-      int n6 = C_45510667.m_80489169(entityBoundingBox.f_24562106 + 1.0);
-      C_55814880 pos = new C_55814880();
+      Box entityBoundingBox = mc.player.getShape();
+      int n = MathHelper.floor(entityBoundingBox.minX);
+      int n2 = MathHelper.floor(entityBoundingBox.maxX + 1.0);
+      int n3 = MathHelper.floor(entityBoundingBox.minY);
+      int n4 = MathHelper.floor(entityBoundingBox.maxY + 1.0);
+      int n5 = MathHelper.floor(entityBoundingBox.minZ);
+      int n6 = MathHelper.floor(entityBoundingBox.maxZ + 1.0);
+      Mutable pos = new Mutable();
       int n7 = Integer.MAX_VALUE;
 
       for (int i = n; i < n2; i++) {
          for (int j = n3; j < n4; j++) {
             for (int k = n5; k < n6; k++) {
-               C_15815210 blockState = mc.f_26407825.m_77852500(pos.m_53471696(i, j, k));
-               if (blockState.m_41958956().m_80029306() == C_89604096.f_99458234) {
-                  int value = (Integer)blockState.m_55588988(C_13709197.f_64120905);
+               BlockState blockState = mc.world.getBlockState(pos.set(i, j, k));
+               if (blockState.getBlock().getMaterial() == Material.WATER) {
+                  int value = (Integer)blockState.get(LiquidBlock.LEVEL);
                   double d = j + 1;
                   if (value < 8) {
                      d = j + 1 - value / 8.0;
                   }
 
-                  if (d >= entityBoundingBox.f_80314167 && value <= n7) {
+                  if (d >= entityBoundingBox.minY && value <= n7) {
                      n7 = value;
                   }
                }

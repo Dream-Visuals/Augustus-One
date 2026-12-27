@@ -17,7 +17,7 @@ public enum RangeBuildSlotOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private RangeBuildSlotOption(String str) {
+   RangeBuildSlotOption(String str) {
       this.name = str;
       this.selected = true;
    }
@@ -38,7 +38,7 @@ public enum RangeBuildSlotOption implements SelectableOption {
    }
 
    private static boolean isHeldSlotEnabled() {
-      int n = MC.mc.f_28396371.f_29439708.f_13682807 + 1;
+      int n = MC.mc.player.inventory.selectedSlot + 1;
       return (n != 1 || SLOT1.isSelected())
          && (n != 2 || SLOT2.isSelected())
          && (n != 3 || SLOT3.isSelected())

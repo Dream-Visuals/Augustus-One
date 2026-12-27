@@ -7,10 +7,10 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_97595263;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.scoreboard.team.Team;
 
 public class Teams extends Module implements TickListener {
    private final StringValue modes = (StringValue)new StringValue(this, "Modes", "Color", new String[]{"Name", "Color", "Clan"}).markVisualOnly();
@@ -44,42 +44,42 @@ public class Teams extends Module implements TickListener {
       this.teammates.clear();
       this.hasMultipleTeams = false;
 
-      for (C_42232651 entity : mc.f_26407825.f_97717459) {
+      for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
          if (this.matchesTeamCheck(entity)) {
-            this.teammates.add((C_40996800)entity);
+            this.teammates.add((PlayerEntity)entity);
          }
       }
    }
 
-   private boolean matchesTeamCheck(C_42232651 entity) {
-      if (entity instanceof C_74425583 && entity instanceof C_40996800) {
-         C_97595263 playersTeam = mc.f_26407825.m_63054104().m_42132668(entity.m_98997855());
-         C_97595263 playersTeam2 = mc.f_26407825.m_63054104().m_42132668(mc.f_28396371.m_98997855());
+   private boolean matchesTeamCheck(Entity entity) {
+      if (entity instanceof LivingEntity && entity instanceof PlayerEntity) {
+         Team playersTeam = mc.world.getScoreboard().getTeamOfMember(entity.getName());
+         Team playersTeam2 = mc.world.getScoreboard().getTeamOfMember(mc.player.getName());
          if (playersTeam != null && playersTeam2 != null) {
-            if (playersTeam.m_92719207().equals(playersTeam2.m_92719207()) && this.modes.getSelectedValue().equals("Color")) {
+            if (playersTeam.getPrefix().equals(playersTeam2.getPrefix()) && this.modes.getSelectedValue().equals("Color")) {
                return true;
             }
 
-            if (playersTeam.m_68253775().equals(playersTeam2.m_68253775()) && this.modes.getSelectedValue().equals("Name")) {
+            if (playersTeam.getDisplayName().equals(playersTeam2.getDisplayName()) && this.modes.getSelectedValue().equals("Name")) {
                return true;
             }
 
             this.hasMultipleTeams = true;
          }
 
-         if (this.modes.getSelectedValue().equals("Clan") && entity.m_33641726() != null) {
-            String formattedText = entity.m_33641726().m_42269114();
+         if (this.modes.getSelectedValue().equals("Clan") && entity.getDisplayName() != null) {
+            String formattedText = entity.getDisplayName().getFormattedString();
             if (formattedText != null) {
                String[] parts = formattedText.split("§7 \\[§e");
                if (parts.length > 1) {
                   String str = parts[1];
                   if (this.localClanTag.equals("")) {
-                     if (mc.f_28396371.m_33641726() == null || mc.f_28396371.m_33641726().m_42269114() == null) {
+                     if (mc.player.getDisplayName() == null || mc.player.getDisplayName().getFormattedString() == null) {
                         this.localClanTag = "IAmInNoClanBastard";
                         return false;
                      }
 
-                     String[] strings2 = mc.f_28396371.m_33641726().m_42269114().split("§7 \\[§e");
+                     String[] strings2 = mc.player.getDisplayName().getFormattedString().split("§7 \\[§e");
                      if (strings2.length > 1) {
                         this.localClanTag = strings2[1];
                      } else {
@@ -98,16 +98,16 @@ public class Teams extends Module implements TickListener {
       return false;
    }
 
-   public boolean isTeammate(C_42232651 entity) {
-      return (this.hasMultipleTeams || !this.autoTeams.getValue()) && this.isToggled() && entity instanceof C_40996800 && !this.getTeammates().isEmpty()
+   public boolean isTeammate(Entity entity) {
+      return (this.hasMultipleTeams || !this.autoTeams.getValue()) && this.isToggled() && entity instanceof PlayerEntity && !this.getTeammates().isEmpty()
          ? this.getTeammates().contains(entity)
          : false;
    }
 
    public boolean isTeammateName(String str) {
       if ((this.hasMultipleTeams || !this.autoTeams.getValue()) && this.isToggled() && !this.getTeammates().isEmpty()) {
-         for (C_40996800 player : this.getTeammates()) {
-            if (player.m_98997855().equals(str)) {
+         for (PlayerEntity player : (Iterable<PlayerEntity>)(Iterable)this.getTeammates()) {
+            if (player.getName().equals(str)) {
                return true;
             }
          }
@@ -116,7 +116,7 @@ public class Teams extends Module implements TickListener {
       return false;
    }
 
-   public ArrayList<C_40996800> getTeammates() {
+   public ArrayList getTeammates() {
       return this.teammates;
    }
 }

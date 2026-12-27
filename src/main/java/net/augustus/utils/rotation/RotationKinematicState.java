@@ -2,7 +2,7 @@ package net.augustus.utils.rotation;
 
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.math.Vec2d;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class RotationKinematicState implements MC {
    private double yaw;
@@ -20,11 +20,11 @@ public class RotationKinematicState implements MC {
    }
 
    public RotationKinematicState(Vec2d vec2d, double d, double d2) {
-      this.yaw = C_45510667.m_26112402(d);
-      this.pitch = C_45510667.m_07556073(d2, -90.0, 90.0);
+      this.yaw = MathHelper.wrapDegrees(d);
+      this.pitch = MathHelper.clamp(d2, -90.0, 90.0);
       this.angularVelocity = vec2d;
-      if (mc.f_28396371 != null) {
-         this.createdTick = mc.f_28396371.f_41909716;
+      if (mc.player != null) {
+         this.createdTick = mc.player.ticks;
       }
    }
 
@@ -41,7 +41,7 @@ public class RotationKinematicState implements MC {
    }
 
    public void setAngles(double d, double d2) {
-      this.yaw = C_45510667.m_26112402(d);
+      this.yaw = MathHelper.wrapDegrees(d);
       this.pitch = d2;
    }
 

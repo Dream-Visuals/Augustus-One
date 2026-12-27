@@ -16,7 +16,7 @@ import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
 import org.lwjgl.opengl.GL11;
 
 public class ClickGuiWindow extends AbstractFeature implements MC {
@@ -89,11 +89,11 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
 
    public void drawWindow(int n, int n2, float f) {
       if (this.isVisible()) {
-         C_43718703 sr = new C_43718703(mc);
+         Window sr = new Window(mc);
          GL11.glPushMatrix();
-         GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-         n *= sr.m_51467571();
-         n2 *= sr.m_51467571();
+         GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+         n *= sr.getScale();
+         n2 *= sr.getScale();
          GL11.glPushMatrix();
          if (this.mouseDragging && !this.isFullScreen()) {
             if (this.draggingTitleBar) {
@@ -299,9 +299,9 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
    }
 
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-      C_43718703 sr = new C_43718703(mc);
-      this.dragStartMouseX = mouseX * sr.m_51467571();
-      this.dragStartMouseY = mouseY * sr.m_51467571();
+      Window sr = new Window(mc);
+      this.dragStartMouseX = mouseX * sr.getScale();
+      this.dragStartMouseY = mouseY * sr.getScale();
       int x2 = this.getX();
       int y2 = this.getY();
       int n = this.getWidth() - 138;
@@ -314,9 +314,9 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
       this.dragStartWindowX = this.getX();
       this.dragStartWindowY = this.getY();
       GL11.glPushMatrix();
-      GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-      mouseX *= sr.m_51467571();
-      mouseY *= sr.m_51467571();
+      GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+      mouseX *= sr.getScale();
+      mouseY *= sr.getScale();
       GL11.glPushMatrix();
       mouseX -= this.getX();
       mouseY -= this.getY();
@@ -339,8 +339,8 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
             this.setX(this.getWindowX());
             this.setY(this.getWindowY());
          } else {
-            this.setWidth(mc.m_17688331().f_18064323);
-            this.setHeight(mc.m_17688331().f_76989541);
+            this.setWidth(mc.getRenderTarget().viewWidth);
+            this.setHeight(mc.getRenderTarget().viewHeight);
             this.setX(0);
             this.setY(0);
          }
@@ -389,8 +389,8 @@ public class ClickGuiWindow extends AbstractFeature implements MC {
       this.setVisible(false);
       this.closed = false;
       this.title = str;
-      float framebufferWidth = mc.m_17688331().f_18064323;
-      float framebufferHeight = mc.m_17688331().f_76989541;
+      float framebufferWidth = mc.getRenderTarget().viewWidth;
+      float framebufferHeight = mc.getRenderTarget().viewHeight;
       int n = (int)(framebufferWidth / 2.0F);
       int n2 = (int)(framebufferHeight / 2.0F);
       this.setWindowWidth(n);

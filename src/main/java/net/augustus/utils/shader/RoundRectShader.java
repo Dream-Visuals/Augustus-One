@@ -1,12 +1,11 @@
 package net.augustus.utils.shader;
 
-import fr.augustusfabric.added.GlStateManagerStatics;
 import java.awt.Color;
 import net.augustus.utils.render.RenderSystemAssetLoader;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_90362304;
-import net.minecraft.unmapped.C_93396801;
-import net.minecraft.unmapped.C_96603444;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.Tesselator;
 
 public class RoundRectShader {
    private boolean wasBlendEnabled;
@@ -46,14 +45,14 @@ public class RoundRectShader {
    }
 
    private void pushGlState() {
-      this.wasBlendEnabled = GlStateManagerStatics.isBlendEnabled();
-      this.wasTexture2DEnabled = GlStateManagerStatics.isTexture2DEnabled();
-      this.wasAlphaEnabled = GlStateManagerStatics.isAlphaEnabled();
-      C_37925375.m_65692258();
-      C_37925375.m_94088189();
-      C_37925375.m_52015173();
-      C_37925375.m_55656894(770, 771, 1, 1);
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+      this.wasBlendEnabled = GlStateManager.isBlendEnabled();
+      this.wasTexture2DEnabled = GlStateManager.isTexture2DEnabled();
+      this.wasAlphaEnabled = GlStateManager.isAlphaEnabled();
+      GlStateManager.enableAlphaTest();
+      GlStateManager.enableBlend();
+      GlStateManager.disableTexture();
+      GlStateManager.blendFuncSeparate(770, 771, 1, 1);
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
    }
 
    public void drawRoundedOutline(float f, float f2, float f3, float f4, float f5, float f6, float f7, float f8, float f9, int n) {
@@ -146,15 +145,15 @@ public class RoundRectShader {
 
    private void popGlState() {
       if (this.wasTexture2DEnabled) {
-         C_37925375.m_33736929();
+         GlStateManager.enableTexture();
       }
 
       if (!this.wasAlphaEnabled) {
-         C_37925375.m_34926523();
+         GlStateManager.disableAlphaTest();
       }
 
       if (!this.wasBlendEnabled) {
-         C_37925375.m_72824863();
+         GlStateManager.disableBlend();
       }
    }
 
@@ -184,14 +183,14 @@ public class RoundRectShader {
    }
 
    private void drawQuad(float f, float f2, float f3, float f4) {
-      C_96603444 instance2 = C_96603444.m_23865043();
-      C_93396801 worldRenderer = instance2.m_74061400();
-      worldRenderer.m_90389466(7, C_90362304.f_42968381);
-      worldRenderer.m_07150154(f, f2 + f4, 0.0).m_37170459(0.0, 1.0).m_27858740();
-      worldRenderer.m_07150154(f + f3, f2 + f4, 0.0).m_37170459(1.0, 1.0).m_27858740();
-      worldRenderer.m_07150154(f + f3, f2, 0.0).m_37170459(1.0, 0.0).m_27858740();
-      worldRenderer.m_07150154(f, f2, 0.0).m_37170459(0.0, 0.0).m_27858740();
-      instance2.m_70070273();
+      Tesselator instance2 = Tesselator.getInstance();
+      BufferBuilder worldRenderer = instance2.getBuffer();
+      worldRenderer.begin(7, DefaultVertexFormat.POSITION_TEX);
+      worldRenderer.vertex(f, f2 + f4, 0.0).texture(0.0, 1.0).nextVertex();
+      worldRenderer.vertex(f + f3, f2 + f4, 0.0).texture(1.0, 1.0).nextVertex();
+      worldRenderer.vertex(f + f3, f2, 0.0).texture(1.0, 0.0).nextVertex();
+      worldRenderer.vertex(f, f2, 0.0).texture(0.0, 0.0).nextVertex();
+      instance2.end();
    }
 
    public void drawRoundedOutline(float f, float f2, float f3, float f4, float f5, float f6, int n) {

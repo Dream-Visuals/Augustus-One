@@ -1,10 +1,10 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_14917579;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_74087615;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.chunk.WorldChunk;
 
 public interface ITileEntityImportationIdentifier extends IWDLMod {
-   boolean shouldImportTileEntity(String str, C_32594356 value, C_81592558 value2, C_74087615 value3, C_14917579 value4);
+   boolean shouldImportTileEntity(String var1, BlockPos var2, Block var3, NbtCompound var4, WorldChunk var5);
 }

@@ -9,13 +9,13 @@ import net.augustus.cosmetics.molang.MolangParser;
 
 public class MolangMultiStatement extends MolangExpression {
    public Map locals;
-   public List<MolangExpression> expressions = new ArrayList();
+   public List expressions = new ArrayList();
 
    @Override
    public String toString() {
       StringJoiner stringJoiner = new StringJoiner("; ");
 
-      for (MolangExpression molangExpression : this.expressions) {
+      for (MolangExpression molangExpression : (Iterable<MolangExpression>)(Iterable)this.expressions) {
          stringJoiner.add(molangExpression.toString());
          if (molangExpression instanceof MolangValueExpression && ((MolangValueExpression)molangExpression).returns) {
             break;
@@ -29,7 +29,7 @@ public class MolangMultiStatement extends MolangExpression {
    public double get() {
       double d = 0.0;
 
-      for (MolangExpression molangExpression : this.expressions) {
+      for (MolangExpression molangExpression : (Iterable<MolangExpression>)(Iterable)this.expressions) {
          d = molangExpression.get();
       }
 

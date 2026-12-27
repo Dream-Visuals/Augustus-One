@@ -6,7 +6,7 @@ import net.augustus.events.EventManager;
 public interface ChatListener {
    EventChat CHAT_EVENT = new EventChat();
 
-   void onChat(EventChat eventChat);
+   void onChat(EventChat var1);
 
    static EventChat postChat(String str) {
       EventChat.reset(CHAT_EVENT, str);

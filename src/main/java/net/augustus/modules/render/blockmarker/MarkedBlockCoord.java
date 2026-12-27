@@ -1,7 +1,6 @@
 package net.augustus.modules.render.blockmarker;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonPrimitive;
 import net.augustus.modules.render.BlockMarker;
 
 public class MarkedBlockCoord {
@@ -23,9 +22,9 @@ public class MarkedBlockCoord {
 
    private void appendToJsonArray(JsonArray array) {
       JsonArray array2 = new JsonArray();
-      array2.add(new JsonPrimitive(this.x));
-      array2.add(new JsonPrimitive(this.y));
-      array2.add(new JsonPrimitive(this.z));
+      array2.add(this.x);
+      array2.add(this.y);
+      array2.add(this.z);
       array.add(array2);
    }
 

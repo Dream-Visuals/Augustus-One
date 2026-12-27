@@ -12,16 +12,16 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_28000924;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_75579916;
-import net.minecraft.unmapped.C_78726810;
-import net.minecraft.unmapped.C_88033048;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_20099658.C_12465969;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.client.gui.screen.game.inventory.CraftingTableScreen;
+import net.minecraft.client.render.Window;
+import net.minecraft.item.EnderPearlItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.InventoryMenuClickSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.network.packet.s2c.play.InventoryMenuContentS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.Vec3d;
 
 public class FlagDetector extends Module implements ClickListener, PacketListener, RenderListener {
    private final BooleanValue teleportFix = (BooleanValue)new BooleanValue(this, "TeleportFix", true).markVisualOnly();
@@ -32,7 +32,7 @@ public class FlagDetector extends Module implements ClickListener, PacketListene
    private final BooleanValue textShadow = (BooleanValue)new BooleanValue(this, "TextShadow", false).markVisualOnly();
    private final DoubleValue xCoord;
    private final DoubleValue yCoord;
-   private C_94584382 lastSentPosition;
+   private Vec3d lastSentPosition;
    public final TimeHelper enderPearlTimer;
    private long flagCount;
    private final TimeHelper windowClickTimer;
@@ -40,12 +40,14 @@ public class FlagDetector extends Module implements ClickListener, PacketListene
    public FlagDetector() {
       super("FlagDetector", "Flaggendetektor", new Color(232, 180, 135), Categorys.MISC);
       DoubleValue xCoordSetting = new DoubleValue(this, "X-Coord", 50.0, 0.0, 100.0, 2);
-      final BooleanValue showOverHotbar2 = this.showOverHotbar;
-      this.xCoord = (DoubleValue)xCoordSetting.visibleWhen(() -> showOverHotbar2.getValue()).markVisualOnly();
+      BooleanValue showOverHotbar2 = this.showOverHotbar;
+      BooleanValue booleanValue = showOverHotbar2;
+      this.xCoord = (DoubleValue)xCoordSetting.visibleWhen(() -> booleanValue.getValue()).markVisualOnly();
       DoubleValue yCoordSetting = new DoubleValue(this, "Y-Coord", 0.0, 0.0, 100.0, 2);
-      final BooleanValue showOverHotbar3 = this.showOverHotbar;
-      this.yCoord = (DoubleValue)yCoordSetting.visibleWhen(() -> showOverHotbar3.getValue()).markVisualOnly();
-      this.lastSentPosition = new C_94584382(0.0, 0.0, 0.0);
+      showOverHotbar2 = this.showOverHotbar;
+      BooleanValue booleanValue2 = showOverHotbar2;
+      this.yCoord = (DoubleValue)yCoordSetting.visibleWhen(() -> booleanValue2.getValue()).markVisualOnly();
+      this.lastSentPosition = new Vec3d(0.0, 0.0, 0.0);
       this.enderPearlTimer = new TimeHelper();
       this.flagCount = 0L;
       this.windowClickTimer = new TimeHelper();
@@ -68,14 +70,11 @@ public class FlagDetector extends Module implements ClickListener, PacketListene
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_24866764) {
-         C_24866764 packet2 = (C_24866764)packet;
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerMoveS2CPacket) {
+         PlayerMoveS2CPacket packet2 = (PlayerMoveS2CPacket)packet;
          boolean isTeleportIgnored = this.teleportFix.getValue()
-            && (
-               this.lastSentPosition.m_74339345(new C_94584382(packet2.m_08637855(), packet2.m_74552989(), packet2.m_29318203())) >= 40.0
-                  || !this.enderPearlTimer.reached(4000L)
-            );
+            && (this.lastSentPosition.distanceTo(new Vec3d(packet2.getX(), packet2.getY(), packet2.getZ())) >= 40.0 || !this.enderPearlTimer.reached(4000L));
          if (!isTeleportIgnored) {
             this.flagCount++;
             if (this.sendChatMessage.getValue()) {
@@ -84,11 +83,11 @@ public class FlagDetector extends Module implements ClickListener, PacketListene
          }
       }
 
-      if (packet instanceof C_78726810
+      if (packet instanceof InventoryMenuContentS2CPacket
          && this.inventoryFlags.getValue()
          && !this.windowClickTimer.reached(150L)
-         && mc.f_70816363 != null
-         && !(mc.f_70816363 instanceof C_28000924)) {
+         && mc.screen != null
+         && !(mc.screen instanceof CraftingTableScreen)) {
          this.flagCount++;
          if (this.sendChatMessage.getValue()) {
             StringBuilder sb2 = new StringBuilder();
@@ -101,21 +100,21 @@ public class FlagDetector extends Module implements ClickListener, PacketListene
    @Override
    public void onClick(EventClick event) {
       if (this.teleportFix.getValue()
-         && mc.f_28396371.m_01577449() != null
-         && mc.f_28396371.m_01577449().m_23235460() instanceof C_75579916
-         && mc.f_58088711.f_49149367.getPressTime() > 0) {
+         && mc.player.getItemInHand() != null
+         && mc.player.getItemInHand().getItem() instanceof EnderPearlItem
+         && mc.options.useKey.getPressTime() > 0) {
          this.enderPearlTimer.reset();
       }
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.showOverHotbar.getValue()) {
-         C_43718703 sr2 = new C_43718703(mc);
+         Window sr2 = new Window(mc);
          String str = "§cFlag Detected" + (this.flagCounter.getValue() ? ": §7" + this.flagCount : "");
-         int n = (int)((sr2.m_16103615() - mc.f_21497584.f_30706543) / 100.0 * this.yCoord.getValue());
-         int n2 = (int)((sr2.m_39119333() - mc.f_21497584.m_09235706(str)) / 100.0 * this.xCoord.getValue());
-         mc.f_21497584.drawStringInt(str, n2, n, Color.white.getRGB(), this.textShadow.getValue());
+         int n = (int)((sr2.getHeight() - mc.textRenderer.fontHeight) / 100.0 * this.yCoord.getValue());
+         int n2 = (int)((sr2.getWidth() - mc.textRenderer.getWidth(str)) / 100.0 * this.xCoord.getValue());
+         mc.textRenderer.drawStringInt(str, n2, n, Color.white.getRGB(), this.textShadow.getValue());
       }
 
       RenderUtil.resetGlColorState();
@@ -123,18 +122,18 @@ public class FlagDetector extends Module implements ClickListener, PacketListene
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_80598010) {
-         C_80598010 packet2 = (C_80598010)packet;
-         this.lastSentPosition = new C_94584382(packet2.m_45198588(), packet2.m_73525502(), packet2.m_66475275());
+      Packet packet = event.getPacket();
+      if (packet instanceof Position) {
+         Position packet2 = (Position)packet;
+         this.lastSentPosition = new Vec3d(packet2.getX(), packet2.getMinY(), packet2.getZ());
       }
 
-      if (packet instanceof C_12465969) {
-         C_12465969 packet3 = (C_12465969)packet;
-         this.lastSentPosition = new C_94584382(packet3.m_45198588(), packet3.m_73525502(), packet3.m_66475275());
+      if (packet instanceof PositionAndAngles) {
+         PositionAndAngles packet3 = (PositionAndAngles)packet;
+         this.lastSentPosition = new Vec3d(packet3.getX(), packet3.getMinY(), packet3.getZ());
       }
 
-      if (packet instanceof C_88033048) {
+      if (packet instanceof InventoryMenuClickSlotC2SPacket) {
          this.windowClickTimer.reset();
       }
    }

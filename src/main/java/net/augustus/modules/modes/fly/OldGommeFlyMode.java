@@ -6,7 +6,7 @@ import net.augustus.events.EventMoveEntity;
 import net.augustus.events.EventPacket;
 import net.augustus.modules.movement.Fly;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_24866764;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 
 public class OldGommeFlyMode extends FlyMode {
    private boolean boostActive = false;
@@ -28,9 +28,9 @@ public class OldGommeFlyMode extends FlyMode {
    @Override
    public void onPreUpdate() {
       if (this.boostActive) {
-         mc.f_28396371.f_24826402 = -Math.sin(MoveUtil.getDirection()) * ClientManagers.moduleManager.fly.boost.getValue();
-         mc.f_28396371.f_35148123 = ClientManagers.moduleManager.fly.height.getValue();
-         mc.f_28396371.f_21201587 = Math.cos(MoveUtil.getDirection()) * ClientManagers.moduleManager.fly.boost.getValue();
+         mc.player.velocityX = -Math.sin(MoveUtil.getDirection()) * ClientManagers.moduleManager.fly.boost.getValue();
+         mc.player.velocityY = ClientManagers.moduleManager.fly.height.getValue();
+         mc.player.velocityZ = Math.cos(MoveUtil.getDirection()) * ClientManagers.moduleManager.fly.boost.getValue();
       }
    }
 
@@ -44,14 +44,14 @@ public class OldGommeFlyMode extends FlyMode {
 
    private void resetState() {
       this.boostActive = false;
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override
    public void onReadPacket(EventPacket event) {
-      if (event.getPacket() instanceof C_24866764 && mc.f_28396371 != null && mc.f_28396371.m_38054694()) {
+      if (event.getPacket() instanceof PlayerMoveS2CPacket && mc.player != null && mc.player.isRiding()) {
          this.boostActive = true;
-         mc.getTimer().f_18308006 = 0.2F;
+         mc.getTimer().tpsScale = 0.2F;
       }
    }
 }

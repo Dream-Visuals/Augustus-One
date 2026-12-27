@@ -24,19 +24,19 @@ public interface ActionCosts {
    static double distanceToTicks(double d) {
       if (d == 0.0) {
          return 0.0;
-      } else {
-         double d2 = d;
-         int n = 0;
+      }
 
-         while (true) {
-            double d3 = velocity(n);
-            if (d2 <= d3) {
-               return n + d2 / d3;
-            }
+      double d2 = d;
+      int n = 0;
 
-            d2 -= d3;
-            n++;
+      while (true) {
+         double d3 = velocity(n);
+         if (d2 <= d3) {
+            return n + d2 / d3;
          }
+
+         d2 -= d3;
+         n++;
       }
    }
 

@@ -16,9 +16,9 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.ModeSetting;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.util.math.MathHelper;
 
 public class FastLadder extends Module implements UpdateListener, MotionListener {
    public final ModeSetting modes;
@@ -63,7 +63,7 @@ public class FastLadder extends Module implements UpdateListener, MotionListener
    public void onPreUpdate() {
       this.setSuffix(this.modes.getSelectedValue());
       if (this.stopOnEnd.getValue() && !this.isOnClimbable() && this.wasOnClimbable) {
-         mc.f_28396371.f_35148123 = 0.2F;
+         mc.player.velocityY = 0.2F;
       }
 
       this.wasOnClimbable = this.isOnClimbable();
@@ -73,23 +73,22 @@ public class FastLadder extends Module implements UpdateListener, MotionListener
    public void onPreMotion(EventMotion event) {
       if (this.isClimbing()) {
          this.timerModified = true;
-         mc.getTimer().f_18308006 = (float)Math.max(0.1, this.timer.getValue());
+         mc.getTimer().tpsScale = (float)Math.max(0.1, this.timer.getValue());
       } else if (this.timerModified) {
-         mc.getTimer().f_18308006 = 1.0F;
+         mc.getTimer().tpsScale = 1.0F;
          this.timerModified = false;
       }
    }
 
    public boolean isClimbing() {
-      return this.isOnClimbable() && mc.f_28396371.f_76585361;
+      return this.isOnClimbable() && mc.player.collidingHorizontally;
    }
 
    public boolean isOnClimbable() {
-      int n = C_45510667.m_80489169(mc.f_28396371.f_78826675);
-      int n2 = C_45510667.m_80489169(mc.f_28396371.m_41837471().f_80314167);
-      int n3 = C_45510667.m_80489169(mc.f_28396371.f_97691941);
-      C_81592558 block = mc.f_26407825.getBlockState2(n, n2, n3).m_41958956();
-      return (block == C_53524147.f_29789050 || block == C_53524147.f_30632547 && this.vines.getValue())
-         && (mc.f_28396371 == null || !mc.f_28396371.m_13836848());
+      int n = MathHelper.floor(mc.player.x);
+      int n2 = MathHelper.floor(mc.player.getShape().minY);
+      int n3 = MathHelper.floor(mc.player.z);
+      Block block = mc.world.getBlockState2(n, n2, n3).getBlock();
+      return (block == Blocks.LADDER || block == Blocks.VINE && this.vines.getValue()) && (mc.player == null || !mc.player.isSpectator());
    }
 }

@@ -31,21 +31,21 @@ public final class GeoColor {
       int n = (int)(1.0 / (1.0 - 1.0 / d));
       if (red == 0 && green == 0 && blue == 0) {
          return ofRGBA(n, n, n, this.getAlpha());
-      } else {
-         if (red > 0 && red < n) {
-            red = n;
-         }
-
-         if (green > 0 && green < n) {
-            green = n;
-         }
-
-         if (blue > 0 && blue < n) {
-            blue = n;
-         }
-
-         return ofRGBA(Math.min((int)(red / (1.0 / d)), 255), Math.min((int)(green / (1.0 / d)), 255), Math.min((int)(blue / (1.0 / d)), 255), this.getAlpha());
       }
+
+      if (red > 0 && red < n) {
+         red = n;
+      }
+
+      if (green > 0 && green < n) {
+         green = n;
+      }
+
+      if (blue > 0 && blue < n) {
+         blue = n;
+      }
+
+      return ofRGBA(Math.min((int)(red / (1.0 / d)), 255), Math.min((int)(green / (1.0 / d)), 255), Math.min((int)(blue / (1.0 / d)), 255), this.getAlpha());
    }
 
    public static GeoColor ofRGB(int n, int n2, int n3) {

@@ -25,9 +25,9 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.RandomNumberGenerator;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.HitResult.Type;
 
 public class AimBot extends EntityRotationModule implements LoadWorldListener, TickListener, MouseMoveListener {
    public final DoubleValue preAimRange = new DoubleValue(this, "PreAimRange", 5.0, 0.0, 10.0, 1);
@@ -45,7 +45,7 @@ public class AimBot extends EntityRotationModule implements LoadWorldListener, T
    private final WeaponFilterSettings weaponFilterSettings;
    private final LookDownDisableSettings lookDownDisableSettings;
    private final TickCounter tickCounter;
-   public C_74425583 target;
+   public LivingEntity target;
    private long lastFrameTimeMs;
    private long lastTickTimeMs;
    private int tickDurationMs;
@@ -114,16 +114,16 @@ public class AimBot extends EntityRotationModule implements LoadWorldListener, T
          event.setDeltaY(0);
       }
 
-      if (mc.f_28396371 != null
-         && !mc.f_28396371.f_42219270
-         && mc.f_28396371.f_41909716 > 20
+      if (mc.player != null
+         && !mc.player.removed
+         && mc.player.ticks > 20
          && this.target != null
          && mc.isNotInGui()
-         && (!this.click.getValue() || mc.f_58088711.f_16700522.m_70603120())) {
+         && (!this.click.getValue() || mc.options.attackKey.isPressed())) {
          AutoRod autoRod = ClientManagers.moduleManager.autoRod;
          if (!ClientManagers.rotationController.isOwnedBy(autoRod) && this.passesDiggingCheck()) {
             int n = (int)(System.currentTimeMillis() - this.lastFrameTimeMs);
-            C_74425583 target2 = this.target;
+            LivingEntity target2 = this.target;
             float wrappedYaw = this.getWrappedYaw();
             Rotation rotation = new Rotation(wrappedYaw, this.getPitch());
             float partialTicks = event.getPartialTicks();
@@ -207,11 +207,11 @@ public class AimBot extends EntityRotationModule implements LoadWorldListener, T
    @Override
    public void onLateTick() {
       this.tickCounter.increment();
-      C_74425583 target2 = this.target;
+      LivingEntity target2 = this.target;
       this.targetSelectionSettings.setCurrentTarget(target2);
       this.target = null;
       if (mc.isNotInGui()
-         && (!this.click.getValue() || mc.f_58088711.f_16700522.m_70603120())
+         && (!this.click.getValue() || mc.options.attackKey.isPressed())
          && this.weaponFilterSettings.isHeldItemAllowed()
          && !this.lookDownDisableSettings.shouldDisable()) {
          this.target = this.findTarget();
@@ -220,7 +220,7 @@ public class AimBot extends EntityRotationModule implements LoadWorldListener, T
             float f = instance.nextSecureFloat(this.yawSpeedInRotationModule.getMinValue(), this.yawSpeedInRotationModule.getMaxValue()) / 2.0F;
             instance = DefaultRandomGenerator.instance;
             float f2 = instance.nextSecureFloat(this.pitchSpeedInRotationModule.getMinValue(), this.pitchSpeedInRotationModule.getMaxValue()) / 2.0F;
-            C_74425583 target3 = this.target;
+            LivingEntity target3 = this.target;
             float wrappedYaw = this.getWrappedYaw();
             Rotation rotation3 = this.calculateSmoothRotationToEntity(target3, new Rotation(wrappedYaw, this.getPitch()), 1.0F, f, f2);
             float yaw = rotation3.yaw;
@@ -239,17 +239,17 @@ public class AimBot extends EntityRotationModule implements LoadWorldListener, T
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.target = null;
-      this.targetSelectionSettings.setCurrentTarget((C_42232651)null);
+      this.targetSelectionSettings.setCurrentTarget((Entity)null);
    }
 
    private float getWrappedYaw() {
       float realYaw = Augustus.getInstance().getYawPitchHelper().realYaw;
 
-      while (mc.f_28396371.f_80130373 - realYaw >= 180.0F) {
+      while (mc.player.yaw - realYaw >= 180.0F) {
          realYaw += 360.0F;
       }
 
-      while (mc.f_28396371.f_80130373 - realYaw < -180.0F) {
+      while (mc.player.yaw - realYaw < -180.0F) {
          realYaw -= 360.0F;
       }
 
@@ -261,10 +261,7 @@ public class AimBot extends EntityRotationModule implements LoadWorldListener, T
    }
 
    private boolean passesDiggingCheck() {
-      boolean flag = this.diggingCheck.getValue()
-         && mc.f_58088711.f_16700522.m_70603120()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_13890456;
+      boolean flag = this.diggingCheck.getValue() && mc.options.attackKey.isPressed() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK;
       if (flag) {
          this.tickCounter.reset();
       }
@@ -272,18 +269,18 @@ public class AimBot extends EntityRotationModule implements LoadWorldListener, T
       return this.tickCounter.hasReached(this.aimTickDelayAfterDigging.getValue()) && !flag;
    }
 
-   private C_74425583 findTarget() {
-      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+   private LivingEntity findTarget() {
+      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
       entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelectionSettings.getTargetFilter());
       entityTargetSelector = entityTargetSelector.throughWalls(this.selectTargetThroughWalls.getValue());
       entityTargetSelector = entityTargetSelector.maxDistance(this.preAimRange.getValue());
       entityTargetSelector = entityTargetSelector.withinFov(this.yawFov.getValue(), this.pitchFov.getValue()).filterFocus();
       ToDoubleFunction toDoubleFunction = this.targetSelectionSettings
          .createTargetComparatorKey(
-            new Rotation(mc.f_28396371.f_80130373, mc.f_28396371.f_03549461),
+            new Rotation(mc.player.yaw, mc.player.pitch),
             ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0
          );
       Optional optional = entityTargetSelector.sortBy(toDoubleFunction).findBest();
-      return optional.isPresent() && optional.get() instanceof C_74425583 ? (C_74425583)optional.get() : null;
+      return optional.isPresent() && optional.get() instanceof LivingEntity ? (LivingEntity)optional.get() : null;
    }
 }

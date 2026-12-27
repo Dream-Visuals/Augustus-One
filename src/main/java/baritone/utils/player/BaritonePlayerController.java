@@ -2,32 +2,32 @@ package baritone.utils.player;
 
 import baritone.api.utils.IPlayerController;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_34399650;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_64041439;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_06007608.C_36868821;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldSettings.GameMode;
 
 public final class BaritonePlayerController implements IPlayerController {
    private final Minecraft mc;
 
    @Override
-   public C_36868821 getGameType() {
-      return this.mc.f_17639899.m_01999747();
+   public GameMode getGameType() {
+      return this.mc.interactionManager.getGameMode();
    }
 
    @Override
-   public boolean onPlayerDamageBlock(C_32594356 pos, C_28786548 facing) {
-      return this.mc.f_17639899.m_16761237(pos, facing);
+   public boolean onPlayerDamageBlock(BlockPos pos, Direction facing) {
+      return this.mc.interactionManager.tickBlockMining(pos, facing);
    }
 
    @Override
-   public C_88708284 windowClick(int n, int n2, int n3, int n4, C_40996800 player) {
-      return this.mc.f_17639899.m_01117962(n, n2, n3, n4, player);
+   public ItemStack windowClick(int n, int n2, int n3, int n4, PlayerEntity player) {
+      return this.mc.interactionManager.clickSlot(n, n2, n3, n4, player);
    }
 
    public BaritonePlayerController(Minecraft mc2) {
@@ -36,36 +36,36 @@ public final class BaritonePlayerController implements IPlayerController {
 
    @Override
    public boolean hasBrokenBlock() {
-      return this.mc.f_17639899.f_51411759.m_62825721() == -1;
+      return this.mc.interactionManager.target.getY() == -1;
    }
 
    @Override
-   public boolean clickBlock(C_32594356 pos, C_28786548 facing) {
-      return this.mc.f_17639899.m_60676490(pos, facing);
+   public boolean clickBlock(BlockPos pos, Direction facing) {
+      return this.mc.interactionManager.startMiningBlock(pos, facing);
    }
 
    @Override
-   public boolean processRightClickBlock(C_57778754 player, C_34399650 world, C_88708284 stack, C_32594356 pos, C_28786548 facing, C_94584382 vec) {
-      return this.mc.f_17639899.m_10759796(player, world, stack, pos, facing, vec);
+   public boolean processRightClickBlock(LocalClientPlayerEntity player, ClientWorld world, ItemStack stack, BlockPos pos, Direction facing, Vec3d vec) {
+      return this.mc.interactionManager.useBlock(player, world, stack, pos, facing, vec);
    }
 
    @Override
    public void syncHeldItem() {
-      this.mc.f_17639899.m_52287065();
+      this.mc.interactionManager.updateSelectedHotbarSlot();
    }
 
    @Override
-   public boolean processRightClick(C_40996800 player, C_64041439 world, C_88708284 stack) {
-      return this.mc.f_17639899.m_85917970(player, world, stack);
+   public boolean processRightClick(PlayerEntity player, World world, ItemStack stack) {
+      return this.mc.interactionManager.useItem(player, world, stack);
    }
 
    @Override
    public void setHittingBlock(boolean flag) {
-      this.mc.f_17639899.f_02920086 = flag;
+      this.mc.interactionManager.isMiningBlock = flag;
    }
 
    @Override
    public void resetBlockRemoving() {
-      this.mc.f_17639899.m_43278352();
+      this.mc.interactionManager.stopMiningBlock();
    }
 }

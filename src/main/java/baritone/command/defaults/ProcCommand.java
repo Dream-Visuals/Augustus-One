@@ -36,18 +36,18 @@ public class ProcCommand extends Command {
       IBaritoneProcess baritoneProcess = (IBaritoneProcess)pathingControlManager.mostRecentInControl().orElse(null);
       if (baritoneProcess == null) {
          throw new CommandInvalidStateException("No process in control");
-      } else {
-         this.logDirect2(
-            String.format(
-               "Class: %s\nPriority: %f\nTemporary: %b\nDisplay name: %s\nLast command: %s",
-               baritoneProcess.getClass().getTypeName(),
-               baritoneProcess.priority(),
-               baritoneProcess.isTemporary(),
-               baritoneProcess.displayName(),
-               pathingControlManager.mostRecentCommand().map(obj -> ((PathingCommand)obj).toString()).orElse("None")
-            )
-         );
       }
+
+      this.logDirect2(
+         String.format(
+            "Class: %s\nPriority: %f\nTemporary: %b\nDisplay name: %s\nLast command: %s",
+            baritoneProcess.getClass().getTypeName(),
+            baritoneProcess.priority(),
+            baritoneProcess.isTemporary(),
+            baritoneProcess.displayName(),
+            pathingControlManager.mostRecentCommand().map(obj -> ((PathingCommand)obj).toString()).orElse("None")
+         )
+      );
    }
 
    @Override

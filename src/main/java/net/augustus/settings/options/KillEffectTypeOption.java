@@ -10,7 +10,7 @@ public enum KillEffectTypeOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private KillEffectTypeOption(String str) {
+   KillEffectTypeOption(String str) {
       this.name = str;
    }
 

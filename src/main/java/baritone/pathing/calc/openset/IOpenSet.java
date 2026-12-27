@@ -3,9 +3,9 @@ package baritone.pathing.calc.openset;
 import baritone.pathing.calc.PathNode;
 
 public interface IOpenSet {
-   void insert(PathNode pathNode);
+   void insert(PathNode var1);
 
-   void update(PathNode pathNode);
+   void update(PathNode var1);
 
    boolean isEmpty();
 

@@ -6,15 +6,15 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.combat.CombatTargetUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
+import net.minecraft.world.HitResult.Type;
 
 public abstract class AbstractHurtTimeClickCheck extends ModuleMode {
-   private C_74425583 currentTarget;
+   private LivingEntity currentTarget;
    private final TimeHelper timeHelper;
    private int attacksThisTick;
    private int sampleWindowSize;
@@ -22,9 +22,9 @@ public abstract class AbstractHurtTimeClickCheck extends ModuleMode {
    private int lastTargetHurtTime;
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_20099658) {
-         C_74425583 lookedAtTarget = this.getLookedAtTarget();
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerMoveC2SPacket) {
+         LivingEntity lookedAtTarget = this.getLookedAtTarget();
          if (lookedAtTarget != null) {
             this.currentTarget = lookedAtTarget;
             this.timeHelper.reset();
@@ -35,11 +35,11 @@ public abstract class AbstractHurtTimeClickCheck extends ModuleMode {
          }
 
          if (this.currentTarget != null) {
-            if (mc.f_81460813 != null && mc.f_81460813.f_38514196 instanceof C_74425583 && this.currentTarget.f_51635995 != this.lastTargetHurtTime) {
-               ((ArrayList)this.hurtTimeAttackSamples.get(this.currentTarget.f_51635995)).add(this.attacksThisTick);
+            if (mc.crosshairTarget != null && mc.crosshairTarget.entity instanceof LivingEntity && this.currentTarget.damagedTimer != this.lastTargetHurtTime) {
+               ((ArrayList)this.hurtTimeAttackSamples.get(this.currentTarget.damagedTimer)).add(this.attacksThisTick);
             }
 
-            this.lastTargetHurtTime = this.currentTarget.f_51635995;
+            this.lastTargetHurtTime = this.currentTarget.damagedTimer;
          }
 
          this.attacksThisTick = 0;
@@ -56,7 +56,7 @@ public abstract class AbstractHurtTimeClickCheck extends ModuleMode {
          }
 
          this.analyzeHurtTimeSamples(this.hurtTimeAttackSamples);
-      } else if (packet instanceof C_94816707 && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+      } else if (packet instanceof PlayerInteractEntityC2SPacket && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK) {
          this.attacksThisTick++;
       }
    }
@@ -69,10 +69,10 @@ public abstract class AbstractHurtTimeClickCheck extends ModuleMode {
       }
    }
 
-   private C_74425583 getLookedAtTarget() {
-      C_74425583 entity = null;
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583) {
-         entity = (C_74425583)mc.f_81460813.f_38514196;
+   private LivingEntity getLookedAtTarget() {
+      LivingEntity entity = null;
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity) {
+         entity = (LivingEntity)mc.crosshairTarget.entity;
       }
 
       return CombatTargetUtil.getActiveTargetOrDefault(entity);
@@ -87,7 +87,7 @@ public abstract class AbstractHurtTimeClickCheck extends ModuleMode {
       this.currentTarget = null;
    }
 
-   public abstract void analyzeHurtTimeSamples(HashMap hashMap);
+   public abstract void analyzeHurtTimeSamples(HashMap var1);
 
    @Override
    public void resetState() {

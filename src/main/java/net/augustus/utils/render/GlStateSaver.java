@@ -1,9 +1,8 @@
 package net.augustus.utils.render;
 
-import fr.augustusfabric.added.GlStateManagerStatics;
+import net.minecraft.client.render.platform.GlStateManager;
 import fr.augustusfabric.compat.optifine.Config;
 import fr.augustusfabric.compat.optifine.Shaders;
-import net.minecraft.unmapped.C_37925375;
 import org.lwjgl.opengl.GL11;
 
 public class GlStateSaver {
@@ -23,47 +22,47 @@ public class GlStateSaver {
    private boolean savedPolygonOffset;
 
    public void setCull(boolean cull) {
-      this.savedCull = GlStateManagerStatics.isCullEnabled();
+      this.savedCull = GlStateManager.isCullEnabled();
       if (cull) {
-         C_37925375.m_15324905();
+         GlStateManager.enableCull();
       } else {
-         C_37925375.m_96682108();
+         GlStateManager.disableCull();
       }
    }
 
    public void setDepth(boolean depth) {
-      this.savedDepth = GlStateManagerStatics.isDepthEnabled();
+      this.savedDepth = GlStateManager.isDepthEnabled();
       if (depth) {
-         C_37925375.m_62426402();
+         GlStateManager.enableDepthTest();
       } else {
-         C_37925375.m_21251773();
+         GlStateManager.disableDepthTest();
       }
    }
 
    public void restoreBlend() {
       if (this.savedBlend) {
-         C_37925375.m_94088189();
+         GlStateManager.enableBlend();
       } else {
-         C_37925375.m_72824863();
+         GlStateManager.disableBlend();
       }
    }
 
    public void restorePolygonOffset() {
       if (this.savedPolygonOffset) {
-         C_37925375.m_23346504();
+         GlStateManager.enablePolygonOffset();
       } else {
-         C_37925375.m_78776460();
+         GlStateManager.disablePolygonOffset();
       }
    }
 
    public void restoreTexture2D() {
       if (this.savedTexture2D) {
-         C_37925375.m_33736929();
+         GlStateManager.enableTexture();
          if (Config.isShaderPackLoaded()) {
             Shaders.enableTexture2D();
          }
       } else {
-         C_37925375.m_52015173();
+         GlStateManager.disableTexture();
          if (Config.isShaderPackLoaded()) {
             Shaders.disableTexture2D();
          }
@@ -72,47 +71,47 @@ public class GlStateSaver {
 
    public void restoreAlpha() {
       if (this.savedAlpha) {
-         C_37925375.m_65692258();
+         GlStateManager.enableAlphaTest();
       } else {
-         C_37925375.m_34926523();
+         GlStateManager.disableAlphaTest();
       }
    }
 
    public void setLighting(boolean lighting) {
-      this.savedLighting = GlStateManagerStatics.isLightingEnabled();
+      this.savedLighting = GlStateManager.isLightingEnabled();
       if (lighting) {
-         C_37925375.m_58735801();
+         GlStateManager.enableLighting();
       } else {
-         C_37925375.m_04437956();
+         GlStateManager.disableLighting();
       }
    }
 
    public void restoreCull() {
       if (this.savedCull) {
-         C_37925375.m_15324905();
+         GlStateManager.enableCull();
       } else {
-         C_37925375.m_96682108();
+         GlStateManager.disableCull();
       }
    }
 
    public void setAlpha(boolean alpha) {
-      this.savedAlpha = GlStateManagerStatics.isAlphaEnabled();
+      this.savedAlpha = GlStateManager.isAlphaEnabled();
       if (alpha) {
-         C_37925375.m_65692258();
+         GlStateManager.enableAlphaTest();
       } else {
-         C_37925375.m_34926523();
+         GlStateManager.disableAlphaTest();
       }
    }
 
    public void setTexture2D(boolean texture2D) {
-      this.savedTexture2D = GlStateManagerStatics.isTexture2DEnabled();
+      this.savedTexture2D = GlStateManager.isTexture2DEnabled();
       if (texture2D) {
-         C_37925375.m_33736929();
+         GlStateManager.enableTexture();
          if (Config.isShaderPackLoaded()) {
             Shaders.enableTexture2D();
          }
       } else {
-         C_37925375.m_52015173();
+         GlStateManager.disableTexture();
          if (Config.isShaderPackLoaded()) {
             Shaders.disableTexture2D();
          }
@@ -121,9 +120,9 @@ public class GlStateSaver {
 
    public void restoreLighting() {
       if (this.savedLighting) {
-         C_37925375.m_58735801();
+         GlStateManager.enableLighting();
       } else {
-         C_37925375.m_04437956();
+         GlStateManager.disableLighting();
       }
    }
 
@@ -132,85 +131,85 @@ public class GlStateSaver {
 
    public void restoreDepth() {
       if (this.savedDepth) {
-         C_37925375.m_62426402();
+         GlStateManager.enableDepthTest();
       } else {
-         C_37925375.m_21251773();
+         GlStateManager.disableDepthTest();
       }
    }
 
    public void setFog(boolean fog) {
-      this.savedFog = GlStateManagerStatics.isFogEnabled();
+      this.savedFog = GlStateManager.isFogEnabled();
       if (fog) {
-         C_37925375.m_95177463();
+         GlStateManager.enableFog();
       } else {
-         C_37925375.m_31619385();
+         GlStateManager.disableFog();
       }
    }
 
    public void restoreFog() {
       if (this.savedFog) {
-         C_37925375.m_95177463();
+         GlStateManager.enableFog();
       } else {
-         C_37925375.m_31619385();
+         GlStateManager.disableFog();
       }
    }
 
    public void restoreNormalize() {
       if (this.savedNormalize) {
-         C_37925375.m_48861109();
+         GlStateManager.enableNormalize();
       } else {
-         C_37925375.m_94175814();
+         GlStateManager.disableNormalize();
       }
    }
 
    public void setPolygonOffset(boolean polygonOffset) {
-      this.savedPolygonOffset = GlStateManagerStatics.isPolygonOffsetEnabled();
+      this.savedPolygonOffset = GlStateManager.isPolygonOffsetEnabled();
       if (polygonOffset) {
-         C_37925375.m_23346504();
+         GlStateManager.enablePolygonOffset();
       } else {
-         C_37925375.m_78776460();
+         GlStateManager.disablePolygonOffset();
       }
    }
 
    public void restoreColorMaterial() {
       if (this.savedColorMaterial) {
-         C_37925375.m_60522809();
+         GlStateManager.enableColorMaterial();
       } else {
-         C_37925375.m_71790378();
+         GlStateManager.disableColorMaterial();
       }
    }
 
    public void restoreLight(int n2) {
       if ((this.savedLightMask & 1 << n2) != 0) {
-         C_37925375.m_39744458(n2);
+         GlStateManager.enableLight(n2);
       } else {
-         C_37925375.m_33324377(n2);
+         GlStateManager.disableLight(n2);
       }
    }
 
    public void setNormalize(boolean normalize) {
-      this.savedNormalize = GlStateManagerStatics.isNormalizeEnabled();
+      this.savedNormalize = GlStateManager.isNormalizeEnabled();
       if (normalize) {
-         C_37925375.m_48861109();
+         GlStateManager.enableNormalize();
       } else {
-         C_37925375.m_94175814();
+         GlStateManager.disableNormalize();
       }
    }
 
    public void setColorLogic(boolean colorLogic) {
-      this.savedColorLogic = GlStateManagerStatics.isColorLogicEnabled();
+      this.savedColorLogic = GlStateManager.isColorLogicEnabled();
       if (colorLogic) {
-         C_37925375.m_59888575();
+         GlStateManager.enableColorLogicOp();
       } else {
-         C_37925375.m_39598186();
+         GlStateManager.disableColorLogicOp();
       }
    }
 
    public void restoreColorLogic() {
       if (this.savedColorLogic) {
-         C_37925375.m_59888575();
+         GlStateManager.enableColorLogicOp();
       } else {
-         C_37925375.m_39598186();
+         GlStateManager.disableColorLogicOp();
       }
    }
 
@@ -223,51 +222,51 @@ public class GlStateSaver {
    }
 
    public void setBlend(boolean blend) {
-      this.savedBlend = GlStateManagerStatics.isBlendEnabled();
+      this.savedBlend = GlStateManager.isBlendEnabled();
       if (blend) {
-         C_37925375.m_94088189();
+         GlStateManager.enableBlend();
       } else {
-         C_37925375.m_72824863();
+         GlStateManager.disableBlend();
       }
    }
 
    public void setLight(int n, boolean flag) {
-      if (GlStateManagerStatics.isLightEnabled(n)) {
+      if (GlStateManager.isLightEnabled(n)) {
          this.savedLightMask |= 1 << n;
       } else {
          this.savedLightMask &= ~(1 << n);
       }
 
       if (flag) {
-         C_37925375.m_39744458(n);
+         GlStateManager.enableLight(n);
       } else {
-         C_37925375.m_33324377(n);
+         GlStateManager.disableLight(n);
       }
    }
 
    public void setRescaleNormal(boolean rescaleNormal) {
-      this.savedRescaleNormal = GlStateManagerStatics.isRescaleNormalEnabled();
+      this.savedRescaleNormal = GlStateManager.isRescaleNormalEnabled();
       if (rescaleNormal) {
-         C_37925375.m_64123799();
+         GlStateManager.enableRescaleNormal();
       } else {
-         C_37925375.m_73776498();
+         GlStateManager.disableRescaleNormal();
       }
    }
 
    public void restoreRescaleNormal() {
       if (this.savedRescaleNormal) {
-         C_37925375.m_64123799();
+         GlStateManager.enableRescaleNormal();
       } else {
-         C_37925375.m_73776498();
+         GlStateManager.disableRescaleNormal();
       }
    }
 
    public void setColorMaterial(boolean colorMaterial) {
-      this.savedColorMaterial = GlStateManagerStatics.isColorMaterialEnabled();
+      this.savedColorMaterial = GlStateManager.isColorMaterialEnabled();
       if (colorMaterial) {
-         C_37925375.m_60522809();
+         GlStateManager.enableColorMaterial();
       } else {
-         C_37925375.m_71790378();
+         GlStateManager.disableColorMaterial();
       }
    }
 

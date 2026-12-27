@@ -18,18 +18,18 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_23969718;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_06007608.C_36868821;
-import net.minecraft.unmapped.C_20099658.C_80598010;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
+import net.minecraft.world.WorldSettings.GameMode;
 
 public class Phase extends Module implements NoClipListener, MoveInputListener, MoveEntityListener, TickListener, BlockBreakListener, BlockPlaceListener {
    private final SettingGroup horizontal = new SettingGroup(this, "Horizontal");
@@ -74,12 +74,14 @@ public class Phase extends Module implements NoClipListener, MoveInputListener, 
       BooleanValue booleanValue6 = booleanValue2;
       this.downwardsSteps = downwardsStepsSetting.visibleWhen(() -> booleanValue6.getValue());
       DoubleValue downwardsTickDelaySetting = new DoubleValue(this, "DownwardsTickDelay", 5.0, 0.0, 20.0, 0, this.vertical);
-      final BooleanValue upAndDown2 = this.upAndDown;
-      this.downwardsTickDelay = downwardsTickDelaySetting.visibleWhen(() -> upAndDown2.getValue());
+      booleanValue2 = this.upAndDown;
+      BooleanValue booleanValue7 = booleanValue2;
+      this.downwardsTickDelay = downwardsTickDelaySetting.visibleWhen(() -> booleanValue7.getValue());
       this.clipDownByBreaking = new BooleanValue(this, "Clip down by breaking", false, this.vertical);
       DoubleValue packetCountSetting = new DoubleValue(this, "Packet count", 1.0, 1.0, 10.0, 0, this.vertical);
-      final BooleanValue clipDownByBreaking2 = this.clipDownByBreaking;
-      this.packetCount = packetCountSetting.visibleWhen(() -> clipDownByBreaking2.getValue());
+      booleanValue2 = this.clipDownByBreaking;
+      BooleanValue booleanValue8 = booleanValue2;
+      this.packetCount = packetCountSetting.visibleWhen(() -> booleanValue8.getValue());
       this.verticalStepTicks = 0;
       this.cachedYaw = 0.0F;
       this.clippedByBreaking = false;
@@ -91,8 +93,8 @@ public class Phase extends Module implements NoClipListener, MoveInputListener, 
 
    @Override
    public void onDisable() {
-      if (mc.f_17639899.m_01999747() == C_36868821.f_11460060) {
-         mc.f_28396371.f_77844715.f_90521408 = false;
+      if (mc.interactionManager.getGameMode() == GameMode.ADVENTURE) {
+         mc.player.abilities.canModifyWorld = false;
       }
    }
 
@@ -108,31 +110,26 @@ public class Phase extends Module implements NoClipListener, MoveInputListener, 
 
    @Override
    public void onNoClip() {
-      this.insideBlock = this.isInsideBlock(mc.f_28396371.m_41837471());
+      this.insideBlock = this.isInsideBlock(mc.player.getShape());
       if (this.insideBlock) {
          if (this.fallIfNoBlockIsUnderPlayer.getValue() && !this.hasBlockUnderPlayer()) {
             return;
          }
 
-         mc.f_28396371.f_95719371 = true;
-         mc.f_28396371.f_35148123 = 0.0;
-         mc.f_28396371.f_47825615 = true;
+         mc.player.noClip = true;
+         mc.player.velocityY = 0.0;
+         mc.player.onGround = true;
       }
    }
 
    private boolean hasBlockUnderPlayer() {
-      C_82690114 entityBoundingBox = mc.f_28396371.m_41837471();
-      entityBoundingBox = new C_82690114(
-         entityBoundingBox.f_87518512,
-         entityBoundingBox.f_80314167 - 0.078,
-         entityBoundingBox.f_85940458,
-         entityBoundingBox.f_89130367,
-         entityBoundingBox.f_98553650,
-         entityBoundingBox.f_24562106
+      Box entityBoundingBox = mc.player.getShape();
+      entityBoundingBox = new Box(
+         entityBoundingBox.minX, entityBoundingBox.minY - 0.078, entityBoundingBox.minZ, entityBoundingBox.maxX, entityBoundingBox.maxY, entityBoundingBox.maxZ
       );
 
-      for (C_82690114 box : mc.f_26407825.getCollidingBoundingBoxesCapped(mc.f_28396371, entityBoundingBox)) {
-         if (box.f_98553650 <= mc.f_28396371.f_31030949 && box.m_39770760(entityBoundingBox)) {
+      for (Box box : (Iterable<Box>)(Iterable)mc.world.getCollidingBoundingBoxesCapped(mc.player, entityBoundingBox)) {
+         if (box.maxY <= mc.player.y && box.intersects(entityBoundingBox)) {
             return true;
          }
       }
@@ -144,30 +141,30 @@ public class Phase extends Module implements NoClipListener, MoveInputListener, 
    public void onEarlyTick() {
       this.clippedByBreaking = false;
       if (this.clipDownByBreaking.getValue()) {
-         mc.f_28396371.f_77844715.f_90521408 = true;
-         if (mc.f_17639899.f_02920086) {
-            C_24654288 objectMouseOver = mc.f_81460813;
-            C_32594356 blockPos = objectMouseOver.m_76126067();
-            if (objectMouseOver.f_92820457 == C_25850426.f_13890456
-               && Math.abs(blockPos.m_62825721() - mc.f_28396371.f_31030949) < 2.0
-               && !mc.f_26407825.getBlockState2(blockPos.m_32364273(), blockPos.m_62825721() + 1, blockPos.m_23514936()).m_41958956().hasCollisionBox()) {
-               C_57778754 thePlayer = mc.f_28396371;
-               thePlayer.f_92520382.m_43500316(new C_98608386(C_61305662.f_86491769, objectMouseOver.m_76126067(), objectMouseOver.f_72698539));
+         mc.player.abilities.canModifyWorld = true;
+         if (mc.interactionManager.isMiningBlock) {
+            HitResult objectMouseOver = mc.crosshairTarget;
+            BlockPos blockPos = objectMouseOver.getPos();
+            if (objectMouseOver.type == Type.BLOCK
+               && Math.abs(blockPos.getY() - mc.player.y) < 2.0
+               && !mc.world.getBlockState2(blockPos.getX(), blockPos.getY() + 1, blockPos.getZ()).getBlock().hasCollisionBox()) {
+               LocalClientPlayerEntity thePlayer = mc.player;
+               thePlayer.networkHandler.sendPacket(new PlayerHandActionC2SPacket(Action.STOP_DESTROY_BLOCK, objectMouseOver.getPos(), objectMouseOver.face));
 
                for (int i = 0; i < this.packetCount.getValue(); i++) {
-                  thePlayer.f_92520382.m_43500316(new C_80598010(thePlayer.f_78826675, thePlayer.f_31030949, thePlayer.f_97691941, true));
+                  thePlayer.networkHandler.sendPacket(new Position(thePlayer.x, thePlayer.y, thePlayer.z, true));
                }
 
                this.clippedByBreaking = true;
-               mc.f_17639899.setCurBlockDamageMP(1.0E-4F);
+               mc.interactionManager.setCurBlockDamageMP(1.0E-4F);
             }
          }
       }
    }
 
-   private boolean isInsideBlock(C_82690114 box) {
-      for (C_82690114 box2 : mc.f_26407825.getCollidingBoundingBoxesCapped(mc.f_28396371, mc.f_28396371.m_41837471())) {
-         if (box2.m_39770760(box)) {
+   private boolean isInsideBlock(Box box) {
+      for (Box box2 : (Iterable<Box>)(Iterable)mc.world.getCollidingBoundingBoxesCapped(mc.player, mc.player.getShape())) {
+         if (box2.intersects(box)) {
             return true;
          }
       }
@@ -182,12 +179,12 @@ public class Phase extends Module implements NoClipListener, MoveInputListener, 
          this.verticalStepTicks = 0;
       } else if (event.isJump()) {
          if (this.verticalStepTicks > this.upwardsTickDelay.getValue()) {
-            mc.f_28396371.f_35148123 = this.upwardsSteps.getValue();
+            mc.player.velocityY = this.upwardsSteps.getValue();
             this.verticalStepTicks = 0;
          }
       } else if (event.isSneak()) {
          if (this.verticalStepTicks > this.downwardsTickDelay.getValue()) {
-            mc.f_28396371.f_35148123 = -this.downwardsSteps.getValue();
+            mc.player.velocityY = -this.downwardsSteps.getValue();
             this.verticalStepTicks = 0;
          }
       } else {
@@ -211,26 +208,25 @@ public class Phase extends Module implements NoClipListener, MoveInputListener, 
 
    @Override
    public void onPreMoveEntity(EventMoveEntity event) {
-      if (mc.f_28396371.f_95719371 && this.customizeHorizontalMovespeedInBlocks.getValue() && !this.useSneakMotionInBlocks.getValue()) {
-         MoveUtil.setMotionWithOffsetAndSprint(this.movespeedInBlocks.getValue(), 0.0, mc.f_28396371.f_80130373, false);
-         event.setX(mc.f_28396371.f_24826402);
-         event.setZ(mc.f_28396371.f_21201587);
+      if (mc.player.noClip && this.customizeHorizontalMovespeedInBlocks.getValue() && !this.useSneakMotionInBlocks.getValue()) {
+         MoveUtil.setMotionWithOffsetAndSprint(this.movespeedInBlocks.getValue(), 0.0, mc.player.yaw, false);
+         event.setX(mc.player.velocityX);
+         event.setZ(mc.player.velocityZ);
       }
    }
 
    @Override
    public void onBlockBreak(EventBlockBreak event) {
-      if (this.clippedByBreaking || mc.f_17639899.m_01999747() == C_36868821.f_11460060) {
+      if (this.clippedByBreaking || mc.interactionManager.getGameMode() == GameMode.ADVENTURE) {
          event.setCancelled(true);
       }
    }
 
    @Override
    public void onPreBlockPlace(EventBlockPlace event) {
-      if (event.getStage() == BlockPlaceStage.PRE && mc.f_28396371.f_77844715.f_90521408 && mc.f_17639899.m_01999747() == C_36868821.f_11460060) {
-         C_15815210 blockState = mc.f_26407825.m_77852500(mc.f_81460813.m_76126067());
-         if (blockState.m_41958956() != C_53524147.f_78884827
-            && (!(blockState.m_41958956() instanceof C_23969718) || blockState.m_41958956() == C_53524147.f_71446375)) {
+      if (event.getStage() == BlockPlaceStage.PRE && mc.player.abilities.canModifyWorld && mc.interactionManager.getGameMode() == GameMode.ADVENTURE) {
+         BlockState blockState = mc.world.getBlockState(mc.crosshairTarget.getPos());
+         if (blockState.getBlock() != Blocks.TRAPDOOR && (!(blockState.getBlock() instanceof DoorBlock) || blockState.getBlock() == Blocks.IRON_DOOR)) {
             event.setCancelled(true);
          }
       }

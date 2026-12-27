@@ -3,7 +3,7 @@ package net.augustus.clickgui.components;
 import java.awt.Color;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.render.RenderUtil;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class ColorAlphaSliderComponent extends SliderComponent {
    public double drawAlphaSlider(
@@ -25,11 +25,11 @@ public class ColorAlphaSliderComponent extends SliderComponent {
 
       RenderUtil.drawRectOutline(n, n2, n + n3, n2 + n4, 2.0F, n8);
       if (this.dragging && RenderUtil.isHovered(n, n2, n3, n4, this.clickX, this.clickY)) {
-         d = d2 + C_45510667.m_07556073((double)(n5 - n10) / n9, 0.0, 1.0) * (d3 - d2);
+         d = d2 + MathHelper.clamp((double)(n5 - n10) / n9, 0.0, 1.0) * (d3 - d2);
       }
 
-      double d5 = n10 + C_45510667.m_07556073((d - d2) / (d3 - d2), 0.0, 1.0) * (n9 - 2);
-      RenderUtil.drawRect(d5, (double)(n2 + 1), d5 + 2.0, (double)(n2 + n4 - 1), Color.black.getRGB());
-      return C_45510667.m_07556073(d, 0.0, 255.0);
+      double d5 = n10 + MathHelper.clamp((d - d2) / (d3 - d2), 0.0, 1.0) * (n9 - 2);
+      RenderUtil.drawRect(d5, n2 + 1, d5 + 2.0, n2 + n4 - 1, Color.black.getRGB());
+      return MathHelper.clamp(d, 0.0, 255.0);
    }
 }

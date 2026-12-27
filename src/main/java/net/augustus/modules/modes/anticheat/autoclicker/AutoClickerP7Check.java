@@ -6,10 +6,10 @@ import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
 
 public class AutoClickerP7Check extends ModuleMode {
    private final TimeHelper timeHelper;
@@ -35,8 +35,8 @@ public class AutoClickerP7Check extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_20099658) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerMoveC2SPacket) {
          if (this.isAimingAtLivingEntity()) {
             this.attackSamples.add(this.attacksThisTick);
 
@@ -75,7 +75,7 @@ public class AutoClickerP7Check extends ModuleMode {
          this.attacksThisTick = 0;
       }
 
-      if (packet instanceof C_94816707 && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+      if (packet instanceof PlayerInteractEntityC2SPacket && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK) {
          this.attacksThisTick++;
       }
    }

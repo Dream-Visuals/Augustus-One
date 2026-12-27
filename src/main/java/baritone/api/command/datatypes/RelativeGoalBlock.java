@@ -5,7 +5,7 @@ import baritone.api.command.exception.CommandException;
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.utils.BetterBlockPos;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public enum RelativeGoalBlock implements IDatatypePost {
    INSTANCE;
@@ -22,9 +22,9 @@ public enum RelativeGoalBlock implements IDatatypePost {
 
       IArgConsumer consumer = datatypeContext.getConsumer();
       return new GoalBlock(
-         C_45510667.m_80489169((Double)consumer.getDatatypePost(RelativeCoordinate.INSTANCE, (double)betterBlockPos.x2)),
-         C_45510667.m_80489169((Double)consumer.getDatatypePost(RelativeCoordinate.INSTANCE, (double)betterBlockPos.y2)),
-         C_45510667.m_80489169((Double)consumer.getDatatypePost(RelativeCoordinate.INSTANCE, (double)betterBlockPos.z2))
+         MathHelper.floor((Double)consumer.getDatatypePost(RelativeCoordinate.INSTANCE, (double)betterBlockPos.x2)),
+         MathHelper.floor((Double)consumer.getDatatypePost(RelativeCoordinate.INSTANCE, (double)betterBlockPos.y2)),
+         MathHelper.floor((Double)consumer.getDatatypePost(RelativeCoordinate.INSTANCE, (double)betterBlockPos.z2))
       );
    }
 

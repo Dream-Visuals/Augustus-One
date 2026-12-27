@@ -34,29 +34,29 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
       FeatureBase featureBase = configProperty.getFeatureBase();
       if (!(featureBase instanceof Module)) {
          return true;
-      } else {
-         Module module = (Module)featureBase;
-         if (configProperty instanceof AbstractFeature) {
-            String name = configProperty.getName();
-            ModuleManager moduleManager = Augustus.getInstance().getModuleManager();
-            if (name.endsWith("Groupygroupy")) {
-               return false;
-            } else {
-               return name.contains("Blur")
-                  ? moduleManager.blur.isLoadFromConfig()
-                  : name.contains("Shadow") ? moduleManager.shadow.isLoadFromConfig() : module.isLoadFromConfig();
-            }
+      }
+
+      Module module = (Module)featureBase;
+      if (configProperty instanceof AbstractFeature) {
+         String name = configProperty.getName();
+         ModuleManager moduleManager = Augustus.getInstance().getModuleManager();
+         if (name.endsWith("Groupygroupy")) {
+            return false;
+         } else if (name.contains("Blur")) {
+            return moduleManager.blur.isLoadFromConfig();
          } else {
-            String propName = configProperty.getName();
-            if ("M_T".equals(propName)) {
-               return !(module instanceof ClickGui) && module.isLoadFromConfig();
-            } else {
-               return "M_A".equals(propName)
-                  ? module.isLoadFromConfig()
-                  : !"M_K".equals(propName)
-                     ? false
-                     : Augustus.getInstance().getModuleManager().clientSettings.loadKeysFromConfigs.getValue() && module.isLoadFromConfig();
-            }
+            return name.contains("Shadow") ? moduleManager.shadow.isLoadFromConfig() : module.isLoadFromConfig();
+         }
+      } else {
+         String propName = configProperty.getName();
+         if ("M_T".equals(propName)) {
+            return !(module instanceof ClickGui) && module.isLoadFromConfig();
+         } else if ("M_A".equals(propName)) {
+            return module.isLoadFromConfig();
+         } else {
+            return !"M_K".equals(propName)
+               ? false
+               : Augustus.getInstance().getModuleManager().clientSettings.loadKeysFromConfigs.getValue() && module.isLoadFromConfig();
          }
       }
    }
@@ -84,10 +84,10 @@ public class ConfigFormatV2 implements ModuleConfigCodec {
    private static Boolean shouldSaveProperty(ConfigProperty configProperty) {
       if (!(configProperty instanceof Module)) {
          return true;
-      } else {
-         Module module = (Module)configProperty;
-         return !module.isHiddenFromConfig() && !module.getCategorys().special;
       }
+
+      Module module = (Module)configProperty;
+      return !module.isHiddenFromConfig() && !module.getCategorys().special;
    }
 
    @Override

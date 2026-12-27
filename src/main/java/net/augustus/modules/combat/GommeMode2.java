@@ -18,17 +18,17 @@ import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_07273679;
-import net.minecraft.unmapped.C_23708450;
-import net.minecraft.unmapped.C_34399650;
-import net.minecraft.unmapped.C_37565076;
-import net.minecraft.unmapped.C_43232316;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_43232316.C_83211847;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.client.options.KeyBinding;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
+import net.minecraft.network.packet.c2s.play.CloseInventoryMenuC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Status;
+import net.minecraft.network.packet.s2c.play.OpenInventoryMenuS2CPacket;
 
 public class GommeMode2 extends Module implements TickListener, MoveInputListener, MotionListener, RenderListener, PacketListener {
    private final TimeHelper activationDelayTimer = new TimeHelper();
@@ -40,8 +40,8 @@ public class GommeMode2 extends Module implements TickListener, MoveInputListene
    public BooleanValue debugMessage = new BooleanValue(this, "DebugMessage", true);
    private boolean activated;
    private int lastHotbarSlot;
-   private C_88708284 lastHeldItem;
-   private C_34399650 lastWorld;
+   private ItemStack lastHeldItem;
+   private ClientWorld lastWorld;
    private int pendingWindowId;
 
    public GommeMode2() {
@@ -69,23 +69,23 @@ public class GommeMode2 extends Module implements TickListener, MoveInputListene
 
    @Override
    public void onPreMotion(EventMotion event) {
-      C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
+      ItemStack currentEquippedItem = mc.player.getItemInHand();
       if (this.activated
          && (
-            mc.f_28396371.f_29439708.f_13682807 != this.lastHotbarSlot
-               || mc.f_28396371.m_12809585()
-               || mc.f_26407825 != this.lastWorld
-               || this.lastHeldItem != mc.f_28396371.m_01577449() && this.sameStack.getValue()
+            mc.player.inventory.selectedSlot != this.lastHotbarSlot
+               || mc.player.isSwordBlocking()
+               || mc.world != this.lastWorld
+               || this.lastHeldItem != mc.player.getItemInHand() && this.sameStack.getValue()
          )
          && currentEquippedItem != null
-         && currentEquippedItem.m_23235460() instanceof C_64104387) {
+         && currentEquippedItem.getItem() instanceof SwordItem) {
          this.activated = false;
          this.activationDelayTimer.reset();
       }
 
       if (!this.mode.getSelectedValue().equals("NewNew")
          && currentEquippedItem != null
-         && currentEquippedItem.m_23235460() instanceof C_64104387
+         && currentEquippedItem.getItem() instanceof SwordItem
          && !this.activated) {
          TimeHelper activationDelayTimer2 = this.activationDelayTimer;
          long l;
@@ -96,9 +96,9 @@ public class GommeMode2 extends Module implements TickListener, MoveInputListene
          }
 
          if (activationDelayTimer2.reached(l) && mc.isNotInGui()) {
-            mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, currentEquippedItem);
-            mc.f_28396371.m_66233697(null, 0);
-            mc.f_28396371.m_83442988("/language");
+            mc.interactionManager.useItem(mc.player, mc.world, currentEquippedItem);
+            mc.player.setItemInUse(null, 0);
+            mc.player.sendChat("/language");
             this.activated = true;
             this.windowListenTimer.reset();
             if (this.debugMessage.getValue()) {
@@ -107,23 +107,22 @@ public class GommeMode2 extends Module implements TickListener, MoveInputListene
          }
       }
 
-      if (this.mode.getSelectedValue().equals("NewNew")
-         && currentEquippedItem != null
-         && currentEquippedItem.m_23235460() instanceof C_64104387
-         && !this.activated) {
+      if (this.mode.getSelectedValue().equals("NewNew") && currentEquippedItem != null && currentEquippedItem.getItem() instanceof SwordItem && !this.activated
+         )
+       {
          TimeHelper activationDelayTimer3 = this.activationDelayTimer;
-         long lx;
+         long l;
          if (this.startDelay.getValue() == 0.0) {
-            lx = 0L;
+            l = 0L;
          } else {
-            lx = (long)(this.startDelay.getValue() + DefaultRandomGenerator.instance.nextLong(0L, 200L));
+            l = (long)(this.startDelay.getValue() + DefaultRandomGenerator.instance.nextLong(0L, 200L));
          }
 
-         if (activationDelayTimer3.reached(lx) && mc.isNotInGui()) {
-            mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, currentEquippedItem);
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_43232316(C_83211847.f_80764515));
-            mc.m_52715402(new C_85589673(mc.f_28396371));
-            mc.f_28396371.m_13107648();
+         if (activationDelayTimer3.reached(l) && mc.isNotInGui()) {
+            mc.interactionManager.useItem(mc.player, mc.world, currentEquippedItem);
+            mc.player.networkHandler.addToSendQueueUnchecked(new ClientStatusC2SPacket(Status.OPEN_INVENTORY_ACHIEVEMENT));
+            mc.openScreen(new SurvivalInventoryScreen(mc.player));
+            mc.player.closeMenu();
             this.activated = true;
             this.windowListenTimer.reset();
             if (this.debugMessage.getValue()) {
@@ -132,55 +131,55 @@ public class GommeMode2 extends Module implements TickListener, MoveInputListene
          }
       }
 
-      this.lastHeldItem = mc.f_28396371.m_01577449();
-      this.lastHotbarSlot = mc.f_28396371.f_29439708.f_13682807;
-      this.lastWorld = mc.f_26407825;
+      this.lastHeldItem = mc.player.getItemInHand();
+      this.lastHotbarSlot = mc.player.inventory.selectedSlot;
+      this.lastWorld = mc.world;
    }
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
       if (mc.isNotInGui() && this.noStopMove.getValue() && this.mode.getSelectedValue().equals("New")) {
-         C_23708450.m_57566831(mc.f_58088711.f_15607202.m_31350030(), KeyboardInputUtil.isKeyDown(mc.f_58088711.f_15607202.m_31350030()));
-         C_23708450.m_57566831(mc.f_58088711.f_46759128.m_31350030(), KeyboardInputUtil.isKeyDown(mc.f_58088711.f_46759128.m_31350030()));
-         C_23708450.m_57566831(mc.f_58088711.f_25268871.m_31350030(), KeyboardInputUtil.isKeyDown(mc.f_58088711.f_25268871.m_31350030()));
-         C_23708450.m_57566831(mc.f_58088711.f_20678369.m_31350030(), KeyboardInputUtil.isKeyDown(mc.f_58088711.f_20678369.m_31350030()));
-         C_23708450.m_57566831(mc.f_58088711.f_89071996.m_31350030(), KeyboardInputUtil.isKeyDown(mc.f_58088711.f_89071996.m_31350030()));
-         C_23708450.m_57566831(mc.f_58088711.f_94470987.m_31350030(), KeyboardInputUtil.isKeyDown(mc.f_58088711.f_94470987.m_31350030()));
-         C_23708450.m_57566831(mc.f_58088711.f_50204069.m_31350030(), KeyboardInputUtil.isKeyDown(mc.f_58088711.f_50204069.m_31350030()));
+         KeyBinding.set(mc.options.forwardKey.getKeyCode(), KeyboardInputUtil.isKeyDown(mc.options.forwardKey.getKeyCode()));
+         KeyBinding.set(mc.options.backKey.getKeyCode(), KeyboardInputUtil.isKeyDown(mc.options.backKey.getKeyCode()));
+         KeyBinding.set(mc.options.rightKey.getKeyCode(), KeyboardInputUtil.isKeyDown(mc.options.rightKey.getKeyCode()));
+         KeyBinding.set(mc.options.leftKey.getKeyCode(), KeyboardInputUtil.isKeyDown(mc.options.leftKey.getKeyCode()));
+         KeyBinding.set(mc.options.sneakKey.getKeyCode(), KeyboardInputUtil.isKeyDown(mc.options.sneakKey.getKeyCode()));
+         KeyBinding.set(mc.options.jumpKey.getKeyCode(), KeyboardInputUtil.isKeyDown(mc.options.jumpKey.getKeyCode()));
+         KeyBinding.set(mc.options.sprintKey.getKeyCode(), KeyboardInputUtil.isKeyDown(mc.options.sprintKey.getKeyCode()));
          if (ClientManagers.moduleManager.sprint.isToggled()) {
-            C_23708450.m_57566831(mc.f_58088711.f_50204069.m_31350030(), true);
+            KeyBinding.set(mc.options.sprintKey.getKeyCode(), true);
          }
       }
    }
 
    @Override
    public void onEarlyTick() {
-      if (this.mode.getSelectedValue().equals("New") && mc.f_28396371.f_25936683.f_66294390 == this.pendingWindowId) {
-         mc.m_52715402((C_85740840)null);
-         mc.f_28396371.f_92520382.m_43500316(new C_07273679(mc.f_28396371.f_25936683.f_66294390));
+      if (this.mode.getSelectedValue().equals("New") && mc.player.menu.networkId == this.pendingWindowId) {
+         mc.openScreen((Screen)null);
+         mc.player.networkHandler.sendPacket(new CloseInventoryMenuC2SPacket(mc.player.menu.networkId));
          this.pendingWindowId = -1337;
       }
    }
 
    @Override
    public void onRender3D(float partialTicks) {
-      if (mc.f_28396371.f_25936683.f_66294390 == this.pendingWindowId && this.mode.getSelectedValue().equals("New")) {
-         mc.m_52715402((C_85740840)null);
-         mc.f_28396371.f_92520382.m_43500316(new C_07273679(mc.f_28396371.f_25936683.f_66294390));
+      if (mc.player.menu.networkId == this.pendingWindowId && this.mode.getSelectedValue().equals("New")) {
+         mc.openScreen((Screen)null);
+         mc.player.networkHandler.sendPacket(new CloseInventoryMenuC2SPacket(mc.player.menu.networkId));
          this.pendingWindowId = -1337;
       }
    }
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_37565076 && !this.windowListenTimer.reached(5000L)) {
-         C_37565076 packet2 = (C_37565076)packet;
-         if (packet2.m_94737356() == 45) {
-            this.pendingWindowId = packet2.m_82298704();
+      Packet packet = event.getPacket();
+      if (packet instanceof OpenInventoryMenuS2CPacket && !this.windowListenTimer.reached(5000L)) {
+         OpenInventoryMenuS2CPacket packet2 = (OpenInventoryMenuS2CPacket)packet;
+         if (packet2.getSize() == 45) {
+            this.pendingWindowId = packet2.getMenuId();
             if (this.mode.getSelectedValue().equals("Old")) {
                event.cancel();
-               mc.f_28396371.f_92520382.m_43500316(new C_07273679(packet2.m_82298704()));
+               mc.player.networkHandler.sendPacket(new CloseInventoryMenuC2SPacket(packet2.getMenuId()));
             }
          }
       }

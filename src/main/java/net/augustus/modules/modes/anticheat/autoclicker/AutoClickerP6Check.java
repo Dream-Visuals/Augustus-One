@@ -6,11 +6,11 @@ import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.math.NumberFormatUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
 
 public class AutoClickerP6Check extends ModuleMode {
    private final ArrayList stdDevHistory;
@@ -22,16 +22,16 @@ public class AutoClickerP6Check extends ModuleMode {
    private final ArrayList meanHistory;
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_48895263 && !mc.f_17639899.f_02920086) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof ArmSwingC2SPacket && !mc.interactionManager.isMiningBlock) {
          this.missedSwingsThisTick++;
       }
 
-      if (packet instanceof C_94816707 && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+      if (packet instanceof PlayerInteractEntityC2SPacket && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK) {
          this.missedSwingsThisTick = Math.max(0, this.missedSwingsThisTick - 1);
       }
 
-      if (packet instanceof C_20099658) {
+      if (packet instanceof PlayerMoveC2SPacket) {
          this.idleTickCount = this.missedSwingsThisTick == 0 ? this.idleTickCount + 1 : 0;
          if (this.idleTickCount > 4) {
             return;

@@ -12,7 +12,7 @@ public enum FollowList {
 
    public final IDatatypeFor datatype;
 
-   private FollowList(IDatatypeFor datatypeFor) {
+   FollowList(IDatatypeFor datatypeFor) {
       this.datatype = datatypeFor;
    }
 }

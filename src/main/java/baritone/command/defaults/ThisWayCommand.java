@@ -27,7 +27,7 @@ public class ThisWayCommand extends Command {
    @Override
    public void execute(String str, IArgConsumer argConsumer) throws CommandException {
       argConsumer.requireExactly(1);
-      GoalXZ goalXZ = GoalXZ.fromDirection(this.ctx.playerFeetAsVec(), this.ctx.player().f_50412996, (Double)argConsumer.getAs(Double.class));
+      GoalXZ goalXZ = GoalXZ.fromDirection(this.ctx.playerFeetAsVec(), this.ctx.player().headYaw, (Double)argConsumer.getAs(Double.class));
       this.baritone.getCustomGoalProcess().setGoal(goalXZ);
       this.logDirect2(String.format("Goal: %s", goalXZ));
    }

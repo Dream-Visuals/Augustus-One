@@ -2,21 +2,21 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.LoadWorldListener;
-import net.minecraft.unmapped.C_64041439;
+import net.minecraft.world.World;
 
 public class EventLoadWorld extends AbstractEvent<LoadWorldListener> {
    public static final int ID = 17;
-   private C_64041439 world;
+   private World world;
 
-   public C_64041439 getWorld() {
+   public World getWorld() {
       return this.world;
    }
 
-   public static void reset(EventLoadWorld event, C_64041439 world2) {
+   public static void reset(EventLoadWorld event, World world2) {
       event.setWorld(world2);
    }
 
-   private void setWorld(C_64041439 world2) {
+   private void setWorld(World world2) {
       this.world = world2;
    }
 

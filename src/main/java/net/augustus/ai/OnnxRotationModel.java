@@ -55,7 +55,7 @@ public final class OnnxRotationModel {
       if (this.session != null) {
          try {
             this.session.close();
-         } catch (OrtException e) {
+         } catch (OrtException var2) {
          }
 
          this.session = null;
@@ -65,30 +65,30 @@ public final class OnnxRotationModel {
    public float[] runInference(float[] floats, long[] longs) {
       if (this.session == null) {
          return null;
-      } else {
-         OnnxTensor onnxTensor = null;
-         Result result = null;
+      }
 
-         Object obj;
-         try {
-            onnxTensor = OnnxTensor.createTensor(this.environment, FloatBuffer.wrap(floats), longs);
-            result = this.session.run(Collections.singletonMap("features", onnxTensor));
-            return unwrapFloatArray(result.get(0).getValue());
-         } catch (OrtException e) {
-            System.err.println("[AiModel] Inference error: " + e.getMessage());
-            obj = null;
-         } finally {
-            if (result != null) {
-               result.close();
-            }
+      OnnxTensor onnxTensor = null;
+      Result result = null;
 
-            if (onnxTensor != null) {
-               onnxTensor.close();
-            }
+      Object obj;
+      try {
+         onnxTensor = OnnxTensor.createTensor(this.environment, FloatBuffer.wrap(floats), longs);
+         result = this.session.run(Collections.singletonMap("features", onnxTensor));
+         return unwrapFloatArray(result.get(0).getValue());
+      } catch (OrtException e) {
+         System.err.println("[AiModel] Inference error: " + e.getMessage());
+         obj = null;
+      } finally {
+         if (result != null) {
+            result.close();
          }
 
-         return (float[])obj;
+         if (onnxTensor != null) {
+            onnxTensor.close();
+         }
       }
+
+      return (float[])obj;
    }
 
    public OnnxRotationModel(File file) {
@@ -103,12 +103,12 @@ public final class OnnxRotationModel {
          this.session = this.environment.createSession(bytes, sessionOptions);
       } catch (UnsatisfiedLinkError e) {
          this.loadError = "ONNX Runtime native library failed to load: " + e.getMessage();
-      } catch (OrtException e) {
-         this.loadError = "OrtException while creating session: " + e.getMessage();
-      } catch (IOException e) {
-         this.loadError = "IO error reading model file: " + e.getMessage();
-      } catch (Exception e) {
-         this.loadError = "Unexpected error loading model: " + e.getClass().getSimpleName() + ": " + e.getMessage();
+      } catch (OrtException e2) {
+         this.loadError = "OrtException while creating session: " + e2.getMessage();
+      } catch (IOException e3) {
+         this.loadError = "IO error reading model file: " + e3.getMessage();
+      } catch (Exception e4) {
+         this.loadError = "Unexpected error loading model: " + e4.getClass().getSimpleName() + ": " + e4.getMessage();
       }
    }
 }

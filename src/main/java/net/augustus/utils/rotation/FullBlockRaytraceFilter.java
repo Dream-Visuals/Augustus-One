@@ -1,7 +1,7 @@
 package net.augustus.utils.rotation;
 
-import net.minecraft.unmapped.C_60248056;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.block.SlabBlock;
 
 public class FullBlockRaytraceFilter {
    public static final FullBlockRaytraceFilter INSTANCE = new FullBlockRaytraceFilter();
@@ -11,18 +11,18 @@ public class FullBlockRaytraceFilter {
       this.active = true;
    }
 
-   public boolean isBlockRaytraceable(C_81592558 block) {
+   public boolean isBlockRaytraceable(Block block) {
       if (!this.active) {
          return true;
       } else {
-         return block instanceof C_60248056
+         return block instanceof SlabBlock
             ? false
-            : block.m_48635736() == 0.0
-               && block.m_87001552() == 0.0
-               && block.m_31019677() == 0.0
-               && block.m_00876361() == 1.0
-               && block.m_34246495() == 1.0
-               && block.m_61749209() == 1.0;
+            : block.getMinX() == 0.0
+               && block.getMinY() == 0.0
+               && block.getMinZ() == 0.0
+               && block.getMaxX() == 1.0
+               && block.getMaxY() == 1.0
+               && block.getMaxZ() == 1.0;
       }
    }
 

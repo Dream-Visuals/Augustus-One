@@ -2,8 +2,8 @@ package baritone.api.pathing.goals;
 
 import baritone.api.utils.BetterBlockPos;
 import baritone.api.utils.SettingsUtil;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 public class GoalStrictDirection implements Goal {
    public final int x;
@@ -44,12 +44,12 @@ public class GoalStrictDirection implements Goal {
       );
    }
 
-   public GoalStrictDirection(C_32594356 pos, C_28786548 facing) {
-      this.x = pos.m_32364273();
-      this.y = pos.m_62825721();
-      this.z = pos.m_23514936();
-      this.dx = facing.m_48689500();
-      this.dz = facing.m_22521050();
+   public GoalStrictDirection(BlockPos pos, Direction facing) {
+      this.x = pos.getX();
+      this.y = pos.getY();
+      this.z = pos.getZ();
+      this.dx = facing.getOffsetX();
+      this.dz = facing.getOffsetZ();
       if (this.dx == 0 && this.dz == 0) {
          throw new IllegalArgumentException(facing + "");
       }

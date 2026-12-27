@@ -5,19 +5,19 @@ public interface MatrixTransformBridge {
 
    void push();
 
-   void rotateX(float f);
+   void rotateX(float var1);
 
-   void rotateZ(float f);
+   void rotateZ(float var1);
 
-   void rotate(float f, float f2, float f3);
+   void rotate(float var1, float var2, float var3);
 
-   void translate(float f, float f2, float f3);
+   void translate(float var1, float var2, float var3);
 
-   void scale(float f, float f2, float f3);
+   void scale(float var1, float var2, float var3);
 
    default Object getNativeStack() {
       return null;
    }
 
-   void rotateY(float f);
+   void rotateY(float var1);
 }

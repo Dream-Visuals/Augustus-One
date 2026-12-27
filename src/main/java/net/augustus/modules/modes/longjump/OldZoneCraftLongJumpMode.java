@@ -24,7 +24,7 @@ public class OldZoneCraftLongJumpMode extends AbstractLongJumpMode implements Up
    @Override
    public void onEnable() {
       this.boosted = false;
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          PlayerUtil.damageSelfShort();
       }
    }
@@ -44,17 +44,17 @@ public class OldZoneCraftLongJumpMode extends AbstractLongJumpMode implements Up
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.f_51635995 > 0) {
-         mc.getTimer().f_18308006 = 1.2F;
+      if (mc.player.damagedTimer > 0) {
+         mc.getTimer().tpsScale = 1.2F;
          MoveUtil.setSpeed(0.48F);
-         mc.f_28396371.f_35148123 = 0.62F;
+         mc.player.velocityY = 0.62F;
          this.boosted = true;
       } else {
-         mc.getTimer().f_18308006 = 1.0F;
+         mc.getTimer().tpsScale = 1.0F;
       }
 
-      if (this.boosted && mc.f_28396371.f_80036488 > 0.0F) {
-         mc.f_28396371.f_35148123 = -0.1;
+      if (this.boosted && mc.player.fallDistance > 0.0F) {
+         mc.player.velocityY = -0.1;
       }
    }
 }

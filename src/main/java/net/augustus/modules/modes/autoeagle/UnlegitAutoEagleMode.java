@@ -20,15 +20,15 @@ import net.augustus.utils.rotation.RayCastUtil;
 import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class UnlegitAutoEagleMode extends AutoEagleMode implements MoveInputListener, TickListener, MouseMoveListener, RayCastListener {
    private final BooleanValue silentRotation;
    private final BooleanValue intave;
    private final BooleanValue midRotation;
-   private C_24654288 targetBlockRayHit;
+   private HitResult targetBlockRayHit;
    private boolean isSneakingInput;
    private long lastMouseMoveTime;
    private long lastTickTime;
@@ -76,20 +76,20 @@ public class UnlegitAutoEagleMode extends AutoEagleMode implements MoveInputList
    public void onEarlyTick() {
       this.targetBlockRayHit = null;
       if (this.isSneakingInput && ((AutoEagle)this.parentModule).isPitchAboveMinimum()) {
-         float rotationYaw = mc.f_28396371.f_80130373;
-         ArrayList<ScaffoldRaycastResult> list = new ArrayList();
+         float rotationYaw = mc.player.yaw;
+         ArrayList list = new ArrayList();
          float f = 0.0F;
 
          for (float i = 72.0F; i < (this.intave.getValue() ? 85 : 90); i += 0.05F) {
             float f2 = RotationUtil.applyPitchGcd(i, ClientManagers.rotationController.getPreviousRotation().pitch);
             if (f2 != f) {
-               C_24654288 hit = RayCastUtil.rayCast(1.0F, rotationYaw, f2);
-               if (hit.f_92820457 == C_25850426.f_13890456
-                  && BlockUtil.isSolidBlock(hit.m_76126067())
-                  && hit.f_72698539 != C_28786548.f_49145803
-                  && hit.f_72698539 != C_28786548.f_59813843
-                  && hit.m_76126067().m_62825721() < mc.f_28396371.f_31030949
-                  && (hit.f_94083482.f_95060918 % 1.0 < 0.88 && hit.f_94083482.f_95060918 % 1.0 > 0.18 || !this.intave.getValue())) {
+               HitResult hit = RayCastUtil.rayCast(1.0F, rotationYaw, f2);
+               if (hit.type == Type.BLOCK
+                  && BlockUtil.isSolidBlock(hit.getPos())
+                  && hit.face != Direction.DOWN
+                  && hit.face != Direction.UP
+                  && hit.getPos().getY() < mc.player.y
+                  && (hit.facePos.y % 1.0 < 0.88 && hit.facePos.y % 1.0 > 0.18 || !this.intave.getValue())) {
                   list.add(new ScaffoldRaycastResult(hit, f2));
                }
             }
@@ -100,7 +100,7 @@ public class UnlegitAutoEagleMode extends AutoEagleMode implements MoveInputList
          if (!list.isEmpty()) {
             ScaffoldRaycastResult scaffoldRaycastResult = (ScaffoldRaycastResult)list.get(0);
             if (this.intave.getValue()) {
-               for (ScaffoldRaycastResult scaffoldRaycastResult2 : list) {
+               for (ScaffoldRaycastResult scaffoldRaycastResult2 : (Iterable<ScaffoldRaycastResult>)(Iterable)list) {
                   if (scaffoldRaycastResult2 == null || scaffoldRaycastResult2.pitch < scaffoldRaycastResult.pitch) {
                      scaffoldRaycastResult = scaffoldRaycastResult2;
                   }
@@ -122,7 +122,7 @@ public class UnlegitAutoEagleMode extends AutoEagleMode implements MoveInputList
             Module parentModule2 = this.parentModule;
             float pitch = scaffoldRaycastResult.pitch;
             ClientManagers.rotationController.requestPitch(pitch, -2, parentModule2);
-            this.pitchMouseDelta = RotationUtil.computeMouseDeltas(0.0F, scaffoldRaycastResult.pitch, mc.f_28396371.f_80130373, mc.f_28396371.f_03549461)[1];
+            this.pitchMouseDelta = RotationUtil.computeMouseDeltas(0.0F, scaffoldRaycastResult.pitch, mc.player.yaw, mc.player.pitch)[1];
             this.targetBlockRayHit = scaffoldRaycastResult.hitResult;
          }
       }
@@ -137,8 +137,8 @@ public class UnlegitAutoEagleMode extends AutoEagleMode implements MoveInputList
    @Override
    public void onRayCast() {
       if (this.targetBlockRayHit != null) {
-         C_24654288 targetBlockRayHit2 = this.targetBlockRayHit;
-         mc.f_81460813 = targetBlockRayHit2;
+         HitResult targetBlockRayHit2 = this.targetBlockRayHit;
+         mc.crosshairTarget = targetBlockRayHit2;
       }
    }
 
@@ -184,9 +184,9 @@ public class UnlegitAutoEagleMode extends AutoEagleMode implements MoveInputList
    }
 
    private double computeHitCenterOffset(ScaffoldRaycastResult scaffoldRaycastResult, float f) {
-      C_24654288 hit = RayTraceUtil.rayTraceDefaultReach(1.0F, f, scaffoldRaycastResult.pitch);
-      if (hit != null && hit.m_76126067() != null && hit.f_94083482 != null) {
-         double d = hit.f_94083482.f_95060918 % 1.0;
+      HitResult hit = RayTraceUtil.rayTraceDefaultReach(1.0F, f, scaffoldRaycastResult.pitch);
+      if (hit != null && hit.getPos() != null && hit.facePos != null) {
+         double d = hit.facePos.y % 1.0;
          return Math.abs(0.5 - d);
       } else {
          return 100.0;

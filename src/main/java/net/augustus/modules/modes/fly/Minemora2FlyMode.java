@@ -11,8 +11,8 @@ public class Minemora2FlyMode extends FlyMode {
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371.f_47825615) {
-         mc.f_28396371.m_47773948();
+      if (mc.player.onGround) {
+         mc.player.jump();
       }
    }
 
@@ -22,15 +22,15 @@ public class Minemora2FlyMode extends FlyMode {
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.f_35148123 > 0.0) {
-         mc.f_28396371.f_35148123 += 0.02F;
+      if (mc.player.velocityY > 0.0) {
+         mc.player.velocityY += 0.02F;
       }
 
-      if (mc.f_28396371.f_41909716 % 4 == 0 && mc.f_28396371.f_35148123 < 0.0) {
-         mc.f_28396371.f_35148123 = 0.02;
-         mc.getTimer().f_18308006 = 0.6F;
+      if (mc.player.ticks % 4 == 0 && mc.player.velocityY < 0.0) {
+         mc.player.velocityY = 0.02;
+         mc.getTimer().tpsScale = 0.6F;
       } else {
-         mc.getTimer().f_18308006 = 0.8F;
+         mc.getTimer().tpsScale = 0.8F;
       }
    }
 

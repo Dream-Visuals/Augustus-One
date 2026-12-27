@@ -45,26 +45,24 @@ import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.EntityMovementPredictor;
 import net.augustus.utils.world.BlockUtil;
 import net.augustus.viaversion.packet.C0APacketSwingHand;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_34399650;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_43232316;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_71252617;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_39385348.C_47412649;
-import net.minecraft.unmapped.C_43232316.C_83211847;
-import net.minecraft.unmapped.C_94816707.C_11587539;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Status;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class BackTrack
    extends Module
@@ -123,7 +121,7 @@ public class BackTrack
    private final ColorSetting classicColor2;
    private final DoubleValue lineWidthMe;
    public final BlurShadowSettings player;
-   private C_74425583 currentTarget;
+   private LivingEntity currentTarget;
    private boolean wasDelayingIncoming;
    private boolean attackedTarget;
    private boolean backtracking;
@@ -233,8 +231,9 @@ public class BackTrack
          .markVisualOnly();
       Color color2 = new Color(0, 255, 0, 0);
       SettingGroup targetESPs2 = this.targetESPs;
+      Color color3 = color2;
       String str15 = "ClassicColorTarget";
-      this.classicColor = (ColorSetting)((ColorSetting)((ColorSetting)new ColorSetting(this, str15, color2, targetESPs2).withDisplayName("ClassicColor"))
+      this.classicColor = (ColorSetting)((ColorSetting)((ColorSetting)new ColorSetting(this, str15, color3, targetESPs2).withDisplayName("ClassicColor"))
             .withVisibility(() -> this.isTargetClassicColorVisible()))
          .markVisualOnly();
       this.lineWidthTarget = (DoubleValue)new DoubleValue(this, "LineWidthTarget", 3.0, 0.0, 10.0, 0, this.targetESPs)
@@ -255,8 +254,9 @@ public class BackTrack
       this.onlyInThirdPerson = (BooleanValue)new BooleanValue(this, "OnlyInThirdPerson", true, this.playerESPs).markVisualOnly();
       Color color4 = new Color(0, 255, 0, 0);
       targetESPs2 = this.playerESPs;
+      color3 = color4;
       str15 = "ClassicColorMe";
-      this.classicColor2 = (ColorSetting)((ColorSetting)((ColorSetting)new ColorSetting(this, str15, color4, targetESPs2).withDisplayName("ClassicColor"))
+      this.classicColor2 = (ColorSetting)((ColorSetting)((ColorSetting)new ColorSetting(this, str15, color3, targetESPs2).withDisplayName("ClassicColor"))
             .withVisibility(() -> this.isPlayerClassicColorVisible()))
          .markVisualOnly();
       DoubleValue lineWidthMeSetting = new DoubleValue(this, "LineWidthMe", 3.0, 0.0, 10.0, 0, this.playerESPs).named("LineWidth");
@@ -305,7 +305,7 @@ public class BackTrack
 
    @Override
    public void onDisable() {
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
       this.currentTarget = null;
    }
 
@@ -323,7 +323,7 @@ public class BackTrack
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.currentTarget = null;
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
    }
 
    @Override
@@ -338,10 +338,10 @@ public class BackTrack
 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
-      C_03562565 packet = event.getPacket();
-      C_57778754 thePlayer = mc.f_28396371;
-      C_34399650 theWorld = mc.f_26407825;
-      if (thePlayer != null && packet instanceof C_27971442 && ((C_27971442)packet).m_74342766() == thePlayer.m_27036738()) {
+      Packet packet = event.getPacket();
+      LocalClientPlayerEntity thePlayer = mc.player;
+      ClientWorld theWorld = mc.world;
+      if (thePlayer != null && packet instanceof EntityVelocityS2CPacket && ((EntityVelocityS2CPacket)packet).getId() == thePlayer.getNetworkId()) {
          this.setReceivedVelocity(true);
          this.setWaitingForHurtTime(true);
       }
@@ -351,8 +351,7 @@ public class BackTrack
       }
 
       this.wasDelayingIncoming = ClientManagers.moduleManager.packetHandler.isDelayingIncoming();
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "ClassicBackTrack":
             if (this.dynamicClassic.getValue() && this.classicBacktrackActive) {
                double d = 3.0;
@@ -362,20 +361,20 @@ public class BackTrack
             }
             break;
          case "BackTrack":
-            C_74425583 currentTarget3 = this.currentTarget;
+            LivingEntity currentTarget3 = this.currentTarget;
             this.setSuffix(Math.max(0, this.currentDelayMs) + " ms");
-            if (theWorld == null || thePlayer == null || thePlayer.f_41909716 < 10 || theWorld.f_97717459 == null) {
+            if (theWorld == null || thePlayer == null || thePlayer.ticks < 10 || theWorld.entities == null) {
                return;
             }
 
             if (currentTarget3 != null) {
-               C_94584382 serverEntityPos = this.getServerEntityPos(currentTarget3);
+               Vec3d serverEntityPos = this.getServerEntityPos(currentTarget3);
                double[] doubles;
                if (this.predict.getValue()
                   && (
-                     currentTarget3.realPosX != serverEntityPos.f_96140729
-                        || currentTarget3.realPosY != serverEntityPos.f_95060918
-                        || currentTarget3.realPosZ != serverEntityPos.f_88390642
+                     currentTarget3.realPosX != serverEntityPos.x
+                        || currentTarget3.realPosY != serverEntityPos.y
+                        || currentTarget3.realPosZ != serverEntityPos.z
                   )) {
                   synchronized (this.predictedTargetPos) {
                      doubles = this.predictedTargetPos;
@@ -384,23 +383,23 @@ public class BackTrack
                   doubles = new double[]{currentTarget3.realPosX, currentTarget3.realPosY, currentTarget3.realPosZ};
                }
 
-               C_82690114 box = RotationUtil.createEntityBoxAt(currentTarget3, serverEntityPos);
+               Box box = RotationUtil.createEntityBoxAt(currentTarget3, serverEntityPos);
                double d2 = doubles[0];
                double d3 = doubles[1];
-               C_82690114 box2 = RotationUtil.createEntityBoxAt(currentTarget3, d2, d3, doubles[2]);
-               C_94584382 nearestPointInBox = RotationUtil.getNearestPointInBox(thePlayer, box);
-               C_94584382 nearestPointInBox2 = RotationUtil.getNearestPointInBox(thePlayer, box2);
-               C_94584382 positionEyes = thePlayer.m_53162711(1.0F);
+               Box box2 = RotationUtil.createEntityBoxAt(currentTarget3, d2, d3, doubles[2]);
+               Vec3d nearestPointInBox = RotationUtil.getNearestPointInBox(thePlayer, box);
+               Vec3d nearestPointInBox2 = RotationUtil.getNearestPointInBox(thePlayer, box2);
+               Vec3d positionEyes = thePlayer.getEyePosition(1.0F);
                if (this.passesClickCheck()
                   && this.checkHurtTimeCondition(thePlayer)
-                  && this.betweenBacktracksTimer.reached((long)this.delayBetweenBacktrack.getLastIntValue())
+                  && this.betweenBacktracksTimer.reached(this.delayBetweenBacktrack.getLastIntValue())
                   && this.checkAbortAndStartDistance(thePlayer, ClientManagers.moduleManager.packetHandler.isDelayingIncoming(), currentTarget3)) {
-                  d3 = positionEyes.m_74339345(nearestPointInBox2);
-                  if (this.exceedsDistanceThreshold(d3, positionEyes.m_74339345(nearestPointInBox)) && this.isWithinMaxHitRange(thePlayer, currentTarget3)) {
+                  d3 = positionEyes.distanceTo(nearestPointInBox2);
+                  if (this.exceedsDistanceThreshold(d3, positionEyes.distanceTo(nearestPointInBox)) && this.isWithinMaxHitRange(thePlayer, currentTarget3)) {
                      long currentDelayMs2 = this.currentDelayMs;
                      if (!this.backtrackDurationTimer.reached(currentDelayMs2)) {
                         if (this.dynamic.getValue()) {
-                           if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() || positionEyes.m_74339345(nearestPointInBox2) > 3.0) {
+                           if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() || positionEyes.distanceTo(nearestPointInBox2) > 3.0) {
                               event.setDelayedWithTarget(true, currentTarget3, 3.0);
                            }
                         } else {
@@ -437,7 +436,7 @@ public class BackTrack
             this.wasBacktracking = event.isDelayed();
             break;
          case "LagTrack":
-            if (theWorld == null || thePlayer == null || thePlayer.f_41909716 < 10 || theWorld.f_97717459 == null) {
+            if (theWorld == null || thePlayer == null || thePlayer.ticks < 10 || theWorld.entities == null) {
                return;
             }
 
@@ -447,30 +446,28 @@ public class BackTrack
             this.incomingReady = !event.isDelayed();
             break;
          case "Ping":
-            C_74425583 currentTarget4 = this.currentTarget;
+            LivingEntity currentTarget4 = this.currentTarget;
             this.setSuffix(this.pingDelay.getLastIntValue() + " ms");
             if (currentTarget4 != null
                && theWorld != null
                && thePlayer != null
-               && thePlayer.f_41909716 >= 10
-               && theWorld.f_97717459 != null
+               && thePlayer.ticks >= 10
+               && theWorld.entities != null
                && currentTarget4.interpolatedServerPos != null) {
-               C_94584382 positionEyes2 = thePlayer.m_53162711(1.0F);
-               C_94584382 vec = RotationUtil.clampPointToBox(
-                  positionEyes2, RotationUtil.createEntityBoxAt(currentTarget4, this.getServerEntityPos(currentTarget4))
-               );
+               Vec3d positionEyes2 = thePlayer.getEyePosition(1.0F);
+               Vec3d vec = RotationUtil.clampPointToBox(positionEyes2, RotationUtil.createEntityBoxAt(currentTarget4, this.getServerEntityPos(currentTarget4)));
                double realPosZ = currentTarget4.realPosZ;
                double realPosY = currentTarget4.realPosY;
-               C_94584382 vec2 = RotationUtil.clampPointToBox(
+               Vec3d vec2 = RotationUtil.clampPointToBox(
                   positionEyes2, RotationUtil.createEntityBoxAt(currentTarget4, currentTarget4.realPosX, realPosY, realPosZ)
                );
-               if (this.exceedsDistanceThreshold(positionEyes2.m_74339345(vec2), positionEyes2.m_74339345(vec))
+               if (this.exceedsDistanceThreshold(positionEyes2.distanceTo(vec2), positionEyes2.distanceTo(vec))
                   && this.betweenBacktracksTimer.reached(this.delayBetweenBacktrackPing.getValue())
                   && this.checkHurtTimeCondition(thePlayer)
                   && this.checkAbortAndStartDistance(thePlayer, ClientManagers.moduleManager.packetHandler.isDelayingIncoming(), currentTarget4)
                   && this.isWithinMaxHitRange(thePlayer, currentTarget4)) {
                   if (this.dynamicPing.getValue()) {
-                     if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() || positionEyes2.m_74339345(vec2) > 3.0) {
+                     if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() || positionEyes2.distanceTo(vec2) > 3.0) {
                         event.setIncomingDelayWithTarget(this.pingDelay.getLastIntValue(), currentTarget4, 3.0);
                      }
                   } else {
@@ -497,8 +494,8 @@ public class BackTrack
       }
    }
 
-   private boolean checkAbortAndStartDistance(C_57778754 player2, boolean flag, C_74425583 entity) {
-      C_94584382 positionEyes = player2.m_53162711(1.0F);
+   private boolean checkAbortAndStartDistance(LocalClientPlayerEntity player2, boolean flag, LivingEntity entity) {
+      Vec3d positionEyes = player2.getEyePosition(1.0F);
       if (flag) {
          if (this.abortCriterion.getSelectedValue().equals("None")) {
             return true;
@@ -507,72 +504,69 @@ public class BackTrack
          } else {
             return !this.abortCriterion.getSelectedValue().equals("OnRange")
                ? false
-               : positionEyes.m_74339345(RotationUtil.getNearestPointFromEntity(player2, entity)) > this.stopOnAttackRange.getValue()
-                  || entity.f_51635995 > this.stopOnAttackMaxHurtTime.getValue();
+               : positionEyes.distanceTo(RotationUtil.getNearestPointFromEntity(player2, entity)) > this.stopOnAttackRange.getValue()
+                  || entity.damagedTimer > this.stopOnAttackMaxHurtTime.getValue();
          }
       } else {
          boolean flag2 = true;
          if (this.abortCriterion.getSelectedValue().equals("OnRange")) {
-            flag2 = positionEyes.m_74339345(RotationUtil.getNearestPointFromEntity(player2, entity)) > this.stopOnAttackRange.getValue()
-               || entity.f_51635995 > this.stopOnAttackMaxHurtTime.getValue();
+            flag2 = positionEyes.distanceTo(RotationUtil.getNearestPointFromEntity(player2, entity)) > this.stopOnAttackRange.getValue()
+               || entity.damagedTimer > this.stopOnAttackMaxHurtTime.getValue();
          }
 
          double realPosZ = entity.realPosZ;
          double realPosY = entity.realPosY;
-         C_94584382 vec = RotationUtil.clampPointToBox(positionEyes, RotationUtil.createEntityBoxAt(entity, entity.realPosX, realPosY, realPosZ));
-         return (!this.checkStartDistance.getValue() || positionEyes.m_74339345(vec) > this.startDistance.getValue()) && flag2;
+         Vec3d vec = RotationUtil.clampPointToBox(positionEyes, RotationUtil.createEntityBoxAt(entity, entity.realPosX, realPosY, realPosZ));
+         return (!this.checkStartDistance.getValue() || positionEyes.distanceTo(vec) > this.startDistance.getValue()) && flag2;
       }
    }
 
-   private boolean isWithinMaxHitRange(C_57778754 player2, C_74425583 entity) {
+   private boolean isWithinMaxHitRange(LocalClientPlayerEntity player2, LivingEntity entity) {
       return player2.getServerPos().distanceTo(entity.realPosX, entity.realPosY, entity.realPosZ) < this.maxHitRange.getLastValue();
    }
 
-   public boolean isWithinServerHitRange(C_74425583 entity) {
-      double d = mc.f_28396371.m_52308176(entity) ? 6.0 : Math.min(6.0, this.getEffectiveReach());
-      return mc.f_28396371.getServerPos().distanceTo(entity.realPosX, entity.realPosY, entity.realPosZ) < d;
+   public boolean isWithinServerHitRange(LivingEntity entity) {
+      double d = mc.player.canSee(entity) ? 6.0 : Math.min(6.0, this.getEffectiveReach());
+      return mc.player.getServerPos().distanceTo(entity.realPosX, entity.realPosY, entity.realPosZ) < d;
    }
 
    @Override
    public void onEarlyTick() {
       if (this.stopBackTrackAtHurtTime.getValue()) {
-         if (mc.f_28396371.f_51635995 == 10) {
+         if (mc.player.damagedTimer == 10) {
             this.setWaitingForHurtTime(false);
-         } else if (mc.f_28396371.f_51635995 == 0) {
+         } else if (mc.player.damagedTimer == 0) {
             this.setReceivedVelocity(false);
          }
       }
 
       if (this.mode.getSelectedValue().equals("ClassicBackTrack") && this.currentTarget != null) {
          this.setSuffix(Math.max(0, this.classicBackTrackDelay.getLastIntValue()) + " ms");
-         double posZ = this.currentTarget.f_97691941;
-         double posY = this.currentTarget.f_31030949;
-         double posX = this.currentTarget.f_78826675;
-         C_82690114 box = RotationUtil.createEntityBoxAt(this.currentTarget, posX, posY, posZ);
+         double posZ = this.currentTarget.z;
+         double posY = this.currentTarget.y;
+         double posX = this.currentTarget.x;
+         Box box = RotationUtil.createEntityBoxAt(this.currentTarget, posX, posY, posZ);
          double realPosZ = this.currentTarget.realPosZ;
          double realPosY = this.currentTarget.realPosY;
          double realPosX = this.currentTarget.realPosX;
-         C_82690114 box2 = RotationUtil.createEntityBoxAt(this.currentTarget, realPosX, realPosY, realPosZ);
-         C_94584382 nearestPointInBox = RotationUtil.getNearestPointInBox(box);
-         C_94584382 nearestPointInBox2 = RotationUtil.getNearestPointInBox(box2);
-         C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
-         double d = mc.f_28396371.getPrevServerPos().f_96140729 + (mc.f_28396371.getServerPos().f_96140729 - mc.f_28396371.getPrevServerPos().f_96140729) / 3.0;
-         double d2 = mc.f_28396371.getPrevServerPos().f_95060918
-            + (mc.f_28396371.getServerPos().f_95060918 - mc.f_28396371.getPrevServerPos().f_95060918) / 3.0;
-         double d3 = mc.f_28396371.getPrevServerPos().f_88390642
-            + (mc.f_28396371.getServerPos().f_88390642 - mc.f_28396371.getPrevServerPos().f_88390642) / 3.0;
-         C_82690114 box3 = RotationUtil.createEntityBoxAt(mc.f_28396371, d, d2, d3);
-         C_94584382 positionEyes2 = this.currentTarget.m_53162711(1.0F);
-         C_94584382 vec = RotationUtil.clampPointToBox(positionEyes2, box3);
-         if ((!this.onlyWhenNeed.getValue() || positionEyes2.m_74339345(vec) > 3.0 || mc.f_28396371.f_51635995 < 8 && mc.f_28396371.f_51635995 > 3)
+         Box box2 = RotationUtil.createEntityBoxAt(this.currentTarget, realPosX, realPosY, realPosZ);
+         Vec3d nearestPointInBox = RotationUtil.getNearestPointInBox(box);
+         Vec3d nearestPointInBox2 = RotationUtil.getNearestPointInBox(box2);
+         Vec3d positionEyes = mc.player.getEyePosition(1.0F);
+         double d = mc.player.getPrevServerPos().x + (mc.player.getServerPos().x - mc.player.getPrevServerPos().x) / 3.0;
+         double d2 = mc.player.getPrevServerPos().y + (mc.player.getServerPos().y - mc.player.getPrevServerPos().y) / 3.0;
+         double d3 = mc.player.getPrevServerPos().z + (mc.player.getServerPos().z - mc.player.getPrevServerPos().z) / 3.0;
+         Box box3 = RotationUtil.createEntityBoxAt(mc.player, d, d2, d3);
+         Vec3d positionEyes2 = this.currentTarget.getEyePosition(1.0F);
+         Vec3d vec = RotationUtil.clampPointToBox(positionEyes2, box3);
+         if ((!this.onlyWhenNeed.getValue() || positionEyes2.distanceTo(vec) > 3.0 || mc.player.damagedTimer < 8 && mc.player.damagedTimer > 3)
             && this.passesClickCheck()
-            && this.exceedsDistanceThreshold(positionEyes.m_74339345(nearestPointInBox2), positionEyes.m_74339345(nearestPointInBox))) {
-            C_74425583 currentTarget2 = this.currentTarget;
-            if (this.isWithinMaxHitRange(mc.f_28396371, currentTarget2)
-               && !this.backtrackDurationTimer.reached((long)this.classicBackTrackDelay.getLastIntValue())) {
+            && this.exceedsDistanceThreshold(positionEyes.distanceTo(nearestPointInBox2), positionEyes.distanceTo(nearestPointInBox))) {
+            LivingEntity currentTarget2 = this.currentTarget;
+            if (this.isWithinMaxHitRange(mc.player, currentTarget2) && !this.backtrackDurationTimer.reached(this.classicBackTrackDelay.getLastIntValue())) {
                if (!this.dynamicClassic.getValue()
                   || ClientManagers.moduleManager.packetHandler.isDelayingIncoming()
-                  || positionEyes.m_74339345(nearestPointInBox2) > 3.0) {
+                  || positionEyes.distanceTo(nearestPointInBox2) > 3.0) {
                   this.classicBacktrackActive = true;
                }
 
@@ -581,7 +575,7 @@ public class BackTrack
          }
 
          if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming()) {
-            mc.m_55181026().m_35397109().receivePacketAsync(new PacketFlushMarker());
+            mc.getNetworkHandler().getConnection().receivePacketAsync(new PacketFlushMarker());
          }
 
          this.classicBacktrackActive = false;
@@ -594,11 +588,10 @@ public class BackTrack
 
    @Override
    public void onPreTick() {
-      C_74425583 currentTarget2 = this.currentTarget;
+      LivingEntity currentTarget2 = this.currentTarget;
       this.targetSelection.setCurrentTarget(currentTarget2);
       this.currentTarget = this.findTarget();
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "BackTrack":
             if (this.currentTarget != null) {
                synchronized (this.predictedTargetPos) {
@@ -608,33 +601,31 @@ public class BackTrack
             break;
          case "Gomme":
             this.setSuffix(this.lagPackets.getValue() + "");
-            if (mc.getTimer().f_92994442 >= 1 && mc.f_26407825 != null) {
-               this.gommeLagTicks = this.gommeLagTicks + mc.getTimer().f_92994442;
+            if (mc.getTimer().ticksThisFrame >= 1 && mc.world != null) {
+               this.gommeLagTicks = this.gommeLagTicks + mc.getTimer().ticksThisFrame;
                boolean flag = false;
-               if (this.currentTarget != null && mc.f_28396371 != null && mc.f_26407825 != null) {
-                  double posZ = this.currentTarget.f_97691941;
-                  double posY = this.currentTarget.f_31030949;
-                  double posX = this.currentTarget.f_78826675;
-                  C_94584382 nearestPointInBox = RotationUtil.getNearestPointInBox(RotationUtil.createEntityBoxAt(this.currentTarget, posX, posY, posZ));
+               if (this.currentTarget != null && mc.player != null && mc.world != null) {
+                  double posZ = this.currentTarget.z;
+                  double posY = this.currentTarget.y;
+                  double posX = this.currentTarget.x;
+                  Vec3d nearestPointInBox = RotationUtil.getNearestPointInBox(RotationUtil.createEntityBoxAt(this.currentTarget, posX, posY, posZ));
                   double realPosZ = this.currentTarget.realPosZ;
                   double realPosY = this.currentTarget.realPosY;
                   double realPosX = this.currentTarget.realPosX;
-                  C_94584382 nearestPointInBox2 = RotationUtil.getNearestPointInBox(
-                     RotationUtil.createEntityBoxAt(this.currentTarget, realPosX, realPosY, realPosZ)
-                  );
-                  C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
-                  C_74425583 currentTarget3 = this.currentTarget;
+                  Vec3d nearestPointInBox2 = RotationUtil.getNearestPointInBox(RotationUtil.createEntityBoxAt(this.currentTarget, realPosX, realPosY, realPosZ));
+                  Vec3d positionEyes = mc.player.getEyePosition(1.0F);
+                  LivingEntity currentTarget3 = this.currentTarget;
                   boolean gommeDelaying2 = this.gommeDelaying;
-                  boolean flag2 = this.checkAbortAndStartDistance(mc.f_28396371, gommeDelaying2, currentTarget3);
+                  boolean flag2 = this.checkAbortAndStartDistance(mc.player, gommeDelaying2, currentTarget3);
                   if (this.passesClickCheck()
-                     && this.checkHurtTimeCondition(mc.f_28396371)
-                     && this.exceedsDistanceThreshold(positionEyes.m_74339345(nearestPointInBox2), positionEyes.m_74339345(nearestPointInBox))
+                     && this.checkHurtTimeCondition(mc.player)
+                     && this.exceedsDistanceThreshold(positionEyes.distanceTo(nearestPointInBox2), positionEyes.distanceTo(nearestPointInBox))
                      && flag2) {
-                     C_74425583 currentTarget4 = this.currentTarget;
-                     if (this.isWithinMaxHitRange(mc.f_28396371, currentTarget4)
-                        && mc.f_28396371.m_22973163(this.currentTarget)
-                           < new C_94584382(mc.f_28396371.f_59999765, mc.f_28396371.f_90348373, mc.f_28396371.f_88346412)
-                              .m_74339345(new C_94584382(this.currentTarget.f_78826675, this.currentTarget.f_31030949, this.currentTarget.f_97691941))) {
+                     LivingEntity currentTarget4 = this.currentTarget;
+                     if (this.isWithinMaxHitRange(mc.player, currentTarget4)
+                        && mc.player.distanceTo(this.currentTarget)
+                           < new Vec3d(mc.player.lastX, mc.player.lastY, mc.player.lastZ)
+                              .distanceTo(new Vec3d(this.currentTarget.x, this.currentTarget.y, this.currentTarget.z))) {
                         flag = true;
                      }
                   }
@@ -645,8 +636,8 @@ public class BackTrack
                   this.gommeDelaying = true;
                } else {
                   this.attackedTarget = false;
-                  if (mc.m_55181026() != null && mc.m_55181026().m_35397109() != null) {
-                     mc.m_55181026().m_35397109().m_48086380(new PacketFlushMarker());
+                  if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() != null) {
+                     mc.getNetworkHandler().getConnection().send(new PacketFlushMarker());
                   }
 
                   this.backtracking = true;
@@ -660,56 +651,57 @@ public class BackTrack
 
    @Override
    public void onOutgoingPacketDelay(EventPacketDelay event) {
-      C_03562565 packet = event.getPacket();
-      C_74425583 currentTarget2 = this.currentTarget;
+      Packet packet = event.getPacket();
+      LivingEntity currentTarget2 = this.currentTarget;
       if (this.abortCriterion.getSelectedValue().equals("OnAttack") && currentTarget2 != null) {
          if (this.fixPacketOrder.getValue()
             && (
-               packet instanceof C_98608386
+               packet instanceof PlayerHandActionC2SPacket
                      && (
-                        ((C_98608386)packet).m_94032130() == C_61305662.f_88494245
-                           || ((C_98608386)packet).m_94032130() == C_61305662.f_67971457
-                           || ((C_98608386)packet).m_94032130() == C_61305662.f_00213045
+                        ((PlayerHandActionC2SPacket)packet).getAction() == Action.DROP_ALL_ITEMS
+                           || ((PlayerHandActionC2SPacket)packet).getAction() == Action.DROP_ITEM
+                           || ((PlayerHandActionC2SPacket)packet).getAction() == Action.RELEASE_USE_ITEM
                      )
-                  || packet instanceof C_43232316 && ((C_43232316)packet).m_16524218() == C_83211847.f_80764515
-                  || packet instanceof C_39385348 && ((C_39385348)packet).m_16305494() == C_47412649.f_22390495
-                  || packet instanceof C_18902094
-                     && ((C_18902094)packet).m_16292275() == 255
-                     && ((C_18902094)packet).m_67084381() == 0.0F
-                     && ((C_18902094)packet).m_65351486() == 0.0F
-                     && ((C_18902094)packet).m_62926051() == 0.0F
-                  || packet instanceof C_48895263
+                  || packet instanceof ClientStatusC2SPacket && ((ClientStatusC2SPacket)packet).getStatus() == Status.OPEN_INVENTORY_ACHIEVEMENT
+                  || packet instanceof PlayerMovementActionC2SPacket
+                     && ((PlayerMovementActionC2SPacket)packet).getAction()
+                        == net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action.OPEN_HORSE_INVENTORY
+                  || packet instanceof PlayerUseC2SPacket
+                     && ((PlayerUseC2SPacket)packet).getFace() == 255
+                     && ((PlayerUseC2SPacket)packet).getFaceX() == 0.0F
+                     && ((PlayerUseC2SPacket)packet).getFaceY() == 0.0F
+                     && ((PlayerUseC2SPacket)packet).getFaceZ() == 0.0F
+                  || packet instanceof ArmSwingC2SPacket
                   || packet instanceof C0APacketSwingHand
             )) {
             event.setDelayed(true);
          }
 
-         if (packet instanceof C_94816707
-            && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237
-            && this.stopOnAttackMaxHurtTime.getValue() >= currentTarget2.f_51635995) {
+         if (packet instanceof PlayerInteractEntityC2SPacket
+            && ((PlayerInteractEntityC2SPacket)packet).getAction() == net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action.ATTACK
+            && this.stopOnAttackMaxHurtTime.getValue() >= currentTarget2.damagedTimer) {
             this.attackedTarget = true;
          }
       }
 
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "LagTrack":
             this.setSuffix(this.maxLagPackets.getLastIntValue() + "");
-            C_57778754 thePlayer = mc.f_28396371;
-            C_34399650 theWorld = mc.f_26407825;
-            if (theWorld == null || thePlayer == null || thePlayer.f_41909716 < 10 || theWorld.f_97717459 == null) {
+            LocalClientPlayerEntity thePlayer = mc.player;
+            ClientWorld theWorld = mc.world;
+            if (theWorld == null || thePlayer == null || thePlayer.ticks < 10 || theWorld.entities == null) {
                return;
             }
 
-            if (packet instanceof C_94816707) {
+            if (packet instanceof PlayerInteractEntityC2SPacket) {
                this.attackSentInLag = true;
             }
 
-            if (packet instanceof C_20099658 && this.attackSentInLag) {
+            if (packet instanceof PlayerMoveC2SPacket && this.attackSentInLag) {
                this.movePacketSentAfterAttack = true;
             }
 
-            if (this.lagTrackActive && this.countMode.getSelectedValue().equals("MovePacket") && packet instanceof C_20099658) {
+            if (this.lagTrackActive && this.countMode.getSelectedValue().equals("MovePacket") && packet instanceof PlayerMoveC2SPacket) {
                this.lagPacketCount++;
             }
 
@@ -717,7 +709,7 @@ public class BackTrack
             this.outgoingReady = !event.isDelayed();
             break;
          case "Gomme":
-            if (packet instanceof C_94816707) {
+            if (packet instanceof PlayerInteractEntityC2SPacket) {
                this.gommeAttacked = true;
             }
 
@@ -729,27 +721,26 @@ public class BackTrack
 
    @Override
    public void onGameLoop(EventGameLoop event) {
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "BackTrack":
             long currentDelayMs2 = this.currentDelayMs;
             if (this.backtrackDurationTimer.reached(currentDelayMs2)
                && this.forceDelay.getValue()
                && ClientManagers.moduleManager.packetHandler.isDelayingIncoming()) {
-               mc.m_55181026().m_35397109().receivePacketAsync(new PacketFlushMarker());
+               mc.getNetworkHandler().getConnection().receivePacketAsync(new PacketFlushMarker());
             }
             break;
          case "LagTrack":
-            if (mc.f_26407825 == null || mc.f_28396371 == null || mc.f_28396371.f_41909716 < 10 || mc.f_26407825.f_97717459 == null) {
+            if (mc.world == null || mc.player == null || mc.player.ticks < 10 || mc.world.entities == null) {
                return;
             }
 
             if (this.countMode.getSelectedValue().equals("Tick")) {
-               if (mc.getTimer().f_92994442 >= 1 && this.effectiveLagPackets > this.maxLagPackets.getLastIntValue()) {
-                  mc.m_55181026().m_35397109().receivePacketAsync(new PacketFlushMarker());
+               if (mc.getTimer().ticksThisFrame >= 1 && this.effectiveLagPackets > this.maxLagPackets.getLastIntValue()) {
+                  mc.getNetworkHandler().getConnection().receivePacketAsync(new PacketFlushMarker());
                }
 
-               this.lagPacketCount = this.lagPacketCount + mc.getTimer().f_92994442;
+               this.lagPacketCount = this.lagPacketCount + mc.getTimer().ticksThisFrame;
             }
             break;
          case "Gomme":
@@ -780,11 +771,11 @@ public class BackTrack
 
             if (flag2
                && this.playerESP.getSelectedValue().equals("Classic")
-               && mc.f_28396371 != null
-               && (mc.f_58088711.f_33865429 != 0 || !this.onlyInThirdPerson.getValue())) {
+               && mc.player != null
+               && (mc.options.perspective != 0 || !this.onlyInThirdPerson.getValue())) {
                BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
                RenderPassTask renderPassTask = shaderRenderPass2 -> RenderUtil.drawEntityEspBox(
-                  mc.f_28396371, this.classicColor2, (float)this.lineWidthMe.getValue(), 255, false
+                  mc.player, this.classicColor2, (float)this.lineWidthMe.getValue(), 255, false
                );
                BlurShadowManager.submitRenderTask(false, renderPassTask);
             }
@@ -796,8 +787,7 @@ public class BackTrack
 
    @Override
    public void onRenderEntity(EventRenderEntity event) {
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "Ping":
          case "ClassicBackTrack":
          case "BackTrack":
@@ -806,7 +796,7 @@ public class BackTrack
                && this.currentTarget.equals(event.getEntity())
                && this.isPlayerModelEspMode(this.targetESP)) {
                BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
-               C_71252617 renderer = event.getRenderer();
+               LivingEntityRenderer renderer = event.getRenderer();
                BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackTrackTargetPass(event, renderer, shaderRenderPass));
             }
             break;
@@ -815,17 +805,17 @@ public class BackTrack
             if (ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()) {
                if (this.currentTarget != null && this.currentTarget.equals(event.getEntity()) && this.isPlayerModelEspMode(this.targetESP)) {
                   BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
-                  C_71252617 rendererLivingEntity = event.getRenderer();
+                  LivingEntityRenderer rendererLivingEntity = event.getRenderer();
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderLagTrackTargetPass(event, rendererLivingEntity, shaderRenderPass2));
                }
 
                if (this.currentTarget != null
-                  && mc.f_28396371 != null
-                  && mc.f_28396371.equals(event.getEntity())
+                  && mc.player != null
+                  && mc.player.equals(event.getEntity())
                   && this.isPlayerModelEspMode(this.playerESP)
-                  && (mc.f_58088711.f_33865429 != 0 || !this.onlyInThirdPerson.getValue())) {
+                  && (mc.options.perspective != 0 || !this.onlyInThirdPerson.getValue())) {
                   BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
-                  C_71252617 renderer3 = event.getRenderer();
+                  LivingEntityRenderer renderer3 = event.getRenderer();
                   BlurShadowManager.submitRenderTask(
                      false, shaderRenderPass3 -> this.renderPlayerModel(event, renderer3, this.playerESP.getSelectedValue().equals("PlayerModelArmor"))
                   );
@@ -834,31 +824,35 @@ public class BackTrack
       }
    }
 
-   private C_94584382 getServerEntityPos(C_74425583 entity) {
-      return new C_94584382(entity.f_16319839 / 32.0, entity.f_59722398 / 32.0, entity.f_79826809 / 32.0);
+   private Vec3d getServerEntityPos(LivingEntity entity) {
+      return new Vec3d(entity.lastKnownX / 32.0, entity.lastKnownY / 32.0, entity.lastKnownZ / 32.0);
    }
 
    private boolean passesClickCheck() {
       return MouseInputUtil.isButtonDown(0) || !this.clickCheck.getValue();
    }
 
-   private boolean checkHurtTimeCondition(C_57778754 player2) {
+   private boolean checkHurtTimeCondition(LocalClientPlayerEntity player2) {
       if (!this.stopBackTrackAtHurtTime.getValue()) {
          this.setWaitingForHurtTime(false);
          this.setReceivedVelocity(false);
          return true;
-      } else if (this.isReceivedVelocity() && this.isWaitingForHurtTime()) {
-         return false;
-      } else if (!this.isReceivedVelocity()) {
-         return true;
-      } else {
-         boolean flag3 = player2.f_51635995 <= this.continueWithBackTrackAtHurtTime.getValue();
-         if (flag3) {
-            this.setReceivedVelocity(false);
-         }
-
-         return flag3;
       }
+
+      if (this.isReceivedVelocity() && this.isWaitingForHurtTime()) {
+         return false;
+      }
+
+      if (!this.isReceivedVelocity()) {
+         return true;
+      }
+
+      boolean flag3 = player2.damagedTimer <= this.continueWithBackTrackAtHurtTime.getValue();
+      if (flag3) {
+         this.setReceivedVelocity(false);
+      }
+
+      return flag3;
    }
 
    private boolean isPlayerModelEspMode(StringValue booleansSetting) {
@@ -890,17 +884,17 @@ public class BackTrack
    }
 
    private boolean shouldContinueLagTrack() {
-      C_74425583 currentTarget2 = this.currentTarget;
-      C_57778754 thePlayer = mc.f_28396371;
-      if (currentTarget2 != null && thePlayer != null && mc.f_26407825 != null) {
+      LivingEntity currentTarget2 = this.currentTarget;
+      LocalClientPlayerEntity thePlayer = mc.player;
+      if (currentTarget2 != null && thePlayer != null && mc.world != null) {
          double realPosX = currentTarget2.realPosX;
          double realPosY = currentTarget2.realPosY;
          double realPosZ = currentTarget2.realPosZ;
-         C_82690114 box = RotationUtil.createEntityBoxAt(currentTarget2, this.getServerEntityPos(currentTarget2));
-         C_82690114 box2 = RotationUtil.createEntityBoxAt(currentTarget2, realPosX, realPosY, realPosZ);
-         C_94584382 nearestPointInBox = RotationUtil.getNearestPointInBox(box);
-         C_94584382 nearestPointInBox2 = RotationUtil.getNearestPointInBox(box2);
-         C_94584382 positionEyes = thePlayer.m_53162711(1.0F);
+         Box box = RotationUtil.createEntityBoxAt(currentTarget2, this.getServerEntityPos(currentTarget2));
+         Box box2 = RotationUtil.createEntityBoxAt(currentTarget2, realPosX, realPosY, realPosZ);
+         Vec3d nearestPointInBox = RotationUtil.getNearestPointInBox(box);
+         Vec3d nearestPointInBox2 = RotationUtil.getNearestPointInBox(box2);
+         Vec3d positionEyes = thePlayer.getEyePosition(1.0F);
          boolean flag = this.checkAbortAndStartDistance(thePlayer, this.lagTrackActive, currentTarget2);
          if (this.calculateWithOwnPingLagTrack.getValue()) {
             this.effectiveLagPackets = (int)(Math.max(0, this.lagPacketCount * 50 - ServerPingUtil.getPing()) / 50.0);
@@ -913,7 +907,7 @@ public class BackTrack
             && this.betweenLagsTimer.reached(this.delayBetweenLags.getValue())
             && (this.outgoingReady && this.incomingReady || this.lagTrackActive)
             && flag
-            && this.exceedsDistanceThreshold(positionEyes.m_74339345(nearestPointInBox2), positionEyes.m_74339345(nearestPointInBox))
+            && this.exceedsDistanceThreshold(positionEyes.distanceTo(nearestPointInBox2), positionEyes.distanceTo(nearestPointInBox))
             && this.isWithinMaxHitRange(thePlayer, currentTarget2)
             && this.effectiveLagPackets <= this.maxLagPackets.getLastIntValue()) {
             this.maxLagPackets.nextValue();
@@ -929,11 +923,11 @@ public class BackTrack
       return false;
    }
 
-   private C_74425583 findTarget() {
-      if (mc.f_28396371 != null && mc.f_26407825 != null && (!this.notWhileScaffold.getValue() || !BlockUtil.isScaffoldActiveAndValid())) {
-         C_74425583 activeTarget = CombatTargetUtil.getActiveTarget();
+   private LivingEntity findTarget() {
+      if (mc.player != null && mc.world != null && (!this.notWhileScaffold.getValue() || !BlockUtil.isScaffoldActiveAndValid())) {
+         LivingEntity activeTarget = CombatTargetUtil.getActiveTarget();
          if (!this.onlyKillAura.getValue() && activeTarget == null) {
-            EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+            EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
             entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter());
             entityTargetSelector = entityTargetSelector.maxDistance(this.preAimRange.getValue()).filterFocus();
             TargetSelectionSettings targetSelection2 = this.targetSelection;
@@ -942,7 +936,7 @@ public class BackTrack
                ? ClientManagers.moduleManager.killAura.currentRange
                : (ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0);
             Optional optional = entityTargetSelector.sortBy(targetSelection2.createTargetComparatorKey(previousRotation, d)).findBest();
-            return optional.isPresent() && optional.get() instanceof C_74425583 ? (C_74425583)optional.get() : null;
+            return optional.isPresent() && optional.get() instanceof LivingEntity ? (LivingEntity)optional.get() : null;
          } else {
             return activeTarget;
          }
@@ -951,32 +945,29 @@ public class BackTrack
       }
    }
 
-   public void renderTargetModel(EventRenderEntity event, C_74425583 entity, C_71252617 rendererLivingEntity, boolean flag) {
+   public void renderTargetModel(EventRenderEntity event, LivingEntity entity, LivingEntityRenderer rendererLivingEntity, boolean flag) {
       double d;
       double d2;
       double d3;
       if (this.smoothRendering.getValue() && entity.interpolatedServerPos != null && entity.prevInterpolatedServerPos != null) {
-         d = entity.prevInterpolatedServerPos.f_96140729
-            + (entity.interpolatedServerPos.f_96140729 - entity.prevInterpolatedServerPos.f_96140729) * mc.getTimer().f_09102819;
-         d2 = entity.prevInterpolatedServerPos.f_95060918
-            + (entity.interpolatedServerPos.f_95060918 - entity.prevInterpolatedServerPos.f_95060918) * mc.getTimer().f_09102819;
-         d3 = entity.prevInterpolatedServerPos.f_88390642
-            + (entity.interpolatedServerPos.f_88390642 - entity.prevInterpolatedServerPos.f_88390642) * mc.getTimer().f_09102819;
+         d = entity.prevInterpolatedServerPos.x + (entity.interpolatedServerPos.x - entity.prevInterpolatedServerPos.x) * mc.getTimer().partialTick;
+         d2 = entity.prevInterpolatedServerPos.y + (entity.interpolatedServerPos.y - entity.prevInterpolatedServerPos.y) * mc.getTimer().partialTick;
+         d3 = entity.prevInterpolatedServerPos.z + (entity.interpolatedServerPos.z - entity.prevInterpolatedServerPos.z) * mc.getTimer().partialTick;
       } else {
-         d = entity.prevRawServerPos.f_96140729 + (entity.rawServerPos.f_96140729 - entity.prevRawServerPos.f_96140729) * mc.getTimer().f_09102819;
-         d2 = entity.prevRawServerPos.f_95060918 + (entity.rawServerPos.f_95060918 - entity.prevRawServerPos.f_95060918) * mc.getTimer().f_09102819;
-         d3 = entity.prevRawServerPos.f_88390642 + (entity.rawServerPos.f_88390642 - entity.prevRawServerPos.f_88390642) * mc.getTimer().f_09102819;
+         d = entity.prevRawServerPos.x + (entity.rawServerPos.x - entity.prevRawServerPos.x) * mc.getTimer().partialTick;
+         d2 = entity.prevRawServerPos.y + (entity.rawServerPos.y - entity.prevRawServerPos.y) * mc.getTimer().partialTick;
+         d3 = entity.prevRawServerPos.z + (entity.rawServerPos.z - entity.prevRawServerPos.z) * mc.getTimer().partialTick;
       }
 
       event.renderEntityModel(entity, rendererLivingEntity, d, d2, d3, flag);
    }
 
-   public void renderPlayerModel(EventRenderEntity event, C_71252617 rendererLivingEntity, boolean flag) {
-      C_94584382 serverPos = mc.f_28396371.getServerPos();
-      double zCoord = serverPos.f_88390642;
-      double yCoord = serverPos.f_95060918;
-      double xCoord = serverPos.f_96140729;
-      event.renderEntityModel(mc.f_28396371, rendererLivingEntity, xCoord, yCoord, zCoord, flag);
+   public void renderPlayerModel(EventRenderEntity event, LivingEntityRenderer rendererLivingEntity, boolean flag) {
+      Vec3d serverPos = mc.player.getServerPos();
+      double zCoord = serverPos.z;
+      double yCoord = serverPos.y;
+      double xCoord = serverPos.x;
+      event.renderEntityModel(mc.player, rendererLivingEntity, xCoord, yCoord, zCoord, flag);
    }
 
    public boolean isBacktracking() {
@@ -1009,11 +1000,11 @@ public class BackTrack
       return d > d2 + this.threshold.getValue();
    }
 
-   private void renderLagTrackTargetPass(EventRenderEntity event, C_71252617 rendererLivingEntity, ShaderRenderPass shaderRenderPass) {
+   private void renderLagTrackTargetPass(EventRenderEntity event, LivingEntityRenderer rendererLivingEntity, ShaderRenderPass shaderRenderPass) {
       this.renderTargetModel(event, this.currentTarget, rendererLivingEntity, this.targetESP.getSelectedValue().equals("PlayerModelArmor"));
    }
 
-   private void renderBackTrackTargetPass(EventRenderEntity event, C_71252617 rendererLivingEntity, ShaderRenderPass shaderRenderPass) {
+   private void renderBackTrackTargetPass(EventRenderEntity event, LivingEntityRenderer rendererLivingEntity, ShaderRenderPass shaderRenderPass) {
       this.renderTargetModel(event, this.currentTarget, rendererLivingEntity, this.targetESP.getSelectedValue().equals("PlayerModelArmor"));
    }
 

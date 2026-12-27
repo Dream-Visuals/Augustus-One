@@ -30,15 +30,15 @@ public class MatrixSpeedMode extends SpeedMode {
    @Override
    public void onMotion(EventMotion event) {
       if (MoveUtil.isMoving()) {
-         if (mc.f_28396371.f_47825615 && mc.f_28396371.f_35148123 < 0.003) {
-            mc.f_28396371.m_47773948();
-            mc.getTimer().f_18308006 = 1.0F;
+         if (mc.player.onGround && mc.player.velocityY < 0.003) {
+            mc.player.jump();
+            mc.getTimer().tpsScale = 1.0F;
          }
 
-         if (mc.f_28396371.f_35148123 > 0.003) {
-            mc.f_28396371.f_24826402 *= 1.0012F;
-            mc.f_28396371.f_21201587 *= 1.0012F;
-            mc.getTimer().f_18308006 = 1.05F;
+         if (mc.player.velocityY > 0.003) {
+            mc.player.velocityX *= 1.0012F;
+            mc.player.velocityZ *= 1.0012F;
+            mc.getTimer().tpsScale = 1.05F;
          }
       }
    }

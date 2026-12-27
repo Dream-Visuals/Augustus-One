@@ -1,18 +1,17 @@
 package net.augustus.modules.modes.anticheat;
 
-import fr.augustusfabric.compat.Ctors;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Vec3d;
 
 public final class AntiCheatPlayerData implements MC {
    private double lastAttackRange;
-   private C_94584382 prevPlayerPos;
-   private C_94584382 targetMoveDelta;
+   private Vec3d prevPlayerPos;
+   private Vec3d targetMoveDelta;
    public double trackedPosX;
-   private C_74425583 targetEntity;
+   private LivingEntity targetEntity;
    private int targetEntityId = -1;
    private float prevYawToTarget;
    private float serverYawToTarget;
@@ -24,7 +23,7 @@ public final class AntiCheatPlayerData implements MC {
    public double trackedPosZ;
    private float serverPitchToTarget;
    private long lastTargetSwitchTime;
-   private C_94584382 lastPlayerPos = new C_94584382(0.0, 0.0, 0.0);
+   private Vec3d lastPlayerPos = new Vec3d(0.0, 0.0, 0.0);
    public boolean trackedOnGround;
    private float prevPitchToTarget;
 
@@ -32,11 +31,11 @@ public final class AntiCheatPlayerData implements MC {
       return this.pitchToTarget;
    }
 
-   private static float computeServerPitchToEntity(C_42232651 entity, double d, double d2, double d3) {
-      C_94584382 nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(entity);
-      double d4 = nearestPointOnEntity.f_95060918 + 1.62F - (d2 + 1.62F);
-      double d5 = nearestPointOnEntity.f_96140729 - d;
-      double d6 = nearestPointOnEntity.f_88390642 - d3;
+   private static float computeServerPitchToEntity(Entity entity, double d, double d2, double d3) {
+      Vec3d nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(entity);
+      double d4 = nearestPointOnEntity.y + 1.62F - (d2 + 1.62F);
+      double d5 = nearestPointOnEntity.x - d;
+      double d6 = nearestPointOnEntity.z - d3;
       return (float)(-Math.atan2(d4, Math.sqrt(d5 * d5 + d6 * d6)) * 180.0 / Math.PI);
    }
 
@@ -44,20 +43,24 @@ public final class AntiCheatPlayerData implements MC {
       return this.targetEntityId;
    }
 
-   private static float computeYawToPos(C_94584382 vec, double d, double d2) {
-      double d3 = vec.f_96140729 - d;
-      return (float)Math.toDegrees(Math.atan2(vec.f_88390642 - d2, d3)) - 90.0F;
+   private static float computeYawToPos(Vec3d vec, double d, double d2) {
+      double d3 = vec.x - d;
+      return (float)Math.toDegrees(Math.atan2(vec.z - d2, d3)) - 90.0F;
    }
 
    public boolean hasAttackedWithin(long l) {
       long l3;
       int n = (l3 = System.currentTimeMillis() - this.lastAttackTime - l) == 0L ? 0 : (l3 < 0L ? -1 : 1);
-      return n <= 0;
+      if (null == null) {
+         n = n <= 0 ? 1 : 0;
+      }
+
+      return n != 0;
    }
 
    public AntiCheatPlayerData() {
-      this.prevPlayerPos = new C_94584382(0.0, 0.0, 0.0);
-      this.targetMoveDelta = new C_94584382(0.0, 0.0, 0.0);
+      this.prevPlayerPos = new Vec3d(0.0, 0.0, 0.0);
+      this.targetMoveDelta = new Vec3d(0.0, 0.0, 0.0);
       this.lastAttackTime = 0L;
       this.lastTargetSwitchTime = 0L;
       this.lastActionTime = 0L;
@@ -71,7 +74,7 @@ public final class AntiCheatPlayerData implements MC {
       return this.yawToTarget;
    }
 
-   public C_74425583 getTargetEntity() {
+   public LivingEntity getTargetEntity() {
       return this.targetEntity;
    }
 
@@ -84,47 +87,45 @@ public final class AntiCheatPlayerData implements MC {
       this.targetEntity = null;
    }
 
-   private static float computeServerYawToEntity(C_42232651 entity, double d, double d2) {
-      C_94584382 nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(entity);
-      double d3 = nearestPointOnEntity.f_96140729 - d;
-      return (float)Math.toDegrees(Math.atan2(nearestPointOnEntity.f_88390642 - d2, d3)) - 90.0F;
+   private static float computeServerYawToEntity(Entity entity, double d, double d2) {
+      Vec3d nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(entity);
+      double d3 = nearestPointOnEntity.x - d;
+      return (float)Math.toDegrees(Math.atan2(nearestPointOnEntity.z - d2, d3)) - 90.0F;
    }
 
    public void updateTracking() {
-      double xCoord = this.lastPlayerPos.f_96140729;
-      double yCoord = this.lastPlayerPos.f_95060918;
-      double zCoord = this.lastPlayerPos.f_88390642;
-      double xCoord2 = this.prevPlayerPos.f_96140729;
-      double yCoord2 = this.prevPlayerPos.f_95060918;
-      double zCoord2 = this.prevPlayerPos.f_88390642;
+      double xCoord = this.lastPlayerPos.x;
+      double yCoord = this.lastPlayerPos.y;
+      double zCoord = this.lastPlayerPos.z;
+      double xCoord2 = this.prevPlayerPos.x;
+      double yCoord2 = this.prevPlayerPos.y;
+      double zCoord2 = this.prevPlayerPos.z;
       if (this.targetEntity != null) {
-         C_94584382 vec = new C_94584382(this.targetEntity.f_78826675, this.targetEntity.f_31030949, this.targetEntity.f_97691941);
-         C_94584382 vec2 = new C_94584382(this.targetEntity.f_09368719, this.targetEntity.f_93723721, this.targetEntity.f_84066837);
+         Vec3d vec = new Vec3d(this.targetEntity.x, this.targetEntity.y, this.targetEntity.z);
+         Vec3d vec2 = new Vec3d(this.targetEntity.prevX, this.targetEntity.prevY, this.targetEntity.prevZ);
          this.yawToTarget = computeYawToPos(vec, xCoord, zCoord);
          this.pitchToTarget = computePitchToPos(vec, xCoord, yCoord, zCoord);
          this.prevYawToTarget = computeYawToPos(vec2, xCoord2, zCoord2);
          this.prevPitchToTarget = computePitchToPos(vec2, xCoord2, yCoord2, zCoord2);
          this.serverYawToTarget = computeServerYawToEntity(this.targetEntity, xCoord, zCoord);
          this.serverPitchToTarget = computeServerPitchToEntity(this.targetEntity, xCoord, yCoord, zCoord);
-         this.targetMoveDelta = new C_94584382(
-            this.targetEntity.f_59999765 - this.targetEntity.f_78826675,
-            this.targetEntity.f_90348373 - this.targetEntity.f_31030949,
-            this.targetEntity.f_88346412 - this.targetEntity.f_97691941
+         this.targetMoveDelta = new Vec3d(
+            this.targetEntity.lastX - this.targetEntity.x, this.targetEntity.lastY - this.targetEntity.y, this.targetEntity.lastZ - this.targetEntity.z
          );
       }
 
-      this.prevPlayerPos = Ctors.new_Vec3d(this.lastPlayerPos);
-      this.lastPlayerPos = new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941);
+      this.prevPlayerPos = new Vec3d(this.lastPlayerPos);
+      this.lastPlayerPos = new Vec3d(mc.player.x, mc.player.y, mc.player.z);
    }
 
    public float getServerPitchToTarget() {
       return this.serverPitchToTarget;
    }
 
-   private static float computePitchToPos(C_94584382 vec, double d, double d2, double d3) {
-      double d4 = vec.f_95060918 + 1.62F - (d2 + 1.62F);
-      double d5 = vec.f_96140729 - d;
-      double d6 = vec.f_88390642 - d3;
+   private static float computePitchToPos(Vec3d vec, double d, double d2, double d3) {
+      double d4 = vec.y + 1.62F - (d2 + 1.62F);
+      double d5 = vec.x - d;
+      double d6 = vec.z - d3;
       return (float)(-Math.atan2(d4, Math.sqrt(d5 * d5 + d6 * d6)) * 180.0 / Math.PI);
    }
 
@@ -135,10 +136,14 @@ public final class AntiCheatPlayerData implements MC {
    public boolean hasSwitchedTargetWithin(long l) {
       long l3;
       int n = (l3 = System.currentTimeMillis() - this.lastTargetSwitchTime - l) == 0L ? 0 : (l3 < 0L ? -1 : 1);
-      return n <= 0;
+      if (null == null) {
+         n = n <= 0 ? 1 : 0;
+      }
+
+      return n != 0;
    }
 
-   public C_94584382 getTargetMoveDelta() {
+   public Vec3d getTargetMoveDelta() {
       return this.targetMoveDelta;
    }
 
@@ -153,16 +158,20 @@ public final class AntiCheatPlayerData implements MC {
    public boolean isActionRecent() {
       long l2;
       int n = (l2 = System.currentTimeMillis() - this.lastActionTime - 2000L) == 0L ? 0 : (l2 < 0L ? -1 : 1);
-      return n < 0;
+      if (null == null) {
+         n = n < 0 ? 1 : 0;
+      }
+
+      return n != 0;
    }
 
    public void onAttackEntity(int n) {
       this.targetEntityId = n;
-      if (this.targetEntity != null && this.targetEntity.m_27036738() != n) {
+      if (this.targetEntity != null && this.targetEntity.getNetworkId() != n) {
          this.lastTargetSwitchTime = System.currentTimeMillis();
       }
 
-      this.targetEntity = (C_74425583)mc.f_26407825.m_99124674(n);
+      this.targetEntity = (LivingEntity)mc.world.getEntity(n);
       this.lastAttackTime = System.currentTimeMillis();
    }
 

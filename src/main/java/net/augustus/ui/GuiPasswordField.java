@@ -2,18 +2,18 @@ package net.augustus.ui;
 
 import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_29058632;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_77279411;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_90362304;
-import net.minecraft.unmapped.C_93396801;
-import net.minecraft.unmapped.C_96603444;
-import net.minecraft.unmapped.C_63401380.C_46965160;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.menu.world.OverworldGeneratorOptionsWidget.Controller;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.Tesselator;
+import net.minecraft.util.math.MathHelper;
 
-public class GuiPasswordField extends C_29058632 {
+public class GuiPasswordField extends GuiElement {
    private boolean isFocused;
    private boolean canLoseFocus;
    private boolean visible;
@@ -23,7 +23,7 @@ public class GuiPasswordField extends C_29058632 {
    private int disabledColor;
    public int yPosition;
    private int lineScrollOffset;
-   private final C_23014920 fontRenderer;
+   private final TextRenderer fontRenderer;
    private final int id;
    private int selectionEnd;
    private int enabledColor;
@@ -31,7 +31,7 @@ public class GuiPasswordField extends C_29058632 {
    private String rawPasswordText;
    private Predicate validator;
    private int maxStringLength;
-   private C_46965160 guiResponder;
+   private Controller guiResponder;
    private final int width;
    private int cursorPosition;
    public int xPosition;
@@ -41,7 +41,7 @@ public class GuiPasswordField extends C_29058632 {
       return this.text;
    }
 
-   public void setGuiResponder(C_46965160 guiResponder2) {
+   public void setGuiResponder(Controller guiResponder2) {
       this.guiResponder = guiResponder2;
    }
 
@@ -60,7 +60,7 @@ public class GuiPasswordField extends C_29058632 {
    public void setCursorPosition(int n) {
       this.cursorPosition = n;
       int length = this.text.length();
-      this.cursorPosition = C_45510667.m_42950628(this.cursorPosition, 0, length);
+      this.cursorPosition = MathHelper.clamp(this.cursorPosition, 0, length);
       this.setSelectionPos(this.cursorPosition);
    }
 
@@ -102,7 +102,7 @@ public class GuiPasswordField extends C_29058632 {
 
    public void writeText(String str) {
       String str2 = "";
-      String str3 = C_77279411.m_68594739(str);
+      String str3 = SharedConstants.stripInvalidChars(str);
       int n = this.cursorPosition < this.selectionEnd ? this.cursorPosition : this.selectionEnd;
       int n2 = this.cursorPosition < this.selectionEnd ? this.selectionEnd : this.cursorPosition;
       int n3 = this.maxStringLength - this.text.length() - (n - n2);
@@ -136,21 +136,27 @@ public class GuiPasswordField extends C_29058632 {
    public boolean textboxKeyTyped(char ch, int n) {
       if (!this.isFocused) {
          return false;
-      } else if (C_85740840.m_93579036(n)) {
+      }
+
+      if (Screen.isSelectAll(n)) {
          this.setCursorPositionEnd();
          this.setSelectionPos(0);
          return true;
-      } else if (C_85740840.m_04667203(n)) {
-         C_85740840.m_80874759(this.getSelectedText());
+      }
+
+      if (Screen.isCopy(n)) {
+         Screen.setClipboard(this.getSelectedText());
          return true;
-      } else if (C_85740840.m_34591428(n)) {
+      }
+
+      if (Screen.isPaste(n)) {
          if (this.isEnabled) {
-            this.writeText(C_85740840.m_38845775());
+            this.writeText(Screen.getClipboard());
          }
 
          return true;
-      } else if (C_85740840.m_49929035(n)) {
-         C_85740840.m_80874759(this.getSelectedText());
+      } else if (Screen.isCut(n)) {
+         Screen.setClipboard(this.getSelectedText());
          if (this.isEnabled) {
             this.writeText("");
          }
@@ -159,7 +165,7 @@ public class GuiPasswordField extends C_29058632 {
       } else {
          switch (n) {
             case 14:
-               if (C_85740840.m_74343108()) {
+               if (Screen.isControlDown()) {
                   if (this.isEnabled) {
                      this.deleteWords(-1);
                   }
@@ -169,7 +175,7 @@ public class GuiPasswordField extends C_29058632 {
 
                return true;
             case 199:
-               if (C_85740840.m_31868779()) {
+               if (Screen.isShiftDown()) {
                   this.setSelectionPos(0);
                } else {
                   this.setCursorPositionZero();
@@ -177,13 +183,13 @@ public class GuiPasswordField extends C_29058632 {
 
                return true;
             case 203:
-               if (C_85740840.m_31868779()) {
-                  if (C_85740840.m_74343108()) {
+               if (Screen.isShiftDown()) {
+                  if (Screen.isControlDown()) {
                      this.setSelectionPos(this.getNthWordFromPos(-1, this.getSelectionEnd()));
                   } else {
                      this.setSelectionPos(this.getSelectionEnd() - 1);
                   }
-               } else if (C_85740840.m_74343108()) {
+               } else if (Screen.isControlDown()) {
                   this.setCursorPosition(this.getNthWordFromCursor(-1));
                } else {
                   this.moveCursorBy(-1);
@@ -191,13 +197,13 @@ public class GuiPasswordField extends C_29058632 {
 
                return true;
             case 205:
-               if (C_85740840.m_31868779()) {
-                  if (C_85740840.m_74343108()) {
+               if (Screen.isShiftDown()) {
+                  if (Screen.isControlDown()) {
                      this.setSelectionPos(this.getNthWordFromPos(1, this.getSelectionEnd()));
                   } else {
                      this.setSelectionPos(this.getSelectionEnd() + 1);
                   }
-               } else if (C_85740840.m_74343108()) {
+               } else if (Screen.isControlDown()) {
                   this.setCursorPosition(this.getNthWordFromCursor(1));
                } else {
                   this.moveCursorBy(1);
@@ -205,7 +211,7 @@ public class GuiPasswordField extends C_29058632 {
 
                return true;
             case 207:
-               if (C_85740840.m_31868779()) {
+               if (Screen.isShiftDown()) {
                   this.setSelectionPos(this.text.length());
                } else {
                   this.setCursorPositionEnd();
@@ -213,7 +219,7 @@ public class GuiPasswordField extends C_29058632 {
 
                return true;
             case 211:
-               if (C_85740840.m_74343108()) {
+               if (Screen.isControlDown()) {
                   if (this.isEnabled) {
                      this.deleteWords(1);
                   }
@@ -223,7 +229,7 @@ public class GuiPasswordField extends C_29058632 {
 
                return true;
             default:
-               if (C_77279411.m_55381474(ch)) {
+               if (SharedConstants.isValidChatChar(ch)) {
                   if (this.isEnabled) {
                      this.writeText(Character.toString(ch));
                   }
@@ -309,9 +315,9 @@ public class GuiPasswordField extends C_29058632 {
          }
 
          int width2 = this.getWidth();
-         int n2 = this.fontRenderer.m_62332220(this.text.substring(this.lineScrollOffset), width2).length() + this.lineScrollOffset;
+         int n2 = this.fontRenderer.trim(this.text.substring(this.lineScrollOffset), width2).length() + this.lineScrollOffset;
          if (selectionPos == this.lineScrollOffset) {
-            this.lineScrollOffset = this.lineScrollOffset - this.fontRenderer.m_46611978(this.text, width2, true).length();
+            this.lineScrollOffset = this.lineScrollOffset - this.fontRenderer.trim(this.text, width2, true).length();
          }
 
          if (selectionPos > n2) {
@@ -320,7 +326,7 @@ public class GuiPasswordField extends C_29058632 {
             this.lineScrollOffset = this.lineScrollOffset - (this.lineScrollOffset - selectionPos);
          }
 
-         this.lineScrollOffset = C_45510667.m_42950628(this.lineScrollOffset, 0, length);
+         this.lineScrollOffset = MathHelper.clamp(this.lineScrollOffset, 0, length);
       }
    }
 
@@ -355,16 +361,16 @@ public class GuiPasswordField extends C_29058632 {
 
       if (this.isVisible()) {
          if (this.isEnableBackgroundDrawing()) {
-            m_57734177(this.xPosition - 1, this.yPosition - 1, this.xPosition + this.width + 1, this.yPosition + this.height + 1, -6250336);
-            m_57734177(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, -16777216);
+            fill(this.xPosition - 1, this.yPosition - 1, this.xPosition + this.width + 1, this.yPosition + this.height + 1, -6250336);
+            fill(this.xPosition, this.yPosition, this.xPosition + this.width, this.yPosition + this.height, -16777216);
          }
 
          int n = this.isEnabled ? this.enabledColor : this.disabledColor;
          int n2 = this.cursorPosition - this.lineScrollOffset;
          int n3 = this.selectionEnd - this.lineScrollOffset;
-         C_23014920 fontRenderer2 = this.fontRenderer;
+         TextRenderer fontRenderer2 = this.fontRenderer;
          String str = this.text.substring(this.lineScrollOffset);
-         String str2 = fontRenderer2.m_62332220(str, this.getWidth());
+         String str2 = fontRenderer2.trim(str, this.getWidth());
          boolean flag = n2 >= 0 && n2 <= str2.length();
          boolean flag2 = this.isFocused && this.cursorCounter / 6 % 2 == 0 && flag;
          int n5 = this.enableBackgroundDrawing ? this.xPosition + 4 : this.xPosition;
@@ -376,7 +382,7 @@ public class GuiPasswordField extends C_29058632 {
 
          if (str2.length() > 0) {
             String str3 = flag ? str2.substring(0, n2) : str2;
-            n7 = this.fontRenderer.m_27673420(str3, n5, n6, n);
+            n7 = this.fontRenderer.drawWithShadow(str3, n5, n6, n);
          }
 
          boolean flag3 = this.cursorPosition < this.text.length() || this.text.length() >= this.getMaxStringLength();
@@ -389,22 +395,22 @@ public class GuiPasswordField extends C_29058632 {
          }
 
          if (str2.length() > 0 && flag && n2 < str2.length()) {
-            n7 = this.fontRenderer.m_27673420(str2.substring(n2), n7, n6, n);
+            n7 = this.fontRenderer.drawWithShadow(str2.substring(n2), n7, n6, n);
          }
 
          if (flag2) {
             if (flag3) {
-               C_29058632.m_57734177(n8, n6 - 1, n8 + 1, n6 + 1 + this.fontRenderer.f_30706543, -3092272);
+               GuiElement.fill(n8, n6 - 1, n8 + 1, n6 + 1 + this.fontRenderer.fontHeight, -3092272);
             } else {
-               this.fontRenderer.m_27673420("_", n8, n6, n);
+               this.fontRenderer.drawWithShadow("_", n8, n6, n);
             }
          }
 
          if (n3 != n2) {
-            int n9 = n5 + this.fontRenderer.m_09235706(str2.substring(0, n3));
+            int n9 = n5 + this.fontRenderer.getWidth(str2.substring(0, n3));
             int n10 = n6 - 1;
             int n4 = n9 - 1;
-            this.drawCursorVertical(n8, n10, n4, n6 + 1 + this.fontRenderer.f_30706543);
+            this.drawCursorVertical(n8, n10, n4, n6 + 1 + this.fontRenderer.fontHeight);
          }
       }
 
@@ -461,12 +467,12 @@ public class GuiPasswordField extends C_29058632 {
             n -= 4;
          }
 
-         String str2 = this.fontRenderer.m_62332220(this.text.substring(this.lineScrollOffset), this.getWidth());
-         this.setCursorPosition(this.fontRenderer.m_62332220(str2, n).length() + this.lineScrollOffset);
+         String str2 = this.fontRenderer.trim(this.text.substring(this.lineScrollOffset), this.getWidth());
+         this.setCursorPosition(this.fontRenderer.trim(str2, n).length() + this.lineScrollOffset);
       }
    }
 
-   public GuiPasswordField(int n, C_23014920 fontRenderer2, int n2, int n3, int n4, int n5) {
+   public GuiPasswordField(int n, TextRenderer fontRenderer2, int n2, int n3, int n4, int n5) {
       this.rawPasswordText = "";
       this.maxStringLength = 32;
       this.enableBackgroundDrawing = true;
@@ -529,20 +535,20 @@ public class GuiPasswordField extends C_29058632 {
          n = this.xPosition + this.width;
       }
 
-      C_96603444 instance = C_96603444.m_23865043();
-      C_93396801 worldRenderer = instance.m_74061400();
-      C_37925375.m_64365553(0.0F, 0.0F, 255.0F, 255.0F);
-      C_37925375.m_52015173();
-      C_37925375.m_59888575();
-      C_37925375.m_53319513(5387);
-      worldRenderer.m_90389466(7, C_90362304.f_63729920);
-      worldRenderer.m_07150154(n, n4, 0.0).m_27858740();
-      worldRenderer.m_07150154(n3, n4, 0.0).m_27858740();
-      worldRenderer.m_07150154(n3, n2, 0.0).m_27858740();
-      worldRenderer.m_07150154(n, n2, 0.0).m_27858740();
-      instance.m_70070273();
-      C_37925375.m_39598186();
-      C_37925375.m_33736929();
+      Tesselator instance = Tesselator.getInstance();
+      BufferBuilder worldRenderer = instance.getBuffer();
+      GlStateManager.color4f(0.0F, 0.0F, 255.0F, 255.0F);
+      GlStateManager.disableTexture();
+      GlStateManager.enableColorLogicOp();
+      GlStateManager.logicOp(5387);
+      worldRenderer.begin(7, DefaultVertexFormat.POSITION);
+      worldRenderer.vertex(n, n4, 0.0).nextVertex();
+      worldRenderer.vertex(n3, n4, 0.0).nextVertex();
+      worldRenderer.vertex(n3, n2, 0.0).nextVertex();
+      worldRenderer.vertex(n, n2, 0.0).nextVertex();
+      instance.end();
+      GlStateManager.disableColorLogicOp();
+      GlStateManager.enableTexture();
    }
 
    public void setEnabledColor(int n) {

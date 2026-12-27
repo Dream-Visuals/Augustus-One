@@ -21,13 +21,13 @@ import net.augustus.utils.combat.CombatOptimizationUtil;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.rotation.EntityBoundsUtil;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class IntaveVelocityMode extends VelocityMode implements PacketListener, AttackSlowdownListener, PacketDelayListener, MoveInputListener, ClickListener {
    public final DoubleValue xzOnHit = new DoubleValue(this.parentModule, "XZOnHit", 0.6, -1.0, 1.0, 2, this.modeSetting).visibleWhen(() -> this.isSelected());
@@ -93,15 +93,15 @@ public class IntaveVelocityMode extends VelocityMode implements PacketListener, 
    public void onClick(EventClick event) {
       if (this.forceDoubleHit.getValue()
          && !this.doubleHitTriggered
-         && mc.f_28396371.f_51635995 != 0
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_38514196 instanceof C_74425583
-         && event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.f_58088711.f_16700522.getPressTime()) == 1) {
+         && mc.player.damagedTimer != 0
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.entity instanceof LivingEntity
+         && event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.options.attackKey.getPressTime()) == 1) {
          event.addLeftClicks(1);
          this.doubleHitTriggered = true;
       }
 
-      if (mc.f_28396371.f_51635995 == 0) {
+      if (mc.player.damagedTimer == 0) {
          this.doubleHitTriggered = false;
       }
    }
@@ -110,25 +110,25 @@ public class IntaveVelocityMode extends VelocityMode implements PacketListener, 
    public void onAttackSlowdownSecond(EventAttackSlowdown event) {
       if (this.canApplyVelocity()) {
          boolean flag = true;
-         if (this.intaveSmart.getValue() && mc.f_81460813.f_38514196 instanceof C_74425583) {
+         if (this.intaveSmart.getValue() && mc.crosshairTarget.entity instanceof LivingEntity) {
             double hitMotionMultiplier = this.getHitMotionMultiplier();
-            float rotationYaw = mc.f_28396371.f_80130373;
-            C_94584382 vec = PlayerUtil.predictNextTickWithAttack(true, mc.f_81460813.f_38514196, hitMotionMultiplier, rotationYaw)
-               .m_88858529(0.0, mc.f_28396371.m_75246573(), 0.0);
-            float rotationYaw2 = mc.f_28396371.f_80130373;
-            C_94584382 vec2 = PlayerUtil.predictNextTickWithAttack(false, mc.f_81460813.f_38514196, hitMotionMultiplier, rotationYaw2)
-               .m_88858529(0.0, mc.f_28396371.m_75246573(), 0.0);
-            float collisionBorderSize = mc.f_81460813.f_38514196.m_27118460();
-            C_82690114 box = EntityBoundsUtil.createPlayerBoundingBox(CombatOptimizationUtil.getPredictedEntityPosition(mc.f_81460813.f_38514196), false)
-               .m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-            C_94584382 vec4 = RotationUtil.clampPointToBox(vec, box);
-            C_94584382 vec5 = RotationUtil.clampPointToBox(vec2, box);
-            if (vec.m_74339345(vec4) >= vec2.m_74339345(vec5)) {
+            float rotationYaw = mc.player.yaw;
+            Vec3d vec = PlayerUtil.predictNextTickWithAttack(true, mc.crosshairTarget.entity, hitMotionMultiplier, rotationYaw)
+               .add(0.0, mc.player.getEyeHeight(), 0.0);
+            float rotationYaw2 = mc.player.yaw;
+            Vec3d vec2 = PlayerUtil.predictNextTickWithAttack(false, mc.crosshairTarget.entity, hitMotionMultiplier, rotationYaw2)
+               .add(0.0, mc.player.getEyeHeight(), 0.0);
+            float collisionBorderSize = mc.crosshairTarget.entity.getPickRadius();
+            Box box = EntityBoundsUtil.createPlayerBoundingBox(CombatOptimizationUtil.getPredictedEntityPosition(mc.crosshairTarget.entity), false)
+               .grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+            Vec3d vec4 = RotationUtil.clampPointToBox(vec, box);
+            Vec3d vec5 = RotationUtil.clampPointToBox(vec2, box);
+            if (vec.distanceTo(vec4) >= vec2.distanceTo(vec5)) {
                flag = false;
             }
          }
 
-         if (mc.f_28396371.f_51635995 != 0 && flag && (((Velocity)this.parentModule).attackSlowdownCount == 0 || this.xzOnHitAtDoubleHit.getValue() != 1.0)) {
+         if (mc.player.damagedTimer != 0 && flag && (((Velocity)this.parentModule).attackSlowdownCount == 0 || this.xzOnHitAtDoubleHit.getValue() != 1.0)) {
             double hitMotionMultiplier2 = this.getHitMotionMultiplier();
             event.setApplySecondStage(true);
             event.setSlowDownFactor(((Velocity)this.parentModule).attackSlowdownCount == 0 ? hitMotionMultiplier2 : this.xzOnHitAtDoubleHit.getValue());
@@ -139,10 +139,10 @@ public class IntaveVelocityMode extends VelocityMode implements PacketListener, 
 
    @Override
    public void onAttackSlowdownFirst(EventAttackSlowdown event) {
-      if (this.canApplyVelocity() && mc.f_28396371.f_51635995 != 0 && ((Velocity)this.parentModule).attackSlowdownCount == 0) {
+      if (this.canApplyVelocity() && mc.player.damagedTimer != 0 && ((Velocity)this.parentModule).attackSlowdownCount == 0) {
          event.setSlowDownFactor(this.xzOnHitSprint.getValue());
          event.setSprint(false);
-         if (C_47465897.m_81396724(mc.f_28396371) > 0) {
+         if (EnchantmentHelper.getKnockbackLevel(mc.player) > 0) {
             event.setSlowDownFactor(this.xzonhitknockbackitem2.getValue());
          }
       }
@@ -151,22 +151,22 @@ public class IntaveVelocityMode extends VelocityMode implements PacketListener, 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
       if (this.canApplyVelocity()) {
-         C_03562565 packet = event.getPacket();
-         C_57778754 thePlayer = mc.f_28396371;
-         if (packet instanceof C_27971442
+         Packet packet = event.getPacket();
+         LocalClientPlayerEntity thePlayer = mc.player;
+         if (packet instanceof EntityVelocityS2CPacket
             && thePlayer != null
-            && thePlayer.f_47825615
+            && thePlayer.onGround
             && MoveUtil.isMoving()
-            && !thePlayer.f_76585361
+            && !thePlayer.collidingHorizontally
             && this.intaveBoost.getValue()
             && thePlayer.onGroundTicks > this.intaveBoostOnGroundTicks.getValue()
-            && ((C_27971442)packet).m_74342766() == thePlayer.m_27036738()
+            && ((EntityVelocityS2CPacket)packet).getId() == thePlayer.getNetworkId()
             && this.timeHelper.reached(this.intaveBoostDelay.getValue())) {
             this.timeHelper.reset();
             this.boostPending = true;
          }
 
-         event.setDelayed(thePlayer != null && thePlayer.f_41909716 > 20 && this.boostPending && this.intaveBoost.getValue());
+         event.setDelayed(thePlayer != null && thePlayer.ticks > 20 && this.boostPending && this.intaveBoost.getValue());
       }
    }
 
@@ -177,7 +177,7 @@ public class IntaveVelocityMode extends VelocityMode implements PacketListener, 
             this.boostPending = false;
          } else {
             if (this.boostPending) {
-               if (mc.f_28396371.f_47825615) {
+               if (mc.player.onGround) {
                   event.setSneak(true);
                   event.setMoveForward(0.0F);
                }
@@ -185,7 +185,7 @@ public class IntaveVelocityMode extends VelocityMode implements PacketListener, 
                this.boostPending = false;
             }
 
-            if (this.sneakInAir.getValue() && mc.f_28396371.f_51635995 > 2) {
+            if (this.sneakInAir.getValue() && mc.player.damagedTimer > 2) {
                event.setSneak(true);
             }
          }
@@ -195,35 +195,35 @@ public class IntaveVelocityMode extends VelocityMode implements PacketListener, 
    @Override
    public void onPacketReceive(EventPacket event) {
       if (!event.isCancelled()) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_27971442) {
-            C_27971442 packet2 = (C_27971442)packet;
-            if (mc.f_28396371 != null
-               && packet2.m_74342766() == mc.f_28396371.m_27036738()
+         Packet packet = event.getPacket();
+         if (packet instanceof EntityVelocityS2CPacket) {
+            EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+            if (mc.player != null
+               && packet2.getId() == mc.player.getNetworkId()
                && this.canApplyVelocity()
-               && mc.f_28396371 != null
-               && mc.f_28396371.f_47825615
+               && mc.player != null
+               && mc.player.onGround
                && MoveUtil.isMoving()
-               && !mc.f_28396371.f_76585361
+               && !mc.player.collidingHorizontally
                && this.intaveBoost.getValue()
-               && mc.f_28396371.onGroundTicks > this.intaveBoostOnGroundTicks.getValue()
-               && packet2.m_74342766() == mc.f_28396371.m_27036738()
+               && mc.player.onGroundTicks > this.intaveBoostOnGroundTicks.getValue()
+               && packet2.getId() == mc.player.getNetworkId()
                && this.timeHelper.reached(this.intaveBoostDelay.getValue())) {
                if (this.xzVelocityIntave.getValue() == 0.0 && this.yVelocityIntave.getValue() == 0.0) {
                   event.cancel();
                   return;
                }
 
-               packet2.setMotionX((int)(packet2.m_07745354() * this.xzVelocityIntave.getValue() / 100.0));
-               packet2.setMotionY((int)(packet2.m_20197962() * this.yVelocityIntave.getValue() / 100.0));
-               packet2.setMotionZ((int)(packet2.m_21923455() * this.xzVelocityIntave.getValue() / 100.0));
+               packet2.setMotionX((int)(packet2.getVelocityX() * this.xzVelocityIntave.getValue() / 100.0));
+               packet2.setMotionY((int)(packet2.getVelocityY() * this.yVelocityIntave.getValue() / 100.0));
+               packet2.setMotionZ((int)(packet2.getVelocityZ() * this.xzVelocityIntave.getValue() / 100.0));
             }
          }
       }
    }
 
    private double getHitMotionMultiplier() {
-      return mc.f_28396371 != null && C_47465897.m_81396724(mc.f_28396371) > 0 ? this.xzonhitknockbackitem2.getValue() : this.xzOnHit.getValue();
+      return mc.player != null && EnchantmentHelper.getKnockbackLevel(mc.player) > 0 ? this.xzonhitknockbackitem2.getValue() : this.xzOnHit.getValue();
    }
 
    private boolean isSneakInAirVisible() {

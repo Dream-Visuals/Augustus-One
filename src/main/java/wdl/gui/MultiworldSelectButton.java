@@ -1,9 +1,9 @@
 package wdl.gui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_85125467;
+import net.minecraft.client.gui.widget.ButtonWidget;
 
-public class MultiworldSelectButton extends C_85125467 {
+public class MultiworldSelectButton extends ButtonWidget {
    public final GuiWDLMultiworldSelect parentGui;
 
    public MultiworldSelectButton(GuiWDLMultiworldSelect guiWDLMultiworldSelect, int n, int n2, int n3, String str, String str2) {
@@ -12,7 +12,7 @@ public class MultiworldSelectButton extends C_85125467 {
    }
 
    public MultiworldInfo getWorldInfo() {
-      int n = GuiWDLMultiworldSelect.getIndex(this.parentGui) + this.f_92999450;
+      int n = GuiWDLMultiworldSelect.getIndex(this.parentGui) + this.id;
       if (n < 0) {
          return null;
       } else {
@@ -27,20 +27,21 @@ public class MultiworldSelectButton extends C_85125467 {
       this.parentGui = guiWDLMultiworldSelect;
    }
 
-   public void m_43811351(Minecraft mc, int n, int n2) {
+   @Override
+   public void render(Minecraft mc, int n, int n2) {
       MultiworldInfo worldInfo = this.getWorldInfo();
       if (worldInfo == null) {
-         this.f_35112386 = "";
-         this.f_89460239 = false;
+         this.message = "";
+         this.active = false;
       } else {
-         this.f_35112386 = worldInfo.displayName;
-         this.f_89460239 = true;
+         this.message = worldInfo.displayName;
+         this.active = true;
       }
 
       if (worldInfo != null && worldInfo == GuiWDLMultiworldSelect.getSelectedMultiWorld(this.parentGui)) {
-         m_57734177(this.f_99054304 - 2, this.f_24716782 - 2, this.f_99054304 + this.f_64784750 + 2, this.f_24716782 + this.f_00173992 + 2, -16744704);
+         fill(this.x - 2, this.y - 2, this.x + this.width + 2, this.y + this.height + 2, -16744704);
       }
 
-      super.m_43811351(mc, n, n2);
+      super.render(mc, n, n2);
    }
 }

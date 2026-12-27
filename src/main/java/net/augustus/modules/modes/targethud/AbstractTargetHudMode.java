@@ -8,14 +8,14 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.animation.AnimationUtil;
 import net.augustus.utils.animation.EasingType;
 import net.augustus.utils.player.PlayerUtil;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_23527099;
-import net.minecraft.unmapped.C_29058632;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_88812351;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.model.PlayerModelPart;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.resource.Identifier;
+import net.minecraft.util.math.Vec3d;
 
 public abstract class AbstractTargetHudMode extends AbstractSubMode {
    public final AnimationUtil toggleAnimation;
@@ -64,36 +64,36 @@ public abstract class AbstractTargetHudMode extends AbstractSubMode {
 
    public abstract int getHalfHeight();
 
-   public void renderTargetHud(C_23527099 clientPlayer, C_23527099 clientPlayer2, C_43718703 sr) {
+   public void renderTargetHud(ClientPlayerEntity clientPlayer, ClientPlayerEntity clientPlayer2, Window sr) {
       if (clientPlayer != null && (this.toggleAnimation.getLinearProgress() != 1.0 || clientPlayer2 != null)) {
-         C_97147141 playerInfo = this.getPlayerInfo(clientPlayer);
+         PlayerInfo playerInfo = this.getPlayerInfo(clientPlayer);
          if (playerInfo != null) {
             TargetHudScreenPos targetHudScreenPos = this.computeScreenPosition(
                sr, ((TargetHud)this.parentModule).projectedTargetPos, this.getHalfWidth(), this.getHalfHeight()
             );
-            C_37925375.m_55305366();
-            C_37925375.m_55521633(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-            C_37925375.m_36201038(targetHudScreenPos.x, targetHudScreenPos.y, 0.0F);
+            GlStateManager.pushMatrix();
+            GlStateManager.scaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+            GlStateManager.translatef(targetHudScreenPos.x, targetHudScreenPos.y, 0.0F);
             double scale2 = this.getScale();
-            C_37925375.m_55521633(scale2, scale2, 1.0);
+            GlStateManager.scaled(scale2, scale2, 1.0);
             double easedProgress = this.toggleAnimation.getEasedProgress();
             if (this.toggleAnimation.getLinearProgress() < 1.0) {
-               C_37925375.m_55521633(easedProgress, easedProgress, 1.0);
+               GlStateManager.scaled(easedProgress, easedProgress, 1.0);
             }
 
             this.drawHudContent(clientPlayer, playerInfo, sr);
-            C_37925375.m_23590488();
+            GlStateManager.popMatrix();
          }
       }
    }
 
-   public abstract void drawHudContent(C_23527099 value, C_97147141 value2, C_43718703 value3);
+   public abstract void drawHudContent(ClientPlayerEntity var1, PlayerInfo var2, Window var3);
 
    public double getScale() {
       return this.scale != null ? this.scale.getValue() : 1.0;
    }
 
-   public void onTargetChanged(C_23527099 clientPlayer) {
+   public void onTargetChanged(ClientPlayerEntity clientPlayer) {
       if (clientPlayer != null) {
          this.toggleAnimation
             .start(
@@ -113,8 +113,8 @@ public abstract class AbstractTargetHudMode extends AbstractSubMode {
       }
    }
 
-   public void updateHealthAnimation(C_23527099 clientPlayer, float f) {
-      if (Integer.signum(this.lastTargetEntityId) == -1 || this.lastTargetEntityId != clientPlayer.m_27036738()) {
+   public void updateHealthAnimation(ClientPlayerEntity clientPlayer, float f) {
+      if (Integer.signum(this.lastTargetEntityId) == -1 || this.lastTargetEntityId != clientPlayer.getNetworkId()) {
          this.currentHealth = f;
          this.previousHealth = f;
       }
@@ -126,48 +126,48 @@ public abstract class AbstractTargetHudMode extends AbstractSubMode {
       }
    }
 
-   public void recordLastTarget(C_23527099 clientPlayer) {
+   public void recordLastTarget(ClientPlayerEntity clientPlayer) {
       if (clientPlayer != null) {
-         this.lastTargetEntityId = clientPlayer.m_27036738();
+         this.lastTargetEntityId = clientPlayer.getNetworkId();
       }
    }
 
-   public TargetHudScreenPos computeScreenPosition(C_43718703 sr, C_94584382 vec, int n, int n2) {
+   public TargetHudScreenPos computeScreenPosition(Window sr, Vec3d vec, int n, int n2) {
       int n3;
       int n4;
       if (((TargetHud)this.parentModule).trackEntity.getValue()) {
-         vec.f_96140729 = vec.f_96140729 + ((TargetHud)this.parentModule).trackX.getValue();
-         n3 = n + (int)((mc.m_17688331().f_18064323 - n * 2) * (vec.f_96140729 / sr.m_39119333()));
-         n4 = n2 + (int)((mc.m_17688331().f_76989541 - n2 * 2) * (vec.f_95060918 / sr.m_16103615()));
+         vec.x = vec.x + ((TargetHud)this.parentModule).trackX.getValue();
+         n3 = n + (int)((mc.getRenderTarget().viewWidth - n * 2) * (vec.x / sr.getWidth()));
+         n4 = n2 + (int)((mc.getRenderTarget().viewHeight - n2 * 2) * (vec.y / sr.getHeight()));
       } else {
-         n3 = n + (int)((mc.m_17688331().f_18064323 - n * 2) * (((TargetHud)this.parentModule).xCoord.getValue() / 100.0));
-         n4 = n2 + (int)((mc.m_17688331().f_76989541 - n2 * 2) * (((TargetHud)this.parentModule).yCoord.getValue() / 100.0));
+         n3 = n + (int)((mc.getRenderTarget().viewWidth - n * 2) * (((TargetHud)this.parentModule).xCoord.getValue() / 100.0));
+         n4 = n2 + (int)((mc.getRenderTarget().viewHeight - n2 * 2) * (((TargetHud)this.parentModule).yCoord.getValue() / 100.0));
       }
 
       return new TargetHudScreenPos(n3, n4);
    }
 
-   public void drawPlayerHead(C_22168528 location, C_23527099 clientPlayer, boolean flag, int n, int n2, int n3) {
-      mc.m_65924382().m_69671809(location);
+   public void drawPlayerHead(Identifier location, ClientPlayerEntity clientPlayer, boolean flag, int n, int n2, int n3) {
+      mc.getTextureManager().bind(location);
       int n4 = 8 + (flag ? 8 : 0);
       int n5 = 8 * (flag ? -1 : 1);
-      C_29058632.m_83816474(n, n2, 8.0F, n4, 8, n5, n3, n3, 64.0F, 64.0F);
+      GuiElement.drawTexture(n, n2, 8.0F, n4, 8, n5, n3, n3, 64.0F, 64.0F);
    }
 
-   public C_97147141 getPlayerInfo(C_23527099 clientPlayer) {
-      return clientPlayer == null ? null : mc.m_55181026().m_00890679(clientPlayer.m_90846921());
+   public PlayerInfo getPlayerInfo(ClientPlayerEntity clientPlayer) {
+      return clientPlayer == null ? null : mc.getNetworkHandler().getOnlinePlayer(clientPlayer.getUuid());
    }
 
-   public boolean isUpsideDownPlayer(C_23527099 clientPlayer) {
+   public boolean isUpsideDownPlayer(ClientPlayerEntity clientPlayer) {
       if (clientPlayer == null) {
          return false;
-      } else {
-         GameProfile gameProfile = clientPlayer.m_37763343();
-         return clientPlayer.m_05104748(C_88812351.f_22798232) && (gameProfile.getName().equals("Dinnerbone") || gameProfile.getName().equals("Grumm"));
       }
+
+      GameProfile gameProfile = clientPlayer.getGameProfile();
+      return clientPlayer.isModelPartVisible(PlayerModelPart.CAPE) && (gameProfile.getName().equals("Dinnerbone") || gameProfile.getName().equals("Grumm"));
    }
 
-   public float getPlayerHealth(C_23527099 clientPlayer) {
+   public float getPlayerHealth(ClientPlayerEntity clientPlayer) {
       return PlayerUtil.getPlayerHealthByMode(((TargetHud)this.parentModule).healthMode, clientPlayer);
    }
 }

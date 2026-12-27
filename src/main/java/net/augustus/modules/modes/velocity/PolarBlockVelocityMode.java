@@ -5,10 +5,10 @@ import net.augustus.events.EventPacket;
 import net.augustus.events.listeners.PacketListener;
 import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
 
 public class PolarBlockVelocityMode extends VelocityMode implements PacketListener {
    public PolarBlockVelocityMode(Velocity velocity, SettingGroup doubleValue) {
@@ -36,19 +36,19 @@ public class PolarBlockVelocityMode extends VelocityMode implements PacketListen
    public void onPacketReceive(EventPacket event) {
       if (this.canApplyVelocity()
          && !event.isCancelled()
-         && event.getPacket() instanceof C_27971442
-         && mc.f_28396371 != null
-         && mc.f_26407825 != null
-         && mc.f_28396371.f_47825615) {
-         int n = C_45510667.m_80489169(mc.f_28396371.f_78826675);
-         int n2 = C_45510667.m_80489169(mc.f_28396371.f_31030949 + 2.0);
-         int n3 = C_45510667.m_80489169(mc.f_28396371.f_97691941);
-         C_15815210 blockState2 = mc.f_26407825.getBlockState2(n, n2, n3);
-         C_82690114 collisionBoundingBox = blockState2.m_41958956().getCollisionBoundingBox(mc.f_26407825, blockState2, n, n2, n3);
+         && event.getPacket() instanceof EntityVelocityS2CPacket
+         && mc.player != null
+         && mc.world != null
+         && mc.player.onGround) {
+         int n = MathHelper.floor(mc.player.x);
+         int n2 = MathHelper.floor(mc.player.y + 2.0);
+         int n3 = MathHelper.floor(mc.player.z);
+         BlockState blockState2 = mc.world.getBlockState2(n, n2, n3);
+         Box collisionBoundingBox = blockState2.getBlock().getCollisionBoundingBox(mc.world, blockState2, n, n2, n3);
          if (collisionBoundingBox != null
-            && mc.f_28396371.m_41837471() != null
-            && mc.f_28396371.m_41837471().m_64578311(0.0, 2.0F - mc.f_28396371.f_80245663 + 0.05, 0.0).m_39770760(collisionBoundingBox)) {
-            ((C_27971442)event.getPacket()).setApplyHorizontalVelocity(false);
+            && mc.player.getShape() != null
+            && mc.player.getShape().moved(0.0, 2.0F - mc.player.height + 0.05, 0.0).intersects(collisionBoundingBox)) {
+            ((EntityVelocityS2CPacket)event.getPacket()).setApplyHorizontalVelocity(false);
          }
       }
    }

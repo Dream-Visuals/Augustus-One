@@ -23,8 +23,8 @@ public class DojoSpeedMode extends SpeedMode {
    @Override
    public void onPreUpdate() {
       if (MoveUtil.isMoving()) {
-         if (mc.f_28396371.f_47825615) {
-            mc.f_28396371.m_47773948();
+         if (mc.player.onGround) {
+            mc.player.jump();
             MoveUtil.setSpeed((float)(ClientManagers.moduleManager.speed.dojoSpeed.getValue() * MoveUtil.getSpeed()));
          } else {
             MoveUtil.setSpeed((float)MoveUtil.getSpeed());

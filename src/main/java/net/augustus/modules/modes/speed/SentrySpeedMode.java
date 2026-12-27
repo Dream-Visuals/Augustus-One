@@ -25,8 +25,8 @@ public class SentrySpeedMode extends SpeedMode {
    public void onPreUpdate() {
       if (MoveUtil.isMoving()) {
          this.airTicks++;
-         if (mc.f_28396371.f_47825615) {
-            mc.f_28396371.f_35148123 = 0.4;
+         if (mc.player.onGround) {
+            mc.player.velocityY = 0.4;
             MoveUtil.addMotion(0.2, false);
             this.airTicks = 0;
          }

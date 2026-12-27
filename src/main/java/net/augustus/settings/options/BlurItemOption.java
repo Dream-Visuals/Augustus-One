@@ -10,7 +10,7 @@ public enum BlurItemOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private BlurItemOption(String str, boolean flag) {
+   BlurItemOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

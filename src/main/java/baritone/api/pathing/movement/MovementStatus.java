@@ -11,7 +11,7 @@ public enum MovementStatus {
 
    private final boolean complete;
 
-   private MovementStatus(boolean flag) {
+   MovementStatus(boolean flag) {
       this.complete = flag;
    }
 

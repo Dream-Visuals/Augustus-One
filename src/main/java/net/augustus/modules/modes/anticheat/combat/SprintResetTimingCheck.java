@@ -5,13 +5,13 @@ import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.math.NumberFormatUtil;
 import net.augustus.utils.math.StatisticalSampleBuffer;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_39385348.C_47412649;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
 
 public class SprintResetTimingCheck extends ModuleMode {
    private boolean didSprintReset;
@@ -23,18 +23,18 @@ public class SprintResetTimingCheck extends ModuleMode {
    private final StatisticalSampleBuffer resetSuccessBuffer;
    private final StatisticalSampleBuffer endHurtTimeBuffer = new StatisticalSampleBuffer(20);
    private int sprintStartCount;
-   private C_74425583 targetEntity;
+   private LivingEntity targetEntity;
    private int ticksSinceStopSprint;
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    private boolean hasActiveTarget() {
       return this.targetEntity != null && this.ticksSinceAttack <= 40;
    }
 
-   public void handlePlayerPacket(C_20099658 packet) {
+   public void handlePlayerPacket(PlayerMoveC2SPacket packet) {
       this.ticksSinceAttack++;
       if (this.ticksSinceStopSprint != -1) {
          this.ticksSinceStopSprint++;
@@ -42,7 +42,7 @@ public class SprintResetTimingCheck extends ModuleMode {
 
       if (this.hasActiveTarget()) {
          this.ticksSinceHurt++;
-         if (this.targetEntity.f_51635995 == 9) {
+         if (this.targetEntity.damagedTimer == 9) {
             this.ticksSinceHurt = 0;
             if (this.sprintStartCount > 0) {
                double sprintStartCount2 = this.sprintStartCount;
@@ -65,13 +65,13 @@ public class SprintResetTimingCheck extends ModuleMode {
       }
    }
 
-   public void handleEntityActionPacket(C_39385348 packet) {
+   public void handleEntityActionPacket(PlayerMovementActionC2SPacket packet) {
       if (!this.hasActiveTarget()) {
          this.ticksSinceStopSprint = -1;
          this.sprintStartCount = 0;
       } else {
-         C_47412649 action = packet.m_16305494();
-         if (action == C_47412649.f_67198469) {
+         Action action = packet.getAction();
+         if (action == Action.START_SPRINTING) {
             this.sprintStartCount++;
             double ticksSinceHurt2 = this.ticksSinceHurt;
             this.startHurtTimeBuffer.add(ticksSinceHurt2);
@@ -117,7 +117,7 @@ public class SprintResetTimingCheck extends ModuleMode {
                   );
                }
             }
-         } else if (action == C_47412649.f_88255035) {
+         } else if (action == Action.STOP_SPRINTING) {
             double ticksSinceHurt3 = this.ticksSinceHurt;
             this.endHurtTimeBuffer.add(ticksSinceHurt3);
             this.ticksSinceStopSprint = 0;
@@ -141,10 +141,10 @@ public class SprintResetTimingCheck extends ModuleMode {
       return true;
    }
 
-   public void handleAttackPacket(C_94816707 packet) {
-      C_42232651 entityFromWorld = packet.m_22189017(mc.f_26407825);
-      if (entityFromWorld instanceof C_74425583) {
-         this.targetEntity = (C_74425583)entityFromWorld;
+   public void handleAttackPacket(PlayerInteractEntityC2SPacket packet) {
+      Entity entityFromWorld = packet.getInteractTarget(mc.world);
+      if (entityFromWorld instanceof LivingEntity) {
+         this.targetEntity = (LivingEntity)entityFromWorld;
       }
 
       this.ticksSinceAttack = 0;

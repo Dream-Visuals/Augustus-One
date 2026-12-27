@@ -11,10 +11,10 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.MultiOptionSetting;
 import net.augustus.settings.options.AntiStrikeComponentOption;
 import net.augustus.utils.TextFormatUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_10931475;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_64282894;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.network.packet.s2c.play.SignUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitlesS2CPacket;
 
 public class AntiStrike extends Module implements PacketListener {
    public final MultiOptionSetting componentsToHide = new MultiOptionSetting(this, "Components to hide", AntiStrikeComponentOption.values());
@@ -48,20 +48,20 @@ public class AntiStrike extends Module implements PacketListener {
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_10931475 && AntiStrikeComponentOption.TITLE.isSelected()) {
+      Packet packet = event.getPacket();
+      if (packet instanceof TitlesS2CPacket && AntiStrikeComponentOption.TITLE.isSelected()) {
          event.cancel();
       }
 
-      if (packet instanceof C_47185453 && this.shouldHideChat()) {
-         C_47185453 packet2 = (C_47185453)packet;
+      if (packet instanceof ChatMessageS2CPacket && this.shouldHideChat()) {
+         ChatMessageS2CPacket packet2 = (ChatMessageS2CPacket)packet;
          event.cancel();
-         if (packet2.m_75486485() == 2) {
+         if (packet2.getType() == 2) {
             event.cancel();
          }
       }
 
-      if (packet instanceof C_64282894 && AntiStrikeComponentOption.SIGNS.isSelected()) {
+      if (packet instanceof SignUpdateS2CPacket && AntiStrikeComponentOption.SIGNS.isSelected()) {
          event.cancel();
       }
    }

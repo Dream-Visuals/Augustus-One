@@ -25,7 +25,7 @@ public class IntaveJesusMode extends AbstractJesusMode implements UpdateListener
 
    @Override
    public void onPreUpdate() {
-      if (this.shouldApplyJesus() && mc.f_28396371.m_26067036() && MoveUtil.isMoving() && mc.f_28396371.f_41909716 % 3 == 0 && mc.f_28396371.f_51635995 < 7) {
+      if (this.shouldApplyJesus() && mc.player.isInWater() && MoveUtil.isMoving() && mc.player.ticks % 3 == 0 && mc.player.damagedTimer < 7) {
          MoveUtil.setSpeed(0.26F);
       }
    }

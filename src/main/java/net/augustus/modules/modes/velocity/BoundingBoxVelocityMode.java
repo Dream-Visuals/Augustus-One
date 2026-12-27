@@ -7,9 +7,9 @@ import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.RangeSetting;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.block.AirBlock;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 
 public class BoundingBoxVelocityMode extends VelocityMode implements BlockBoundingBoxListener {
    private final RangeSetting endBoundingBoxHurtTime;
@@ -45,19 +45,14 @@ public class BoundingBoxVelocityMode extends VelocityMode implements BlockBoundi
    @Override
    public void onBlockBoundingBox(EventBlockBoundingBox event) {
       if (this.canApplyVelocity()
-         && mc.f_28396371 != null
-         && !(mc.f_28396371.f_51635995 > this.endBoundingBoxHurtTime.getMaxValue())
-         && !(mc.f_28396371.f_51635995 < this.endBoundingBoxHurtTime.getMinValue() + 1.0)
-         && event.getBlock() instanceof C_63816781) {
-         C_32594356 blockPos = event.getBlockPos();
-         if (blockPos.m_62825721() == (int)mc.f_28396371.f_31030949 + 1) {
-            C_82690114 box = new C_82690114(
-               blockPos.m_32364273(),
-               blockPos.m_62825721(),
-               blockPos.m_23514936(),
-               blockPos.m_32364273() + 1,
-               blockPos.m_62825721() + this.boundingBoxHeight.getValue(),
-               blockPos.m_23514936() + 1
+         && mc.player != null
+         && !(mc.player.damagedTimer > this.endBoundingBoxHurtTime.getMaxValue())
+         && !(mc.player.damagedTimer < this.endBoundingBoxHurtTime.getMinValue() + 1.0)
+         && event.getBlock() instanceof AirBlock) {
+         BlockPos blockPos = event.getBlockPos();
+         if (blockPos.getY() == (int)mc.player.y + 1) {
+            Box box = new Box(
+               blockPos.getX(), blockPos.getY(), blockPos.getZ(), blockPos.getX() + 1, blockPos.getY() + this.boundingBoxHeight.getValue(), blockPos.getZ() + 1
             );
             event.setBoundingBox(box);
          }

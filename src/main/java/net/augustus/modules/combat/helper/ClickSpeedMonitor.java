@@ -7,17 +7,16 @@ import java.util.List;
 import net.augustus.events.EventPacket;
 import net.augustus.utils.clicker.SwingDelayPair;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_94816707.C_11587539;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.world.HitResult.Type;
 
 public class ClickSpeedMonitor implements MC {
    private int previousSwingDelay;
@@ -28,7 +27,7 @@ public class ClickSpeedMonitor implements MC {
    private boolean placedBlockThisTick;
    private final ArrayList recentSwingDelays;
    private final ArrayList delayHistory;
-   private final ArrayList<SwingDelayPair> pendingSwingPairs;
+   private final ArrayList pendingSwingPairs;
    private boolean digging;
    private int ticksSinceAttack;
    private final boolean monitoringEnabled = true;
@@ -50,7 +49,7 @@ public class ClickSpeedMonitor implements MC {
    }
 
    private boolean isPointingAtLivingEntity() {
-      return mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583;
+      return mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity;
    }
 
    public ClickSpeedMonitor(int n) {
@@ -68,7 +67,7 @@ public class ClickSpeedMonitor implements MC {
    }
 
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_04694721) {
+      if (event.getPacket() instanceof PlayerRespawnS2CPacket) {
          this.zeroDelaySwingCount = 0;
       }
    }
@@ -78,11 +77,11 @@ public class ClickSpeedMonitor implements MC {
    }
 
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_20099658) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerMoveC2SPacket) {
          this.exceedsCpsLimit = false;
 
-         for (SwingDelayPair swingDelayPair : this.pendingSwingPairs) {
+         for (SwingDelayPair swingDelayPair : (Iterable<SwingDelayPair>)(Iterable)this.pendingSwingPairs) {
             if (this.ticksSinceAttack <= 0 || this.isPointingAtLivingEntity()) {
                if (swingDelayPair.currentDelay == 0) {
                   this.zeroDelaySwingCount++;
@@ -104,7 +103,7 @@ public class ClickSpeedMonitor implements MC {
          this.placedBlockThisTick = false;
       }
 
-      if (packet instanceof C_48895263 && !this.digging && !this.placedBlockThisTick) {
+      if (packet instanceof ArmSwingC2SPacket && !this.digging && !this.placedBlockThisTick) {
          boolean flag2 = this.ticksSinceLastSwing > 0;
          if (this.ticksSinceLastSwing <= 15 && this.previousSwingDelay <= 15 && flag2) {
             SwingDelayPair swingDelayPair2 = new SwingDelayPair(this.ticksSinceLastSwing, this.previousSwingDelay);
@@ -115,40 +114,41 @@ public class ClickSpeedMonitor implements MC {
          this.ticksSinceLastSwing = 0;
       }
 
-      if (packet instanceof C_94816707 && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+      if (packet instanceof PlayerInteractEntityC2SPacket && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK) {
          this.ticksSinceAttack = 0;
       }
 
-      if (packet instanceof C_18902094) {
+      if (packet instanceof PlayerUseC2SPacket) {
          this.placedBlockThisTick = true;
       }
 
-      if (packet instanceof C_98608386) {
-         C_98608386 packet3 = (C_98608386)packet;
-         if (packet3.m_94032130() == C_61305662.f_00180718) {
+      if (packet instanceof PlayerHandActionC2SPacket) {
+         PlayerHandActionC2SPacket packet3 = (PlayerHandActionC2SPacket)packet;
+         if (packet3.getAction() == net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action.START_DESTROY_BLOCK) {
             this.digging = true;
-            if (mc.f_17639899.m_87073809()) {
+            if (mc.interactionManager.hasCreativeInventory()) {
                this.digging = false;
             }
          }
 
-         if (packet3.m_94032130() == C_61305662.f_77610326 || packet3.m_94032130() == C_61305662.f_86491769) {
+         if (packet3.getAction() == net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action.ABORT_DESTROY_BLOCK
+            || packet3.getAction() == net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action.STOP_DESTROY_BLOCK) {
             this.digging = false;
          }
       }
    }
 
-   private double calculateStandardDeviation(Collection<Integer> items) {
+   private double calculateStandardDeviation(Collection items) {
       double d = 0.0;
       double d2 = 0.0;
 
-      for (Integer num : items) {
+      for (Integer num : (Iterable<Integer>)(Iterable)items) {
          d += num.doubleValue();
       }
 
       double d3 = d / items.size();
 
-      for (Integer num2 : items) {
+      for (Integer num2 : (Iterable<Integer>)(Iterable)items) {
          d2 += (num2.doubleValue() - d3) * (num2.doubleValue() - d3);
       }
 

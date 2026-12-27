@@ -1,10 +1,10 @@
 package baritone.api.schematic;
 
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public interface IStaticSchematic extends ISchematic {
-   default C_15815210[] getColumn(int n, int n2) {
-      C_15815210[] states = new C_15815210[this.heightY()];
+   default BlockState[] getColumn(int n, int n2) {
+      BlockState[] states = new BlockState[this.heightY()];
 
       for (int i = 0; i < this.heightY(); i++) {
          states[i] = this.getDirect(n, i, n2);
@@ -13,5 +13,5 @@ public interface IStaticSchematic extends ISchematic {
       return states;
    }
 
-   C_15815210 getDirect(int n, int n2, int n3);
+   BlockState getDirect(int var1, int var2, int var3);
 }

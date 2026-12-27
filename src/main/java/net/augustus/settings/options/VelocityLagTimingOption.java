@@ -9,7 +9,7 @@ public enum VelocityLagTimingOption implements SelectableOption {
    private String name;
    private boolean selected = true;
 
-   private VelocityLagTimingOption(String str) {
+   VelocityLagTimingOption(String str) {
       this.name = str;
    }
 

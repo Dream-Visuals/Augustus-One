@@ -3,19 +3,19 @@ package net.augustus.cosmetics.model;
 public interface IGeoBone {
    float getRotationX();
 
-   void setPivotX(float f);
+   void setPivotX(float var1);
 
    default GeoBoneSnapshot saveSnapshot() {
       return new GeoBoneSnapshot(this);
    }
 
-   void setHidden(boolean flag);
+   void setHidden(boolean var1);
 
-   void setName(String str);
+   void setName(String var1);
 
    float getPivotY();
 
-   void setRotationX(float f);
+   void setRotationX(float var1);
 
    float getPositionZ();
 
@@ -23,9 +23,9 @@ public interface IGeoBone {
 
    float getScaleX();
 
-   void setPositionY(float f);
+   void setPositionY(float var1);
 
-   void setScaleY(float f);
+   void setScaleY(float var1);
 
    float getScaleY();
 
@@ -37,31 +37,31 @@ public interface IGeoBone {
 
    float getPivotX();
 
-   void setPositionX(float f);
+   void setPositionX(float var1);
 
    float getPivotZ();
 
-   void setScaleX(float f);
+   void setScaleX(float var1);
 
-   void setPivotZ(float f);
+   void setPivotZ(float var1);
 
    float getPositionX();
 
    String getName();
 
-   void setPositionZ(float f);
+   void setPositionZ(float var1);
 
-   void setScaleZ(float f);
+   void setScaleZ(float var1);
 
    void saveInitialSnapshot();
 
    GeoBoneSnapshot getInitialSnapshot();
 
-   void setRotationZ(float f);
+   void setRotationZ(float var1);
 
    boolean isHidden();
 
-   void setPivotY(float f);
+   void setPivotY(float var1);
 
-   void setRotationY(float f);
+   void setRotationY(float var1);
 }

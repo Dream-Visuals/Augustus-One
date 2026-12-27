@@ -52,35 +52,35 @@ public class IntervalNoiseSetting extends AbstractNoiseSetting {
       if (this.intervalRange == null) {
          this.creationTrace.printStackTrace();
          return 0.0;
-      } else {
-         double d = 0.0;
-         double d2 = 0.0;
+      }
 
-         for (NoiseLayerSetting noiseLayerSetting : this.layers) {
-            double effectiveStrength = noiseLayerSetting.getEffectiveStrength();
-            if (effectiveStrength != 0.0) {
-               float f2 = noiseLayerSetting.getPhaseOffset() + f;
-               d += noiseLayerSetting.sampleAt(f2) * effectiveStrength;
-               d2 += effectiveStrength;
-            }
-         }
+      double d = 0.0;
+      double d2 = 0.0;
 
-         if (d2 == 0.0) {
-            return 0.0;
-         } else {
-            double d3 = d / d2 * 0.5 + 0.5;
-            if (this.sharpnessSetting != null) {
-               d3 = Math.pow(d3, this.sharpnessSetting.getValue(true));
-            }
-
-            double d4 = MathStatisticsUtil.lerp(this.intervalRange.getMinValue(true), this.intervalRange.getMaxValue(true), d3);
-            if (this.normalized) {
-               d4 /= this.intervalRange.getMaximumBound();
-            }
-
-            return d4;
+      for (NoiseLayerSetting noiseLayerSetting : (Iterable<NoiseLayerSetting>)(Iterable)this.layers) {
+         double effectiveStrength = noiseLayerSetting.getEffectiveStrength();
+         if (effectiveStrength != 0.0) {
+            float f2 = noiseLayerSetting.getPhaseOffset() + f;
+            d += noiseLayerSetting.sampleAt(f2) * effectiveStrength;
+            d2 += effectiveStrength;
          }
       }
+
+      if (d2 == 0.0) {
+         return 0.0;
+      }
+
+      double d3 = d / d2 * 0.5 + 0.5;
+      if (this.sharpnessSetting != null) {
+         d3 = Math.pow(d3, this.sharpnessSetting.getValue(true));
+      }
+
+      double d4 = MathStatisticsUtil.lerp(this.intervalRange.getMinValue(true), this.intervalRange.getMaxValue(true), d3);
+      if (this.normalized) {
+         d4 /= this.intervalRange.getMaximumBound();
+      }
+
+      return d4;
    }
 
    @Override

@@ -22,7 +22,7 @@ public class UNoise3RandomPointAimMode extends UNoise3AimMode {
          localTicker2 = this.globalTicker;
       }
 
-      if (this.nextUpdateTick <= localTicker2.lastRegenTick || this.nextUpdateTick > mc.f_28396371.f_41909716) {
+      if (this.nextUpdateTick <= localTicker2.lastRegenTick || this.nextUpdateTick > mc.player.ticks) {
          this.prevPointRatio = this.targetPointRatio;
          this.targetPointRatio = Math.random();
          this.nextUpdateTick = localTicker2.lastRegenTick + 1;

@@ -3,11 +3,11 @@ package net.augustus.modules.modes.anticheat.autoclicker;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
 
 public class AutoClickerP5Check extends ModuleMode {
    private int attacksThisTick;
@@ -20,21 +20,21 @@ public class AutoClickerP5Check extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_94816707 && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerInteractEntityC2SPacket && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK) {
          this.attacksThisTick++;
       }
 
-      if (packet instanceof C_48895263) {
+      if (packet instanceof ArmSwingC2SPacket) {
          this.swingsThisTick++;
       }
 
-      if (packet instanceof C_20099658) {
-         if (mc.f_17639899.m_65722964()
+      if (packet instanceof PlayerMoveC2SPacket) {
+         if (mc.interactionManager.hasXpBar()
             && (
                this.attacksThisTick > 0 && this.swingsThisTick > this.attacksThisTick
                   || this.attacksThisTick > this.swingsThisTick
-                  || this.attacksThisTick == 0 && this.swingsThisTick > 1 && !mc.f_17639899.f_02920086
+                  || this.attacksThisTick == 0 && this.swingsThisTick > 1 && !mc.interactionManager.isMiningBlock
             )) {
             this.violationLevel++;
             ChatUtil.sendChat("AutoClickerP5 lv: " + this.violationLevel);

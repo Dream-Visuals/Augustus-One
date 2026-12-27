@@ -4,8 +4,8 @@ import baritone.Baritone;
 import baritone.api.schematic.ISchematic;
 import baritone.pathing.movement.CalculationContext;
 import java.util.List;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_53524147;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.state.BlockState;
 
 public class BuilderCalculationContext extends CalculationContext {
    private final List placeable;
@@ -15,7 +15,7 @@ public class BuilderCalculationContext extends CalculationContext {
    private final int originZ;
    public final BuilderProcess builderProcess;
 
-   public static C_15815210 getSchematicState(BuilderCalculationContext context, int n, int n2, int n3, C_15815210 state) {
+   public static BlockState getSchematicState(BuilderCalculationContext context, int n, int n2, int n3, BlockState state) {
       return context.getSchematic(n, n2, n3, state);
    }
 
@@ -24,20 +24,20 @@ public class BuilderCalculationContext extends CalculationContext {
       this.builderProcess = builderProcess2;
       this.placeable = BuilderProcess.getApproxPlaceable(builderProcess2, 9);
       this.schematic = BuilderProcess.getSchematic(builderProcess2);
-      this.originX = BuilderProcess.getOrigin(builderProcess2).m_32364273();
-      this.originY = BuilderProcess.getOrigin(builderProcess2).m_62825721();
-      this.originZ = BuilderProcess.getOrigin(builderProcess2).m_23514936();
+      this.originX = BuilderProcess.getOrigin(builderProcess2).getX();
+      this.originY = BuilderProcess.getOrigin(builderProcess2).getY();
+      this.originZ = BuilderProcess.getOrigin(builderProcess2).getZ();
       this.jumpPenalty += 10.0;
       this.backtrackCostFavoringCoefficient = 1.0;
    }
 
    @Override
-   public double breakCostMultiplierAt(int n, int n2, int n3, C_15815210 state) {
-      if ((this.allowBreak || this.allowBreakAnyway.contains(state.m_41958956())) && !this.isPossiblyProtected(n, n2, n3)) {
-         C_15815210 schematic2 = this.getSchematic(n, n2, n3, state);
-         if (schematic2 == null || ((List)Baritone.settings().buildSkipBlocks.value).contains(schematic2.m_41958956())) {
+   public double breakCostMultiplierAt(int n, int n2, int n3, BlockState state) {
+      if ((this.allowBreak || this.allowBreakAnyway.contains(state.getBlock())) && !this.isPossiblyProtected(n, n2, n3)) {
+         BlockState schematic2 = this.getSchematic(n, n2, n3, state);
+         if (schematic2 == null || ((List)Baritone.settings().buildSkipBlocks.value).contains(schematic2.getBlock())) {
             return 1.0;
-         } else if (schematic2.m_41958956() == C_53524147.f_11276734) {
+         } else if (schematic2.getBlock() == Blocks.AIR) {
             return 1.0;
          } else {
             return BuilderProcess.checkValidBlockState(this.builderProcess, this.bsi.get0(n, n2, n3), schematic2, false)
@@ -49,7 +49,7 @@ public class BuilderCalculationContext extends CalculationContext {
       }
    }
 
-   private C_15815210 getSchematic(int n, int n2, int n3, C_15815210 state) {
+   private BlockState getSchematic(int n, int n2, int n3, BlockState state) {
       return this.schematic.inSchematic(n - this.originX, n2 - this.originY, n3 - this.originZ, state)
          ? this.schematic
             .desiredState(n - this.originX, n2 - this.originY, n3 - this.originZ, state, BuilderProcess.getApproxPlaceableList(this.builderProcess))
@@ -57,12 +57,12 @@ public class BuilderCalculationContext extends CalculationContext {
    }
 
    @Override
-   public double costOfPlacingAt(int n, int n2, int n3, C_15815210 state) {
+   public double costOfPlacingAt(int n, int n2, int n3, BlockState state) {
       if (!this.isPossiblyProtected(n, n2, n3) && this.worldBorder.canPlaceAt(n, n3)) {
-         C_15815210 schematic2 = this.getSchematic(n, n2, n3, state);
-         if (schematic2 == null || ((List)Baritone.settings().buildSkipBlocks.value).contains(schematic2.m_41958956())) {
+         BlockState schematic2 = this.getSchematic(n, n2, n3, state);
+         if (schematic2 == null || ((List)Baritone.settings().buildSkipBlocks.value).contains(schematic2.getBlock())) {
             return this.hasThrowaway ? this.placeBlockCost : 1000000.0;
-         } else if (schematic2.m_41958956() == C_53524147.f_11276734) {
+         } else if (schematic2.getBlock() == Blocks.AIR) {
             return this.placeBlockCost * 2.0;
          } else if (this.placeable.contains(schematic2)) {
             return 0.0;

@@ -1,7 +1,7 @@
 package wdl;
 
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
 import wdl.gui.WorldSelectionCallback;
 
 public class StartDownloadSetupMultiworldSelectCallback implements WorldSelectionCallback {
@@ -12,13 +12,13 @@ public class StartDownloadSetupMultiworldSelectCallback implements WorldSelectio
       WDL.worldName = str;
       WDL.isMultiworld = true;
       WDL.propsFound = true;
-      MC.mc.m_52715402((C_85740840)null);
+      MC.mc.openScreen((Screen)null);
       WDL.startDownload();
    }
 
    @Override
    public void onCancel() {
-      MC.mc.m_52715402((C_85740840)null);
+      MC.mc.openScreen((Screen)null);
       WDL.cancelDownload();
    }
 

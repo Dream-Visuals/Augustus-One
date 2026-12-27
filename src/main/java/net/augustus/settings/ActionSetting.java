@@ -33,7 +33,8 @@ public class ActionSetting extends Setting {
          int colorInt = ClientManagers.moduleManager.clickGui.textColor.getColorInt(0);
          double d = n3;
          double d2 = n4;
-         customFontUtil.drawString("Action: ", d, d2, colorInt);
+         double d3 = d;
+         customFontUtil.drawString("Action: ", d3, d2, colorInt);
          d = n3 + this.prefixWidth;
          customFontUtil.drawString(
             displayName2,

@@ -20,15 +20,15 @@ public class FullBright extends Module implements NightVisionListener {
 
    @Override
    public void onEnable() {
-      this.savedGamma = mc.f_58088711.f_38408446;
+      this.savedGamma = mc.options.gamma;
       if (this.mode.getSelectedValue().equals("Gamma")) {
-         mc.f_58088711.f_38408446 = 10.0F;
+         mc.options.gamma = 10.0F;
       }
    }
 
    @Override
    public void onDisable() {
-      mc.f_58088711.f_38408446 = Math.min(this.savedGamma, 1.0F);
+      mc.options.gamma = Math.min(this.savedGamma, 1.0F);
    }
 
    @Override
@@ -57,12 +57,12 @@ public class FullBright extends Module implements NightVisionListener {
    private void onModeChanged() {
       if (this.isToggled()) {
          if (this.mode.getSelectedValue().equals("Gamma")) {
-            mc.f_58088711.f_38408446 = 10.0F;
-         } else if (mc.f_58088711.f_38408446 > 1.0F) {
-            mc.f_58088711.f_38408446 = Math.min(this.savedGamma, 1.0F);
+            mc.options.gamma = 10.0F;
+         } else if (mc.options.gamma > 1.0F) {
+            mc.options.gamma = Math.min(this.savedGamma, 1.0F);
          }
-      } else if (mc.f_58088711.f_38408446 > 1.0F) {
-         mc.f_58088711.f_38408446 = Math.min(this.savedGamma, 1.0F);
+      } else if (mc.options.gamma > 1.0F) {
+         mc.options.gamma = Math.min(this.savedGamma, 1.0F);
       }
    }
 }

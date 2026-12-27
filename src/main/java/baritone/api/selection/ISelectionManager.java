@@ -1,18 +1,18 @@
 package baritone.api.selection;
 
 import baritone.api.utils.BetterBlockPos;
-import net.minecraft.unmapped.C_28786548;
+import net.minecraft.util.math.Direction;
 
 public interface ISelectionManager {
-   ISelection expand(ISelection selection, C_28786548 value, int n);
+   ISelection expand(ISelection var1, Direction var2, int var3);
 
-   ISelection addSelection(BetterBlockPos betterBlockPos, BetterBlockPos betterBlockPos2);
+   ISelection addSelection(BetterBlockPos var1, BetterBlockPos var2);
 
-   ISelection shift(ISelection selection, C_28786548 value, int n);
+   ISelection shift(ISelection var1, Direction var2, int var3);
 
-   ISelection addSelection(ISelection selection);
+   ISelection addSelection(ISelection var1);
 
-   ISelection removeSelection(ISelection selection);
+   ISelection removeSelection(ISelection var1);
 
    ISelection getLastSelection();
 
@@ -22,5 +22,5 @@ public interface ISelectionManager {
 
    ISelection getOnlySelection();
 
-   ISelection contract(ISelection selection, C_28786548 value, int n);
+   ISelection contract(ISelection var1, Direction var2, int var3);
 }

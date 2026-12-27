@@ -7,7 +7,7 @@ import net.augustus.modules.legit.AutoEagle;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.util.math.Box;
 
 public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListener {
    private final RandomizedRangeSettings minSneakTicks;
@@ -79,16 +79,16 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
       if (MoveUtil.isMoving()) {
          boolean flag = false;
 
-         for (C_82690114 box : mc.f_26407825.getCollidingBoundingBoxesCapped(mc.f_28396371, mc.f_28396371.m_41837471().m_64578311(0.0, -1.0, 0.0))) {
-            if (mc.f_28396371
-               .m_41837471()
-               .m_76425512(-0.3, 0.0, -0.3)
-               .m_64578311(0.0, -1.0, 0.0)
-               .m_39770760(
-                  box.m_76425512(
-                     Math.abs(mc.f_28396371.f_24826402) > 0.02 ? -this.startDistToBlockEagle.getLastValue() : 0.0,
+         for (Box box : (Iterable<Box>)(Iterable)mc.world.getCollidingBoundingBoxesCapped(mc.player, mc.player.getShape().moved(0.0, -1.0, 0.0))) {
+            if (mc.player
+               .getShape()
+               .grown(-0.3, 0.0, -0.3)
+               .moved(0.0, -1.0, 0.0)
+               .intersects(
+                  box.grown(
+                     Math.abs(mc.player.velocityX) > 0.02 ? -this.startDistToBlockEagle.getLastValue() : 0.0,
                      0.0,
-                     Math.abs(mc.f_28396371.f_21201587) > 0.02 ? -this.startDistToBlockEagle.getLastValue() : 0.0
+                     Math.abs(mc.player.velocityZ) > 0.02 ? -this.startDistToBlockEagle.getLastValue() : 0.0
                   )
                )) {
                flag = true;
@@ -99,7 +99,7 @@ public class EagleAutoEagleMode extends AutoEagleMode implements MoveInputListen
          if (event.isSneak() && !flag) {
             event.setSneak(true);
             this.ticksSinceEdge = 0;
-         } else if (this.ticksSinceEdge >= this.minSneakTicks.getLastIntValue() && mc.f_58088711.f_49149367.m_70603120()) {
+         } else if (this.ticksSinceEdge >= this.minSneakTicks.getLastIntValue() && mc.options.useKey.isPressed()) {
             event.setSneak(false);
          }
 

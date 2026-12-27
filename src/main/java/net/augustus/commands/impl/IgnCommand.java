@@ -1,7 +1,7 @@
 package net.augustus.commands.impl;
 
 import net.augustus.commands.Command;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
 
 public class IgnCommand extends Command {
    @Override
@@ -11,9 +11,9 @@ public class IgnCommand extends Command {
 
    @Override
    public void commandAction(String[] args, String rawMessage) {
-      if (mc.f_28396371 != null) {
-         String name = mc.f_28396371.m_98997855();
-         C_85740840.m_80874759(name);
+      if (mc.player != null) {
+         String name = mc.player.getName();
+         Screen.setClipboard(name);
          this.sendChat("Your name: §c" + name);
       }
    }

@@ -26,12 +26,12 @@ public class MovementRecorder extends Module {
 
    @Override
    public void onEnable() {
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override
    public void onDisable() {
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override

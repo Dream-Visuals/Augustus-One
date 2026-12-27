@@ -3,7 +3,7 @@ package net.augustus.events;
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.EntityColorListener;
 import net.augustus.utils.render.ColorUtil;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 
 public class EventEntityColor extends AbstractEvent<EntityColorListener> {
    public static final int ID = 10;
@@ -11,7 +11,7 @@ public class EventEntityColor extends AbstractEvent<EntityColorListener> {
    private float alpha;
    private boolean overrideColor = false;
    private float blue;
-   private C_74425583 entity;
+   private LivingEntity entity;
    private float green;
 
    public void setGreen(float f) {
@@ -30,7 +30,7 @@ public class EventEntityColor extends AbstractEvent<EntityColorListener> {
       return this.blue;
    }
 
-   private void reset(C_74425583 entity2, float f, float f2, float f3, float f4) {
+   private void reset(LivingEntity entity2, float f, float f2, float f3, float f4) {
       this.red = f;
       this.green = f2;
       this.blue = f3;
@@ -43,7 +43,7 @@ public class EventEntityColor extends AbstractEvent<EntityColorListener> {
       return this.green;
    }
 
-   public void setEntity(C_74425583 entity2) {
+   public void setEntity(LivingEntity entity2) {
       this.entity = entity2;
    }
 
@@ -59,7 +59,7 @@ public class EventEntityColor extends AbstractEvent<EntityColorListener> {
       return this.red;
    }
 
-   public C_74425583 getEntity() {
+   public LivingEntity getEntity() {
       return this.entity;
    }
 
@@ -75,7 +75,7 @@ public class EventEntityColor extends AbstractEvent<EntityColorListener> {
       this.alpha = f;
    }
 
-   public static void reset(EventEntityColor event, C_74425583 entity2, float f, float f2, float f3, float f4) {
+   public static void reset(EventEntityColor event, LivingEntity entity2, float f, float f2, float f3, float f4) {
       event.reset(entity2, f, f2, f3, f4);
    }
 

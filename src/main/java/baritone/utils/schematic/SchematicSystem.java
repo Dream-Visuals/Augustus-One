@@ -11,19 +11,19 @@ import java.util.Optional;
 public enum SchematicSystem implements ISchematicSystem {
    INSTANCE;
 
-   private final Registry<ISchematicFormat> registry = new Registry();
+   private final Registry registry = new Registry();
 
    @Override
    public Optional getByFile(File file) {
       return this.registry.stream().filter(obj -> ((ISchematicFormat)obj).isFileType(file)).findFirst();
    }
 
-   private SchematicSystem() {
+   SchematicSystem() {
       Arrays.stream(DefaultSchematicFormats.values()).forEach(this.registry::register);
    }
 
    @Override
-   public Registry<ISchematicFormat> getFileFormats() {
+   public Registry getFileFormats() {
       return this.registry;
    }
 }

@@ -11,9 +11,9 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.player.PlayerUtil;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.Block;
+import net.minecraft.util.math.Box;
 
 public class SafeWalk extends Module implements SafeWalkListener, MoveInputListener {
    private final StringValue mode = new StringValue(this, "Mode", "Basic", new String[]{"Basic", "Sneak"});
@@ -48,13 +48,13 @@ public class SafeWalk extends Module implements SafeWalkListener, MoveInputListe
    @Override
    public void onPreSafeWalk(EventSafeWalk event) {
       if (this.passesPitchCondition()) {
-         C_81592558 block = mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).m_41958956();
-         C_81592558 block2 = mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 2.0, mc.f_28396371.f_97691941).m_41958956();
-         if (mc.f_28396371.f_47825615) {
+         Block block = mc.world.getBlockState(mc.player.x, mc.player.y - 1.0, mc.player.z).getBlock();
+         Block block2 = mc.world.getBlockState(mc.player.x, mc.player.y - 2.0, mc.player.z).getBlock();
+         if (mc.player.onGround) {
             if (this.mode.getSelectedValue().equals("Basic")) {
                event.setSafeWalk(true);
             }
-         } else if (this.inAir.getValue() && (block instanceof C_63816781 && block2 instanceof C_63816781 || !this.edgeCheck.getValue())) {
+         } else if (this.inAir.getValue() && (block instanceof AirBlock && block2 instanceof AirBlock || !this.edgeCheck.getValue())) {
             event.setSafeWalk(true);
          }
       }
@@ -63,28 +63,28 @@ public class SafeWalk extends Module implements SafeWalkListener, MoveInputListe
    @Override
    public void onPreMoveInput(EventMoveInput event) {
       if (this.mode.getSelectedValue().equals("Sneak") && !this.passesPitchCondition()) {
-         C_81592558 block = mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).m_41958956();
-         C_81592558 block2 = mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 2.0, mc.f_28396371.f_97691941).m_41958956();
-         double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.f_28396371);
-         float f = mc.f_28396371.f_89295741 / 2.0F;
-         C_82690114 box = new C_82690114(doubles[0] - f, doubles[1], doubles[2] - f, doubles[0] + f, doubles[1] + mc.f_28396371.f_80245663, doubles[2] + f);
+         Block block = mc.world.getBlockState(mc.player.x, mc.player.y - 1.0, mc.player.z).getBlock();
+         Block block2 = mc.world.getBlockState(mc.player.x, mc.player.y - 2.0, mc.player.z).getBlock();
+         double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.player);
+         float f = mc.player.width / 2.0F;
+         Box box = new Box(doubles[0] - f, doubles[1], doubles[2] - f, doubles[0] + f, doubles[1] + mc.player.height, doubles[2] + f);
          boolean flag = false;
-         if (!mc.f_28396371.f_47825615 && block instanceof C_63816781 && block2 instanceof C_63816781 || !this.edgeCheck.getValue()) {
-            box.m_64578311(0.0, mc.f_28396371.lastGroundY - mc.f_28396371.m_41837471().f_80314167, 0.0);
+         if (!mc.player.onGround && block instanceof AirBlock && block2 instanceof AirBlock || !this.edgeCheck.getValue()) {
+            box.moved(0.0, mc.player.lastGroundY - mc.player.getShape().minY, 0.0);
             flag = true;
          }
 
-         if (mc.f_28396371.f_47825615) {
+         if (mc.player.onGround) {
             flag = true;
          }
 
-         if (flag && mc.f_26407825.m_96987242(mc.f_28396371, box.m_64578311(0.0, -0.51, 0.0).m_76425512(-0.22, 0.0, -0.22)).isEmpty()) {
+         if (flag && mc.world.getCollisions(mc.player, box.moved(0.0, -0.51, 0.0).grown(-0.22, 0.0, -0.22)).isEmpty()) {
             event.setSneak(true);
          }
       }
    }
 
    private boolean passesPitchCondition() {
-      return !this.activateOnlyIfLookingDown.getValue() || mc.f_28396371.f_03549461 <= this.pitchToActivate.getValue();
+      return !this.activateOnlyIfLookingDown.getValue() || mc.player.pitch <= this.pitchToActivate.getValue();
    }
 }

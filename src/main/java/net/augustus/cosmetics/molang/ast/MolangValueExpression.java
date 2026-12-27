@@ -10,7 +10,7 @@ public class MolangValueExpression extends MolangExpression {
 
    @Override
    public JsonElement toJson() {
-      return (JsonElement)(this.value instanceof ConstantExpression ? new JsonPrimitive(this.value.get()) : super.toJson());
+      return this.value instanceof ConstantExpression ? new JsonPrimitive(this.value.get()) : super.toJson();
    }
 
    @Override

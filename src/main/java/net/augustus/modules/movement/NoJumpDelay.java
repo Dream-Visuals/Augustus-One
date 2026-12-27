@@ -32,7 +32,7 @@ public class NoJumpDelay extends Module implements UpdateListener {
    @Override
    public void onPreUpdate() {
       if ((!ClientManagers.moduleManager.scaffold.isToggled() || this.whileScaffold.getValue()) && Math.random() <= this.chance.getValue() / 100.0) {
-         mc.f_28396371.setJumpTicks(0);
+         mc.player.setJumpTicks(0);
       }
    }
 }

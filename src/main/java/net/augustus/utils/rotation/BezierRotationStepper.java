@@ -3,7 +3,7 @@ package net.augustus.utils.rotation;
 import java.util.Random;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.math.Vec2d;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class BezierRotationStepper implements MC {
    private double previousVelocityScale;
@@ -26,7 +26,7 @@ public class BezierRotationStepper implements MC {
    public RotationKinematicState step(RotationKinematicState rotationKinematicState, BezierCurve2D bezierCurve2D, double d) {
       this.stepPhase += 0.05F;
       Vec2d angularVelocity = rotationKinematicState.getAngularVelocity();
-      Vec2d vec2d = bezierCurve2D.evaluate(C_45510667.m_07556073(bezierCurve2D.getProgress(), 0.0, 1.0));
+      Vec2d vec2d = bezierCurve2D.evaluate(MathHelper.clamp(bezierCurve2D.getProgress(), 0.0, 1.0));
       Vec2d vec2d2 = bezierCurve2D.evaluate(1.0);
       double d4 = 1000.0;
       double progress = bezierCurve2D.getProgress();
@@ -50,10 +50,10 @@ public class BezierRotationStepper implements MC {
       d4 = 1.0;
       progress = rotationKinematicState.getYaw();
       double pitch = rotationKinematicState.getPitch();
-      double d9 = C_45510667.m_26112402(vec2d.x);
-      double d10 = C_45510667.m_07556073(vec2d.y, -90.0, 90.0);
-      double d11 = C_45510667.m_26112402(vec2d2.x);
-      double d12 = C_45510667.m_07556073(vec2d2.y, -90.0, 90.0);
+      double d9 = MathHelper.wrapDegrees(vec2d.x);
+      double d10 = MathHelper.clamp(vec2d.y, -90.0, 90.0);
+      double d11 = MathHelper.wrapDegrees(vec2d2.x);
+      double d12 = MathHelper.clamp(vec2d2.y, -90.0, 90.0);
       double d13 = Math.signum(EntityBoundsUtil.getShortestSignedAngleDelta(rotationKinematicState.getYaw(), d9));
       double d14 = Math.signum(d10 - pitch);
       boolean flag = false;
@@ -96,7 +96,7 @@ public class BezierRotationStepper implements MC {
          double d25 = d23 * Math.signum(vec2d4.x) - angularVelocity.x;
          double d26 = d24 * Math.signum(vec2d4.y) - angularVelocity.y;
          Vec2d vec2d6 = new Vec2d(
-            C_45510667.m_07556073(
+            MathHelper.clamp(
                   Math.abs(d25),
                   0.0,
                   (Math.signum(d25) != Math.signum(vec2d4.x) || vec2d4.x == 0.0) && Math.signum(angularVelocity.x) == Math.signum(vec2d4.x)
@@ -104,7 +104,7 @@ public class BezierRotationStepper implements MC {
                      : d19
                )
                * Math.signum(d25),
-            C_45510667.m_07556073(
+            MathHelper.clamp(
                   Math.abs(d26),
                   0.0,
                   (Math.signum(d26) != Math.signum(vec2d4.y) || vec2d4.y == 0.0) && Math.signum(angularVelocity.y) == Math.signum(vec2d4.y)
@@ -133,11 +133,11 @@ public class BezierRotationStepper implements MC {
          vec2d7 = new Vec2d(vec2d7.x + (flag ? 0.0 : vec2d6.x), vec2d7.y + (flag2 ? 0.0 : vec2d6.y));
          angularVelocity = angularVelocity.scale(1.0 - d4).add(vec2d7.scale(d4));
          if (!flag) {
-            progress = C_45510667.m_26112402(progress + angularVelocity.x * 0.15 * d4);
+            progress = MathHelper.wrapDegrees(progress + angularVelocity.x * 0.15 * d4);
          }
 
          if (!flag2) {
-            pitch = C_45510667.m_07556073(pitch + angularVelocity.y * 0.15 * d4, -90.0, 90.0);
+            pitch = MathHelper.clamp(pitch + angularVelocity.y * 0.15 * d4, -90.0, 90.0);
          }
 
          double d28 = EntityBoundsUtil.getShortestSignedAngleDelta(progress, d9);

@@ -31,7 +31,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public final class PathingBehavior extends Behavior implements IPathingBehavior, Helper {
    private PathExecutor current;
@@ -79,9 +79,9 @@ public final class PathingBehavior extends Behavior implements IPathingBehavior,
    public BetterBlockPos pathStart() {
       BetterBlockPos betterBlockPos = this.ctx.playerFeet();
       if (!MovementHelper.canWalkOn2(this.ctx, betterBlockPos.down2())) {
-         if (this.ctx.player().f_47825615) {
-            double posX = this.ctx.player().f_78826675;
-            double posZ = this.ctx.player().f_97691941;
+         if (this.ctx.player().onGround) {
+            double posX = this.ctx.player().x;
+            double posZ = this.ctx.player().z;
             ArrayList list = new ArrayList();
 
             for (int j = -1; j <= 1; j++) {
@@ -148,11 +148,11 @@ public final class PathingBehavior extends Behavior implements IPathingBehavior,
    }
 
    private void dispatchEvents() {
-      ArrayList<PathEvent> list = new ArrayList();
+      ArrayList list = new ArrayList();
       this.toDispatch.drainTo(list);
       this.calcFailedLastTick = list.contains(PathEvent.CALC_FAILED);
 
-      for (PathEvent pathEvent : list) {
+      for (PathEvent pathEvent : (Iterable<PathEvent>)(Iterable)list) {
          this.baritone.getGameEventHandler().onPathEvent(pathEvent);
       }
    }
@@ -167,105 +167,97 @@ public final class PathingBehavior extends Behavior implements IPathingBehavior,
       return this.getCurrent2();
    }
 
-   private void findPathInNewThread(C_32594356 pos, boolean flag, CalculationContext calculationContext) {
+   private void findPathInNewThread(BlockPos pos, boolean flag, CalculationContext calculationContext) {
       if (!Thread.holdsLock(this.pathCalcLock)) {
          throw new IllegalStateException("Must be called with synchronization on pathCalcLock");
-      } else if (this.inProgress != null) {
+      }
+
+      if (this.inProgress != null) {
          throw new IllegalStateException("Already doing it");
-      } else if (!calculationContext.safeForThreadedUse) {
+      }
+
+      if (!calculationContext.safeForThreadedUse) {
          throw new IllegalStateException("Improper context thread safety level");
+      }
+
+      Goal goal2 = this.goal;
+      if (goal2 == null) {
+         this.logDebug("no goal");
       } else {
-         Goal goal2 = this.goal;
-         if (goal2 == null) {
-            this.logDebug("no goal");
+         long l;
+         long l2;
+         if (this.current == null) {
+            l = (Long)Baritone.settings().primaryTimeoutMS.value;
+            l2 = (Long)Baritone.settings().failureTimeoutMS.value;
          } else {
-            long l;
-            long l2;
-            if (this.current == null) {
-               l = (Long)Baritone.settings().primaryTimeoutMS.value;
-               l2 = (Long)Baritone.settings().failureTimeoutMS.value;
-            } else {
-               l = (Long)Baritone.settings().planAheadPrimaryTimeoutMS.value;
-               l2 = (Long)Baritone.settings().planAheadFailureTimeoutMS.value;
-            }
+            l = (Long)Baritone.settings().planAheadPrimaryTimeoutMS.value;
+            l2 = (Long)Baritone.settings().planAheadFailureTimeoutMS.value;
+         }
 
-            AbstractNodeCostSearch nodeCostSearch = createPathfinder(pos, goal2, this.current == null ? null : this.current.getPath(), calculationContext);
-            if (!Objects.equals(nodeCostSearch.getGoal(), goal2)) {
-               this.logDebug("Simplifying " + goal2.getClass() + " to GoalXZ due to distance");
-            }
+         AbstractNodeCostSearch nodeCostSearch = createPathfinder(pos, goal2, this.current == null ? null : this.current.getPath(), calculationContext);
+         if (!Objects.equals(nodeCostSearch.getGoal(), goal2)) {
+            this.logDebug("Simplifying " + goal2.getClass() + " to GoalXZ due to distance");
+         }
 
-            this.inProgress = nodeCostSearch;
-            Executor threadPool = Baritone.getThreadPool();
-            long l3 = l2;
-            long l4 = l;
-            threadPool.execute(
-               () -> {
-                  if (flag) {
-                     this.logDebug("Starting to search for path from " + pos + " to " + goal2);
-                  }
+         this.inProgress = nodeCostSearch;
+         Executor threadPool = Baritone.getThreadPool();
+         long l3 = l2;
+         long l4 = l;
+         threadPool.execute(
+            () -> {
+               if (flag) {
+                  this.logDebug("Starting to search for path from " + pos + " to " + goal2);
+               }
 
-                  PathCalculationResult pathCalculationResult = nodeCostSearch.calculate(l4, l3);
-                  synchronized (this.pathPlanLock) {
-                     Optional optional = pathCalculationResult.getPath().map(obj -> new PathExecutor(this, (IPath)obj));
-                     if (this.current == null) {
-                        if (optional.isPresent()) {
-                           if (((PathExecutor)optional.get()).getPath().positions().contains(this.expectedSegmentStart)) {
-                              this.queuePathEvent(PathEvent.CALC_FINISHED_NOW_EXECUTING);
-                              this.current = (PathExecutor)optional.get();
-                              this.resetStartPosition(pos);
-                           } else {
-                              this.logDebug("Warning: discarding orphan path segment with incorrect start");
-                           }
-                        } else if (pathCalculationResult.getType() != PathCalculationResultType.CANCELLATION
-                           && pathCalculationResult.getType() != PathCalculationResultType.EXCEPTION) {
-                           this.queuePathEvent(PathEvent.CALC_FAILED);
-                        }
-                     } else if (this.next == null) {
-                        if (optional.isPresent()) {
-                           if (((PathExecutor)optional.get()).getPath().getSrc().equals(this.current.getPath().getDest())) {
-                              this.queuePathEvent(PathEvent.NEXT_SEGMENT_CALC_FINISHED);
-                              this.next = (PathExecutor)optional.get();
-                           } else {
-                              this.logDebug("Warning: discarding orphan next segment with incorrect start");
-                           }
+               PathCalculationResult pathCalculationResult = nodeCostSearch.calculate(l4, l3);
+               synchronized (this.pathPlanLock) {
+                  Optional optional = pathCalculationResult.getPath().map(obj -> new PathExecutor(this, (IPath)obj));
+                  if (this.current == null) {
+                     if (optional.isPresent()) {
+                        if (((PathExecutor)optional.get()).getPath().positions().contains(this.expectedSegmentStart)) {
+                           this.queuePathEvent(PathEvent.CALC_FINISHED_NOW_EXECUTING);
+                           this.current = (PathExecutor)optional.get();
+                           this.resetStartPosition(pos);
                         } else {
-                           this.queuePathEvent(PathEvent.NEXT_CALC_FAILED);
+                           this.logDebug("Warning: discarding orphan path segment with incorrect start");
+                        }
+                     } else if (pathCalculationResult.getType() != PathCalculationResultType.CANCELLATION
+                        && pathCalculationResult.getType() != PathCalculationResultType.EXCEPTION) {
+                        this.queuePathEvent(PathEvent.CALC_FAILED);
+                     }
+                  } else if (this.next == null) {
+                     if (optional.isPresent()) {
+                        if (((PathExecutor)optional.get()).getPath().getSrc().equals(this.current.getPath().getDest())) {
+                           this.queuePathEvent(PathEvent.NEXT_SEGMENT_CALC_FINISHED);
+                           this.next = (PathExecutor)optional.get();
+                        } else {
+                           this.logDebug("Warning: discarding orphan next segment with incorrect start");
                         }
                      } else {
-                        this.logDirect2("Warning: PathingBehaivor illegal state! Discarding invalid path!");
+                        this.queuePathEvent(PathEvent.NEXT_CALC_FAILED);
                      }
+                  } else {
+                     this.logDirect2("Warning: PathingBehaivor illegal state! Discarding invalid path!");
+                  }
 
-                     if (flag && this.current != null && this.current.getPath() != null) {
-                        if (goal2.isInGoal(this.current.getPath().getDest())) {
-                           this.logDebug(
-                              "Finished finding a path from "
-                                 + pos
-                                 + " to "
-                                 + goal2
-                                 + ". "
-                                 + this.current.getPath().getNumNodesConsidered()
-                                 + " nodes considered"
-                           );
-                        } else {
-                           this.logDebug(
-                              "Found path segment from "
-                                 + pos
-                                 + " towards "
-                                 + goal2
-                                 + ". "
-                                 + this.current.getPath().getNumNodesConsidered()
-                                 + " nodes considered"
-                           );
-                        }
-                     }
-
-                     synchronized (this.pathCalcLock) {
-                        this.inProgress = null;
+                  if (flag && this.current != null && this.current.getPath() != null) {
+                     if (goal2.isInGoal(this.current.getPath().getDest())) {
+                        this.logDebug(
+                           "Finished finding a path from " + pos + " to " + goal2 + ". " + this.current.getPath().getNumNodesConsidered() + " nodes considered"
+                        );
+                     } else {
+                        this.logDebug(
+                           "Found path segment from " + pos + " towards " + goal2 + ". " + this.current.getPath().getNumNodesConsidered() + " nodes considered"
+                        );
                      }
                   }
+
+                  synchronized (this.pathCalcLock) {
+                     this.inProgress = null;
+                  }
                }
-            );
-         }
+            }
+         );
       }
    }
 
@@ -273,17 +265,17 @@ public final class PathingBehavior extends Behavior implements IPathingBehavior,
       this.pauseRequestedLastTick = true;
    }
 
-   private static AbstractNodeCostSearch createPathfinder(C_32594356 pos, Goal goal2, IPath path, CalculationContext calculationContext) {
+   private static AbstractNodeCostSearch createPathfinder(BlockPos pos, Goal goal2, IPath path, CalculationContext calculationContext) {
       Object obj = goal2;
       if ((Boolean)Baritone.settings().simplifyUnloadedYCoord.value && goal2 instanceof IGoalRenderPos) {
-         C_32594356 goalPos = ((IGoalRenderPos)goal2).getGoalPos();
-         if (!calculationContext.bsi.worldContainsLoadedChunk(goalPos.m_32364273(), goalPos.m_23514936())) {
-            obj = new GoalXZ(goalPos.m_32364273(), goalPos.m_23514936());
+         BlockPos goalPos = ((IGoalRenderPos)goal2).getGoalPos();
+         if (!calculationContext.bsi.worldContainsLoadedChunk(goalPos.getX(), goalPos.getZ())) {
+            obj = new GoalXZ(goalPos.getX(), goalPos.getZ());
          }
       }
 
       Favoring favoring = new Favoring(calculationContext.getBaritone().getPlayerContext(), path, calculationContext);
-      return new AStarPathFinder(pos.m_32364273(), pos.m_62825721(), pos.m_23514936(), (Goal)obj, favoring, calculationContext);
+      return new AStarPathFinder(pos.getX(), pos.getY(), pos.getZ(), (Goal)obj, favoring, calculationContext);
    }
 
    @Override
@@ -333,73 +325,81 @@ public final class PathingBehavior extends Behavior implements IPathingBehavior,
                }
             }
 
-            if (this.current != null) {
-               this.safeToCancel = this.current.onTick();
-               if (!this.current.isFailed() && !this.current.finished()) {
-                  if (this.safeToCancel && this.next != null && this.next.snipsnapifpossible()) {
-                     this.logDebug("Splicing into planned next path early...");
-                     this.queuePathEvent(PathEvent.SPLICING_ONTO_NEXT_EARLY);
+            if (this.current == null) {
+               return;
+            }
+
+            this.safeToCancel = this.current.onTick();
+            if (!this.current.isFailed() && !this.current.finished()) {
+               if (this.safeToCancel && this.next != null && this.next.snipsnapifpossible()) {
+                  this.logDebug("Splicing into planned next path early...");
+                  this.queuePathEvent(PathEvent.SPLICING_ONTO_NEXT_EARLY);
+                  this.current = this.next;
+                  this.next = null;
+                  this.current.onTick();
+               } else {
+                  if ((Boolean)Baritone.settings().splicePath.value) {
+                     this.current = this.current.trySplice(this.next);
+                  }
+
+                  if (this.next != null && this.current.getPath().getDest().equals(this.next.getPath().getDest())) {
+                     this.next = null;
+                  }
+
+                  synchronized (this.pathCalcLock) {
+                     if (this.inProgress != null) {
+                        return;
+                     }
+
+                     if (this.next != null) {
+                        return;
+                     }
+
+                     if (this.goal == null || this.goal.isInGoal(this.current.getPath().getDest())) {
+                        return;
+                     }
+
+                     if ((Double)this.ticksRemainingInSegment(false).get() < ((Integer)Baritone.settings().planningTickLookahead.value).intValue()) {
+                        this.logDebug("Path almost over. Planning ahead...");
+                        this.queuePathEvent(PathEvent.NEXT_SEGMENT_CALC_STARTED);
+                        this.findPathInNewThread(this.current.getPath().getDest(), false, this.context);
+                     }
+                  }
+               }
+            } else {
+               this.current = null;
+               if (this.goal != null && !this.goal.isInGoal(this.ctx.playerFeet())) {
+                  if (this.next != null
+                     && !this.next.getPath().positions().contains(this.ctx.playerFeet())
+                     && !this.next.getPath().positions().contains(this.expectedSegmentStart)) {
+                     this.logDebug("Discarding next path as it does not contain current position");
+                     this.queuePathEvent(PathEvent.DISCARD_NEXT);
+                     this.next = null;
+                  }
+
+                  if (this.next != null) {
+                     this.logDebug("Continuing on to planned next path");
+                     this.queuePathEvent(PathEvent.CONTINUING_ONTO_PLANNED_NEXT);
                      this.current = this.next;
                      this.next = null;
                      this.current.onTick();
                   } else {
-                     if ((Boolean)Baritone.settings().splicePath.value) {
-                        this.current = this.current.trySplice(this.next);
-                     }
-
-                     if (this.next != null && this.current.getPath().getDest().equals(this.next.getPath().getDest())) {
-                        this.next = null;
-                     }
-
                      synchronized (this.pathCalcLock) {
-                        if (this.inProgress == null) {
-                           if (this.next == null) {
-                              if (this.goal != null && !this.goal.isInGoal(this.current.getPath().getDest())) {
-                                 if ((Double)this.ticksRemainingInSegment(false).get() < ((Integer)Baritone.settings().planningTickLookahead.value).intValue()) {
-                                    this.logDebug("Path almost over. Planning ahead...");
-                                    this.queuePathEvent(PathEvent.NEXT_SEGMENT_CALC_STARTED);
-                                    this.findPathInNewThread(this.current.getPath().getDest(), false, this.context);
-                                 }
-                              }
-                           }
+                        if (this.inProgress != null) {
+                           this.queuePathEvent(PathEvent.PATH_FINISHED_NEXT_STILL_CALCULATING);
+                           return;
                         }
+
+                        this.queuePathEvent(PathEvent.CALC_STARTED);
+                        this.findPathInNewThread(this.expectedSegmentStart, true, this.context);
                      }
                   }
                } else {
-                  this.current = null;
-                  if (this.goal != null && !this.goal.isInGoal(this.ctx.playerFeet())) {
-                     if (this.next != null
-                        && !this.next.getPath().positions().contains(this.ctx.playerFeet())
-                        && !this.next.getPath().positions().contains(this.expectedSegmentStart)) {
-                        this.logDebug("Discarding next path as it does not contain current position");
-                        this.queuePathEvent(PathEvent.DISCARD_NEXT);
-                        this.next = null;
-                     }
-
-                     if (this.next != null) {
-                        this.logDebug("Continuing on to planned next path");
-                        this.queuePathEvent(PathEvent.CONTINUING_ONTO_PLANNED_NEXT);
-                        this.current = this.next;
-                        this.next = null;
-                        this.current.onTick();
-                     } else {
-                        synchronized (this.pathCalcLock) {
-                           if (this.inProgress != null) {
-                              this.queuePathEvent(PathEvent.PATH_FINISHED_NEXT_STILL_CALCULATING);
-                              return;
-                           }
-
-                           this.queuePathEvent(PathEvent.CALC_STARTED);
-                           this.findPathInNewThread(this.expectedSegmentStart, true, this.context);
-                        }
-                     }
-                  } else {
-                     this.logDebug("All done. At " + this.goal);
-                     this.queuePathEvent(PathEvent.AT_GOAL);
-                     this.next = null;
-                     if ((Boolean)Baritone.settings().disconnectOnArrival.value) {
-                        this.ctx.world().m_99760164();
-                     }
+                  this.logDebug("All done. At " + this.goal);
+                  this.queuePathEvent(PathEvent.AT_GOAL);
+                  this.next = null;
+                  if ((Boolean)Baritone.settings().disconnectOnArrival.value) {
+                     this.ctx.world().disconnect();
                   }
                }
             }
@@ -407,7 +407,7 @@ public final class PathingBehavior extends Behavior implements IPathingBehavior,
       }
    }
 
-   private void resetStartPosition(C_32594356 pos) {
+   private void resetStartPosition(BlockPos pos) {
       this.resetStartPosition2(new BetterBlockPos(pos));
    }
 
@@ -463,24 +463,26 @@ public final class PathingBehavior extends Behavior implements IPathingBehavior,
 
       if (this.goal == null) {
          return false;
-      } else if (!this.goal.isInGoal(this.ctx.playerFeet()) && !this.goal.isInGoal(this.expectedSegmentStart)) {
+      }
+
+      if (!this.goal.isInGoal(this.ctx.playerFeet()) && !this.goal.isInGoal(this.expectedSegmentStart)) {
          synchronized (this.pathPlanLock) {
             if (this.current != null) {
                return false;
-            } else {
-               boolean flag;
-               synchronized (this.pathCalcLock) {
-                  if (this.inProgress != null) {
-                     return false;
-                  }
+            }
 
-                  this.queuePathEvent(PathEvent.CALC_STARTED);
-                  this.findPathInNewThread(this.expectedSegmentStart, true, this.context);
-                  flag = true;
+            boolean flag;
+            synchronized (this.pathCalcLock) {
+               if (this.inProgress != null) {
+                  return false;
                }
 
-               return flag;
+               this.queuePathEvent(PathEvent.CALC_STARTED);
+               this.findPathInNewThread(this.expectedSegmentStart, true, this.context);
+               flag = true;
             }
+
+            return flag;
          }
       } else {
          return false;
@@ -492,19 +494,21 @@ public final class PathingBehavior extends Behavior implements IPathingBehavior,
    }
 
    @Override
-   public Optional<Double> estimatedTicksToGoal() {
+   public Optional estimatedTicksToGoal() {
       BetterBlockPos betterBlockPos = this.ctx.playerFeet();
       if (this.goal != null && betterBlockPos != null && this.startPosition != null) {
          if (this.goal.isInGoal(this.ctx.playerFeet())) {
             this.resetStartPosition();
             return Optional.of(0.0);
-         } else if (this.ticksElapsedSoFar == 0) {
-            return Optional.empty();
-         } else {
-            double d = this.goal.heuristic(betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2);
-            double d2 = this.goal.heuristic(this.startPosition.x2, this.startPosition.y2, this.startPosition.z2);
-            return d == d2 ? Optional.empty() : Optional.of(Math.abs(d - this.goal.heuristic()) * this.ticksElapsedSoFar / Math.abs(d2 - d));
          }
+
+         if (this.ticksElapsedSoFar == 0) {
+            return Optional.empty();
+         }
+
+         double d = this.goal.heuristic(betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2);
+         double d2 = this.goal.heuristic(this.startPosition.x2, this.startPosition.y2, this.startPosition.z2);
+         return d == d2 ? Optional.empty() : Optional.of(Math.abs(d - this.goal.heuristic()) * this.ticksElapsedSoFar / Math.abs(d2 - d));
       } else {
          return Optional.empty();
       }

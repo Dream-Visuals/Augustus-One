@@ -10,7 +10,7 @@ public interface MotionListener {
    default void onPostMotion() {
    }
 
-   void onPreMotion(EventMotion eventMotion);
+   void onPreMotion(EventMotion var1);
 
    static EventMotion postPreMotion(boolean flag, float f, float f2, double d, double d2, double d3) {
       StateTypes pre = StateTypes.PRE;

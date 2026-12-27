@@ -37,18 +37,18 @@ public class VulcanYPortSpeedMode extends SpeedMode {
    public void onMotion(EventMotion event) {
       int activeMoveTicks2 = this.activeMoveTicks;
       this.activeMoveTicks = 0;
-      if (!(mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).m_41958956().f_87235200 > 0.601)
-         && !mc.f_28396371.f_92990329.f_92317429
-         && !(mc.f_28396371.f_80036488 > 0.42)
-         && mc.f_28396371.f_51635995 <= 0) {
-         float rawMoveStrafe = mc.f_28396371.f_92990329.rawMoveStrafe;
-         float rawMoveForward = mc.f_28396371.f_92990329.rawMoveForward;
+      if (!(mc.world.getBlockState(mc.player.x, mc.player.y - 1.0, mc.player.z).getBlock().slipperiness > 0.601)
+         && !mc.player.input.jumping
+         && !(mc.player.fallDistance > 0.42)
+         && mc.player.damagedTimer <= 0) {
+         float rawMoveStrafe = mc.player.input.rawMoveStrafe;
+         float rawMoveForward = mc.player.input.rawMoveForward;
          if (rawMoveStrafe != 0.0F || rawMoveForward != 0.0F) {
             this.activeMoveTicks = activeMoveTicks2 + 1;
-            if (mc.f_28396371.f_41909716 % 3 == 2) {
-               mc.f_28396371.f_35148123 = 0.42F;
+            if (mc.player.ticks % 3 == 2) {
+               mc.player.velocityY = 0.42F;
             } else {
-               mc.f_28396371.f_35148123 = -8.0;
+               mc.player.velocityY = -8.0;
             }
          }
       }
@@ -57,19 +57,19 @@ public class VulcanYPortSpeedMode extends SpeedMode {
    @Override
    public void onMoveEntity(EventMoveEntity event) {
       if (this.activeMoveTicks >= 6
-         && !(mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).m_41958956().f_87235200 > 0.601)
-         && mc.f_28396371.f_51635995 <= 0
-         && !mc.f_28396371.f_92990329.f_92317429
-         && !(mc.f_28396371.f_80036488 > 0.42)) {
-         float rawMoveStrafe = mc.f_28396371.f_92990329.rawMoveStrafe;
-         float rawMoveForward = mc.f_28396371.f_92990329.rawMoveForward;
+         && !(mc.world.getBlockState(mc.player.x, mc.player.y - 1.0, mc.player.z).getBlock().slipperiness > 0.601)
+         && mc.player.damagedTimer <= 0
+         && !mc.player.input.jumping
+         && !(mc.player.fallDistance > 0.42)) {
+         float rawMoveStrafe = mc.player.input.rawMoveStrafe;
+         float rawMoveForward = mc.player.input.rawMoveForward;
          if (rawMoveStrafe != 0.0F || rawMoveForward != 0.0F) {
             double[] doubles = MoveUtil.calculateMotion(1.0, rawMoveStrafe, rawMoveForward, Augustus.getInstance().getYawPitchHelper().realYaw);
             Vec2d vec2d = new Vec2d(doubles[0], doubles[1]);
             if (vec2d.length() != 0.0) {
                vec2d = vec2d.normalize();
                double d = 0.0;
-               switch (mc.f_28396371.f_41909716 % 3) {
+               switch (mc.player.ticks % 3) {
                   case 0:
                      d = 0.54121;
                      break;

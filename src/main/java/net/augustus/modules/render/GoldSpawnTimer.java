@@ -1,6 +1,5 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.compat.Ctors;
 import java.awt.Color;
 import net.augustus.events.EventPacket;
 import net.augustus.events.listeners.PacketListener;
@@ -16,13 +15,13 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_95231345;
-import net.minecraft.unmapped.C_97448347;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.text.Text;
 
 public class GoldSpawnTimer extends Module implements RenderListener, TickListener, PacketListener {
    private final DoubleValue xCoord = new DoubleValue(this, "X-Coord", 0.0, 0.0, 100.0, 2);
@@ -66,59 +65,62 @@ public class GoldSpawnTimer extends Module implements RenderListener, TickListen
    @Override
    public void onTick() {
       this.sendGermanLanguageCommand();
-      if (mc.f_28396371.f_41909716 > 20) {
-         C_95231345 header = mc.ingameGUI.m_27426891().getHeader();
-         if (mc.ingameGUI != null && mc.ingameGUI.m_27426891() != null && mc.ingameGUI.m_27426891().getHeader() != null && !header.m_42269114().contains("BW")) {
+      if (mc.player.ticks > 20) {
+         Text header = mc.ingameGUI.getPlayerTabOverlay().getHeader();
+         if (mc.ingameGUI != null
+            && mc.ingameGUI.getPlayerTabOverlay() != null
+            && mc.ingameGUI.getPlayerTabOverlay().getHeader() != null
+            && !header.getFormattedString().contains("BW")) {
             this.trackingActive = false;
          }
       }
 
-      if (mc.m_10057689()) {
+      if (mc.isSingleplayer()) {
          this.trackingActive = false;
       }
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.trackingActive) {
-         C_37925375.m_55305366();
+         GlStateManager.pushMatrix();
          double value = this.scale.getValue();
-         C_37925375.m_77345436(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0F);
-         C_37925375.m_55521633(value, value, 1.0);
-         C_43718703 sr2 = Ctors.new_Window(mc.f_31800787 * (1.0 / value), mc.f_74192110 * (1.0 / value), (int)value);
+         GlStateManager.scalef(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0F);
+         GlStateManager.scaled(value, value, 1.0);
+         Window sr2 = new Window(mc.width * (1.0 / value), mc.height * (1.0 / value), (int)value);
          int n = (int)((System.currentTimeMillis() - this.roundStartTimeMs) / 1000L);
          String str = 1 + (n >= 60 ? 29 - n % 30 : 59 - n % 60) + " sec";
-         int n3 = 20 + mc.f_21497584.m_09235706(str) + 3;
+         int n3 = 20 + mc.textRenderer.getWidth(str) + 3;
          byte b = 15;
-         int n4 = (int)((sr2.m_39119333() - n3) * (this.xCoord.getValue() / 100.0));
-         int n5 = (int)((sr2.m_16103615() - b) * (this.yCoord.getValue() / 100.0));
+         int n4 = (int)((sr2.getWidth() - n3) * (this.xCoord.getValue() / 100.0));
+         int n5 = (int)((sr2.getHeight() - b) * (this.yCoord.getValue() / 100.0));
          if (this.backGround.getValue()) {
             int colorInt = this.backgroundColor.getColorInt(0);
             BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBackgroundPass(n4, n5, n3, b, colorInt, shaderRenderPass));
          }
 
-         RenderUtil.renderItemIntoGuiElevated(new C_88708284(C_97448347.f_38743102), n4 + 2, n5, false);
-         mc.f_21497584.m_72964882(str, n4 + 22, n5 + 4, -1);
-         C_37925375.m_23590488();
+         RenderUtil.renderItemIntoGuiElevated(new ItemStack(Items.GOLD_INGOT), n4 + 2, n5, false);
+         mc.textRenderer.draw(str, n4 + 22, n5 + 4, -1);
+         GlStateManager.popMatrix();
       }
 
       RenderUtil.resetGlColorState();
    }
 
    private void sendGermanLanguageCommand() {
-      if (mc.f_28396371 != null && mc.f_70816363 == null && mc.f_26407825 != null && !this.languageCommandSent && mc.f_28396371.f_41909716 > 20) {
+      if (mc.player != null && mc.screen == null && mc.world != null && !this.languageCommandSent && mc.player.ticks > 20) {
          this.languageCommandSent = true;
-         mc.f_28396371.m_83442988("/language german");
+         mc.player.sendChat("/language german");
       }
    }
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_47185453) {
-         C_47185453 packet2 = (C_47185453)packet;
-         if (packet2.m_02570234() != null && packet2.m_02570234().m_42269114().contains("§r§aDie Runde beginnt!§r")) {
+      Packet packet = event.getPacket();
+      if (packet instanceof ChatMessageS2CPacket) {
+         ChatMessageS2CPacket packet2 = (ChatMessageS2CPacket)packet;
+         if (packet2.getMessage() != null && packet2.getMessage().getFormattedString().contains("§r§aDie Runde beginnt!§r")) {
             this.sendChatMessage("Started gold spawn time tracking.");
             this.roundStartTimeMs = System.currentTimeMillis() + 500L;
             this.trackingActive = true;

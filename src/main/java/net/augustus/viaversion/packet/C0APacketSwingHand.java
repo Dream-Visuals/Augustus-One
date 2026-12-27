@@ -1,25 +1,27 @@
 package net.augustus.viaversion.packet;
 
-import fr.augustusfabric.added.cls.util.EnumHand;
 import java.io.IOException;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04635774;
-import net.minecraft.unmapped.C_10918870;
-import net.minecraft.unmapped.C_72786824;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.handler.PacketHandler;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.server.network.handler.ServerPlayPacketHandler;
+import net.minecraft.util.EnumHand;
 
-public class C0APacketSwingHand implements C_03562565 {
+public class C0APacketSwingHand implements Packet {
    private EnumHand hand;
 
-   public void processPacket2(C_72786824 netHandlerPlayServer) {
+   public void processPacket2(ServerPlayPacketHandler netHandlerPlayServer) {
       netHandlerPlayServer.processSwingHand(this);
    }
 
-   public void m_04853589(C_10918870 handler) {
-      this.processPacket2((C_72786824)handler);
+   @Override
+   public void handle(PacketHandler handler) {
+      this.processPacket2((ServerPlayPacketHandler)handler);
    }
 
-   public void m_13296744(C_04635774 buf) throws IOException {
-      this.hand = (EnumHand)buf.m_61859641(EnumHand.class);
+   @Override
+   public void read(PacketByteBuf buf) throws IOException {
+      this.hand = (EnumHand)buf.readEnum(EnumHand.class);
    }
 
    public C0APacketSwingHand(EnumHand enumHand) {
@@ -33,7 +35,8 @@ public class C0APacketSwingHand implements C_03562565 {
       return this.hand;
    }
 
-   public void m_17566769(C_04635774 buf) throws IOException {
-      buf.m_54378485(this.hand);
+   @Override
+   public void write(PacketByteBuf buf) throws IOException {
+      buf.writeEnum(this.hand);
    }
 }

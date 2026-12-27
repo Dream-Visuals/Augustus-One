@@ -13,10 +13,12 @@ public class ViaLegacyProfileLookupCallback implements ProfileLookupCallback {
       this.profileFuture = completableFuture;
    }
 
+   @Override
    public void onProfileLookupSucceeded(GameProfile profile) {
       this.profileFuture.complete(profile);
    }
 
+   @Override
    public void onProfileLookupFailed(GameProfile profile, Exception e) {
       this.profileFuture.completeExceptionally(e);
    }

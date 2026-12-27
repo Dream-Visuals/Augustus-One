@@ -2,13 +2,13 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.CancellableEvent;
 import net.augustus.events.listeners.PotionParticleListener;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class EventPotionParticle extends CancellableEvent<PotionParticleListener> {
-   private C_42232651 entity;
+   private Entity entity;
    public static final int ID = 65;
 
-   public static void reset(EventPotionParticle event, C_42232651 entity2) {
+   public static void reset(EventPotionParticle event, Entity entity2) {
       event.reset(entity2);
    }
 
@@ -16,12 +16,12 @@ public class EventPotionParticle extends CancellableEvent<PotionParticleListener
       listener.onPotionParticle(this);
    }
 
-   private void reset(C_42232651 entity2) {
+   private void reset(Entity entity2) {
       this.entity = entity2;
       this.setCancelled(false);
    }
 
-   public C_42232651 getEntity() {
+   public Entity getEntity() {
       return this.entity;
    }
 }

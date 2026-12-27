@@ -27,11 +27,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_22977370;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_93816630;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.util.Pair;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.Vec3i;
 
 public class PathExecutor implements IPathExecutor, Helper {
    private static final double MAX_MAX_DIST_FROM_PATH = 3.0;
@@ -59,12 +59,12 @@ public class PathExecutor implements IPathExecutor, Helper {
       this.pathPosition = 0;
    }
 
-   private C_22977370 closestPathPos(IPath path2) {
+   private Pair closestPathPos(IPath path2) {
       double d = -1.0;
-      C_32594356 pos = null;
+      BlockPos pos = null;
 
-      for (IMovement movement : path2.movements()) {
-         for (C_32594356 pos2 : ((Movement)movement).getValidPositions()) {
+      for (IMovement movement : (Iterable<IMovement>)(Iterable)path2.movements()) {
+         for (BlockPos pos2 : (Iterable<BlockPos>)(Iterable)((Movement)movement).getValidPositions()) {
             double d2 = VecUtils.entityDistanceToCenter(this.ctx.player(), pos2);
             if (d2 < d || d == -1.0) {
                d = d2;
@@ -73,7 +73,7 @@ public class PathExecutor implements IPathExecutor, Helper {
          }
       }
 
-      return new C_22977370(d, pos);
+      return new Pair(d, pos);
    }
 
    public Set toWalkInto() {
@@ -84,35 +84,43 @@ public class PathExecutor implements IPathExecutor, Helper {
       Optional inProgress = this.behavior.getInProgress();
       if (!inProgress.isPresent()) {
          return false;
-      } else if (!this.ctx.player().f_47825615) {
-         return false;
-      } else if (!MovementHelper.canWalkOn2(this.ctx, this.ctx.playerFeet().down2())) {
-         return false;
-      } else if (!MovementHelper.canWalkThrough(this.ctx, this.ctx.playerFeet()) || !MovementHelper.canWalkThrough(this.ctx, this.ctx.playerFeet().up2())) {
-         return false;
-      } else if (!((IMovement)this.path.movements().get(this.pathPosition)).safeToCancel()) {
-         return false;
-      } else {
-         Optional optional = ((AbstractNodeCostSearch)inProgress.get()).bestPathSoFar();
-         if (!optional.isPresent()) {
-            return false;
-         } else {
-            List list = ((IPath)optional.get()).positions();
-            if (list.size() < 3) {
-               return false;
-            } else {
-               list = list.subList(1, list.size());
-               return list.contains(this.ctx.playerFeet());
-            }
-         }
       }
+
+      if (!this.ctx.player().onGround) {
+         return false;
+      }
+
+      if (!MovementHelper.canWalkOn2(this.ctx, this.ctx.playerFeet().down2())) {
+         return false;
+      }
+
+      if (!MovementHelper.canWalkThrough(this.ctx, this.ctx.playerFeet()) || !MovementHelper.canWalkThrough(this.ctx, this.ctx.playerFeet().up2())) {
+         return false;
+      }
+
+      if (!((IMovement)this.path.movements().get(this.pathPosition)).safeToCancel()) {
+         return false;
+      }
+
+      Optional optional = ((AbstractNodeCostSearch)inProgress.get()).bestPathSoFar();
+      if (!optional.isPresent()) {
+         return false;
+      }
+
+      List list = ((IPath)optional.get()).positions();
+      if (list.size() < 3) {
+         return false;
+      }
+
+      list = list.subList(1, list.size());
+      return list.contains(this.ctx.playerFeet());
    }
 
-   private boolean isFarFromPath(C_22977370 tuple, double d) {
-      double first = (Double)tuple.m_78984803();
+   private boolean isFarFromPath(Pair tuple, double d) {
+      double first = (Double)tuple.getLeft();
       if (first > d) {
          if (this.path.movements().get(this.pathPosition) instanceof MovementFall) {
-            C_32594356 pos = (C_32594356)this.path.positions().get(this.pathPosition + 1);
+            BlockPos pos = (BlockPos)this.path.positions().get(this.pathPosition + 1);
             return VecUtils.entityFlatDistanceToCenter(this.ctx.player(), pos) >= d;
          } else {
             return true;
@@ -125,80 +133,87 @@ public class PathExecutor implements IPathExecutor, Helper {
    private static boolean canSprintAscend(IPlayerContext playerContext, MovementTraverse movementTraverse, MovementAscend movementAscend, IMovement movement) {
       if (!(Boolean)Baritone.settings().sprintAscends.value) {
          return false;
-      } else if (!movementTraverse.getDirection().equals(movementAscend.getDirection().m_23145905())) {
+      }
+
+      if (!movementTraverse.getDirection().equals(movementAscend.getDirection().down())) {
          return false;
-      } else if (movement.getDirection().m_32364273() == movementAscend.getDirection().m_32364273()
-         && movement.getDirection().m_23514936() == movementAscend.getDirection().m_23514936()) {
+      }
+
+      if (movement.getDirection().getX() == movementAscend.getDirection().getX() && movement.getDirection().getZ() == movementAscend.getDirection().getZ()) {
          if (!MovementHelper.canWalkOn2(playerContext, movementTraverse.getDest().down2())) {
             return false;
-         } else if (!MovementHelper.canWalkOn2(playerContext, movementAscend.getDest().down2())) {
-            return false;
-         } else if (!movementAscend.toBreakCached.isEmpty()) {
-            return false;
-         } else {
-            for (int j = 0; j < 2; j++) {
-               for (int k = 0; k < 3; k++) {
-                  C_32594356 pos = movementTraverse.getSrc().up2(k);
-                  if (j == 1) {
-                     pos = pos.m_77833549(movementTraverse.getDirection());
-                  }
+         }
 
-                  if (!MovementHelper.fullyPassable(playerContext, pos)) {
-                     return false;
-                  }
+         if (!MovementHelper.canWalkOn2(playerContext, movementAscend.getDest().down2())) {
+            return false;
+         }
+
+         if (!movementAscend.toBreakCached.isEmpty()) {
+            return false;
+         }
+
+         for (int j = 0; j < 2; j++) {
+            for (int k = 0; k < 3; k++) {
+               BlockPos pos = movementTraverse.getSrc().up2(k);
+               if (j == 1) {
+                  pos = pos.add(movementTraverse.getDirection());
+               }
+
+               if (!MovementHelper.fullyPassable(playerContext, pos)) {
+                  return false;
                }
             }
-
-            return MovementHelper.avoidWalkingInto(playerContext.world().m_77852500(movementTraverse.getSrc().up2(3)).m_41958956())
-               ? false
-               : !MovementHelper.avoidWalkingInto(playerContext.world().m_77852500(movementAscend.getDest().up2(2)).m_41958956());
          }
+
+         return MovementHelper.avoidWalkingInto(playerContext.world().getBlockState(movementTraverse.getSrc().up2(3)).getBlock())
+            ? false
+            : !MovementHelper.avoidWalkingInto(playerContext.world().getBlockState(movementAscend.getDest().up2(2)).getBlock());
       } else {
          return false;
       }
    }
 
-   private C_22977370 overrideFall(MovementFall movementFall) {
-      C_32594356 direction = movementFall.getDirection();
-      if (direction.m_62825721() < -3) {
+   private Pair overrideFall(MovementFall movementFall) {
+      BlockPos direction = movementFall.getDirection();
+      if (direction.getY() < -3) {
          return null;
-      } else if (!movementFall.toBreakCached.isEmpty()) {
+      }
+
+      if (!movementFall.toBreakCached.isEmpty()) {
          return null;
-      } else {
-         C_93816630 vec = new C_93816630(direction.m_32364273(), 0, direction.m_23514936());
+      }
 
-         int n;
-         scan:
-         for (n = this.pathPosition + 1; n < this.path.length() - 1 && n < this.pathPosition + 3; n++) {
-            IMovement movement = (IMovement)this.path.movements().get(n);
-            if (!(movement instanceof MovementTraverse) || !vec.equals(movement.getDirection())) {
-               break;
-            }
+      Vec3i vec = new Vec3i(direction.getX(), 0, direction.getZ());
 
-            for (int j = movement.getDest().y2; j <= movementFall.getSrc().y2 + 1; j++) {
-               C_32594356 pos = new C_32594356(movement.getDest().x2, j, movement.getDest().z2);
-               if (!MovementHelper.fullyPassable(this.ctx, pos)) {
-                  break scan;
-               }
-            }
+      int n;
+      label48:
+      for (n = this.pathPosition + 1; n < this.path.length() - 1 && n < this.pathPosition + 3; n++) {
+         IMovement movement = (IMovement)this.path.movements().get(n);
+         if (!(movement instanceof MovementTraverse) || !vec.equals(movement.getDirection())) {
+            break;
+         }
 
-            if (!MovementHelper.canWalkOn2(this.ctx, movement.getDest().down2())) {
-               break;
+         for (int j = movement.getDest().y2; j <= movementFall.getSrc().y2 + 1; j++) {
+            BlockPos pos = new BlockPos(movement.getDest().x2, j, movement.getDest().z2);
+            if (!MovementHelper.fullyPassable(this.ctx, pos)) {
+               break label48;
             }
          }
 
-         if (--n == this.pathPosition) {
-            return null;
-         } else {
-            double d = n - this.pathPosition - 0.4;
-            return new C_22977370(
-               new C_94584382(
-                  vec.m_32364273() * d + movementFall.getDest().x2 + 0.5, movementFall.getDest().y2, vec.m_23514936() * d + movementFall.getDest().z2 + 0.5
-               ),
-               movementFall.getDest().m_78204897(vec.m_32364273() * (n - this.pathPosition), 0, vec.m_23514936() * (n - this.pathPosition))
-            );
+         if (!MovementHelper.canWalkOn2(this.ctx, movement.getDest().down2())) {
+            break;
          }
       }
+
+      if (--n == this.pathPosition) {
+         return null;
+      }
+
+      double d = n - this.pathPosition - 0.4;
+      return new Pair(
+         new Vec3d(vec.getX() * d + movementFall.getDest().x2 + 0.5, movementFall.getDest().y2, vec.getZ() * d + movementFall.getDest().z2 + 0.5),
+         movementFall.getDest().add(vec.getX() * (n - this.pathPosition), 0, vec.getZ() * (n - this.pathPosition))
+      );
    }
 
    private void cancel() {
@@ -215,10 +230,10 @@ public class PathExecutor implements IPathExecutor, Helper {
    private static boolean canSprintFromDescendInto(IPlayerContext playerContext, IMovement movement, IMovement movement2) {
       if (movement2 instanceof MovementDescend && movement2.getDirection().equals(movement.getDirection())) {
          return true;
-      } else if (!MovementHelper.canWalkOn(playerContext, movement.getDest().m_77833549(movement.getDirection()))) {
+      } else if (!MovementHelper.canWalkOn(playerContext, movement.getDest().add(movement.getDirection()))) {
          return false;
       } else {
-         return movement2 instanceof MovementTraverse && movement2.getDirection().m_23145905().equals(movement.getDirection())
+         return movement2 instanceof MovementTraverse && movement2.getDirection().down().equals(movement.getDirection())
             ? true
             : movement2 instanceof MovementDiagonal && (Boolean)Baritone.settings().allowOvershootDiagonalDescend.value;
       }
@@ -230,17 +245,17 @@ public class PathExecutor implements IPathExecutor, Helper {
    }
 
    public PathExecutor trySplice(PathExecutor pathExecutor) {
-      return pathExecutor == null ? this.cutIfTooLong() : SplicedPath.trySplice(this.path, pathExecutor.path, false).map(obj -> {
+      return pathExecutor == null ? this.cutIfTooLong() : (PathExecutor)SplicedPath.trySplice(this.path, pathExecutor.path, false).map(obj -> {
          if (!((IPath)obj).getDest().equals(pathExecutor.getPath().getDest())) {
             throw new IllegalStateException();
-         } else {
-            PathExecutor pathExecutor2 = new PathExecutor(this.behavior, (IPath)obj);
-            pathExecutor2.pathPosition = this.pathPosition;
-            pathExecutor2.currentMovementOriginalCostEstimate = this.currentMovementOriginalCostEstimate;
-            pathExecutor2.costEstimateIndex = this.costEstimateIndex;
-            pathExecutor2.ticksOnCurrent = this.ticksOnCurrent;
-            return pathExecutor2;
          }
+
+         PathExecutor pathExecutor2 = new PathExecutor(this.behavior, (IPath)obj);
+         pathExecutor2.pathPosition = this.pathPosition;
+         pathExecutor2.currentMovementOriginalCostEstimate = this.currentMovementOriginalCostEstimate;
+         pathExecutor2.costEstimateIndex = this.costEstimateIndex;
+         pathExecutor2.ticksOnCurrent = this.ticksOnCurrent;
+         return pathExecutor2;
       }).orElseGet(this::cutIfTooLong);
    }
 
@@ -257,114 +272,108 @@ public class PathExecutor implements IPathExecutor, Helper {
       this.behavior.baritone.getInputOverrideHandler2().setInputForceState(Input.SPRINT, false);
       if (!(new CalculationContext(this.behavior.baritone, false)).canSprint) {
          return false;
-      } else {
-         IMovement movement = (IMovement)this.path.movements().get(this.pathPosition);
-         if (movement instanceof MovementTraverse && this.pathPosition < this.path.length() - 3) {
-            IMovement movement2 = (IMovement)this.path.movements().get(this.pathPosition + 1);
-            if (movement2 instanceof MovementAscend
-               && canSprintAscend(this.ctx, (MovementTraverse)movement, (MovementAscend)movement2, (IMovement)this.path.movements().get(this.pathPosition + 2))
-               )
-             {
-               if (inPositionToSprintAscend(this.ctx, movement)) {
-                  this.logDebug("Skipping traverse to straight ascend");
+      }
+
+      IMovement movement = (IMovement)this.path.movements().get(this.pathPosition);
+      if (movement instanceof MovementTraverse && this.pathPosition < this.path.length() - 3) {
+         IMovement movement2 = (IMovement)this.path.movements().get(this.pathPosition + 1);
+         if (movement2 instanceof MovementAscend
+            && canSprintAscend(this.ctx, (MovementTraverse)movement, (MovementAscend)movement2, (IMovement)this.path.movements().get(this.pathPosition + 2))) {
+            if (inPositionToSprintAscend(this.ctx, movement)) {
+               this.logDebug("Skipping traverse to straight ascend");
+               this.pathPosition++;
+               this.onChangeInPathPosition();
+               this.onTick();
+               this.behavior.baritone.getInputOverrideHandler2().setInputForceState(Input.JUMP, true);
+               return true;
+            }
+
+            this.logDebug("Too far to the side to safely sprint ascend");
+         }
+      }
+
+      if (isInputForcedDown) {
+         return true;
+      }
+
+      if (movement instanceof MovementDescend) {
+         if (((MovementDescend)movement).safeMode() && !((MovementDescend)movement).skipToAscend()) {
+            this.logDebug("Sprinting would be unsafe");
+            return false;
+         }
+
+         if (this.pathPosition < this.path.length() - 2) {
+            IMovement movement3 = (IMovement)this.path.movements().get(this.pathPosition + 1);
+            if (movement3 instanceof MovementAscend && movement.getDirection().up().equals(movement3.getDirection().down())) {
+               this.pathPosition++;
+               this.onChangeInPathPosition();
+               this.onTick();
+               this.logDebug("Skipping descend to straight ascend");
+               return true;
+            }
+
+            if (canSprintFromDescendInto(this.ctx, movement, movement3)) {
+               if (movement3 instanceof MovementDescend && this.pathPosition < this.path.length() - 3) {
+                  IMovement movement4 = (IMovement)this.path.movements().get(this.pathPosition + 2);
+                  if (movement4 instanceof MovementDescend && !canSprintFromDescendInto(this.ctx, movement3, movement4)) {
+                     return false;
+                  }
+               }
+
+               if (this.ctx.playerFeet().equals(movement.getDest())) {
                   this.pathPosition++;
                   this.onChangeInPathPosition();
                   this.onTick();
-                  this.behavior.baritone.getInputOverrideHandler2().setInputForceState(Input.JUMP, true);
-                  return true;
                }
 
-               this.logDebug("Too far to the side to safely sprint ascend");
+               return true;
             }
-         }
-
-         if (isInputForcedDown) {
-            return true;
-         } else {
-            if (movement instanceof MovementDescend) {
-               if (((MovementDescend)movement).safeMode() && !((MovementDescend)movement).skipToAscend()) {
-                  this.logDebug("Sprinting would be unsafe");
-                  return false;
-               }
-
-               if (this.pathPosition < this.path.length() - 2) {
-                  IMovement movement3 = (IMovement)this.path.movements().get(this.pathPosition + 1);
-                  if (movement3 instanceof MovementAscend && movement.getDirection().m_61542932().equals(movement3.getDirection().m_23145905())) {
-                     this.pathPosition++;
-                     this.onChangeInPathPosition();
-                     this.onTick();
-                     this.logDebug("Skipping descend to straight ascend");
-                     return true;
-                  }
-
-                  if (canSprintFromDescendInto(this.ctx, movement, movement3)) {
-                     if (movement3 instanceof MovementDescend && this.pathPosition < this.path.length() - 3) {
-                        IMovement movement4 = (IMovement)this.path.movements().get(this.pathPosition + 2);
-                        if (movement4 instanceof MovementDescend && !canSprintFromDescendInto(this.ctx, movement3, movement4)) {
-                           return false;
-                        }
-                     }
-
-                     if (this.ctx.playerFeet().equals(movement.getDest())) {
-                        this.pathPosition++;
-                        this.onChangeInPathPosition();
-                        this.onTick();
-                     }
-
-                     return true;
-                  }
-               }
-            }
-
-            if (movement instanceof MovementAscend && this.pathPosition != 0) {
-               IMovement movement5 = (IMovement)this.path.movements().get(this.pathPosition - 1);
-               if (movement5 instanceof MovementDescend && movement5.getDirection().m_61542932().equals(movement.getDirection().m_23145905())) {
-                  BetterBlockPos betterBlockPos = movement.getSrc().up2();
-                  if (this.ctx.player().f_31030949 >= betterBlockPos.m_62825721() - 0.07) {
-                     this.behavior.baritone.getInputOverrideHandler2().setInputForceState(Input.JUMP, false);
-                     return true;
-                  }
-               }
-
-               if (this.pathPosition < this.path.length() - 2
-                  && movement5 instanceof MovementTraverse
-                  && canSprintAscend(
-                     this.ctx, (MovementTraverse)movement5, (MovementAscend)movement, (IMovement)this.path.movements().get(this.pathPosition + 1)
-                  )) {
-                  return true;
-               }
-            }
-
-            if (movement instanceof MovementFall) {
-               C_22977370 tuple = this.overrideFall((MovementFall)movement);
-               if (tuple != null) {
-                  BetterBlockPos betterBlockPos2 = new BetterBlockPos((C_32594356)tuple.m_25244225());
-                  if (!this.path.positions().contains(betterBlockPos2)) {
-                     throw new IllegalStateException();
-                  }
-
-                  if (this.ctx.playerFeet().equals(betterBlockPos2)) {
-                     this.pathPosition = this.path.positions().indexOf(betterBlockPos2);
-                     this.onChangeInPathPosition();
-                     this.onTick();
-                     return true;
-                  }
-
-                  this.clearKeys();
-                  this.behavior
-                     .baritone
-                     .getLookBehavior2()
-                     .updateTarget(
-                        RotationUtils.calcRotationFromVec3d(this.ctx.playerHead(), (C_94584382)tuple.m_78984803(), this.ctx.playerRotations()), false
-                     );
-                  this.behavior.baritone.getInputOverrideHandler2().setInputForceState(Input.MOVE_FORWARD, true);
-                  return true;
-               }
-            }
-
-            return false;
          }
       }
+
+      if (movement instanceof MovementAscend && this.pathPosition != 0) {
+         IMovement movement5 = (IMovement)this.path.movements().get(this.pathPosition - 1);
+         if (movement5 instanceof MovementDescend && movement5.getDirection().up().equals(movement.getDirection().down())) {
+            BetterBlockPos betterBlockPos = movement.getSrc().up2();
+            if (this.ctx.player().y >= betterBlockPos.getY() - 0.07) {
+               this.behavior.baritone.getInputOverrideHandler2().setInputForceState(Input.JUMP, false);
+               return true;
+            }
+         }
+
+         if (this.pathPosition < this.path.length() - 2
+            && movement5 instanceof MovementTraverse
+            && canSprintAscend(this.ctx, (MovementTraverse)movement5, (MovementAscend)movement, (IMovement)this.path.movements().get(this.pathPosition + 1))) {
+            return true;
+         }
+      }
+
+      if (movement instanceof MovementFall) {
+         Pair tuple = this.overrideFall((MovementFall)movement);
+         if (tuple != null) {
+            BetterBlockPos betterBlockPos2 = new BetterBlockPos((BlockPos)tuple.getRight());
+            if (!this.path.positions().contains(betterBlockPos2)) {
+               throw new IllegalStateException();
+            }
+
+            if (this.ctx.playerFeet().equals(betterBlockPos2)) {
+               this.pathPosition = this.path.positions().indexOf(betterBlockPos2);
+               this.onChangeInPathPosition();
+               this.onTick();
+               return true;
+            }
+
+            this.clearKeys();
+            this.behavior
+               .baritone
+               .getLookBehavior2()
+               .updateTarget(RotationUtils.calcRotationFromVec3d(this.ctx.playerHead(), (Vec3d)tuple.getLeft(), this.ctx.playerRotations()), false);
+            this.behavior.baritone.getInputOverrideHandler2().setInputForceState(Input.MOVE_FORWARD, true);
+            return true;
+         }
+      }
+
+      return false;
    }
 
    public Set toPlace() {
@@ -372,37 +381,39 @@ public class PathExecutor implements IPathExecutor, Helper {
    }
 
    public boolean snipsnapifpossible() {
-      if (!this.ctx.player().f_47825615 && !(this.ctx.world().m_77852500(this.ctx.playerFeet()).m_41958956() instanceof C_13709197)) {
+      if (!this.ctx.player().onGround && !(this.ctx.world().getBlockState(this.ctx.playerFeet()).getBlock() instanceof LiquidBlock)) {
          return false;
-      } else if (this.ctx.player().f_35148123 < -0.1) {
-         return false;
-      } else {
-         int n = this.path.positions().indexOf(this.ctx.playerFeet());
-         if (n == -1) {
-            return false;
-         } else {
-            this.pathPosition = n;
-            this.clearKeys();
-            return true;
-         }
       }
+
+      if (this.ctx.player().velocityY < -0.1) {
+         return false;
+      }
+
+      int n = this.path.positions().indexOf(this.ctx.playerFeet());
+      if (n == -1) {
+         return false;
+      }
+
+      this.pathPosition = n;
+      this.clearKeys();
+      return true;
    }
 
    private static boolean inPositionToSprintAscend(IPlayerContext playerContext, IMovement movement) {
-      double d = Math.abs(movement.getDirection().m_32364273() * (movement.getSrc().z2 + 0.5 - playerContext.player().f_97691941))
-         + Math.abs(movement.getDirection().m_23514936() * (movement.getSrc().x2 + 0.5 - playerContext.player().f_78826675));
+      double d = Math.abs(movement.getDirection().getX() * (movement.getSrc().z2 + 0.5 - playerContext.player().z))
+         + Math.abs(movement.getDirection().getZ() * (movement.getSrc().x2 + 0.5 - playerContext.player().x));
       if (d > 0.1) {
          return false;
-      } else {
-         C_32594356 pos = movement.getSrc().m_28074946(movement.getDirection()).m_64154259(2);
-         if (MovementHelper.fullyPassable(playerContext, pos)) {
-            return true;
-         } else {
-            double d2 = Math.abs(movement.getDirection().m_32364273() * (pos.m_32364273() + 0.5 - playerContext.player().f_78826675))
-               + Math.abs(movement.getDirection().m_23514936() * (pos.m_23514936() + 0.5 - playerContext.player().f_97691941));
-            return d2 > 0.8;
-         }
       }
+
+      BlockPos pos = movement.getSrc().subtract(movement.getDirection()).up(2);
+      if (MovementHelper.fullyPassable(playerContext, pos)) {
+         return true;
+      }
+
+      double d2 = Math.abs(movement.getDirection().getX() * (pos.getX() + 0.5 - playerContext.player().x))
+         + Math.abs(movement.getDirection().getZ() * (pos.getZ() + 0.5 - playerContext.player().z));
+      return d2 > 0.8;
    }
 
    private PathExecutor cutIfTooLong() {
@@ -411,18 +422,18 @@ public class PathExecutor implements IPathExecutor, Helper {
          CutoffPath cutoffPath = new CutoffPath(this.path, value, this.path.length() - 1);
          if (!cutoffPath.getDest().equals(this.path.getDest())) {
             throw new IllegalStateException();
-         } else {
-            this.logDebug("Discarding earliest segment movements, length cut from " + this.path.length() + " to " + cutoffPath.length());
-            PathExecutor pathExecutor = new PathExecutor(this.behavior, cutoffPath);
-            pathExecutor.pathPosition = this.pathPosition - value;
-            pathExecutor.currentMovementOriginalCostEstimate = this.currentMovementOriginalCostEstimate;
-            if (this.costEstimateIndex != null) {
-               pathExecutor.costEstimateIndex = this.costEstimateIndex - value;
-            }
-
-            pathExecutor.ticksOnCurrent = this.ticksOnCurrent;
-            return pathExecutor;
          }
+
+         this.logDebug("Discarding earliest segment movements, length cut from " + this.path.length() + " to " + cutoffPath.length());
+         PathExecutor pathExecutor = new PathExecutor(this.behavior, cutoffPath);
+         pathExecutor.pathPosition = this.pathPosition - value;
+         pathExecutor.currentMovementOriginalCostEstimate = this.currentMovementOriginalCostEstimate;
+         if (this.costEstimateIndex != null) {
+            pathExecutor.costEstimateIndex = this.costEstimateIndex - value;
+         }
+
+         pathExecutor.ticksOnCurrent = this.ticksOnCurrent;
+         return pathExecutor;
       } else {
          return this;
       }
@@ -444,170 +455,170 @@ public class PathExecutor implements IPathExecutor, Helper {
 
       if (this.pathPosition >= this.path.length()) {
          return true;
-      } else {
-         Movement movement = (Movement)this.path.movements().get(this.pathPosition);
-         BetterBlockPos betterBlockPos = this.ctx.playerFeet();
-         if (!movement.getValidPositions().contains(betterBlockPos)) {
-            for (int j = 0; j < this.pathPosition && j < this.path.length(); j++) {
-               if (((Movement)this.path.movements().get(j)).getValidPositions().contains(betterBlockPos)) {
-                  int pathPosition2 = this.pathPosition;
-                  this.pathPosition = j;
+      }
 
-                  for (int k = this.pathPosition; k <= pathPosition2; k++) {
-                     ((IMovement)this.path.movements().get(k)).reset();
-                  }
+      Movement movement = (Movement)this.path.movements().get(this.pathPosition);
+      BetterBlockPos betterBlockPos = this.ctx.playerFeet();
+      if (!movement.getValidPositions().contains(betterBlockPos)) {
+         for (int j = 0; j < this.pathPosition && j < this.path.length(); j++) {
+            if (((Movement)this.path.movements().get(j)).getValidPositions().contains(betterBlockPos)) {
+               int pathPosition2 = this.pathPosition;
+               this.pathPosition = j;
 
-                  this.onChangeInPathPosition();
-                  this.onTick();
-                  return false;
+               for (int k = this.pathPosition; k <= pathPosition2; k++) {
+                  ((IMovement)this.path.movements().get(k)).reset();
                }
-            }
 
-            for (int m = this.pathPosition + 3; m < this.path.length() - 1; m++) {
-               if (((Movement)this.path.movements().get(m)).getValidPositions().contains(betterBlockPos)) {
-                  if (m - this.pathPosition > 2) {
-                     this.logDebug("Skipping forward " + (m - this.pathPosition) + " steps, to " + m);
-                  }
-
-                  this.pathPosition = m - 1;
-                  this.onChangeInPathPosition();
-                  this.onTick();
-                  return false;
-               }
-            }
-         }
-
-         C_22977370 tuple = this.closestPathPos(this.path);
-         if (this.isFarFromPath(tuple, 2.0)) {
-            this.ticksAway++;
-            System.out.println("FAR AWAY FROM PATH FOR " + this.ticksAway + " TICKS. Current distance: " + tuple.m_78984803() + ". Threshold: " + 2.0);
-            if (this.ticksAway > 200.0) {
-               this.logDebug("Too far away from path for too long, cancelling path");
-               this.cancel();
+               this.onChangeInPathPosition();
+               this.onTick();
                return false;
             }
-         } else {
-            this.ticksAway = 0;
          }
 
-         if (this.isFarFromPath(tuple, 3.0)) {
-            this.logDebug("too far from path");
+         for (int m = this.pathPosition + 3; m < this.path.length() - 1; m++) {
+            if (((Movement)this.path.movements().get(m)).getValidPositions().contains(betterBlockPos)) {
+               if (m - this.pathPosition > 2) {
+                  this.logDebug("Skipping forward " + (m - this.pathPosition) + " steps, to " + m);
+               }
+
+               this.pathPosition = m - 1;
+               this.onChangeInPathPosition();
+               this.onTick();
+               return false;
+            }
+         }
+      }
+
+      Pair tuple = this.closestPathPos(this.path);
+      if (this.isFarFromPath(tuple, 2.0)) {
+         this.ticksAway++;
+         System.out.println("FAR AWAY FROM PATH FOR " + this.ticksAway + " TICKS. Current distance: " + tuple.getLeft() + ". Threshold: " + 2.0);
+         if (this.ticksAway > 200.0) {
+            this.logDebug("Too far away from path for too long, cancelling path");
             this.cancel();
             return false;
-         } else {
-            BlockStateInterface blockStateInterface = new BlockStateInterface(this.ctx);
+         }
+      } else {
+         this.ticksAway = 0;
+      }
 
-            for (int idx = this.pathPosition - 10; idx < this.pathPosition + 10; idx++) {
-               if (idx >= 0 && idx < this.path.movements().size()) {
-                  Movement movement2 = (Movement)this.path.movements().get(idx);
-                  List list = movement2.toBreak(blockStateInterface);
-                  List list2 = movement2.toPlace(blockStateInterface);
-                  List list3 = movement2.toWalkInto(blockStateInterface);
-                  movement2.resetBlockCache();
-                  if (!list.equals(movement2.toBreak(blockStateInterface))) {
-                     this.recalcBP = true;
-                  }
+      if (this.isFarFromPath(tuple, 3.0)) {
+         this.logDebug("too far from path");
+         this.cancel();
+         return false;
+      }
 
-                  if (!list2.equals(movement2.toPlace(blockStateInterface))) {
-                     this.recalcBP = true;
-                  }
+      BlockStateInterface blockStateInterface = new BlockStateInterface(this.ctx);
 
-                  if (!list3.equals(movement2.toWalkInto(blockStateInterface))) {
-                     this.recalcBP = true;
-                  }
-               }
+      for (int idx = this.pathPosition - 10; idx < this.pathPosition + 10; idx++) {
+         if (idx >= 0 && idx < this.path.movements().size()) {
+            Movement movement2 = (Movement)this.path.movements().get(idx);
+            List list = movement2.toBreak(blockStateInterface);
+            List list2 = movement2.toPlace(blockStateInterface);
+            List list3 = movement2.toWalkInto(blockStateInterface);
+            movement2.resetBlockCache();
+            if (!list.equals(movement2.toBreak(blockStateInterface))) {
+               this.recalcBP = true;
             }
 
-            if (this.recalcBP) {
-               HashSet set = new HashSet();
-               HashSet set2 = new HashSet();
-               HashSet set3 = new HashSet();
-
-               for (int index = this.pathPosition; index < this.path.movements().size(); index++) {
-                  Movement movement3 = (Movement)this.path.movements().get(index);
-                  set.addAll(movement3.toBreak(blockStateInterface));
-                  set2.addAll(movement3.toPlace(blockStateInterface));
-                  set3.addAll(movement3.toWalkInto(blockStateInterface));
-               }
-
-               this.toBreak = set;
-               this.toPlace = set2;
-               this.toWalkInto = set3;
-               this.recalcBP = false;
+            if (!list2.equals(movement2.toPlace(blockStateInterface))) {
+               this.recalcBP = true;
             }
 
-            if (this.pathPosition < this.path.movements().size() - 1) {
-               IMovement movement4 = (IMovement)this.path.movements().get(this.pathPosition + 1);
-               if (!this.behavior.baritone.bsi.worldContainsLoadedChunk(movement4.getDest().x2, movement4.getDest().z2)) {
-                  this.logDebug("Pausing since destination is at edge of loaded chunks");
-                  this.clearKeys();
-                  return true;
-               }
-            }
-
-            boolean flag = movement.safeToCancel();
-            if (this.costEstimateIndex == null || this.costEstimateIndex != this.pathPosition) {
-               this.costEstimateIndex = this.pathPosition;
-               this.currentMovementOriginalCostEstimate = movement.getCost();
-
-               for (int i2 = 1; i2 < (Integer)Baritone.settings().costVerificationLookahead.value && this.pathPosition + i2 < this.path.length() - 1; i2++) {
-                  if (((Movement)this.path.movements().get(this.pathPosition + i2)).calculateCost(this.behavior.getContext()) >= 1000000.0 && flag) {
-                     this.logDebug("Something has changed in the world and a future movement has become impossible. Cancelling.");
-                     this.cancel();
-                     return true;
-                  }
-               }
-            }
-
-            double d = movement.recalculateCost(this.behavior.getContext());
-            if (d >= 1000000.0 && flag) {
-               this.logDebug("Something has changed in the world and this movement has become impossible. Cancelling.");
-               this.cancel();
-               return true;
-            } else if (!movement.calculatedWhileLoaded()
-               && d - this.currentMovementOriginalCostEstimate > (Double)Baritone.settings().maxCostIncrease.value
-               && flag) {
-               this.logDebug("Original cost " + this.currentMovementOriginalCostEstimate + " current cost " + d + ". Cancelling.");
-               this.cancel();
-               return true;
-            } else if (this.shouldPause()) {
-               this.logDebug("Pausing since current best path is a backtrack");
-               this.clearKeys();
-               return true;
-            } else {
-               MovementStatus movementStatus = movement.update();
-               if (movementStatus == MovementStatus.UNREACHABLE || movementStatus == MovementStatus.FAILED) {
-                  this.logDebug("Movement returns status " + movementStatus);
-                  this.cancel();
-                  return true;
-               } else if (movementStatus == MovementStatus.SUCCESS) {
-                  this.pathPosition++;
-                  this.onChangeInPathPosition();
-                  this.onTick();
-                  return true;
-               } else {
-                  this.sprintNextTick = this.shouldSprintNextTick();
-                  if (!this.sprintNextTick) {
-                     this.ctx.player().m_48388745(false);
-                  }
-
-                  this.ticksOnCurrent++;
-                  if (this.ticksOnCurrent > this.currentMovementOriginalCostEstimate + ((Integer)Baritone.settings().movementTimeoutTicks.value).intValue()) {
-                     this.logDebug(
-                        "This movement has taken too long ("
-                           + this.ticksOnCurrent
-                           + " ticks, expected "
-                           + this.currentMovementOriginalCostEstimate
-                           + "). Cancelling."
-                     );
-                     this.cancel();
-                     return true;
-                  } else {
-                     return flag;
-                  }
-               }
+            if (!list3.equals(movement2.toWalkInto(blockStateInterface))) {
+               this.recalcBP = true;
             }
          }
+      }
+
+      if (this.recalcBP) {
+         HashSet set = new HashSet();
+         HashSet set2 = new HashSet();
+         HashSet set3 = new HashSet();
+
+         for (int index = this.pathPosition; index < this.path.movements().size(); index++) {
+            Movement movement3 = (Movement)this.path.movements().get(index);
+            set.addAll(movement3.toBreak(blockStateInterface));
+            set2.addAll(movement3.toPlace(blockStateInterface));
+            set3.addAll(movement3.toWalkInto(blockStateInterface));
+         }
+
+         this.toBreak = set;
+         this.toPlace = set2;
+         this.toWalkInto = set3;
+         this.recalcBP = false;
+      }
+
+      if (this.pathPosition < this.path.movements().size() - 1) {
+         IMovement movement4 = (IMovement)this.path.movements().get(this.pathPosition + 1);
+         if (!this.behavior.baritone.bsi.worldContainsLoadedChunk(movement4.getDest().x2, movement4.getDest().z2)) {
+            this.logDebug("Pausing since destination is at edge of loaded chunks");
+            this.clearKeys();
+            return true;
+         }
+      }
+
+      boolean flag = movement.safeToCancel();
+      if (this.costEstimateIndex == null || this.costEstimateIndex != this.pathPosition) {
+         this.costEstimateIndex = this.pathPosition;
+         this.currentMovementOriginalCostEstimate = movement.getCost();
+
+         for (int i2 = 1; i2 < (Integer)Baritone.settings().costVerificationLookahead.value && this.pathPosition + i2 < this.path.length() - 1; i2++) {
+            if (((Movement)this.path.movements().get(this.pathPosition + i2)).calculateCost(this.behavior.getContext()) >= 1000000.0 && flag) {
+               this.logDebug("Something has changed in the world and a future movement has become impossible. Cancelling.");
+               this.cancel();
+               return true;
+            }
+         }
+      }
+
+      double d = movement.recalculateCost(this.behavior.getContext());
+      if (d >= 1000000.0 && flag) {
+         this.logDebug("Something has changed in the world and this movement has become impossible. Cancelling.");
+         this.cancel();
+         return true;
+      }
+
+      if (!movement.calculatedWhileLoaded() && d - this.currentMovementOriginalCostEstimate > (Double)Baritone.settings().maxCostIncrease.value && flag) {
+         this.logDebug("Original cost " + this.currentMovementOriginalCostEstimate + " current cost " + d + ". Cancelling.");
+         this.cancel();
+         return true;
+      }
+
+      if (this.shouldPause()) {
+         this.logDebug("Pausing since current best path is a backtrack");
+         this.clearKeys();
+         return true;
+      }
+
+      MovementStatus movementStatus = movement.update();
+      if (movementStatus == MovementStatus.UNREACHABLE || movementStatus == MovementStatus.FAILED) {
+         this.logDebug("Movement returns status " + movementStatus);
+         this.cancel();
+         return true;
+      }
+
+      if (movementStatus == MovementStatus.SUCCESS) {
+         this.pathPosition++;
+         this.onChangeInPathPosition();
+         this.onTick();
+         return true;
+      }
+
+      this.sprintNextTick = this.shouldSprintNextTick();
+      if (!this.sprintNextTick) {
+         this.ctx.player().setSprinting(false);
+      }
+
+      this.ticksOnCurrent++;
+      if (this.ticksOnCurrent > this.currentMovementOriginalCostEstimate + ((Integer)Baritone.settings().movementTimeoutTicks.value).intValue()) {
+         this.logDebug(
+            "This movement has taken too long (" + this.ticksOnCurrent + " ticks, expected " + this.currentMovementOriginalCostEstimate + "). Cancelling."
+         );
+         this.cancel();
+         return true;
+      } else {
+         return flag;
       }
    }
 

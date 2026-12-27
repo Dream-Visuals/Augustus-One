@@ -13,11 +13,11 @@ public enum InvManagerActionOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private InvManagerActionOption(String str) {
+   InvManagerActionOption(String str) {
       this.name = str;
    }
 
-   private InvManagerActionOption(String str, boolean flag) {
+   InvManagerActionOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

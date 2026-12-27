@@ -31,17 +31,17 @@ public class CubeCraftSpeedMode extends SpeedMode {
    @Override
    public void onMotion(EventMotion event) {
       if (MoveUtil.isMoving() && ClientManagers.moduleManager.killAura.target == null && !ClientManagers.moduleManager.longJump.isToggled()) {
-         if (mc.f_28396371.m_14571956()) {
-            if (mc.f_28396371.m_12809585()) {
-               mc.getTimer().f_18308006 = 1.23F;
-            } else if (mc.getTimer().f_18308006 > 1.0F) {
-               mc.getTimer().f_18308006 = 1.0F;
+         if (mc.player.hasItemInUse()) {
+            if (mc.player.isSwordBlocking()) {
+               mc.getTimer().tpsScale = 1.23F;
+            } else if (mc.getTimer().tpsScale > 1.0F) {
+               mc.getTimer().tpsScale = 1.0F;
             }
          } else {
-            mc.getTimer().f_18308006 = 1.23F;
+            mc.getTimer().tpsScale = 1.23F;
          }
-      } else if (mc.getTimer().f_18308006 > 1.0F) {
-         mc.getTimer().f_18308006 = 1.0F;
+      } else if (mc.getTimer().tpsScale > 1.0F) {
+         mc.getTimer().tpsScale = 1.0F;
       }
    }
 

@@ -36,22 +36,26 @@ public class ServerPinger extends Module {
       super("ServerPinger", "BereitstellerFürTaktischWichtigeInformationen", new Color(178, 18, 253), Categorys.RENDER);
       Color color2 = new Color(41, 146, 222);
       SettingGroup serverWidget2 = this.serverWidget;
+      Color color3 = color2;
       String str2 = "Color";
-      this.widgetColor = (ColorSetting)new ColorSetting(this, str2, color2, serverWidget2).markVisualOnly();
+      this.widgetColor = (ColorSetting)new ColorSetting(this, str2, color3, serverWidget2).markVisualOnly();
       color2 = new Color(0, 0, 0, 120);
       serverWidget2 = this.serverWidget;
+      color3 = color2;
       str2 = "BackgroundColor";
-      this.widgetBackgroundColor = (ColorSetting)new ColorSetting(this, str2, color2, serverWidget2).markVisualOnly();
+      this.widgetBackgroundColor = (ColorSetting)new ColorSetting(this, str2, color3, serverWidget2).markVisualOnly();
       this.ipInfo = (SettingGroup)new SettingGroup(this, "IpInfo", true).markVisualOnly();
       this.ipInfoEnabled = (BooleanValue)((BooleanValue)new BooleanValue(this, "IpInfoEnabled", true, this.ipInfo).withDisplayName("Enabled")).markVisualOnly();
       color2 = new Color(41, 146, 222);
       serverWidget2 = this.ipInfo;
+      color3 = color2;
       str2 = "TextColor";
-      this.ipInfoTextColor = (ColorSetting)new ColorSetting(this, str2, color2, serverWidget2).markVisualOnly();
+      this.ipInfoTextColor = (ColorSetting)new ColorSetting(this, str2, color3, serverWidget2).markVisualOnly();
       color2 = new Color(0, 0, 0, 120);
       serverWidget2 = this.ipInfo;
+      color3 = color2;
       str2 = "BoxColor";
-      this.ipInfoBoxColor = (ColorSetting)new ColorSetting(this, str2, color2, serverWidget2).markVisualOnly();
+      this.ipInfoBoxColor = (ColorSetting)new ColorSetting(this, str2, color3, serverWidget2).markVisualOnly();
       this.backend = (StringValue)new StringValue(
             this,
             "Backend",

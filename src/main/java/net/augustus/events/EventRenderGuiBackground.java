@@ -2,13 +2,13 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.CancellableEvent;
 import net.augustus.events.listeners.RenderGuiBackgroundListener;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
 
 public class EventRenderGuiBackground extends CancellableEvent<RenderGuiBackgroundListener> {
    public static final int ID = 54;
-   private C_85740840 guiScreen;
+   private Screen guiScreen;
 
-   public C_85740840 getGuiScreen() {
+   public Screen getGuiScreen() {
       return this.guiScreen;
    }
 
@@ -16,7 +16,7 @@ public class EventRenderGuiBackground extends CancellableEvent<RenderGuiBackgrou
       listener.onRenderGuiBackground(this);
    }
 
-   public static C_85740840 setGuiScreen(EventRenderGuiBackground event, C_85740840 screen) {
+   public static Screen setGuiScreen(EventRenderGuiBackground event, Screen screen) {
       return event.guiScreen = screen;
    }
 }

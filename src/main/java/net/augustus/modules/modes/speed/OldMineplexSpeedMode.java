@@ -41,36 +41,36 @@ public class OldMineplexSpeedMode extends SpeedMode {
             this.speedStage++;
          }
 
-         if (mc.f_28396371.f_31030949 != (int)mc.f_28396371.f_31030949) {
+         if (mc.player.y != (int)mc.player.y) {
             this.speedStage = -2;
          }
 
-         mc.f_28396371.m_47773948();
+         mc.player.jump();
          this.airTicks = 0;
          float movementYaw = MoveUtil.getMovementYaw();
          double d = 0.0;
          MoveUtil.setMotionWithOffsetAndSprint(-0.2F, d, movementYaw, true);
-         mc.getTimer().f_18308006 = 1.0F;
+         mc.getTimer().tpsScale = 1.0F;
       } else if (this.isMoving()) {
-         if (mc.f_28396371.f_76585361) {
+         if (mc.player.collidingHorizontally) {
             this.speedStage = -2;
             return;
          }
 
          this.airTicks++;
-         if (mc.f_28396371.f_35148123 < -0.4) {
+         if (mc.player.velocityY < -0.4) {
             return;
          }
 
-         if (mc.f_28396371.f_35148123 < 0.0) {
-            mc.f_28396371.f_35148123 += 0.033;
+         if (mc.player.velocityY < 0.0) {
+            mc.player.velocityY += 0.033;
          }
 
-         if (mc.f_28396371.f_35148123 > 0.0) {
-            mc.f_28396371.f_35148123 += 0.03;
+         if (mc.player.velocityY > 0.0) {
+            mc.player.velocityY += 0.03;
          }
 
-         if (mc.f_28396371.f_33223369 == 0.0F) {
+         if (mc.player.sidewaysSpeed == 0.0F) {
             MoveUtil.setMotionWithOffsetAndSprint(0.61F - this.airTicks / 100.0F + this.speedStage / 7.0F, 0.0, MoveUtil.getMovementYaw(), true);
          } else {
             this.speedStage = this.airTicks < 1 ? this.airTicks : 0;

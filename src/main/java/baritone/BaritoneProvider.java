@@ -49,7 +49,7 @@ public final class BaritoneProvider implements IBaritoneProvider {
    }
 
    public BaritoneProvider() {
-      ((Baritone)this.createBaritone(Minecraft.m_20213497())).registerBehavior2(ExampleBaritoneControl::new);
+      ((Baritone)this.createBaritone(Minecraft.getInstance())).registerBehavior2(ExampleBaritoneControl::new);
    }
 
    @Override

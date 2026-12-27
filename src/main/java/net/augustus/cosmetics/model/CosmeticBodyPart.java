@@ -14,7 +14,7 @@ public enum CosmeticBodyPart {
    private int armorSlot;
    private int id;
 
-   private CosmeticBodyPart(int n) {
+   CosmeticBodyPart(int n) {
       this(n, -1);
    }
 
@@ -37,7 +37,7 @@ public enum CosmeticBodyPart {
       return FREE;
    }
 
-   private CosmeticBodyPart(int n, int n2) {
+   CosmeticBodyPart(int n, int n2) {
       this.id = n;
       this.armorSlot = n2;
    }

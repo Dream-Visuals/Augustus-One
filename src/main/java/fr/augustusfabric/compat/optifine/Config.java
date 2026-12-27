@@ -1,86 +1,44 @@
 package fr.augustusfabric.compat.optifine;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_24384787;
-import org.lwjgl.opengl.DisplayMode;
 
+/** Remplace net.optifine.config.Config : OneClient n'a pas OptiFine, on répond comme le jeu vanilla. */
 public final class Config {
-   public static boolean zoomMode;
-   public static boolean zoomSmoothCamera;
+	private Config() {}
 
-   private Config() {
-   }
+	public static boolean isShaderPackLoaded() { return false; }
+	/** « Fast render » n'existe pas sans OptiFine ; -Daugustus.nohudblur=true sert au diagnostic (désactive le flou du HUD). */
+	public static boolean isFastRender() { return Boolean.getBoolean("augustus.nohudblur"); }
+	public static boolean isAntialiasing() { return false; }
+	public static boolean isAnisotropicFiltering() { return false; }
+	public static boolean isCustomColors() { return false; }
+	public static boolean isCustomGuis() { return false; }
+	public static boolean isRandomEntities() { return false; }
 
-   public static boolean isShaderPackLoaded() {
-      return false;
-   }
+	/**
+	 * Le WorldRenderer du jeu (OptiFine : Config.getRenderGlobal). Renvoyer null faisait planter en silence
+	 * chaque paquet de position (clientPreProcessPacket) : « Chargement du terrain » infini, monde vide.
+	 */
+	public static net.minecraft.client.render.world.WorldRenderer getRenderGlobal() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc != null ? mc.worldRenderer : null;
+	}
 
-   public static boolean isFastRender() {
-      return Boolean.getBoolean("augustus.nohudblur");
-   }
+	public static org.lwjgl.opengl.DisplayMode[] getDisplayModes() { return new org.lwjgl.opengl.DisplayMode[0]; }
+	public static String[] getFullscreenModes() { return new String[0]; }
 
-   public static boolean isAntialiasing() {
-      return false;
-   }
+	/** En vanilla, la vignette suit le mode graphique « Détaillé ». */
+	public static boolean isVignetteEnabled() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc != null && mc.options != null && mc.options.fancyGraphics;
+	}
 
-   public static boolean isAnisotropicFiltering() {
-      return false;
-   }
+	/**
+	 * FOV dynamique (sprint, Vitesse, arc). Sans OptiFine, le jeu vanilla l'applique toujours : le stub généré
+	 * renvoyait false, donc l'écran ne s'élargissait plus en sprintant.
+	 */
+	public static boolean isDynamicFov() { return true; }
 
-   public static boolean isCustomColors() {
-      return false;
-   }
-
-   public static boolean isCustomGuis() {
-      return false;
-   }
-
-   public static boolean isRandomEntities() {
-      return false;
-   }
-
-   public static C_24384787 getRenderGlobal() {
-      Minecraft mc = Minecraft.m_20213497();
-      return mc != null ? mc.f_48619021 : null;
-   }
-
-   public static DisplayMode[] getDisplayModes() {
-      return new DisplayMode[0];
-   }
-
-   public static String[] getFullscreenModes() {
-      return new String[0];
-   }
-
-   public static boolean isVignetteEnabled() {
-      Minecraft mc = Minecraft.m_20213497();
-      return mc != null && mc.f_58088711 != null && mc.f_58088711.f_76039125;
-   }
-
-   public static boolean isDynamicFov() {
-      return true;
-   }
-
-   public static int limit(int val, int min, int max) {
-      return val < min ? min : (val > max ? max : val);
-   }
-
-   public static boolean isCustomItems() {
-      return false;
-   }
-
-   public static boolean isDynamicLights() {
-      return false;
-   }
-
-   public static boolean isMipmaps() {
-      return false;
-   }
-
-   public static boolean isRenderRegions() {
-      return false;
-   }
-
-   public static void showGuiMessage(String str, String str2) {
-   }
+	/** Bornage (OptiFine : Config.limit). Le stub généré renvoyait 0. */
+	public static int limit(int val, int min, int max) { return val < min ? min : (val > max ? max : val); }
 }

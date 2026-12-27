@@ -21,7 +21,7 @@ import java.util.Optional;
 
 public class PathingControlManager implements IPathingControlManager {
    private final Baritone baritone;
-   private final HashSet<IBaritoneProcess> processes;
+   private final HashSet processes;
    private final List active;
    private IBaritoneProcess inControlLastTick;
    private IBaritoneProcess inControlThisTick;
@@ -44,7 +44,7 @@ public class PathingControlManager implements IPathingControlManager {
       this.command = null;
       this.active.clear();
 
-      for (IBaritoneProcess baritoneProcess : this.processes) {
+      for (IBaritoneProcess baritoneProcess : (Iterable<IBaritoneProcess>)(Iterable)this.processes) {
          baritoneProcess.onLostControl();
          if (baritoneProcess.isActive() && !baritoneProcess.isTemporary()) {
             throw new IllegalStateException(baritoneProcess.displayName());
@@ -73,7 +73,7 @@ public class PathingControlManager implements IPathingControlManager {
    }
 
    public PathingCommand executeProcesses() {
-      for (IBaritoneProcess baritoneProcess : this.processes) {
+      for (IBaritoneProcess baritoneProcess : (Iterable<IBaritoneProcess>)(Iterable)this.processes) {
          if (baritoneProcess.isActive()) {
             if (!this.active.contains(baritoneProcess)) {
                this.active.add(0, baritoneProcess);

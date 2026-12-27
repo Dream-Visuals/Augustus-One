@@ -71,7 +71,7 @@ public abstract class NestedFeatureProperty extends FeatureBase implements Confi
       this.onChildAdded = consumer;
    }
 
-   public abstract void registerEntry(Supplier supplier);
+   public abstract void registerEntry(Supplier var1);
 
    @Override
    public JsonObject serialize(ConfigSerializerProvider configSerializerProvider, JsonObject json, UnaryFunction unaryFunction) {
@@ -79,10 +79,10 @@ public abstract class NestedFeatureProperty extends FeatureBase implements Confi
       this.getProperties().forEach(obj -> serializeFilteredProperty(unaryFunction, configSerializerProvider, serialized, (ConfigProperty)obj));
       if (this.getName() == null) {
          return serialized;
-      } else {
-         json.add(this.getName(), serialized);
-         return json;
       }
+
+      json.add(this.getName(), serialized);
+      return json;
    }
 
    public NestedFeatureProperty(long l, FeatureBase featureBase2, String str) {

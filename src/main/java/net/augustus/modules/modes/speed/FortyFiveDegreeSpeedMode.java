@@ -62,16 +62,15 @@ public class FortyFiveDegreeSpeedMode extends SpeedMode {
          boolean isOmnidirectional = this.isOmnidirectional();
          float f;
          if (isOmnidirectional) {
-            f = (float)Math.toDegrees(MoveUtil.getDirection(forwardAxis, strafeAxis, mc.f_28396371.f_80130373));
+            f = (float)Math.toDegrees(MoveUtil.getDirection(forwardAxis, strafeAxis, mc.player.yaw));
          } else {
-            f = mc.f_28396371.f_80130373;
+            f = mc.player.yaw;
          }
 
-         if (mc.f_28396371.f_47825615
+         if (mc.player.onGround
             && (
                ClientManagers.moduleManager.speed.autoJump.getValue()
-                  || KeyboardInputUtil.isValidKeyCode(mc.f_58088711.f_94470987.m_31350030())
-                     && KeyboardInputUtil.isKeyDown(mc.f_58088711.f_94470987.m_31350030())
+                  || KeyboardInputUtil.isValidKeyCode(mc.options.jumpKey.getKeyCode()) && KeyboardInputUtil.isKeyDown(mc.options.jumpKey.getKeyCode())
             )) {
             ClientManagers.rotationController
                .requestYaw(

@@ -1,13 +1,13 @@
 package baritone.process;
 
 import baritone.api.utils.Rotation;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 public class BuilderPlacement {
    private final int hotbarSelection;
-   private final C_32594356 placeAgainst;
-   private final C_28786548 side;
+   private final BlockPos placeAgainst;
+   private final Direction side;
    private final Rotation rot;
 
    public static int getHotbarSelection(BuilderPlacement builderPlacement) {
@@ -18,15 +18,15 @@ public class BuilderPlacement {
       return builderPlacement.rot;
    }
 
-   public static C_32594356 getPlaceAgainst(BuilderPlacement builderPlacement) {
+   public static BlockPos getPlaceAgainst(BuilderPlacement builderPlacement) {
       return builderPlacement.placeAgainst;
    }
 
-   public static C_28786548 getSide(BuilderPlacement builderPlacement) {
+   public static Direction getSide(BuilderPlacement builderPlacement) {
       return builderPlacement.side;
    }
 
-   public BuilderPlacement(int n, C_32594356 pos, C_28786548 facing, Rotation rotation) {
+   public BuilderPlacement(int n, BlockPos pos, Direction facing, Rotation rotation) {
       this.hotbarSelection = n;
       this.placeAgainst = pos;
       this.side = facing;

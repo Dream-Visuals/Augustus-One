@@ -2,7 +2,6 @@ package net.augustus.modules.player;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import fr.augustusfabric.added.KeyBindingStatics;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,21 +45,22 @@ import net.augustus.utils.player.ContainerSlotQuery;
 import net.augustus.utils.player.InventoryUtil;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_07273679;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_43232316;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_46053237;
-import net.minecraft.unmapped.C_76792751;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_85721786;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_43232316.C_83211847;
+import net.minecraft.block.Block;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.client.options.GameOptions;
+import net.minecraft.client.options.KeyBinding;
+import net.minecraft.client.render.Window;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
+import net.minecraft.network.packet.c2s.play.CloseInventoryMenuC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Status;
+import net.minecraft.world.HitResult.Type;
 import org.lwjgl.opengl.Display;
 
 public class InvManager extends Module implements InventoryCloseListener, MoveInputListener, SilentSlotListener, ClickListener, SprintListener, KeyListener {
@@ -444,7 +444,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
          "Items",
          this.itemsToDrop,
          () -> InvManagerActionOption.isOptionSelected(InvManagerActionOption.CLEAN),
-         obj -> InventoryUtil.isCleanableItem((C_98888256)obj)
+         obj -> InventoryUtil.isCleanableItem((Item)obj)
       );
    }
 
@@ -498,17 +498,13 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
          && !this.isSpoofInvMode()
          && this.managedActionsPerformed
          && event.canCloseAfterDelay(this.autoCloseInvDelay.getLastIntValue())) {
-         mc.f_28396371.m_13107648();
+         mc.player.closeMenu();
       }
    }
 
    @Override
    public void onSprint(EventSprint event) {
-      if (mc.f_70816363 == null
-         && mc.previousScreen == null
-         && this.isSpoofInvMode()
-         && mc.f_28396371.getSpoofedScreen() != null
-         && this.stopSprinting.getValue()) {
+      if (mc.screen == null && mc.previousScreen == null && this.isSpoofInvMode() && mc.player.getSpoofedScreen() != null && this.stopSprinting.getValue()) {
          event.setSprintKeyDown(false);
          event.setForceSprint(false);
       }
@@ -519,9 +515,9 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       if (InvManagerActionOption.PUT_ON_ARMOR_HOT_BAR.isSelected()
          && (this.isSpoofInvMode() || this.mode.getSelectedValue().equals("OpenInv"))
          && mc.isNotInGui()) {
-         if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
-            C_81592558 block = mc.f_26407825.m_77852500(mc.f_81460813.m_76126067()).m_41958956();
-            if (block.m_48193954() || BlockUtil.isInteractableBlock(block)) {
+         if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK) {
+            Block block = mc.world.getBlockState(mc.crosshairTarget.getPos()).getBlock();
+            if (block.hasBlockEntity() || BlockUtil.isInteractableBlock(block)) {
                return;
             }
          }
@@ -539,22 +535,19 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    }
 
    private int findHotbarArmorSlot() {
-      C_46053237 inventoryContainer = mc.f_28396371.f_67740326;
-      ArrayList<Integer> list = InventoryUtil.findBestArmorSetExcludingEquipped(inventoryContainer, 36, this.ignoreDurability.getValue());
+      InventoryMenu inventoryContainer = mc.player.playerMenu;
+      ArrayList list = InventoryUtil.findBestArmorSetExcludingEquipped(inventoryContainer, 36, this.ignoreDurability.getValue());
       ArrayList list2 = new ArrayList();
 
-      for (int n : list) {
+      for (int n : (Iterable<Integer>)(Iterable)list) {
          if (n >= 36
-            && (
-               inventoryContainer.m_89372629(((C_97645581)inventoryContainer.m_89372629(n).m_96527510().m_23235460()).f_17168120 + 5).m_96527510() == null
-                  || this.qsg.getValue()
-            )) {
+            && (inventoryContainer.getSlot(((ArmorItem)inventoryContainer.getSlot(n).getItem().getItem()).slot + 5).getItem() == null || this.qsg.getValue())) {
             list2.add(n - 36);
          }
       }
 
       if (!list2.equals(this.detectedHotbarArmorSlots)) {
-         this.hotbarArmorDetectTick = mc.f_28396371.f_41909716;
+         this.hotbarArmorDetectTick = mc.player.ticks;
          this.detectedHotbarArmorSlots.clear();
          this.detectedHotbarArmorSlots.addAll(list2);
       }
@@ -569,7 +562,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    }
 
    private boolean isHotbarSwitchDelayElapsed() {
-      return mc.f_28396371.f_41909716 - this.hotbarArmorDetectTick >= this.tickDelayBeforeSwitch.getLastIntValue()
+      return mc.player.ticks - this.hotbarArmorDetectTick >= this.tickDelayBeforeSwitch.getLastIntValue()
          || this.previousHotbarArmorSlot > -1
          || this.activeHotbarArmorSlot > -1;
    }
@@ -586,12 +579,12 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    public void onClick(EventClick event) {
       if (mc.isNotInGui()
          && (
-            mc.f_81460813 == null
-               || mc.f_81460813.f_92820457 != C_25850426.f_13890456
-               || !mc.f_26407825.m_77852500(mc.f_81460813.m_76126067()).m_41958956().m_48193954()
+            mc.crosshairTarget == null
+               || mc.crosshairTarget.type != Type.BLOCK
+               || !mc.world.getBlockState(mc.crosshairTarget.getPos()).getBlock().hasBlockEntity()
          )) {
          if (this.activeHotbarArmorSlot > -1) {
-            if (this.hotbarArmorTicks > this.tickDelayBeforeClick.getLastIntValue() && !mc.f_28396371.m_14571956() && !this.hotbarArmorClicked) {
+            if (this.hotbarArmorTicks > this.tickDelayBeforeClick.getLastIntValue() && !mc.player.hasItemInUse() && !this.hotbarArmorClicked) {
                event.addRightClicks(1);
                this.hotbarArmorClicked = true;
             }
@@ -607,11 +600,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (mc.f_70816363 == null
-         && mc.previousScreen == null
-         && this.isSpoofInvMode()
-         && mc.f_28396371.getSpoofedScreen() != null
-         && this.stopMovement.getValue()) {
+      if (mc.screen == null && mc.previousScreen == null && this.isSpoofInvMode() && mc.player.getSpoofedScreen() != null && this.stopMovement.getValue()) {
          event.setJump(false);
          event.setSneak(false);
          event.setMoveForward(0.0F);
@@ -620,7 +609,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    }
 
    private boolean processInventoryManagement() {
-      if (!(mc.f_70816363 instanceof C_85589673)
+      if (!(mc.screen instanceof SurvivalInventoryScreen)
          && !this.mode.getSelectedValue().equals("Basic")
          && !this.mode.getSelectedValue().equals("SpoofInv")
          && !this.mode.getSelectedValue().equals("SpoofInvOther")) {
@@ -640,37 +629,31 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
          }
 
          this.inventorySessionActive = true;
-         if (this.startDelayTimer.reached((long)this.startDelay.getLastIntValue()) && (mc.f_70816363 == null || !mc.f_70816363.isAllowNativeMouseClick())) {
-            if (mc.f_28396371.f_29439708.m_54140007() != null && !this.craftingActive && !this.holdingSwappedArmor) {
+         if (this.startDelayTimer.reached(this.startDelay.getLastIntValue()) && (mc.screen == null || !mc.screen.isAllowNativeMouseClick())) {
+            if (mc.player.inventory.getCursorItem() != null && !this.craftingActive && !this.holdingSwappedArmor) {
                return false;
-            } else if (!this.isSpoofInvMode()) {
-               if (this.processSortAction(false, true)
-                  && this.processArmorAction(false)
-                  && this.processSortAction(false, false)
-                  && this.processMergeAction(false)
-                  && this.processCleanAction(false)
-                  && this.processCraftAction(false)) {
-                  this.nextTargetSlot = -1;
+            }
+
+            if (this.isSpoofInvMode()) {
+               if (mc.screen != null) {
+                  this.spoofInvIdle = false;
                   return false;
-               } else {
-                  this.managedActionsPerformed = true;
-                  this.updateCpsRecalculation();
+               }
+
+               if (mc.player.getSpoofedScreen() == null) {
+                  return !this.processSortAction(true, true)
+                     || !this.processArmorAction(true)
+                     || !this.processSortAction(true, false)
+                     || !this.processMergeAction(true)
+                     || !this.processCleanAction(true)
+                     || !this.processCraftAction(true);
+               }
+
+               if (mc.player.getSpoofedScreen() == null) {
+                  this.spoofInvIdle = false;
                   return true;
                }
-            } else if (mc.f_70816363 != null) {
-               this.spoofInvIdle = false;
-               return false;
-            } else if (mc.f_28396371.getSpoofedScreen() == null) {
-               return !this.processSortAction(true, true)
-                  || !this.processArmorAction(true)
-                  || !this.processSortAction(true, false)
-                  || !this.processMergeAction(true)
-                  || !this.processCleanAction(true)
-                  || !this.processCraftAction(true);
-            } else if (mc.f_28396371.getSpoofedScreen() == null) {
-               this.spoofInvIdle = false;
-               return true;
-            } else {
+
                if (this.processSortAction(false, true)) {
                   if (this.processArmorAction(false)) {
                      if (this.processSortAction(false, false)) {
@@ -678,7 +661,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
                            if (this.processCleanAction(false)) {
                               if (this.processCraftAction(false)) {
                                  if (this.mode.getSelectedValue().equals("SpoofInvOther") && this.spoofInvIdle) {
-                                    this.closeSpoofedInventory(mc.f_28396371.f_67740326);
+                                    this.closeSpoofedInventory(mc.player.playerMenu);
                                  }
 
                                  this.spoofInvIdle = true;
@@ -702,11 +685,23 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
                }
 
                if (this.mode.getSelectedValue().equals("SpoofInv")) {
-                  this.closeSpoofedInventory(mc.f_28396371.f_67740326);
+                  this.closeSpoofedInventory(mc.player.playerMenu);
                   this.resetActionTickCounters();
                }
 
                this.nextTargetSlot = -1;
+               return true;
+            } else if (this.processSortAction(false, true)
+               && this.processArmorAction(false)
+               && this.processSortAction(false, false)
+               && this.processMergeAction(false)
+               && this.processCleanAction(false)
+               && this.processCraftAction(false)) {
+               this.nextTargetSlot = -1;
+               return false;
+            } else {
+               this.managedActionsPerformed = true;
+               this.updateCpsRecalculation();
                return true;
             }
          } else {
@@ -719,76 +714,76 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    private boolean processCleanAction(boolean flag) {
       if (InvManagerActionOption.CLEAN.isSelected() && !this.isActionPaused()) {
          this.cleanTicksSinceClick++;
-         C_46053237 inventoryContainer = mc.f_28396371.f_67740326;
+         InventoryMenu inventoryContainer = mc.player.playerMenu;
          ArrayList list = this.collectSlotsToDrop(inventoryContainer);
          if (list.isEmpty()) {
             return true;
+         }
+
+         ArrayList<Runnable> list2 = new ArrayList<>();
+         ArrayList list3 = new ArrayList();
+
+         for (int n : (Iterable<Integer>)(Iterable)InventoryUtil.sortSlotsByMode(inventoryContainer, list, this.cleanerSequence.getSelectedValue())) {
+            ItemStack stack = inventoryContainer.getSlot(n).getItem();
+            if (stack != null && (!this.keepAllArmor.getValue() || !(stack.getItem() instanceof ArmorItem))) {
+               stack.setSlotIndex(n);
+               list3.add(stack);
+               list2.add(() -> this.dropItemStack(stack, inventoryContainer));
+            }
+         }
+
+         if (list2.isEmpty()) {
+            return true;
+         } else if (flag) {
+            this.openSpoofedInventory();
+            return this.cleanInstant.getValue();
          } else {
-            ArrayList<Runnable> list2 = new ArrayList<>();
-            ArrayList list3 = new ArrayList();
-
-            for (int n : InventoryUtil.sortSlotsByMode(inventoryContainer, list, this.cleanerSequence.getSelectedValue())) {
-               C_88708284 stack = inventoryContainer.m_89372629(n).m_96527510();
-               if (stack != null && (!this.keepAllArmor.getValue() || !(stack.m_23235460() instanceof C_97645581))) {
-                  stack.setSlotIndex(n);
-                  list3.add(stack);
-                  list2.add(() -> this.dropItemStack(stack, inventoryContainer));
-               }
-            }
-
-            if (list2.isEmpty()) {
-               return true;
-            } else if (flag) {
-               this.openSpoofedInventory();
-               return this.cleanInstant.getValue();
-            } else {
-               ActionRateAccumulator cleanCpsAccumulator2 = this.cleanCpsAccumulator;
-               RandomizedRangeSettings cleanFailRate2 = this.cleanFailRate;
-               RandomizedRangeSettings cleanMissClickRate2 = this.cleanMissClickRate;
-               RandomizedRangeSettings cleanMouseMoveRandom2 = this.cleanMouseMoveRandom;
-               boolean value = this.cleanInstant.getValue();
-               int lastIntValue = this.cleanCPS.getLastIntValue();
-               int cleanTicksSinceClick2 = this.cleanTicksSinceClick;
-               int value2 = (int)this.cleanMaxMouseMoveSpeed.getValue(true);
-               return this.executeActionBatch(
-                  list2,
-                  list3,
-                  cleanCpsAccumulator2,
-                  (RandomizedRangeSettings)null,
-                  cleanFailRate2,
-                  cleanMissClickRate2,
-                  cleanMouseMoveRandom2,
-                  inventoryContainer,
-                  value,
-                  lastIntValue,
-                  cleanTicksSinceClick2,
-                  value2
-               );
-            }
+            ActionRateAccumulator cleanCpsAccumulator2 = this.cleanCpsAccumulator;
+            RandomizedRangeSettings cleanFailRate2 = this.cleanFailRate;
+            RandomizedRangeSettings cleanMissClickRate2 = this.cleanMissClickRate;
+            RandomizedRangeSettings cleanMouseMoveRandom2 = this.cleanMouseMoveRandom;
+            boolean value = this.cleanInstant.getValue();
+            int lastIntValue = this.cleanCPS.getLastIntValue();
+            int cleanTicksSinceClick2 = this.cleanTicksSinceClick;
+            int value2 = (int)this.cleanMaxMouseMoveSpeed.getValue(true);
+            return this.executeActionBatch(
+               list2,
+               list3,
+               cleanCpsAccumulator2,
+               (RandomizedRangeSettings)null,
+               cleanFailRate2,
+               cleanMissClickRate2,
+               cleanMouseMoveRandom2,
+               inventoryContainer,
+               value,
+               lastIntValue,
+               cleanTicksSinceClick2,
+               value2
+            );
          }
       } else {
          return true;
       }
    }
 
-   private int[] countSoupCraftingItems(C_46053237 container) {
+   private int[] countSoupCraftingItems(InventoryMenu container) {
       int[] ints = new int[5];
 
-      for (int i = -1; i < container.f_84566804.size(); i++) {
-         C_88708284 stack = i == -1 ? mc.f_28396371.f_29439708.m_54140007() : container.m_89372629(i).m_96527510();
+      for (int i = -1; i < container.slots.size(); i++) {
+         ItemStack stack = i == -1 ? mc.player.inventory.getCursorItem() : container.getSlot(i).getItem();
          if (stack == null) {
             if (i > 8) {
                ints[0]++;
             }
          } else {
-            C_98888256 item = stack.m_23235460();
-            if (item.equals(C_97448347.f_08672642)) {
-               ints[1] += stack.f_60602012;
-            } else if (item.equals(C_98888256.m_06629599(40))) {
-               ints[2] += stack.f_60602012;
-            } else if (item.equals(C_98888256.m_06629599(39))) {
-               ints[3] += stack.f_60602012;
-            } else if (item.equals(C_97448347.f_92001576) && i != 0) {
+            Item item = stack.getItem();
+            if (item.equals(Items.BOWL)) {
+               ints[1] += stack.size;
+            } else if (item.equals(Item.byId(40))) {
+               ints[2] += stack.size;
+            } else if (item.equals(Item.byId(39))) {
+               ints[3] += stack.size;
+            } else if (item.equals(Items.MUSHROOM_STEW) && i != 0) {
                ints[4]++;
             }
          }
@@ -801,108 +796,107 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       if (InvManagerActionOption.CRAFT.isSelected() && !this.isActionPaused()) {
          if (this.mode.getSelectedValue().equals("OpenInv") && !flag) {
             this.craftTicksSinceClick++;
-            int[] ints = this.countSoupCraftingItems(mc.f_28396371.f_67740326);
+            int[] ints = this.countSoupCraftingItems(mc.player.playerMenu);
             if (ints[1] != 0 && ints[2] != 0 && ints[3] != 0) {
                int n = Math.min(ints[1], Math.min(ints[2], ints[3]));
                int n2 = ints[0];
                if (n <= 0) {
                   this.craftingActive = false;
                   return true;
-               } else {
-                  int n3 = n > n2 ? 1 : 0;
-                  C_98888256[] items2 = new C_98888256[]{C_97448347.f_08672642, C_98888256.m_06629599(40), C_98888256.m_06629599(39)};
-                  boolean[] flags = new boolean[]{false, false, false};
+               }
 
-                  for (int i = 1; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-                     if (i == 1) {
-                        flags = new boolean[]{false, false, false};
-                        n2 = this.countSoupCraftingItems(mc.f_28396371.f_67740326)[0];
-                     }
+               int n3 = n > n2 ? 1 : 0;
+               Item[] items2 = new Item[]{Items.BOWL, Item.byId(40), Item.byId(39)};
+               boolean[] flags = new boolean[]{false, false, false};
 
-                     C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-                     if (stack != null) {
-                        C_98888256 item = stack.m_23235460();
-                        if (i < 5) {
-                           for (int j = 0; j < items2.length; j++) {
-                              if (items2[j].equals(item)) {
-                                 this.craftingActive = true;
-                                 flags[j] = true;
-                              }
+               for (int i = 1; i < mc.player.playerMenu.slots.size(); i++) {
+                  if (i == 1) {
+                     flags = new boolean[]{false, false, false};
+                     n2 = this.countSoupCraftingItems(mc.player.playerMenu)[0];
+                  }
+
+                  ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+                  if (stack != null) {
+                     Item item = stack.getItem();
+                     if (i < 5) {
+                        for (int j = 0; j < items2.length; j++) {
+                           if (items2[j].equals(item)) {
+                              this.craftingActive = true;
+                              flags[j] = true;
                            }
                         }
+                     }
 
-                        if (n2 > 0 && ints[4] <= this.reCraftIfSoupsLowerThan.getValue()) {
-                           if (mc.f_28396371.f_29439708.m_54140007() != null) {
-                              C_98888256 item2 = mc.f_28396371.f_29439708.m_54140007().m_23235460();
+                     if (n2 > 0 && ints[4] <= this.reCraftIfSoupsLowerThan.getValue()) {
+                        if (mc.player.inventory.getCursorItem() != null) {
+                           Item item2 = mc.player.inventory.getCursorItem().getItem();
 
-                              for (int k = 0; k < 3; k++) {
-                                 if (item2.equals(items2[k]) && !flags[k]) {
-                                    if (this.isCraftClickBlocked(k + 1)) {
-                                       return false;
-                                    }
-
-                                    this.craftingActive = false;
-                                    this.clickSlot(k + 1, 0, mc.f_28396371.f_67740326);
-                                    i = 0;
-                                 }
-                              }
-                           } else {
-                              if (i > 8 && (item.equals(items2[0]) && !flags[0] || item.equals(items2[1]) && !flags[1] || item.equals(items2[2]) && !flags[2])) {
-                                 if (this.isCraftClickBlocked(i)) {
+                           for (int k = 0; k < 3; k++) {
+                              if (item2.equals(items2[k]) && !flags[k]) {
+                                 if (this.isCraftClickBlocked(k + 1)) {
                                     return false;
                                  }
 
-                                 this.craftingActive = true;
-                                 this.clickSlot(i, n3, mc.f_28396371.f_67740326);
-                                 i = 0;
-                              }
-
-                              if (i > 4 && flags[0] && flags[1] && flags[2]) {
-                                 if (this.isCraftClickBlocked(0)) {
-                                    return false;
-                                 }
-
-                                 this.shiftClickSlot(0, -1, mc.f_28396371.f_67740326);
+                                 this.craftingActive = false;
+                                 this.clickSlot(k + 1, 0, mc.player.playerMenu);
                                  i = 0;
                               }
                            }
-                        } else if (i > 5) {
-                           for (int m = 0; m < items2.length; m++) {
-                              if (flags[m]) {
-                                 C_88708284 stack2 = null;
-                                 int n8 = -1;
+                        } else {
+                           if (i > 8 && (item.equals(items2[0]) && !flags[0] || item.equals(items2[1]) && !flags[1] || item.equals(items2[2]) && !flags[2])) {
+                              if (this.isCraftClickBlocked(i)) {
+                                 return false;
+                              }
 
-                                 for (int idx = 0; idx < 5; idx++) {
-                                    C_88708284 stack3 = mc.f_28396371.f_67740326.m_89372629(idx).m_96527510();
-                                    if (stack3 != null && stack3.m_23235460().equals(items2[m])) {
-                                       stack2 = stack3;
-                                       n8 = idx;
-                                       break;
-                                    }
+                              this.craftingActive = true;
+                              this.clickSlot(i, n3, mc.player.playerMenu);
+                              i = 0;
+                           }
+
+                           if (i > 4 && flags[0] && flags[1] && flags[2]) {
+                              if (this.isCraftClickBlocked(0)) {
+                                 return false;
+                              }
+
+                              this.shiftClickSlot(0, -1, mc.player.playerMenu);
+                              i = 0;
+                           }
+                        }
+                     } else if (i > 5) {
+                        for (int m = 0; m < items2.length; m++) {
+                           if (flags[m]) {
+                              ItemStack stack2 = null;
+                              int n8 = -1;
+
+                              for (int idx = 0; idx < 5; idx++) {
+                                 ItemStack stack3 = mc.player.playerMenu.getSlot(idx).getItem();
+                                 if (stack3 != null && stack3.getItem().equals(items2[m])) {
+                                    stack2 = stack3;
+                                    n8 = idx;
+                                    break;
                                  }
+                              }
 
-                                 if (this.isCraftClickBlocked(n8 != 0 ? n8 : i)) {
-                                    return false;
-                                 }
+                              if (this.isCraftClickBlocked(n8 != 0 ? n8 : i)) {
+                                 return false;
+                              }
 
-                                 for (int index = 9; index < mc.f_28396371.f_67740326.f_84566804.size(); index++) {
-                                    C_88708284 stack4 = mc.f_28396371.f_67740326.m_89372629(index).m_96527510();
-                                    if (stack2 != null
-                                       && (stack4 == null || stack4.m_23235460().equals(stack2.m_23235460()) && stack4.f_60602012 < stack2.m_02549920())) {
-                                       this.shiftClickSlot(n8, -1, mc.f_28396371.f_67740326);
-                                       this.craftingActive = false;
-                                       i = 0;
-                                       break;
-                                    }
+                              for (int index = 9; index < mc.player.playerMenu.slots.size(); index++) {
+                                 ItemStack stack4 = mc.player.playerMenu.getSlot(index).getItem();
+                                 if (stack2 != null && (stack4 == null || stack4.getItem().equals(stack2.getItem()) && stack4.size < stack2.getMaxSize())) {
+                                    this.shiftClickSlot(n8, -1, mc.player.playerMenu);
+                                    this.craftingActive = false;
+                                    i = 0;
+                                    break;
                                  }
                               }
                            }
                         }
                      }
                   }
-
-                  return true;
                }
+
+               return true;
             } else {
                this.craftingActive = false;
                return true;
@@ -919,24 +913,24 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    private boolean isCraftClickBlocked(int n) {
       if (this.craftInstant.getValue()) {
          return false;
-      } else {
-         int n2 = this.craftCpsAccumulator.accumulate(this.craftCPS.getLastIntValue());
-         if (n2 <= 0) {
-            return true;
-         } else {
-            int craftTicksSinceClick2 = this.craftTicksSinceClick;
-            int value = (int)this.craftMaxMouseMoveSpeed.getValue(true);
-            RandomizedRangeSettings craftMouseMoveRandom2 = this.craftMouseMoveRandom;
-            n2 = this.filterClicksByMouseSpeed(craftTicksSinceClick2, value, mc.f_28396371.f_67740326, n, n2, craftMouseMoveRandom2);
-            return n2 <= 0;
-         }
       }
+
+      int n2 = this.craftCpsAccumulator.accumulate(this.craftCPS.getLastIntValue());
+      if (n2 <= 0) {
+         return true;
+      }
+
+      int craftTicksSinceClick2 = this.craftTicksSinceClick;
+      int value = (int)this.craftMaxMouseMoveSpeed.getValue(true);
+      RandomizedRangeSettings craftMouseMoveRandom2 = this.craftMouseMoveRandom;
+      n2 = this.filterClicksByMouseSpeed(craftTicksSinceClick2, value, mc.player.playerMenu, n, n2, craftMouseMoveRandom2);
+      return n2 <= 0;
    }
 
    private boolean processSortAction(boolean flag, boolean flag2) {
       if (InvManagerActionOption.SORT.isSelected() && !this.isActionPaused()) {
          this.sortTicksSinceClick++;
-         C_46053237 inventoryContainer = mc.f_28396371.f_67740326;
+         InventoryMenu inventoryContainer = mc.player.playerMenu;
          HashMap map = new HashMap();
          ArrayList<Runnable> list = new ArrayList<>();
          ArrayList list2 = new ArrayList();
@@ -945,12 +939,12 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
          for (String str : this.slotCategories) {
             if (flag2 ? str.equals("Sword") : !str.equals("None") && !str.equals("Sword")) {
-               ArrayList<Integer> hotbarSlotsForCategory = this.getHotbarSlotsForCategory(str);
+               ArrayList hotbarSlotsForCategory = this.getHotbarSlotsForCategory(str);
 
-               for (int n : hotbarSlotsForCategory) {
+               for (int n : (Iterable<Integer>)(Iterable)hotbarSlotsForCategory) {
                   if (n != -1) {
                      boolean flag3 = map.containsKey(str);
-                     List<TuplePair> list4 = flag3 ? (List)map.get(str) : this.getRankedSlotsForCategory(inventoryContainer, str);
+                     List list4 = flag3 ? (List)map.get(str) : this.getRankedSlotsForCategory(inventoryContainer, str);
                      if (!flag3) {
                         map.put(str, list4);
                      }
@@ -959,7 +953,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
                         TuplePair tuplePair = (TuplePair)list4.get(0);
                         ArrayList list5 = new ArrayList();
 
-                        for (TuplePair tuplePair2 : list4) {
+                        for (TuplePair tuplePair2 : (Iterable<TuplePair>)(Iterable)list4) {
                            if ((Double)tuplePair2.getFirst() >= (Double)tuplePair.getFirst()) {
                               list5.add(tuplePair2);
                            }
@@ -990,10 +984,10 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
                            int second = (Integer)tuplePair.getSecond();
                            double first = (Double)tuplePair.getFirst();
                            if (second != n + 36 && !hotbarSlotsForCategory.contains(second + 36)) {
-                              C_88708284 stack = inventoryContainer.m_89372629(n + 36).m_96527510();
+                              ItemStack stack = inventoryContainer.getSlot(n + 36).getItem();
                               if (!(first <= InventoryUtil.getItemScore(stack, !flag2))
                                  || InventoryUtil.getItemCategoryPriority(stack, flag2)
-                                    != InventoryUtil.getItemCategoryPriority(inventoryContainer.m_89372629(second).m_96527510(), flag2)) {
+                                    != InventoryUtil.getItemCategoryPriority(inventoryContainer.getSlot(second).getItem(), flag2)) {
                                  list3.add(second);
                                  map2.put(second, n);
                               }
@@ -1007,43 +1001,43 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
          if (list3.isEmpty()) {
             return true;
-         } else {
-            for (int n3 : InventoryUtil.sortSlotsByMode(inventoryContainer, list3, this.sortSequence.getSelectedValue())) {
-               C_88708284 stack2 = inventoryContainer.m_89372629(n3).m_96527510();
-               stack2.setSlotIndex(n3);
-               int n4 = (Integer)map2.get(n3);
-               list.add(() -> this.executeSortSwap(n4, stack2, inventoryContainer));
-               list2.add(stack2);
-            }
+         }
 
-            if (list.isEmpty()) {
-               return true;
-            } else if (flag) {
-               this.openSpoofedInventory();
-               return this.sortInstant.getValue();
-            } else {
-               ActionRateAccumulator sortCpsAccumulator2 = this.sortCpsAccumulator;
-               RandomizedRangeSettings sortFailRate2 = this.sortFailRate;
-               RandomizedRangeSettings sortMouseMoveRandom2 = this.sortMouseMoveRandom;
-               boolean value = this.sortInstant.getValue();
-               int lastIntValue = this.sortCPS.getLastIntValue();
-               int sortTicksSinceClick2 = this.sortTicksSinceClick;
-               int value2 = (int)this.sortMaxMouseMoveSpeed.getValue(true);
-               return this.executeActionBatch(
-                  list,
-                  list2,
-                  sortCpsAccumulator2,
-                  (RandomizedRangeSettings)null,
-                  sortFailRate2,
-                  (RandomizedRangeSettings)null,
-                  sortMouseMoveRandom2,
-                  inventoryContainer,
-                  value,
-                  lastIntValue,
-                  sortTicksSinceClick2,
-                  value2
-               );
-            }
+         for (int n3 : (Iterable<Integer>)(Iterable)InventoryUtil.sortSlotsByMode(inventoryContainer, list3, this.sortSequence.getSelectedValue())) {
+            ItemStack stack2 = inventoryContainer.getSlot(n3).getItem();
+            stack2.setSlotIndex(n3);
+            int n4 = (Integer)map2.get(n3);
+            list.add((Runnable)() -> this.executeSortSwap(n4, stack2, inventoryContainer));
+            list2.add(stack2);
+         }
+
+         if (list.isEmpty()) {
+            return true;
+         } else if (flag) {
+            this.openSpoofedInventory();
+            return this.sortInstant.getValue();
+         } else {
+            ActionRateAccumulator sortCpsAccumulator2 = this.sortCpsAccumulator;
+            RandomizedRangeSettings sortFailRate2 = this.sortFailRate;
+            RandomizedRangeSettings sortMouseMoveRandom2 = this.sortMouseMoveRandom;
+            boolean value = this.sortInstant.getValue();
+            int lastIntValue = this.sortCPS.getLastIntValue();
+            int sortTicksSinceClick2 = this.sortTicksSinceClick;
+            int value2 = (int)this.sortMaxMouseMoveSpeed.getValue(true);
+            return this.executeActionBatch(
+               list,
+               list2,
+               sortCpsAccumulator2,
+               (RandomizedRangeSettings)null,
+               sortFailRate2,
+               (RandomizedRangeSettings)null,
+               sortMouseMoveRandom2,
+               inventoryContainer,
+               value,
+               lastIntValue,
+               sortTicksSinceClick2,
+               value2
+            );
          }
       } else {
          return true;
@@ -1053,60 +1047,60 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    private boolean processMergeAction(boolean flag) {
       if (InvManagerActionOption.MERGE.isSelected() && !this.isActionPaused()) {
          this.mergeTicksSinceClick++;
-         C_46053237 inventoryContainer = mc.f_28396371.f_67740326;
+         InventoryMenu inventoryContainer = mc.player.playerMenu;
          List list = this.findMergeableSlots(inventoryContainer, 8);
          if (list.isEmpty()) {
             return true;
+         }
+
+         ArrayList<Runnable> list2 = new ArrayList<>();
+         ArrayList list3 = new ArrayList();
+
+         for (int n : (Iterable<Integer>)(Iterable)InventoryUtil.sortSlotsByMode(inventoryContainer, list, this.mergeSequence.getSelectedValue())) {
+            ItemStack stack = inventoryContainer.getSlot(n).getItem();
+            if (stack != null) {
+               stack.setSlotIndex(n);
+               list3.add(stack);
+               list2.add(() -> this.shiftClickMergeSlot(n, inventoryContainer));
+            }
+         }
+
+         if (list2.isEmpty()) {
+            return true;
+         } else if (flag) {
+            this.openSpoofedInventory();
+            return this.cleanInstant.getValue();
          } else {
-            ArrayList<Runnable> list2 = new ArrayList<>();
-            ArrayList list3 = new ArrayList();
-
-            for (int n : InventoryUtil.sortSlotsByMode(inventoryContainer, list, this.mergeSequence.getSelectedValue())) {
-               C_88708284 stack = inventoryContainer.m_89372629(n).m_96527510();
-               if (stack != null) {
-                  stack.setSlotIndex(n);
-                  list3.add(stack);
-                  list2.add(() -> this.shiftClickMergeSlot(n, inventoryContainer));
-               }
-            }
-
-            if (list2.isEmpty()) {
-               return true;
-            } else if (flag) {
-               this.openSpoofedInventory();
-               return this.cleanInstant.getValue();
-            } else {
-               ActionRateAccumulator mergeCpsAccumulator2 = this.mergeCpsAccumulator;
-               RandomizedRangeSettings mergeDoubleClickRate2 = this.mergeDoubleClickRate;
-               return this.executeActionBatch(
-                  list2,
-                  list3,
-                  mergeCpsAccumulator2,
-                  mergeDoubleClickRate2,
-                  this.mergeFailRate,
-                  this.mergeMissClickRate,
-                  this.mergeMouseMoveRandom,
-                  inventoryContainer,
-                  this.mergeInstant.getValue(),
-                  this.mergeCPS.getLastIntValue(),
-                  this.mergeTicksSinceClick,
-                  (int)this.mergeMaxMouseMoveSpeed.getValue(true)
-               );
-            }
+            ActionRateAccumulator mergeCpsAccumulator2 = this.mergeCpsAccumulator;
+            RandomizedRangeSettings mergeDoubleClickRate2 = this.mergeDoubleClickRate;
+            return this.executeActionBatch(
+               list2,
+               list3,
+               mergeCpsAccumulator2,
+               mergeDoubleClickRate2,
+               this.mergeFailRate,
+               this.mergeMissClickRate,
+               this.mergeMouseMoveRandom,
+               inventoryContainer,
+               this.mergeInstant.getValue(),
+               this.mergeCPS.getLastIntValue(),
+               this.mergeTicksSinceClick,
+               (int)this.mergeMaxMouseMoveSpeed.getValue(true)
+            );
          }
       } else {
          return true;
       }
    }
 
-   private List findMergeableSlots(C_46053237 container, int n) {
+   private List findMergeableSlots(InventoryMenu container, int n) {
       HashMap map = new HashMap();
       ArrayList list = new ArrayList();
 
-      for (int i = n; i < container.f_84566804.size(); i++) {
-         C_88708284 stack = container.m_89372629(i).m_96527510();
+      for (int i = n; i < container.slots.size(); i++) {
+         ItemStack stack = container.getSlot(i).getItem();
          if (stack != null) {
-            map.put(i, stack.m_02549920() - stack.f_60602012);
+            map.put(i, stack.getMaxSize() - stack.size);
          } else {
             map.put(i, 0);
          }
@@ -1120,19 +1114,21 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       return list;
    }
 
-   private void collectMergeCandidates(C_46053237 container, int n, Map map, List list, boolean flag) {
+   private void collectMergeCandidates(InventoryMenu container, int n, Map map, List list, boolean flag) {
       for (int i = n; i < 36; i++) {
-         C_88708284 stack = container.m_89372629(i).m_96527510();
-         if (stack != null && stack.m_02549920() > 1 && !list.contains(i)) {
-            C_98888256 item = stack.m_23235460();
-            AtomicInteger atomicInteger = new AtomicInteger(stack.f_60602012);
+         ItemStack stack = container.getSlot(i).getItem();
+         if (stack != null && stack.getMaxSize() > 1 && !list.contains(i)) {
+            Item item = stack.getItem();
+            AtomicInteger atomicInteger = new AtomicInteger(stack.size);
             ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(container);
             containerSlotQuery = containerSlotQuery.fromSlot(36);
             BiPredicate biPredicate = (obj, obj2) -> {
                if (atomicInteger.get() <= 0) {
                   return false;
-               } else if (obj != null && obj != stack && !list.contains(obj2)) {
-                  if (((C_88708284)obj).m_23235460().equals(item) && ((C_88708284)obj).m_33380262().equals(stack.m_33380262())) {
+               }
+
+               if (obj != null && obj != stack && !list.contains(obj2)) {
+                  if (((ItemStack)obj).getItem().equals(item) && ((ItemStack)obj).getHoverName().equals(stack.getHoverName())) {
                      int n2 = (Integer)map.get(obj2);
                      atomicInteger.addAndGet(-n2);
                      return true;
@@ -1144,7 +1140,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
                }
             };
             List list2 = containerSlotQuery.filterStackAndSlot(biPredicate).toSlotIndexList();
-            if ((flag ? atomicInteger.get() != stack.f_60602012 : atomicInteger.get() <= 0) && !list2.isEmpty()) {
+            if ((flag ? atomicInteger.get() != stack.size : atomicInteger.get() <= 0) && !list2.isEmpty()) {
                int n3 = (Integer)list2.get(list2.size() - 1);
                map.put(n3, atomicInteger.get() <= 0 ? -atomicInteger.get() : 0);
 
@@ -1161,8 +1157,8 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    private boolean processArmorAction(boolean flag) {
       if (InvManagerActionOption.PUT_ON_ARMOR.isSelected() && !this.isActionPaused()) {
          this.armorTicksSinceClick++;
-         C_46053237 inventoryContainer = mc.f_28396371.f_67740326;
-         List<Integer> list3 = InventoryUtil.sortSlotsByMode(
+         InventoryMenu inventoryContainer = mc.player.playerMenu;
+         List list3 = InventoryUtil.sortSlotsByMode(
             inventoryContainer,
             InventoryUtil.findBestArmorSetIncludingEquipped(inventoryContainer, this.onlyInHotbar.getValue() ? 36 : 9, this.ignoreDurability.getValue()),
             this.armorSequence.getSelectedValue()
@@ -1171,11 +1167,11 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
          ArrayList<Runnable> list4 = new ArrayList<>();
          ArrayList list5 = new ArrayList();
          if (this.noArmorDrop.getValue()) {
-            for (int n3 : list3) {
+            for (int n3 : (Iterable<Integer>)(Iterable)list3) {
                if (n3 >= 9) {
-                  C_88708284 stack = inventoryContainer.m_89372629(n3).m_96527510();
-                  int n4 = ((C_97645581)stack.m_23235460()).f_17168120 + 5;
-                  if (inventoryContainer.m_89372629(n4).m_96527510() == null) {
+                  ItemStack stack = inventoryContainer.getSlot(n3).getItem();
+                  int n4 = ((ArmorItem)stack.getItem()).slot + 5;
+                  if (inventoryContainer.getSlot(n4).getItem() == null) {
                      list4.add(() -> this.equipArmorIntoEmptySlot(n3, n4, inventoryContainer));
                      list5.add(stack);
                   }
@@ -1185,12 +1181,12 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
             boolean flag3 = false;
             boolean flag4 = false;
 
-            for (int i = 9; i < inventoryContainer.f_84566804.size(); i++) {
-               if (inventoryContainer.m_89372629(i).m_96527510() == null) {
-                  if (mc.f_28396371.f_29439708.m_54140007() != null && this.holdingSwappedArmor) {
-                     final int slotIndex = i;
-                     list4.add(() -> this.pickupOrPlaceSlot(slotIndex, 0, inventoryContainer));
-                     list5.add(mc.f_28396371.f_29439708.m_54140007());
+            for (int i = 9; i < inventoryContainer.slots.size(); i++) {
+               if (inventoryContainer.getSlot(i).getItem() == null) {
+                  if (mc.player.inventory.getCursorItem() != null && this.holdingSwappedArmor) {
+                     int n7 = i;
+                     list4.add(() -> this.pickupOrPlaceSlot(n7, 0, inventoryContainer));
+                     list5.add(mc.player.inventory.getCursorItem());
                      flag4 = true;
                   }
 
@@ -1204,11 +1200,11 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
             }
 
             if (!flag3) {
-               for (int n8 : list3) {
+               for (int n8 : (Iterable<Integer>)(Iterable)list3) {
                   if (n8 >= 9) {
-                     C_88708284 stack4 = inventoryContainer.m_89372629(n8).m_96527510();
-                     int n9 = ((C_97645581)stack4.m_23235460()).f_17168120 + 5;
-                     C_88708284 stack5 = inventoryContainer.m_89372629(n9).m_96527510();
+                     ItemStack stack4 = inventoryContainer.getSlot(n8).getItem();
+                     int n9 = ((ArmorItem)stack4.getItem()).slot + 5;
+                     ItemStack stack5 = inventoryContainer.getSlot(n9).getItem();
                      if (stack5 != null) {
                         list4.add(() -> this.pickupOldArmorSlot(n9, inventoryContainer));
                         list5.add(stack5);
@@ -1221,10 +1217,10 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
                   }
                }
             } else {
-               for (int n12 : list3) {
+               for (int n12 : (Iterable<Integer>)(Iterable)list3) {
                   if (n12 >= 9) {
-                     int n13 = ((C_97645581)inventoryContainer.m_89372629(n12).m_96527510().m_23235460()).f_17168120 + 5;
-                     C_88708284 stack7 = inventoryContainer.m_89372629(n13).m_96527510();
+                     int n13 = ((ArmorItem)inventoryContainer.getSlot(n12).getItem().getItem()).slot + 5;
+                     ItemStack stack7 = inventoryContainer.getSlot(n13).getItem();
                      if (stack7 != null) {
                         list4.add(() -> this.unequipOldArmorSlot(n13, inventoryContainer));
                         list5.add(stack7);
@@ -1232,15 +1228,15 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
                   }
                }
 
-               for (int n15 : list3) {
+               for (int n15 : (Iterable<Integer>)(Iterable)list3) {
                   if (n15 >= 9) {
-                     C_88708284 stack8 = inventoryContainer.m_89372629(n15).m_96527510();
-                     int n16 = ((C_97645581)stack8.m_23235460()).f_17168120 + 5;
-                     C_88708284 stack9 = inventoryContainer.m_89372629(n16).m_96527510();
+                     ItemStack stack8 = inventoryContainer.getSlot(n15).getItem();
+                     int n16 = ((ArmorItem)stack8.getItem()).slot + 5;
+                     ItemStack stack9 = inventoryContainer.getSlot(n16).getItem();
                      if (stack9 != null) {
                         list4.add(() -> this.shiftClickSlot(n15, n16, inventoryContainer));
                         list5.add(stack8);
-                        if (mc.f_28396371.f_29439708.m_54140007() != null && this.holdingSwappedArmor) {
+                        if (mc.player.inventory.getCursorItem() != null && this.holdingSwappedArmor) {
                            list4.add(() -> this.placeSwappedArmorIntoSlot(n15, inventoryContainer));
                            list5.add(stack9);
                            this.holdingSwappedArmor = false;
@@ -1252,11 +1248,11 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
          } else {
             this.holdingSwappedArmor = false;
 
-            for (int n19 : list3) {
+            for (int n19 : (Iterable<Integer>)(Iterable)list3) {
                if (n19 >= 9) {
-                  C_88708284 stack10 = inventoryContainer.m_89372629(n19).m_96527510();
-                  int n20 = ((C_97645581)stack10.m_23235460()).f_17168120 + 5;
-                  C_88708284 stack11 = inventoryContainer.m_89372629(n20).m_96527510();
+                  ItemStack stack10 = inventoryContainer.getSlot(n19).getItem();
+                  int n20 = ((ArmorItem)stack10.getItem()).slot + 5;
+                  ItemStack stack11 = inventoryContainer.getSlot(n20).getItem();
                   if (stack11 != null) {
                      stack11.setSlotIndex(n20);
                      list4.add(() -> this.dropItemStack(stack11, inventoryContainer));
@@ -1271,10 +1267,10 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
             }
 
             if (flag2) {
-               for (int n22 : list3) {
+               for (int n22 : (Iterable<Integer>)(Iterable)list3) {
                   if (n22 >= 9) {
-                     C_88708284 stack12 = inventoryContainer.m_89372629(n22).m_96527510();
-                     int n23 = ((C_97645581)stack12.m_23235460()).f_17168120 + 5;
+                     ItemStack stack12 = inventoryContainer.getSlot(n22).getItem();
+                     int n23 = ((ArmorItem)stack12.getItem()).slot + 5;
                      list4.add(() -> this.equipArmorNearest(n22, n23, inventoryContainer));
                      stack12.setSlotIndex(n22);
                      list5.add(stack12);
@@ -1285,12 +1281,12 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
          if (list4.isEmpty()) {
             boolean flag5 = true;
-            if (this.holdingSwappedArmor && mc.f_28396371.f_29439708.m_54140007() != null) {
-               for (int j = 9; j < inventoryContainer.f_84566804.size(); j++) {
-                  if (inventoryContainer.m_89372629(j).m_96527510() == null && mc.f_28396371.f_29439708.m_54140007() != null && this.holdingSwappedArmor) {
+            if (this.holdingSwappedArmor && mc.player.inventory.getCursorItem() != null) {
+               for (int j = 9; j < inventoryContainer.slots.size(); j++) {
+                  if (inventoryContainer.getSlot(j).getItem() == null && mc.player.inventory.getCursorItem() != null && this.holdingSwappedArmor) {
                      int n25 = j;
                      list4.add(() -> this.placeHeldArmorIntoSlot(n25, inventoryContainer));
-                     list5.add(mc.f_28396371.f_29439708.m_54140007());
+                     list5.add(mc.player.inventory.getCursorItem());
                      flag5 = false;
                      break;
                   }
@@ -1336,7 +1332,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       RandomizedRangeSettings randomizedRangeSettings2,
       RandomizedRangeSettings randomizedRangeSettings3,
       RandomizedRangeSettings randomizedRangeSettings4,
-      C_46053237 container,
+      InventoryMenu container,
       boolean flag,
       int n,
       int n2,
@@ -1345,58 +1341,58 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       if (flag) {
          list.forEach(obj -> ((Runnable)obj).run());
          return true;
-      } else {
-         if (!list2.isEmpty()) {
-            C_88708284 stack = (C_88708284)list2.get(list2.size() > 1 ? 1 : 0);
-            if (stack != null) {
-               this.nextTargetSlot = stack.getSlotIndex();
-            }
-         }
+      }
 
-         if (this.rollAccumulator(this.failRateAccumulator, randomizedRangeSettings2)) {
-            return false;
-         } else {
-            int n4 = this.mode.getSelectedValue().equals("SpoofInv") ? 1 : actionRateAccumulator.accumulate(n);
-
-            while (n4 > 0 && !list.isEmpty()) {
-               if (this.tryMissClick(randomizedRangeSettings3, container)) {
-                  n4--;
-               } else {
-                  n4 = this.filterClicksByMouseSpeed(n2, n3, container, ((C_88708284)list2.get(0)).getSlotIndex(), n4, randomizedRangeSettings4);
-                  if (n4 <= 0) {
-                     break;
-                  }
-
-                  Runnable runnable = (Runnable)list.get(0);
-                  runnable.run();
-                  if (this.rollAccumulator(this.doubleClickAccumulator, randomizedRangeSettings)) {
-                     runnable.run();
-                  }
-
-                  list.remove(0);
-                  list2.remove(0);
-                  n4--;
-               }
-            }
-
-            return false;
+      if (!list2.isEmpty()) {
+         ItemStack stack = (ItemStack)list2.get(list2.size() > 1 ? 1 : 0);
+         if (stack != null) {
+            this.nextTargetSlot = stack.getSlotIndex();
          }
       }
+
+      if (this.rollAccumulator(this.failRateAccumulator, randomizedRangeSettings2)) {
+         return false;
+      }
+
+      int n4 = this.mode.getSelectedValue().equals("SpoofInv") ? 1 : actionRateAccumulator.accumulate(n);
+
+      while (n4 > 0 && !list.isEmpty()) {
+         if (this.tryMissClick(randomizedRangeSettings3, container)) {
+            n4--;
+         } else {
+            n4 = this.filterClicksByMouseSpeed(n2, n3, container, ((ItemStack)list2.get(0)).getSlotIndex(), n4, randomizedRangeSettings4);
+            if (n4 <= 0) {
+               break;
+            }
+
+            Runnable runnable = (Runnable)list.get(0);
+            runnable.run();
+            if (this.rollAccumulator(this.doubleClickAccumulator, randomizedRangeSettings)) {
+               runnable.run();
+            }
+
+            list.remove(0);
+            list2.remove(0);
+            n4--;
+         }
+      }
+
+      return false;
    }
 
-   private boolean tryMissClick(RandomizedRangeSettings randomizedRangeSettings, C_46053237 container) {
-      if (InventoryUtil.getLastClickedSlot() > 0 && InventoryUtil.getLastClickedSlot() < container.f_84566804.size()) {
-         C_12356698 slot = container.m_89372629(InventoryUtil.getLastClickedSlot());
-         int xDisplayPosition = slot.f_95205544;
-         int yDisplayPosition = slot.f_40293340;
+   private boolean tryMissClick(RandomizedRangeSettings randomizedRangeSettings, InventoryMenu container) {
+      if (InventoryUtil.getLastClickedSlot() > 0 && InventoryUtil.getLastClickedSlot() < container.slots.size()) {
+         InventorySlot slot = container.getSlot(InventoryUtil.getLastClickedSlot());
+         int xDisplayPosition = slot.x;
+         int yDisplayPosition = slot.y;
          double maxvalue = Double.MAX_VALUE;
          int n = -1;
 
-         for (int i = 5; i < container.f_84566804.size(); i++) {
-            if (container.m_89372629(i).m_96527510() == null && i != InventoryUtil.getLastClickedSlot() && i != n) {
-               C_12356698 slot10 = container.m_89372629(i);
-               int n2 = xDisplayPosition - slot10.f_95205544;
-               int n3 = yDisplayPosition - slot10.f_40293340;
+         for (int i = 5; i < container.slots.size(); i++) {
+            if (container.getSlot(i).getItem() == null && i != InventoryUtil.getLastClickedSlot() && i != n) {
+               InventorySlot slot10 = container.getSlot(i);
+               int n2 = xDisplayPosition - slot10.x;
+               int n3 = yDisplayPosition - slot10.y;
                double d = Math.sqrt(n2 * n2 + n3 * n3);
                if (d < maxvalue) {
                   maxvalue = d;
@@ -1414,45 +1410,45 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       return false;
    }
 
-   private int filterClicksByMouseSpeed(int n, int n2, C_46053237 container, int n3, int n4, RandomizedRangeSettings randomizedRangeSettings) {
+   private int filterClicksByMouseSpeed(int n, int n2, InventoryMenu container, int n3, int n4, RandomizedRangeSettings randomizedRangeSettings) {
       if (this.mode.getSelectedValue().equals("SpoofInv")) {
          return n4;
+      }
+
+      InventorySlot slot = container.getSlot(n3);
+      Window sr = new Window(mc);
+      int n5 = (sr.getWidth() - 176) / 2;
+      int n6 = (sr.getHeight() - 166) / 2;
+      double d = Math.abs(slot.x + 2 + n5 - InventoryUtil.getLastCursorPos().x);
+      double d2 = Math.abs(slot.y + 2 + n6 - InventoryUtil.getLastCursorPos().y);
+      double d3 = Math.sqrt(d * d + d2 * d2);
+      int n7 = (int)(d3 / n2);
+      if (n7 > 0) {
+         n7 += randomizedRangeSettings.getLastIntValue();
+      }
+
+      if (n > n7) {
+         if (d3 > 19.0) {
+            randomizedRangeSettings.nextValue();
+         }
+
+         return n4;
       } else {
-         C_12356698 slot = container.m_89372629(n3);
-         C_43718703 sr = new C_43718703(mc);
-         int n5 = (sr.m_39119333() - 176) / 2;
-         int n6 = (sr.m_16103615() - 166) / 2;
-         double d = Math.abs(slot.f_95205544 + 2 + n5 - InventoryUtil.getLastCursorPos().x);
-         double d2 = Math.abs(slot.f_40293340 + 2 + n6 - InventoryUtil.getLastCursorPos().y);
-         double d3 = Math.sqrt(d * d + d2 * d2);
-         int n7 = (int)(d3 / n2);
-         if (n7 > 0) {
-            n7 += randomizedRangeSettings.getLastIntValue();
-         }
-
-         if (n > n7) {
-            if (d3 > 19.0) {
-               randomizedRangeSettings.nextValue();
-            }
-
-            return n4;
-         } else {
-            return 0;
-         }
+         return 0;
       }
    }
 
    private boolean rollAccumulator(ActionRateAccumulator actionRateAccumulator, RandomizedRangeSettings randomizedRangeSettings) {
       if (randomizedRangeSettings == null) {
          return false;
-      } else {
-         boolean shouldTrigger = actionRateAccumulator.shouldTrigger(randomizedRangeSettings.getLastIntValue());
-         if (shouldTrigger) {
-            randomizedRangeSettings.nextValue();
-         }
-
-         return shouldTrigger;
       }
+
+      boolean shouldTrigger = actionRateAccumulator.shouldTrigger(randomizedRangeSettings.getLastIntValue());
+      if (shouldTrigger) {
+         randomizedRangeSettings.nextValue();
+      }
+
+      return shouldTrigger;
    }
 
    private void markBestCategorySlotsToKeep(String str, Set set, Supplier supplier, UnaryFunction unaryFunction) {
@@ -1464,7 +1460,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       }
    }
 
-   private List markBestArmorSlotToKeep(String str, C_46053237 container, int n, Set set, List list) {
+   private List markBestArmorSlotToKeep(String str, InventoryMenu container, int n, Set set, List list) {
       if (!this.getHotbarSlotsForCategory(str).isEmpty()) {
          if (list == null) {
             list = InventoryUtil.findBestArmorSetExcludingEquipped(container, 9, this.ignoreDurability.getValue());
@@ -1479,32 +1475,39 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       return list;
    }
 
-   private ArrayList collectSlotsToDrop(C_46053237 container) {
+   private ArrayList collectSlotsToDrop(InventoryMenu container) {
       HashSet set = new HashSet(InventoryUtil.getBestToolSlots(container, 5));
       set.addAll(InventoryUtil.findBestArmorSetExcludingEquipped(container, 5, this.ignoreDurability.getValue()));
       set.addAll(InventoryUtil.getGoodPotionSlots(container, 5));
       if (InvManagerActionOption.isOptionSelected(InvManagerActionOption.SORT)) {
          Supplier supplier = () -> getRankedSwords(container);
          UnaryFunction unaryFunction = obj -> InventoryUtil.getSortedWeapons(container, 5, (ArrayList)obj);
-         this.markBestCategorySlotsToKeep("Sword", set, supplier, unaryFunction);
+         Supplier supplier2 = supplier;
+         this.markBestCategorySlotsToKeep("Sword", set, supplier2, unaryFunction);
          supplier = () -> InventoryUtil.getSortedBows(container, 5);
          UnaryFunction unaryFunction2 = obj2 -> getRankedBowsWithPreferred(container, (ArrayList)obj2);
-         this.markBestCategorySlotsToKeep("Bow", set, supplier, unaryFunction2);
+         Supplier supplier3 = supplier;
+         this.markBestCategorySlotsToKeep("Bow", set, supplier3, unaryFunction2);
          supplier = () -> getRankedRods(container);
          UnaryFunction unaryFunction3 = obj3 -> InventoryUtil.getSortedFishingRods(container, 5, (ArrayList)obj3);
-         this.markBestCategorySlotsToKeep("Rod", set, supplier, unaryFunction3);
+         Supplier supplier4 = supplier;
+         this.markBestCategorySlotsToKeep("Rod", set, supplier4, unaryFunction3);
          supplier = () -> getRankedPickaxes(container);
          UnaryFunction unaryFunction4 = obj4 -> getRankedPickaxesWithPreferred(container, (ArrayList)obj4);
-         this.markBestCategorySlotsToKeep("Pickaxe", set, supplier, unaryFunction4);
+         Supplier supplier5 = supplier;
+         this.markBestCategorySlotsToKeep("Pickaxe", set, supplier5, unaryFunction4);
          supplier = () -> this.getRankedAxes(container, 5);
          UnaryFunction unaryFunction5 = obj5 -> this.getRankedAxesWithPreferred(container, (ArrayList)obj5);
-         this.markBestCategorySlotsToKeep("Axe", set, supplier, unaryFunction5);
+         Supplier supplier6 = supplier;
+         this.markBestCategorySlotsToKeep("Axe", set, supplier6, unaryFunction5);
          supplier = () -> getRankedShovels(container);
          UnaryFunction unaryFunction6 = obj6 -> getRankedShovelsWithPreferred(container, (ArrayList)obj6);
-         this.markBestCategorySlotsToKeep("Shovel", set, supplier, unaryFunction6);
+         Supplier supplier7 = supplier;
+         this.markBestCategorySlotsToKeep("Shovel", set, supplier7, unaryFunction6);
          supplier = () -> getRankedShears(container);
          UnaryFunction unaryFunction7 = obj7 -> getRankedShearsWithPreferred(container, (ArrayList)obj7);
-         this.markBestCategorySlotsToKeep("Shear", set, supplier, unaryFunction7);
+         Supplier supplier8 = supplier;
+         this.markBestCategorySlotsToKeep("Shear", set, supplier8, unaryFunction7);
          Object obj8 = null;
          obj8 = this.markBestArmorSlotToKeep("Helmet", container, 0, set, (List)obj8);
          obj8 = this.markBestArmorSlotToKeep("Chestplate", container, 1, set, (List)obj8);
@@ -1529,20 +1532,20 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
       ArrayList list = new ArrayList();
 
-      for (int i = 9; i < container.f_84566804.size(); i++) {
-         C_88708284 stack = container.m_89372629(i).m_96527510();
+      for (int i = 9; i < container.slots.size(); i++) {
+         ItemStack stack = container.getSlot(i).getItem();
          if (stack != null && !set.contains(i)) {
-            C_98888256 item = stack.m_23235460();
+            Item item = stack.getItem();
             if (this.items.isItemAllowed(item)) {
                list.add(i);
             }
          }
       }
 
-      int n4;
       int n;
       int n2;
       int n3;
+      int n4;
       int n5;
       if (InvManagerActionOption.SORT.isSelected()) {
          int value2 = (int)this.lavaBucketLimit.getValue();
@@ -1595,7 +1598,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
       ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(container);
       containerSlotQuery = containerSlotQuery.fromSlot(9);
-      List list2 = containerSlotQuery.filterItemExact(C_97448347.f_22154089).toSlotIndexList();
+      List list2 = containerSlotQuery.filterItemExact(Items.LAVA_BUCKET).toSlotIndexList();
       if (list2.size() > n3) {
          for (int idx = n3; idx < list2.size(); idx++) {
             int n6 = (Integer)list2.get(idx);
@@ -1607,7 +1610,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
       containerSlotQuery = ContainerSlotQuery.of(container);
       containerSlotQuery = containerSlotQuery.fromSlot(9);
-      List list3 = containerSlotQuery.filterItemExact(C_97448347.f_13410684).toSlotIndexList();
+      List list3 = containerSlotQuery.filterItemExact(Items.WATER_BUCKET).toSlotIndexList();
       if (list3.size() > n4) {
          for (int index = n4; index < list3.size(); index++) {
             int n7 = (Integer)list3.get(index);
@@ -1624,18 +1627,18 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       return this.mode.getSelectedValue().equals("SpoofInv") || this.mode.getSelectedValue().equals("SpoofInvOther");
    }
 
-   private void closeSpoofedInventory(C_46053237 container) {
-      if (mc.f_28396371.getSpoofedScreen() != null && this.isSpoofInvMode() && mc.f_70816363 == null) {
-         mc.f_28396371.f_92520382.m_43500316(new C_07273679(container.f_66294390));
-         mc.f_28396371.setSpoofedScreen(null);
+   private void closeSpoofedInventory(InventoryMenu container) {
+      if (mc.player.getSpoofedScreen() != null && this.isSpoofInvMode() && mc.screen == null) {
+         mc.player.networkHandler.sendPacket(new CloseInventoryMenuC2SPacket(container.networkId));
+         mc.player.setSpoofedScreen(null);
          this.restoreInputsAfterSpoofClose();
       }
    }
 
    private void openSpoofedInventory() {
-      if (this.isSpoofInvMode() && mc.f_28396371.getSpoofedScreen() == null && mc.f_70816363 == null) {
-         mc.f_28396371.f_92520382.m_43500316(new C_43232316(C_83211847.f_80764515));
-         mc.f_28396371.setSpoofedScreen(new C_85589673(mc.f_28396371));
+      if (this.isSpoofInvMode() && mc.player.getSpoofedScreen() == null && mc.screen == null) {
+         mc.player.networkHandler.sendPacket(new ClientStatusC2SPacket(Status.OPEN_INVENTORY_ACHIEVEMENT));
+         mc.player.setSpoofedScreen(new SurvivalInventoryScreen(mc.player));
          this.unpressNonMovementKeys();
       }
    }
@@ -1647,7 +1650,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
          }
 
          if (this.stopAllOtherKeyAndMouseInputs.getValue()) {
-            mc.f_12143847 = 10000;
+            mc.attackCooldown = 10000;
          }
       }
    }
@@ -1655,61 +1658,54 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    private void unpressNonMovementKeys() {
       if (this.stopAllOtherKeyAndMouseInputs.getValue()) {
          HashSet set = Sets.newHashSet(
-            new Integer[]{
-               mc.f_58088711.f_15607202.m_31350030(),
-               mc.f_58088711.f_20678369.m_31350030(),
-               mc.f_58088711.f_25268871.m_31350030(),
-               mc.f_58088711.f_46759128.m_31350030(),
-               mc.f_58088711.f_94470987.m_31350030(),
-               mc.f_58088711.f_89071996.m_31350030()
-            }
+            mc.options.forwardKey.getKeyCode(),
+            mc.options.leftKey.getKeyCode(),
+            mc.options.rightKey.getKeyCode(),
+            mc.options.backKey.getKeyCode(),
+            mc.options.jumpKey.getKeyCode(),
+            mc.options.sneakKey.getKeyCode()
          );
-         KeyBindingStatics.unPressKeysExcept(set);
+         KeyBinding.unPressKeysExcept(set);
       }
    }
 
    public boolean shouldBlockNonMovementInputs() {
       return this.isToggled()
          && this.isSpoofInvMode()
-         && mc.f_28396371 != null
-         && mc.f_70816363 == null
-         && mc.f_28396371.getSpoofedScreen() != null
+         && mc.player != null
+         && mc.screen == null
+         && mc.player.getSpoofedScreen() != null
          && this.stopAllOtherKeyAndMouseInputs.getValue();
    }
 
    public boolean isKeyBlockedWhileSpoofing(int n) {
-      C_76792751 gameSettings = mc.f_58088711;
+      GameOptions gameSettings = mc.options;
       return this.shouldBlockNonMovementInputs()
-         && n != gameSettings.f_15607202.m_31350030()
-         && n != gameSettings.f_20678369.m_31350030()
-         && n != gameSettings.f_25268871.m_31350030()
-         && n != gameSettings.f_46759128.m_31350030()
-         && n != gameSettings.f_94470987.m_31350030()
-         && n != gameSettings.f_89071996.m_31350030();
+         && n != gameSettings.forwardKey.getKeyCode()
+         && n != gameSettings.leftKey.getKeyCode()
+         && n != gameSettings.rightKey.getKeyCode()
+         && n != gameSettings.backKey.getKeyCode()
+         && n != gameSettings.jumpKey.getKeyCode()
+         && n != gameSettings.sneakKey.getKeyCode();
    }
 
    public boolean shouldStopMouseMovement() {
-      return this.isToggled()
-         && mc.f_28396371.getSpoofedScreen() != null
-         && mc.f_70816363 == null
-         && this.isSpoofInvMode()
-         && this.stopMouseMovement.getValue();
+      return this.isToggled() && mc.player.getSpoofedScreen() != null && mc.screen == null && this.isSpoofInvMode() && this.stopMouseMovement.getValue();
    }
 
-   private void swapItemToHotbar(int n, C_88708284 stack, C_46053237 container) {
+   private void swapItemToHotbar(int n, ItemStack stack, InventoryMenu container) {
       if (stack != null) {
          int slotIndex = stack.getSlotIndex();
-         C_88708284 stack2 = container.m_89372629(n + 36).m_96527510();
+         ItemStack stack2 = container.getSlot(n + 36).getItem();
          if (stack2 != null) {
             stack2.setSlotIndex(slotIndex);
          }
 
          this.updateVirtualCursor(container, slotIndex);
-         String str = this.clickMode.getSelectedValue();
-         switch (str) {
+         switch (this.clickMode.getSelectedValue()) {
             case "Basic":
             case "Other":
-               mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, slotIndex, n, 2, mc.f_28396371);
+               mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, slotIndex, n, 2, mc.player);
             case "Exploit":
             default:
                this.resetActionTickCounters();
@@ -1717,13 +1713,12 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       }
    }
 
-   private void dropItemStack(C_88708284 stack, C_46053237 container) {
+   private void dropItemStack(ItemStack stack, InventoryMenu container) {
       if (stack != null) {
          this.updateVirtualCursor(container, stack.getSlotIndex());
-         String str = this.clickMode.getSelectedValue();
-         switch (str) {
+         switch (this.clickMode.getSelectedValue()) {
             case "Basic":
-               mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, stack.getSlotIndex(), 1, 4, mc.f_28396371);
+               mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, stack.getSlotIndex(), 1, 4, mc.player);
             case "Other":
             case "Exploit":
             default:
@@ -1732,40 +1727,39 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       }
    }
 
-   private void pickupOrPlaceSlot(int n, int n2, C_46053237 container) {
-      this.holdingSwappedArmor = mc.f_28396371.f_29439708.m_54140007() == null;
+   private void pickupOrPlaceSlot(int n, int n2, InventoryMenu container) {
+      this.holdingSwappedArmor = mc.player.inventory.getCursorItem() == null;
       this.updateVirtualCursor(container, n);
-      mc.f_17639899.m_01117962(container.f_66294390, n, n2, 0, mc.f_28396371);
+      mc.interactionManager.clickSlot(container.networkId, n, n2, 0, mc.player);
       this.resetActionTickCounters();
    }
 
-   private void clickSlot(int n, int n2, C_46053237 container) {
+   private void clickSlot(int n, int n2, InventoryMenu container) {
       this.updateVirtualCursor(container, n);
-      mc.f_17639899.m_01117962(container.f_66294390, n, n2, 0, mc.f_28396371);
+      mc.interactionManager.clickSlot(container.networkId, n, n2, 0, mc.player);
       this.resetActionTickCounters();
    }
 
-   private void shiftClickSlot(int n, int n2, C_46053237 container) {
+   private void shiftClickSlot(int n, int n2, InventoryMenu container) {
       this.updateVirtualCursor(container, n);
-      String str = this.clickMode.getSelectedValue();
-      switch (str) {
+      switch (this.clickMode.getSelectedValue()) {
          case "Basic":
-            mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, n, 0, 1, mc.f_28396371);
+            mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, n, 0, 1, mc.player);
             break;
          case "Other":
-            mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, n, 0, 1, mc.f_28396371);
+            mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, n, 0, 1, mc.player);
          case "Exploit":
       }
 
       this.resetActionTickCounters();
    }
 
-   private void updateVirtualCursor(C_46053237 container, int n) {
-      C_43718703 sr = new C_43718703(mc);
-      int n2 = (sr.m_39119333() - 176) / 2;
-      int n3 = (sr.m_16103615() - 166) / 2;
-      C_12356698 slot = container.m_89372629(n);
-      InventoryUtil.setLastCursorPos(slot.f_95205544 + 2 + n2, slot.f_40293340 + 2 + n3);
+   private void updateVirtualCursor(InventoryMenu container, int n) {
+      Window sr = new Window(mc);
+      int n2 = (sr.getWidth() - 176) / 2;
+      int n3 = (sr.getHeight() - 166) / 2;
+      InventorySlot slot = container.getSlot(n);
+      InventoryUtil.setLastCursorPos(slot.x + 2 + n2, slot.y + 2 + n3);
       InventoryUtil.setLastClickedSlot(n);
       this.lastActionTimer.reset();
    }
@@ -1773,7 +1767,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    private boolean isActionPaused() {
       return this.notWhileScaffold.getValue() && BlockUtil.isScaffoldActiveAndValid()
          || this.notWhileKillAuraHasTarget.getValue() && ClientManagers.moduleManager.killAura.target != null
-         || this.isSpoofInvMode() && mc.f_28396371.m_96360515() && this.notWhileEating.getValue()
+         || this.isSpoofInvMode() && mc.player.isUsingItem() && this.notWhileEating.getValue()
          || this.activeHotbarArmorSlot != -1
             && InvManagerActionOption.isOptionSelected(InvManagerActionOption.PUT_ON_ARMOR_HOT_BAR)
             && (this.mode.getSelectedValue().equals("OpenInv") || this.isSpoofInvMode());
@@ -1929,7 +1923,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       return n;
    }
 
-   public List getRankedSlotsForCategory(C_46053237 container, String str) {
+   public List getRankedSlotsForCategory(InventoryMenu container, String str) {
       ArrayList list = null;
       if (str.equals("Helmet") || str.equals("Chestplate") || str.equals("Trousers") || str.equals("Boots")) {
          list = InventoryUtil.findBestArmorSetExcludingEquipped(container, 9, this.ignoreDurability.getValue());
@@ -1979,7 +1973,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       }
    }
 
-   private List getRankedAxesExcludingSwords(C_46053237 container, int n, ArrayList list) {
+   private List getRankedAxesExcludingSwords(InventoryMenu container, int n, ArrayList list) {
       int n2 = this.countHotbarSlotsForCategory("Sword");
       int n3 = this.countHotbarSlotsForCategory("Axe");
       if (n2 > 0 && n3 > 0) {
@@ -1988,8 +1982,8 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
          for (int i = 0; i < n2 && i < sortedWeapons.size(); i++) {
             TuplePair tuplePair = (TuplePair)sortedWeapons.get(i);
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629((Integer)tuplePair.getSecond()).m_96527510();
-            if (stack != null && stack.m_23235460() instanceof C_85721786) {
+            ItemStack stack = mc.player.playerMenu.getSlot((Integer)tuplePair.getSecond()).getItem();
+            if (stack != null && stack.getItem() instanceof AxeItem) {
                for (int j = sortedAxes.size() - 1; j >= 0; j--) {
                   if (Objects.equals(((TuplePair)sortedAxes.get(j)).getSecond(), tuplePair.getSecond())) {
                      sortedAxes.remove(j);
@@ -2004,7 +1998,7 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       }
    }
 
-   private List getRankedAxes(C_46053237 container, int n) {
+   private List getRankedAxes(InventoryMenu container, int n) {
       int n2 = this.countHotbarSlotsForCategory("Sword");
       int n3 = this.countHotbarSlotsForCategory("Axe");
       if (n2 > 0 && n3 > 0) {
@@ -2013,8 +2007,8 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
 
          for (int i = 0; i < n2 && i < sortedWeapons.size(); i++) {
             TuplePair tuplePair = (TuplePair)sortedWeapons.get(i);
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629((Integer)tuplePair.getSecond()).m_96527510();
-            if (stack != null && stack.m_23235460() instanceof C_85721786) {
+            ItemStack stack = mc.player.playerMenu.getSlot((Integer)tuplePair.getSecond()).getItem();
+            if (stack != null && stack.getItem() instanceof AxeItem) {
                for (int j = sortedAxes.size() - 1; j >= 0; j--) {
                   if (Objects.equals(((TuplePair)sortedAxes.get(j)).getSecond(), tuplePair.getSecond())) {
                      sortedAxes.remove(j);
@@ -2029,18 +2023,18 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       }
    }
 
-   private ArrayList getBestArmorEntry(C_46053237 container, List list, int n) {
+   private ArrayList getBestArmorEntry(InventoryMenu container, List list, int n) {
       int n2 = this.findArmorSlotByType(container, list, n);
-      return n2 >= 0 ? Lists.newArrayList(new TuplePair[]{new TuplePair(5.0, n2)}) : new ArrayList();
+      return n2 >= 0 ? Lists.newArrayList(new TuplePair(5.0, n2)) : new ArrayList();
    }
 
-   private int findArmorSlotByType(C_46053237 container, List list, int n) {
+   private int findArmorSlotByType(InventoryMenu container, List list, int n) {
       for (int i = 0; i < list.size(); i++) {
          int n2 = (Integer)list.get(i);
-         C_88708284 stack = container.m_89372629(n2).m_96527510();
+         ItemStack stack = container.getSlot(n2).getItem();
          if (stack != null) {
-            C_98888256 item = stack.m_23235460();
-            if (item instanceof C_97645581 && ((C_97645581)item).f_17168120 == n) {
+            Item item = stack.getItem();
+            if (item instanceof ArmorItem && ((ArmorItem)item).slot == n) {
                return n2;
             }
          }
@@ -2050,11 +2044,11 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
    }
 
    public boolean isBlockingGuiInput() {
-      return mc.f_28396371 != null
-         && mc.f_26407825 != null
+      return mc.player != null
+         && mc.world != null
          && this.blockInputWhileManaging.getValue()
          && !this.lastActionTimer.reached(500L)
-         && mc.f_70816363 instanceof C_85589673;
+         && mc.screen instanceof SurvivalInventoryScreen;
    }
 
    public int getNextTargetSlot() {
@@ -2065,87 +2059,87 @@ public class InvManager extends Module implements InventoryCloseListener, MoveIn
       return this.slotCategories;
    }
 
-   private static List getRankedShearsWithPreferred(C_46053237 container, ArrayList list) {
+   private static List getRankedShearsWithPreferred(InventoryMenu container, ArrayList list) {
       return InventoryUtil.getSortedShears(container, 5, list);
    }
 
-   private static List getRankedShears(C_46053237 container) {
+   private static List getRankedShears(InventoryMenu container) {
       return InventoryUtil.getSortedShears(container, 5);
    }
 
-   private static List getRankedShovelsWithPreferred(C_46053237 container, ArrayList list) {
+   private static List getRankedShovelsWithPreferred(InventoryMenu container, ArrayList list) {
       return InventoryUtil.getSortedShovels(container, 5, list);
    }
 
-   private static List getRankedShovels(C_46053237 container) {
+   private static List getRankedShovels(InventoryMenu container) {
       return InventoryUtil.getSortedShovels(container, 5);
    }
 
-   private List getRankedAxesWithPreferred(C_46053237 container, ArrayList list) {
+   private List getRankedAxesWithPreferred(InventoryMenu container, ArrayList list) {
       return this.getRankedAxesExcludingSwords(container, 5, list);
    }
 
-   private static List getRankedPickaxesWithPreferred(C_46053237 container, ArrayList list) {
+   private static List getRankedPickaxesWithPreferred(InventoryMenu container, ArrayList list) {
       return InventoryUtil.getSortedPickaxes(container, 5, list);
    }
 
-   private static List getRankedPickaxes(C_46053237 container) {
+   private static List getRankedPickaxes(InventoryMenu container) {
       return InventoryUtil.getSortedPickaxes(container, 5);
    }
 
-   private static List getRankedRods(C_46053237 container) {
+   private static List getRankedRods(InventoryMenu container) {
       return InventoryUtil.getSortedFishingRods(container, 5);
    }
 
-   private static List getRankedBowsWithPreferred(C_46053237 container, ArrayList list) {
+   private static List getRankedBowsWithPreferred(InventoryMenu container, ArrayList list) {
       return InventoryUtil.getSortedBows(container, 5, list);
    }
 
-   private static List getRankedSwords(C_46053237 container) {
+   private static List getRankedSwords(InventoryMenu container) {
       return InventoryUtil.getSortedWeapons(container, 5);
    }
 
-   private void placeHeldArmorIntoSlot(int n, C_46053237 container) {
+   private void placeHeldArmorIntoSlot(int n, InventoryMenu container) {
       this.pickupOrPlaceSlot(n, 0, container);
    }
 
-   private void equipArmorNearest(int n, int n2, C_46053237 container) {
+   private void equipArmorNearest(int n, int n2, InventoryMenu container) {
       this.shiftClickSlot(n, n2, container);
    }
 
-   private void equipArmorDirect(int n, int n2, C_46053237 container) {
+   private void equipArmorDirect(int n, int n2, InventoryMenu container) {
       this.shiftClickSlot(n, n2, container);
    }
 
-   private void placeOldArmorIntoSourceSlot(int n, C_46053237 container) {
+   private void placeOldArmorIntoSourceSlot(int n, InventoryMenu container) {
       this.pickupOrPlaceSlot(n, 0, container);
    }
 
-   private void equipNewArmorWhileFull(int n, int n2, C_46053237 container) {
+   private void equipNewArmorWhileFull(int n, int n2, InventoryMenu container) {
       this.shiftClickSlot(n, n2, container);
    }
 
-   private void pickupOldArmorSlot(int n, C_46053237 container) {
+   private void pickupOldArmorSlot(int n, InventoryMenu container) {
       this.pickupOrPlaceSlot(n, 0, container);
    }
 
-   private void placeSwappedArmorIntoSlot(int n, C_46053237 container) {
+   private void placeSwappedArmorIntoSlot(int n, InventoryMenu container) {
       this.pickupOrPlaceSlot(n, 0, container);
    }
 
-   private void unequipOldArmorSlot(int n, C_46053237 container) {
+   private void unequipOldArmorSlot(int n, InventoryMenu container) {
       this.shiftClickSlot(n, -1, container);
    }
 
-   private void equipArmorIntoEmptySlot(int n, int n2, C_46053237 container) {
+   private void equipArmorIntoEmptySlot(int n, int n2, InventoryMenu container) {
       this.shiftClickSlot(n, n2, container);
    }
 
-   private void shiftClickMergeSlot(int n, C_46053237 container) {
+   private void shiftClickMergeSlot(int n, InventoryMenu container) {
       this.shiftClickSlot(n, -1, container);
    }
 
-   private void executeSortSwap(int n, C_88708284 stack, C_46053237 container) {
+   private void executeSortSwap(int n, ItemStack stack, InventoryMenu container) {
       this.swapItemToHotbar(n, stack, container);
    }
 

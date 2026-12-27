@@ -1,25 +1,24 @@
 package wdl.gui;
 
-import fr.augustusfabric.added.GuiElementStatics;
 import java.io.IOException;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.resource.language.I18n;
 import wdl.WDL;
 import wdl.WDLPluginChannels;
 
-public class GuiWDLEntities extends C_85740840 {
+public class GuiWDLEntities extends Screen {
    private GuiEntityList entityList;
-   private C_85740840 parent;
-   private C_85125467 rangeModeButton;
-   private C_85125467 presetsButton;
+   private Screen parent;
+   private ButtonWidget rangeModeButton;
+   private ButtonWidget presetsButton;
    private String mode;
 
    private String getRangeModeText() {
       String property = WDL.worldProps.getProperty("Entity.TrackDistanceMode");
-      return C_38554624.m_54126296("wdl.gui.entities.trackDistanceMode." + property);
+      return I18n.translate("wdl.gui.entities.trackDistanceMode." + property, new Object[0]);
    }
 
    private void cycleRangeMode() {
@@ -36,52 +35,56 @@ public class GuiWDLEntities extends C_85740840 {
       }
 
       WDL.worldProps.setProperty("Entity.TrackDistanceMode", this.mode);
-      this.rangeModeButton.f_35112386 = this.getRangeModeText();
-      this.presetsButton.f_89460239 = this.shouldEnablePresetsButton();
+      this.rangeModeButton.message = this.getRangeModeText();
+      this.presetsButton.active = this.shouldEnablePresetsButton();
    }
 
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      if (!this.entityList.m_29843171(mouseX, mouseY, mouseButton)) {
-         super.m_23755539(mouseX, mouseY, mouseButton);
+   @Override
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      if (!this.entityList.mouseClicked(mouseX, mouseY, mouseButton)) {
+         super.mouseClicked(mouseX, mouseY, mouseButton);
       }
    }
 
-   public void m_29921564() {
-      super.m_29921564();
-      this.entityList.m_97643239();
+   @Override
+   public void handleMouse() throws IOException {
+      super.handleMouse();
+      this.entityList.handleMouse();
    }
 
-   public void m_30778170(C_85125467 button) {
-      if (button.f_92999450 == 100) {
+   @Override
+   public void buttonClicked(ButtonWidget button) throws IOException {
+      if (button.id == 100) {
          this.cycleRangeMode();
       }
 
-      if (button.f_92999450 == 101 && button.f_89460239) {
-         this.f_78495264.m_52715402(new GuiWDLEntityRangePresets(this));
+      if (button.id == 101 && button.active) {
+         this.minecraft.openScreen(new GuiWDLEntityRangePresets(this));
       }
 
-      if (button.f_92999450 == 200) {
-         C_85740840 parent2 = this.parent;
-         this.f_78495264.m_52715402(parent2);
+      if (button.id == 200) {
+         Screen parent2 = this.parent;
+         this.minecraft.openScreen(parent2);
       }
    }
 
-   public void m_41805697() {
-      this.f_78519977.add(new C_85125467(200, this.f_05230747 / 2 - 100, this.f_07021018 - 29, "OK"));
-      this.rangeModeButton = new C_85125467(100, this.f_05230747 / 2 - 155, 18, 150, 20, this.getRangeModeText());
-      this.presetsButton = new C_85125467(101, this.f_05230747 / 2 + 5, 18, 150, 20, C_38554624.m_54126296("wdl.gui.entities.rangePresets"));
+   @Override
+   public void init() {
+      this.buttons.add(new ButtonWidget(200, this.width / 2 - 100, this.height - 29, "OK"));
+      this.rangeModeButton = new ButtonWidget(100, this.width / 2 - 155, 18, 150, 20, this.getRangeModeText());
+      this.presetsButton = new ButtonWidget(101, this.width / 2 + 5, 18, 150, 20, I18n.translate("wdl.gui.entities.rangePresets", new Object[0]));
       this.mode = WDL.worldProps.getProperty("Entity.TrackDistanceMode");
-      this.presetsButton.f_89460239 = this.shouldEnablePresetsButton();
-      this.f_78519977.add(this.rangeModeButton);
-      this.f_78519977.add(this.presetsButton);
+      this.presetsButton.active = this.shouldEnablePresetsButton();
+      this.buttons.add(this.rangeModeButton);
+      this.buttons.add(this.presetsButton);
       this.entityList = new GuiEntityList(this);
    }
 
    public static Minecraft getMinecraft(GuiWDLEntities guiWDLEntities) {
-      return guiWDLEntities.f_78495264;
+      return guiWDLEntities.minecraft;
    }
 
-   public GuiWDLEntities(C_85740840 screen) {
+   public GuiWDLEntities(Screen screen) {
       this.parent = screen;
    }
 
@@ -89,17 +92,19 @@ public class GuiWDLEntities extends C_85740840 {
       return this.mode.equals("user");
    }
 
-   public void m_47002234() {
+   @Override
+   public void removed() {
       WDL.saveProps();
    }
 
-   public static C_23014920 getFontRenderer(GuiWDLEntities guiWDLEntities) {
-      return guiWDLEntities.f_11884601;
+   public static TextRenderer getFontRenderer(GuiWDLEntities guiWDLEntities) {
+      return guiWDLEntities.textRenderer;
    }
 
-   public void m_47537840(int mouseX, int mouseY, int state) {
-      if (!this.entityList.m_33824159(mouseX, mouseY, state)) {
-         super.m_47537840(mouseX, mouseY, state);
+   @Override
+   public void mouseReleased(int mouseX, int mouseY, int state) {
+      if (!this.entityList.mouseReleased(mouseX, mouseY, state)) {
+         super.mouseReleased(mouseX, mouseY, state);
       }
    }
 
@@ -107,10 +112,11 @@ public class GuiWDLEntities extends C_85740840 {
       return guiWDLEntities.mode;
    }
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
-      this.m_34695786();
-      this.entityList.m_60498464(mouseX, mouseY, partialTicks);
-      GuiElementStatics.drawCenteredString(this.f_11884601, C_38554624.m_54126296("wdl.gui.entities.title"), this.f_05230747 / 2, 8, 16777215);
-      super.m_93956703(mouseX, mouseY, partialTicks);
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
+      this.renderBackground();
+      this.entityList.render(mouseX, mouseY, partialTicks);
+      drawCenteredString(this.textRenderer, I18n.translate("wdl.gui.entities.title", new Object[0]), this.width / 2, 8, 16777215);
+      super.render(mouseX, mouseY, partialTicks);
    }
 }

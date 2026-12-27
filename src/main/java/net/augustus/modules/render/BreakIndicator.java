@@ -15,9 +15,9 @@ import net.augustus.utils.math.NumberFormatUtil;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.world.HitResult.Type;
 
 public class BreakIndicator extends Module implements RenderListener {
    private final DoubleValue decimalPlaces = new DoubleValue(this, "DecimalPlaces", 1.0, 0.0, 4.0, 0);
@@ -58,9 +58,9 @@ public class BreakIndicator extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      float f2 = mc.f_81460813 != null && mc.f_17639899.f_02920086 && mc.f_81460813.f_92820457 == C_25850426.f_13890456
-         ? mc.f_17639899.getCurBlockDamageMP()
+   public void onRender2DPost(float partialTicks, Window sr) {
+      float f2 = mc.crosshairTarget != null && mc.interactionManager.isMiningBlock && mc.crosshairTarget.type == Type.BLOCK
+         ? mc.interactionManager.getCurBlockDamageMP()
          : 0.0F;
       if (f2 > 0.0F && this.lastBlockDamage == 0.0F) {
          this.toggleAnimation.start((int)this.animationTime.getValue(), AnimationUtil.parseEasingType(this.toggleAnimationMode.getSelectedValue()), 1, true);
@@ -70,19 +70,20 @@ public class BreakIndicator extends Module implements RenderListener {
 
       this.lastBlockDamage = f2;
       if (this.toggleAnimation.getLinearProgress() != 1.0 && !this.toggleAnimationMode.getSelectedValue().equals("None") || f2 != 0.0F) {
-         C_37925375.m_55305366();
-         C_37925375.m_77345436(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0F);
-         String str = NumberFormatUtil.formatDecimal(mc.f_17639899.getCurBlockDamageMP() * 100.0F, Math.max((int)this.decimalPlaces.getValue(), 0)) + "%";
-         float f3 = (mc.f_21497584.m_09235706(str) + 4) / 2.0F;
-         C_37925375.m_89474766(
-            f3 * this.scale.getValue() + this.posX.getValue() / 100.0 * (mc.f_31800787 - f3 * 2.0F * this.scale.getValue()),
-            6.0 * this.scale.getValue() + this.posY.getValue() / 100.0 * (mc.f_74192110 - 12.0 * this.scale.getValue()),
+         GlStateManager.pushMatrix();
+         GlStateManager.scalef(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0F);
+         String str = NumberFormatUtil.formatDecimal(mc.interactionManager.getCurBlockDamageMP() * 100.0F, Math.max((int)this.decimalPlaces.getValue(), 0))
+            + "%";
+         float f3 = (mc.textRenderer.getWidth(str) + 4) / 2.0F;
+         GlStateManager.translated(
+            f3 * this.scale.getValue() + this.posX.getValue() / 100.0 * (mc.width - f3 * 2.0F * this.scale.getValue()),
+            6.0 * this.scale.getValue() + this.posY.getValue() / 100.0 * (mc.height - 12.0 * this.scale.getValue()),
             0.0
          );
-         C_37925375.m_55521633(this.scale.getValue(), this.scale.getValue(), 1.0);
+         GlStateManager.scaled(this.scale.getValue(), this.scale.getValue(), 1.0);
          double easedProgress = this.toggleAnimation.getEasedProgress();
          if (this.toggleAnimation.getLinearProgress() < 1.0) {
-            C_37925375.m_55521633(easedProgress, easedProgress, 1.0);
+            GlStateManager.scaled(easedProgress, easedProgress, 1.0);
          }
 
          int n;
@@ -105,10 +106,10 @@ public class BreakIndicator extends Module implements RenderListener {
             }
 
             if (shaderRenderPass != ShaderRenderPass.BLUR) {
-               mc.f_21497584.drawStringUnfiltered(str, -f3 + 2.0F, -3.5F, colorInt);
+               mc.textRenderer.drawStringUnfiltered(str, -f3 + 2.0F, -3.5F, colorInt);
             }
          });
-         C_37925375.m_23590488();
+         GlStateManager.popMatrix();
          RenderUtil.resetGlColorState();
       }
    }

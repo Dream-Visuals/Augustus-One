@@ -76,23 +76,23 @@ import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationKinematicState;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_14999373;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_30281404;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.platform.Lighting;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.effect.StatusEffectInstance;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 import org.lwjgl.opengl.GL11;
 
 public class Scaffold
@@ -317,11 +317,11 @@ public class Scaffold
    public final BooleanValue esp;
    public final ColorSetting espColor;
    public final BlurShadowSettings esp2;
-   private C_32594356 lastPlacedBlockPos;
-   private C_32594356 targetBlockPos;
+   private BlockPos lastPlacedBlockPos;
+   private BlockPos targetBlockPos;
    private int tellyPredictedBlockDistance;
    private BlockPlacementData blockPlacementData;
-   private C_24654288 overrideRayTrace;
+   private HitResult overrideRayTrace;
    private final RotationUtil rotationUtil;
    private final BezierRotationStepper bezierRotationStepper;
    private BezierCurve2D bezierCurve;
@@ -376,13 +376,13 @@ public class Scaffold
    private final TickCounter yawRandomizeCounter;
    private final TickCounter pitchRandomizeCounter;
    private boolean rightClickHeldOnGround;
-   private C_94584382 velocityAnchorPos;
+   private Vec3d velocityAnchorPos;
    private int watchdogTowerTick;
    private boolean hoverJumpStarted;
    private boolean hoverOffsetActive;
    private final TickCounter strafeCorrectionCounter;
    private final TickCounter strafeMiddleRecalcCounter;
-   private C_32594356 previousTargetBlockPos;
+   private BlockPos previousTargetBlockPos;
    private int strictYawErrorSign;
    private int lastStrictYawSector;
    private boolean strafeCorrectionActive;
@@ -955,8 +955,9 @@ public class Scaffold
       this.backGround = (BooleanValue)((BooleanValue)booleanValue92.withVisibility(() -> booleanValue93.getValue())).markVisualOnly();
       Color color2 = new Color(0, 0, 0, 100);
       SettingGroup visuals2 = this.visuals;
+      Color color3 = color2;
       String str14 = "BackGroundColor";
-      ColorSetting colorSetting = new ColorSetting(this, str14, color2, visuals2);
+      ColorSetting colorSetting = new ColorSetting(this, str14, color3, visuals2);
       booleanValue2 = this.backGround;
       BooleanValue booleanValue94 = booleanValue2;
       this.backgroundColor = (ColorSetting)((ColorSetting)colorSetting.withVisibility(() -> booleanValue94.getValue())).markVisualOnly();
@@ -970,13 +971,16 @@ public class Scaffold
       this.esp = (BooleanValue)new BooleanValue(this, "ESP", true, this.visuals).markVisualOnly();
       color2 = new Color(41, 146, 222, 100);
       visuals2 = this.visuals;
+      color3 = color2;
       str14 = "Color";
-      ColorSetting colorSetting2 = new ColorSetting(this, str14, color2, visuals2);
-      final BooleanValue esp3 = this.esp;
-      this.espColor = (ColorSetting)((ColorSetting)colorSetting2.withVisibility(() -> esp3.getValue())).markVisualOnly();
+      ColorSetting colorSetting2 = new ColorSetting(this, str14, color3, visuals2);
+      booleanValue2 = this.esp;
+      BooleanValue booleanValue95 = booleanValue2;
+      this.espColor = (ColorSetting)((ColorSetting)colorSetting2.withVisibility(() -> booleanValue95.getValue())).markVisualOnly();
       BlurShadowSettings blurShadowSettings4 = new BlurShadowSettings(this, "ESP", this.visuals).withCustomShadowColor(Color.black);
-      final BooleanValue esp4 = this.esp;
-      this.esp2 = (BlurShadowSettings)((BlurShadowSettings)blurShadowSettings4.withVisibility(() -> esp4.getValue())).markAllVisualOnly();
+      booleanValue2 = this.esp;
+      BooleanValue booleanValue96 = booleanValue2;
+      this.esp2 = (BlurShadowSettings)((BlurShadowSettings)blurShadowSettings4.withVisibility(() -> booleanValue96.getValue())).markAllVisualOnly();
       this.lastPlacedBlockPos = null;
       this.targetBlockPos = null;
       this.tellyPredictedBlockDistance = 0;
@@ -1094,7 +1098,7 @@ public class Scaffold
       this.godBridgeJumpCount = 0;
       this.godBridgeJumpHeld = false;
       this.sneakIntervalBlocksForward = 0;
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
       this.enableTimer.reset();
       this.blocksSinceLastSneak = 1000;
       this.placedBlocksSinceSneak = 1000;
@@ -1130,14 +1134,14 @@ public class Scaffold
       this.startAtEdgeDelay.nextValue();
       this.initialStrafeDirectionPending = true;
       this.directionChangePending = false;
-      this.savedThirdPersonView = mc.f_58088711.f_33865429;
+      this.savedThirdPersonView = mc.options.perspective;
       this.keepInitialPitch = false;
       this.lastStrictYawSector = -1;
       this.sameYBlockTopPlaced = false;
       this.sameYBlockResetPending = false;
       this.sameYBlockJumpActive = false;
-      if (mc.f_28396371 != null) {
-         this.sameYBlockBaseY = mc.f_28396371.lastGroundY;
+      if (mc.player != null) {
+         this.sameYBlockBaseY = mc.player.lastGroundY;
       }
 
       this.stopMovementUntilLand = false;
@@ -1146,14 +1150,14 @@ public class Scaffold
 
    @Override
    public void onDisable() {
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
       this.selectedBlockSlot = -1;
       this.slotMinStackThresholds.clear();
       this.rotationKinematicState = null;
       this.bezierCurve = null;
       this.bezierTickCounter = 0;
-      if (this.thirdPersonMode.getValue() && mc.f_58088711 != null) {
-         mc.f_58088711.f_33865429 = this.savedThirdPersonView;
+      if (this.thirdPersonMode.getValue() && mc.options != null) {
+         mc.options.perspective = this.savedThirdPersonView;
       }
    }
 
@@ -1180,83 +1184,82 @@ public class Scaffold
    @Override
    public void onPreUpdate(EventUpdate event) {
       if (this.thirdPersonMode.getValue()) {
-         mc.f_58088711.f_33865429 = 1;
+         mc.options.perspective = 1;
       }
 
       if (!this.waitingForStartEdge) {
          if (this.canRunScaffoldInCurrentScreen()
             && this.targetBlockPos != null
-            && (this.towerWhileMoving.getValue() && mc.f_58088711.f_94470987.m_70603120() || this.isStationaryTowering())
-            && BlockUtil.isValidScaffoldBlock(mc.f_28396371.m_01577449())) {
-            String str = this.towerMode.getSelectedValue();
-            switch (str) {
+            && (this.towerWhileMoving.getValue() && mc.options.jumpKey.isPressed() || this.isStationaryTowering())
+            && BlockUtil.isValidScaffoldBlock(mc.player.getItemInHand())) {
+            switch (this.towerMode.getSelectedValue()) {
                case "Intave1":
-                  if (mc.f_28396371.f_47825615) {
-                     mc.f_28396371.f_35148123 = 0.405;
+                  if (mc.player.onGround) {
+                     mc.player.velocityY = 0.405;
                   }
 
                   if (this.offGroundTicks == 5) {
-                     mc.f_28396371.f_35148123 = (mc.f_28396371.f_35148123 - 0.08) * 0.98F;
+                     mc.player.velocityY = (mc.player.velocityY - 0.08) * 0.98F;
                   }
                   break;
                case "Intave2":
-                  if (mc.f_28396371.f_47825615) {
-                     mc.f_28396371.f_35148123 = 0.405;
+                  if (mc.player.onGround) {
+                     mc.player.velocityY = 0.405;
                   }
 
                   if (this.offGroundTicks == 5) {
                      double d = 0.9909900590734863;
                      double d2 = 0.9908900590734863;
                      float f = DefaultRandomGenerator.instance.nextFloat(d2, d);
-                     mc.f_28396371.f_35148123 = (mc.f_28396371.f_35148123 - 0.08) * f;
+                     mc.player.velocityY = (mc.player.velocityY - 0.08) * f;
                   }
                   break;
                case "NCP":
-                  if (mc.f_28396371.f_47825615) {
-                     mc.f_28396371.m_47773948();
-                     this.ncpTowerStartY = mc.f_28396371.f_31030949;
-                  } else if (mc.f_28396371.f_31030949 > this.ncpTowerStartY + 1.0) {
-                     mc.f_28396371.f_35148123 = -0.1;
+                  if (mc.player.onGround) {
+                     mc.player.jump();
+                     this.ncpTowerStartY = mc.player.y;
+                  } else if (mc.player.y > this.ncpTowerStartY + 1.0) {
+                     mc.player.velocityY = -0.1;
                   }
                   break;
                case "Verus":
-                  if (mc.f_28396371.f_41909716 % 2 == 0) {
-                     mc.f_28396371.m_47773948();
+                  if (mc.player.ticks % 2 == 0) {
+                     mc.player.jump();
                   }
                   break;
                case "ConstantMotion":
-                  mc.f_28396371.f_35148123 = this.constantMotion.getValue();
+                  mc.player.velocityY = this.constantMotion.getValue();
                   break;
                case "Jump":
-                  if (mc.f_28396371.f_47825615) {
-                     mc.f_28396371.f_35148123 = this.jumpMotion.getValue();
+                  if (mc.player.onGround) {
+                     mc.player.velocityY = this.jumpMotion.getValue();
                   }
                   break;
                case "NCPFast":
                   if (this.offGroundTicks <= 1) {
                      this.offGroundTicks = 0;
-                     if (mc.f_28396371.f_41909716 % 3 == 0) {
-                        mc.f_28396371.f_35148123 = 0.4196;
+                     if (mc.player.ticks % 3 == 0) {
+                        mc.player.velocityY = 0.4196;
                      }
                   }
                   break;
                case "Watchdog":
-                  if (!mc.f_58088711.f_15607202.m_70603120()) {
+                  if (!mc.options.forwardKey.isPressed()) {
                      MoveUtil.setSpeed(0.0F);
                      this.watchdogTowerTick = 0;
                   } else {
                      this.watchdogTowerTick++;
-                     if (mc.f_28396371.f_47825615) {
+                     if (mc.player.onGround) {
                         this.watchdogTowerTick = 0;
                      }
 
-                     mc.f_28396371.f_35148123 = 0.41965;
+                     mc.player.velocityY = 0.41965;
                      MoveUtil.setSpeed(0.241F, false);
-                     double posY = mc.f_28396371.f_31030949;
+                     double posY = mc.player.y;
                      if (this.watchdogTowerTick == 1) {
-                        mc.f_28396371.f_35148123 = 0.33;
+                        mc.player.velocityY = 0.33;
                      } else if (this.watchdogTowerTick == 2) {
-                        mc.f_28396371.f_35148123 = 1.0 - posY % 1.0;
+                        mc.player.velocityY = 1.0 - posY % 1.0;
                      } else if (this.watchdogTowerTick >= 3) {
                         this.watchdogTowerTick = 0;
                      }
@@ -1265,14 +1268,14 @@ public class Scaffold
          }
 
          if (this.sameYBlock.getValue()) {
-            if (mc.f_58088711.f_49149367.m_70603120()) {
+            if (mc.options.useKey.isPressed()) {
                this.sameYBlockResetPending = true;
                this.sameYBlockTopPlaced = false;
                this.sameYBlockJumpActive = false;
             }
 
-            if (this.sameYBlockResetPending && mc.f_28396371.f_47825615) {
-               this.sameYBlockBaseY = mc.f_28396371.f_31030949;
+            if (this.sameYBlockResetPending && mc.player.onGround) {
+               this.sameYBlockBaseY = mc.player.y;
                this.sameYBlockResetPending = false;
             }
          } else {
@@ -1284,34 +1287,34 @@ public class Scaffold
 
    @Override
    public void onEarlyTick() {
-      if (mc.f_28396371.f_47825615) {
-         this.rightClickHeldOnGround = mc.f_58088711.f_49149367.m_70603120();
+      if (mc.player.onGround) {
+         this.rightClickHeldOnGround = mc.options.useKey.isPressed();
       }
 
       if (this.isEarlySneakCalculationActive()) {
          this.isOverSupportBlock = false;
          this.hotbarBlockCount = this.countHotbarBlocks();
-         List<C_82690114> list = mc.f_26407825.getCollidingBoundingBoxesCapped(mc.f_28396371, mc.f_28396371.m_41837471().m_64578311(0.0, -1.0, 0.0));
-         boolean flag = Math.abs(mc.f_28396371.f_24826402) > 0.02;
-         boolean flag2 = Math.abs(mc.f_28396371.f_21201587) > 0.02;
+         List list = mc.world.getCollidingBoundingBoxesCapped(mc.player, mc.player.getShape().moved(0.0, -1.0, 0.0));
+         boolean flag = Math.abs(mc.player.velocityX) > 0.02;
+         boolean flag2 = Math.abs(mc.player.velocityZ) > 0.02;
 
-         for (C_82690114 box : list) {
-            if (mc.f_28396371
-               .m_41837471()
-               .m_76425512(
-                  -Math.abs(mc.f_28396371.m_41837471().f_87518512 - mc.f_28396371.m_41837471().f_89130367) / 2.0,
+         for (Box box : (Iterable<Box>)(Iterable)list) {
+            if (mc.player
+               .getShape()
+               .grown(
+                  -Math.abs(mc.player.getShape().minX - mc.player.getShape().maxX) / 2.0,
                   0.0,
-                  -Math.abs(mc.f_28396371.m_41837471().f_85940458 - mc.f_28396371.m_41837471().f_24562106) / 2.0
+                  -Math.abs(mc.player.getShape().minZ - mc.player.getShape().maxZ) / 2.0
                )
-               .m_64578311(0.0, -1.0, 0.0)
-               .m_39770760(box.m_76425512(flag ? this.sneakEdgeExpandDist : 0.0, 0.0, flag2 ? this.sneakEdgeExpandDist : 0.0))) {
+               .moved(0.0, -1.0, 0.0)
+               .intersects(box.grown(flag ? this.sneakEdgeExpandDist : 0.0, 0.0, flag2 ? this.sneakEdgeExpandDist : 0.0))) {
                this.isOverSupportBlock = true;
                break;
             }
          }
       }
 
-      if (mc.f_28396371.f_47825615) {
+      if (mc.player.onGround) {
          this.offGroundTicks = 0;
       } else {
          this.offGroundTicks++;
@@ -1319,19 +1322,14 @@ public class Scaffold
 
       if (this.canRunScaffoldInCurrentScreen()) {
          this.blockPlacementData = this.findBlockPlacementData();
-         C_32594356 targetBlockPos2 = this.targetBlockPos;
+         BlockPos targetBlockPos2 = this.targetBlockPos;
          if (this.blockPlacementData != null) {
             this.targetBlockPos = this.blockPlacementData.getBlockPos();
          } else {
             this.targetBlockPos = null;
          }
 
-         if (!this.startAtEdge.getValue()
-            || mc.f_26407825
-               .getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941)
-               .m_41958956()
-               .m_80029306()
-               .m_12141751()) {
+         if (!this.startAtEdge.getValue() || mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().getMaterial().isReplaceable()) {
             this.waitingForStartEdge = false;
          } else if (this.checkBlockClutchState(true)) {
             this.waitingForStartEdge = false;
@@ -1353,7 +1351,7 @@ public class Scaffold
                this.updateStandardRotation();
             }
          } else {
-            this.sameYBlockBaseY = mc.f_28396371.lastGroundY;
+            this.sameYBlockBaseY = mc.player.lastGroundY;
          }
       }
 
@@ -1363,27 +1361,27 @@ public class Scaffold
 
    private void swingHandIfAllowed() {
       if (!this.noSwing.getValue() || !this.serverSideNoSwing.getValue()) {
-         mc.f_28396371.m_68509015();
+         mc.player.swingArm();
       }
    }
 
    private int switchToExploitSlot() {
       if (!this.silentMode.getSelectedValue().equals("Exploit")) {
          return -1;
-      } else {
-         int selectedBlockSlot2 = this.getSelectedBlockSlot();
-         int currentItem = mc.f_28396371.f_29439708.f_13682807;
-         if (selectedBlockSlot2 >= 0) {
-            mc.f_28396371.f_29439708.f_13682807 = selectedBlockSlot2;
-         }
-
-         return currentItem;
       }
+
+      int selectedBlockSlot2 = this.getSelectedBlockSlot();
+      int currentItem = mc.player.inventory.selectedSlot;
+      if (selectedBlockSlot2 >= 0) {
+         mc.player.inventory.selectedSlot = selectedBlockSlot2;
+      }
+
+      return currentItem;
    }
 
    private void restoreExploitSlot(int n) {
       if (this.silentMode.getSelectedValue().equals("Exploit") && n >= 0) {
-         mc.f_28396371.f_29439708.f_13682807 = n;
+         mc.player.inventory.selectedSlot = n;
       }
    }
 
@@ -1407,12 +1405,12 @@ public class Scaffold
          boolean flag3;
          if (!flag2 && this.startAtEdgeDelayCounter.hasReached(this.startAtEdgeDelay.getLastIntValue())) {
             flag3 = true;
-         } else if (this.startAtEdge.getValue()
-            && !this.hasPlacedFirstBlock
-            && (!this.checkBlockClutchState(true) || !this.ignoreStartAtEdgeAtBlockClutch.getValue())) {
-            flag3 = false;
-         } else {
+         } else if (!this.startAtEdge.getValue()
+            || this.hasPlacedFirstBlock
+            || this.checkBlockClutchState(true) && this.ignoreStartAtEdgeAtBlockClutch.getValue()) {
             flag3 = true;
+         } else {
+            flag3 = false;
          }
 
          boolean flag5 = flag3;
@@ -1453,10 +1451,10 @@ public class Scaffold
          if (flag5
             && this.targetBlockPos != null
             && this.canRunScaffoldInCurrentScreen()
-            && (!mc.f_17639899.isHittingBlock() || ClientManagers.moduleManager.fixes.isPlaceWhileBreakEnabled())
-            && (BlockUtil.isValidScaffoldBlock(mc.f_28396371.m_01577449()) || this.silentMode.getSelectedValue().equals("Exploit"))) {
+            && (!mc.interactionManager.isHittingBlock() || ClientManagers.moduleManager.fixes.isPlaceWhileBreakEnabled())
+            && (BlockUtil.isValidScaffoldBlock(mc.player.getItemInHand()) || this.silentMode.getSelectedValue().equals("Exploit"))) {
             if (this.expand.getValue() && !this.isStationaryTowering()) {
-               C_24654288 hit = new C_24654288(this.blockPlacementData.getHitVec(), this.blockPlacementData.getFacing(), this.blockPlacementData.getBlockPos());
+               HitResult hit = new HitResult(this.blockPlacementData.getHitVec(), this.blockPlacementData.getFacing(), this.blockPlacementData.getBlockPos());
                if (this.clickPause.getValue() && !this.bridgeClickController.shouldClickAtEdge()) {
                   return;
                }
@@ -1467,9 +1465,9 @@ public class Scaffold
                   int n = -1;
                   if (this.silentMode.getSelectedValue().equals("Exploit")) {
                      int n2 = this.getSelectedBlockSlot() + 36;
-                     C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(n2).m_96527510();
-                     C_32594356 blockPos = this.blockPlacementData.getBlockPos();
-                     C_94584382 hitVec = this.blockPlacementData.getHitVec();
+                     ItemStack stack = mc.player.playerMenu.getSlot(n2).getItem();
+                     BlockPos blockPos = this.blockPlacementData.getBlockPos();
+                     Vec3d hitVec = this.blockPlacementData.getHitVec();
                      if (!PlayerUtil.canPlaceBlockAt(stack, blockPos, this.blockPlacementData.getFacing(), hitVec)) {
                         return false;
                      }
@@ -1477,7 +1475,7 @@ public class Scaffold
                      n = this.switchToExploitSlot();
                   }
 
-                  if (mc.f_17639899.m_10759796(mc.f_28396371, mc.f_26407825, mc.f_28396371.m_68650840(), hit.m_76126067(), hit.f_72698539, hit.f_94083482)) {
+                  if (mc.interactionManager.useBlock(mc.player, mc.world, mc.player.getDisplayItemInHand(), hit.getPos(), hit.face, hit.facePos)) {
                      this.hasPlacedFirstBlock = true;
                      this.placedBlocksSinceSneak++;
                      this.godBridgePlacedBlocks++;
@@ -1491,18 +1489,18 @@ public class Scaffold
                      this.ticksSinceLastPlace = 0;
                      this.postPlacementStrafeTicks.nextValue();
                      this.placedBlockSinceEnable = true;
-                     this.lastPlacedBlockPos = hit.m_76126067().m_39481470(hit.f_72698539);
+                     this.lastPlacedBlockPos = hit.getPos().offset(hit.face);
                      this.swingHandIfAllowed();
                   }
 
-                  if (mc.f_28396371.m_01577449() != null && mc.f_28396371.m_01577449().f_60602012 == 0) {
-                     mc.f_28396371.f_29439708.f_35249023[mc.f_28396371.f_29439708.f_13682807] = null;
+                  if (mc.player.getItemInHand() != null && mc.player.getItemInHand().size == 0) {
+                     mc.player.inventory.items[mc.player.inventory.selectedSlot] = null;
                   }
 
                   if (flag10) {
                      this.lastRightClickTimer.reset();
-                     if (mc.f_28396371.m_01577449() != null && mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, mc.f_28396371.m_68650840())) {
-                        mc.f_19113424.f_75697535.m_65790524();
+                     if (mc.player.getItemInHand() != null && mc.interactionManager.useItem(mc.player, mc.world, mc.player.getDisplayItemInHand())) {
+                        mc.gameRenderer.itemInHandRenderer.onItemUsed();
                      }
                   }
 
@@ -1513,17 +1511,17 @@ public class Scaffold
                return;
             }
 
-            if (mc.f_81460813 == null) {
+            if (mc.crosshairTarget == null) {
                return;
             }
 
-            if (mc.f_81460813.f_92820457 == C_25850426.f_13890456
-               && mc.f_26407825.m_77852500(mc.f_81460813.m_76126067()).m_41958956().m_80029306() != C_89604096.f_74758574
+            if (mc.crosshairTarget.type == Type.BLOCK
+               && mc.world.getBlockState(mc.crosshairTarget.getPos()).getBlock().getMaterial() != Material.AIR
                && (!this.godBridge.getValue() || !this.godBridgeResetting || this.godBridgeJumpHeld)) {
-               C_32594356 blockPos2 = mc.f_81460813.m_76126067();
-               C_28786548 sideHit = mc.f_81460813.f_72698539;
-               if (sideHit == C_28786548.f_59813843) {
-                  boolean flag11 = PlayerUtil.canPlaceHeldItemAtMouseOver(mc.f_28396371.m_01577449());
+               BlockPos blockPos2 = mc.crosshairTarget.getPos();
+               Direction sideHit = mc.crosshairTarget.face;
+               if (sideHit == Direction.UP) {
+                  boolean flag11 = PlayerUtil.canPlaceHeldItemAtMouseOver(mc.player.getItemInHand());
                   if ((!this.sameY.getValue() || !flag11 || this.rightClickHeldOnGround || this.isStationaryTowering())
                      && blockPos2.equalsPos(this.targetBlockPos)
                      && this.canClickWithPause()
@@ -1531,7 +1529,7 @@ public class Scaffold
                      && !this.sameYBlockTopPlaced) {
                      if (ClientManagers.rotationController.getPreviousRotation().pitch < 85.0F || !this.intave.getValue() || this.otherRotation.getValue()) {
                         flag3 = true;
-                     } else if (PlayerUtil.canPlaceHeldItemAtMouseOver(mc.f_28396371.m_01577449())) {
+                     } else if (PlayerUtil.canPlaceHeldItemAtMouseOver(mc.player.getItemInHand())) {
                         flag3 = false;
                      } else {
                         flag3 = true;
@@ -1540,21 +1538,19 @@ public class Scaffold
                      boolean flag12 = flag3;
                      double d7;
                      if (this.intave.getValue() && this.intaveSafe.getValue()) {
-                        d7 = this.intave14TimeBlockPlaceCheck.computePlaceTimeDeficit(blockPos2.m_39481470(sideHit), mc.f_81460813.m_76126067());
+                        d7 = this.intave14TimeBlockPlaceCheck.computePlaceTimeDeficit(blockPos2.offset(sideHit), mc.crosshairTarget.getPos());
                      } else {
                         d7 = 0.0;
                      }
 
                      this.intaveBlockPlacePenalty = d7;
-                     this.bridgeClickController.handleBlockClick(mc.f_81460813, event, () -> this.placeTopBlock(flag12));
+                     this.bridgeClickController.handleBlockClick(mc.crosshairTarget, event, () -> this.placeTopBlock(flag12));
                   }
                } else if ((
                      blockPos2.equalsPos(this.targetBlockPos)
                         || (
-                              mc.f_26407825
-                                       .m_96987242(mc.f_28396371, mc.f_28396371.m_41837471().m_64578311(0.0, -0.5, 0.0).m_76425512(-0.001, 0.0, -0.001))
-                                       .isEmpty()
-                                    && mc.f_28396371.f_47825615
+                              mc.world.getCollisions(mc.player, mc.player.getShape().moved(0.0, -0.5, 0.0).grown(-0.001, 0.0, -0.001)).isEmpty()
+                                    && mc.player.onGround
                                  || ClientManagers.rotationController.getCurrentRotation().pitch
                                     == ClientManagers.rotationController.getPreviousRotation().pitch
                            )
@@ -1565,7 +1561,7 @@ public class Scaffold
                   double d8;
                   if (this.intave.getValue() && this.intaveSafe.getValue()) {
                      d8 = this.intave14TimeBlockPlaceCheck
-                        .computePlaceTimeDeficit(mc.f_81460813.m_76126067().m_39481470(mc.f_81460813.f_72698539), mc.f_81460813.m_76126067());
+                        .computePlaceTimeDeficit(mc.crosshairTarget.getPos().offset(mc.crosshairTarget.face), mc.crosshairTarget.getPos());
                   } else {
                      d8 = 0.0;
                   }
@@ -1573,14 +1569,14 @@ public class Scaffold
                   this.intaveBlockPlacePenalty = d8;
                   if (ClientManagers.rotationController.getPreviousRotation().pitch < 85.0F || !this.intave.getValue() || this.otherRotation.getValue()) {
                      flag3 = true;
-                  } else if (PlayerUtil.canPlaceHeldItemAtMouseOver(mc.f_28396371.m_01577449())) {
+                  } else if (PlayerUtil.canPlaceHeldItemAtMouseOver(mc.player.getItemInHand())) {
                      flag3 = false;
                   } else {
                      flag3 = true;
                   }
 
                   boolean flag13 = flag3;
-                  this.bridgeClickController.handleBlockClick(mc.f_81460813, event, () -> this.placeSideBlock(flag13), this.wouldFallNextTick());
+                  this.bridgeClickController.handleBlockClick(mc.crosshairTarget, event, () -> this.placeSideBlock(flag13), this.wouldFallNextTick());
                }
             }
 
@@ -1609,22 +1605,22 @@ public class Scaffold
    @Override
    public void onPostJumpMoveInput(EventMoveInput event) {
       if (this.canRunScaffoldInCurrentScreen() && !this.waitingForStartEdge) {
-         if (MoveUtil.isMoving() && this.isTellyBridgeEnabled() && this.blocksSinceLastSneak > 0 && !mc.f_28396371.m_27780286()) {
+         if (MoveUtil.isMoving() && this.isTellyBridgeEnabled() && this.blocksSinceLastSneak > 0 && !mc.player.isSprinting()) {
             event.setJump(false);
          }
 
          if (this.sameY.getValue()
             && this.autoJump.getValue()
             && (MoveUtil.hasHorizontalMotion() || MoveUtil.isMoving())
-            && (this.hotbarBlockCount > 5 || mc.f_17639899.m_87073809())
-            && mc.f_28396371.f_47825615) {
-            if (!mc.f_28396371.m_27780286() && this.isTellyBridgeEnabled()) {
+            && (this.hotbarBlockCount > 5 || mc.interactionManager.hasCreativeInventory())
+            && mc.player.onGround) {
+            if (!mc.player.isSprinting() && this.isTellyBridgeEnabled()) {
                return;
             }
 
             event.setJump(true);
-            if (this.isTellyBridgeEnabled() && mc.f_28396371.f_47825615) {
-               double[] doubles = PlayerUtil.predictPlayerPosition(9, mc.f_28396371);
+            if (this.isTellyBridgeEnabled() && mc.player.onGround) {
+               double[] doubles = PlayerUtil.predictPlayerPosition(9, mc.player);
                double d = doubles[0];
                double d3 = doubles[2];
                this.tellyPredictedBlockDistance = this.countVoxelStepsToTarget(this.blockPlacementData, d, d3);
@@ -1637,7 +1633,7 @@ public class Scaffold
    public void onPreMoveInput(EventMoveInput event) {
       this.sneakingOnGroundForEdge = false;
       this.moonWalkMiddleRecalcCounter.increment();
-      boolean isKeyDown = mc.f_58088711.f_94470987.m_70603120();
+      boolean isKeyDown = mc.options.jumpKey.isPressed();
       if (this.canRunScaffoldInCurrentScreen() && !this.waitingForStartEdge) {
          if (this.startAtEdge.getValue() && (!this.hasPlacedFirstBlock || this.ticksSinceFirstPlace < this.startEdgeSneakTicks)) {
             event.setSneak(true);
@@ -1657,24 +1653,20 @@ public class Scaffold
          if (!this.isEarlySneakCalculationActive()) {
             this.isOverSupportBlock = false;
             this.hotbarBlockCount = this.countHotbarBlocks();
-            List<C_82690114> collidingBoundingBoxes = mc.f_26407825.m_96987242(mc.f_28396371, mc.f_28396371.m_41837471().m_64578311(0.0, -1.0, 0.0));
-            boolean flag3 = Math.abs(mc.f_28396371.f_24826402) > 0.01;
-            boolean flag4 = Math.abs(mc.f_28396371.f_21201587) > 0.01;
+            List collidingBoundingBoxes = mc.world.getCollisions(mc.player, mc.player.getShape().moved(0.0, -1.0, 0.0));
+            boolean flag3 = Math.abs(mc.player.velocityX) > 0.01;
+            boolean flag4 = Math.abs(mc.player.velocityZ) > 0.01;
 
-            for (C_82690114 box : collidingBoundingBoxes) {
-               if (mc.f_28396371
-                  .m_41837471()
-                  .m_76425512(
-                     Math.abs(mc.f_28396371.f_24826402) < 0.002
-                        ? 0.0
-                        : -Math.abs(mc.f_28396371.m_41837471().f_87518512 - mc.f_28396371.m_41837471().f_89130367) / 2.0,
+            for (Box box : (Iterable<Box>)(Iterable)collidingBoundingBoxes) {
+               if (mc.player
+                  .getShape()
+                  .grown(
+                     Math.abs(mc.player.velocityX) < 0.002 ? 0.0 : -Math.abs(mc.player.getShape().minX - mc.player.getShape().maxX) / 2.0,
                      0.0,
-                     Math.abs(mc.f_28396371.f_21201587) < 0.002
-                        ? 0.0
-                        : -Math.abs(mc.f_28396371.m_41837471().f_85940458 - mc.f_28396371.m_41837471().f_24562106) / 2.0
+                     Math.abs(mc.player.velocityZ) < 0.002 ? 0.0 : -Math.abs(mc.player.getShape().minZ - mc.player.getShape().maxZ) / 2.0
                   )
-                  .m_64578311(0.0, -1.0, 0.0)
-                  .m_39770760(box.m_76425512(flag3 ? this.sneakEdgeExpandDist : 0.0, 0.0, flag4 ? this.sneakEdgeExpandDist : 0.0))) {
+                  .moved(0.0, -1.0, 0.0)
+                  .intersects(box.grown(flag3 ? this.sneakEdgeExpandDist : 0.0, 0.0, flag4 ? this.sneakEdgeExpandDist : 0.0))) {
                   this.isOverSupportBlock = true;
                   break;
                }
@@ -1693,44 +1685,40 @@ public class Scaffold
             }
          }
 
-         if (this.hover.getValue() && !this.hoverJumpStarted && mc.f_28396371.f_47825615) {
+         if (this.hover.getValue() && !this.hoverJumpStarted && mc.player.onGround) {
             event.setJump(true);
             this.hoverJumpStarted = true;
          }
 
          if (this.reduceVelocity.getValue()) {
-            if (mc.f_28396371.f_51635995 == 9) {
+            if (mc.player.damagedTimer == 9) {
                this.reducingVelocity = true;
-            } else if (mc.f_28396371.f_51635995 == 0) {
+            } else if (mc.player.damagedTimer == 0) {
                this.reducingVelocity = false;
             }
 
             if (this.reducingVelocity) {
-               double posX = mc.f_28396371.f_78826675;
-               double posZ = mc.f_28396371.f_97691941;
-               if (mc.f_28396371.f_51635995 == 9) {
-                  this.velocityAnchorPos = new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941);
-                  posX += mc.f_28396371.f_24826402;
-                  posZ += mc.f_28396371.f_21201587;
+               double posX = mc.player.x;
+               double posZ = mc.player.z;
+               if (mc.player.damagedTimer == 9) {
+                  this.velocityAnchorPos = new Vec3d(mc.player.x, mc.player.y, mc.player.z);
+                  posX += mc.player.velocityX;
+                  posZ += mc.player.velocityZ;
                }
 
                if (this.velocityAnchorPos != null) {
-                  double d = this.velocityAnchorPos.f_96140729 - posX;
-                  double d2 = this.velocityAnchorPos.f_88390642 - posZ;
+                  double d = this.velocityAnchorPos.x - posX;
+                  double d2 = this.velocityAnchorPos.z - posZ;
                   if (Math.sqrt(d * d + d2 * d2) < 0.15) {
                      this.reducingVelocity = false;
                   }
 
-                  event.setYaw((float)(C_45510667.m_25598974(d2, d) * 180.0 / Math.PI - 90.0));
+                  event.setYaw((float)(MathHelper.fastAtan2(d2, d) * 180.0 / Math.PI - 90.0));
                }
             }
          }
 
-         if (event.getMoveForward() == 0.0F
-            && event.getMoveStrafe() == 0.0F
-            && this.godBridge.getValue()
-            && !this.godBridgeResetting
-            && mc.f_28396371.f_47825615) {
+         if (event.getMoveForward() == 0.0F && event.getMoveStrafe() == 0.0F && this.godBridge.getValue() && !this.godBridgeResetting && mc.player.onGround) {
             this.resetGodBridgeState();
          }
 
@@ -1743,18 +1731,15 @@ public class Scaffold
          }
 
          if (this.sneakNoBlocks.getValue()
-            && !BlockUtil.isValidScaffoldBlock(mc.f_28396371.m_01577449())
+            && !BlockUtil.isValidScaffoldBlock(mc.player.getItemInHand())
             && (this.getSelectedBlockSlot() < 0 && !this.firstSilentSwitchPending || this.silentMode.getSelectedValue().equals("None"))
-            && mc.f_28396371.f_47825615
-            && !mc.f_26407825
-               .m_77852500(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941))
-               .m_41958956()
-               .m_80741346()) {
+            && mc.player.onGround
+            && !mc.world.getBlockState(new BlockPos(mc.player.x, mc.player.y - 0.5, mc.player.z)).getBlock().isOpaque()) {
             event.setSneak(true);
          }
 
          if (this.stopNoBlocks.getValue()
-            && !BlockUtil.isValidScaffoldBlock(mc.f_28396371.m_01577449())
+            && !BlockUtil.isValidScaffoldBlock(mc.player.getItemInHand())
             && (this.getSelectedBlockSlot() < 0 && !this.firstSilentSwitchPending || this.silentMode.getSelectedValue().equals("None"))) {
             event.setMoveForward(0.0F);
             event.setMoveStrafe(0.0F);
@@ -1807,7 +1792,7 @@ public class Scaffold
             int n = RotationUtil.isNearCardinalYaw(this.computeBaseBridgeYaw())
                ? this.jumpAfterXBlocksForward.getLastIntValue()
                : this.jumpAfterXBlocksDiagonal.getLastIntValue();
-            if (this.blocksPlacedSinceJump >= n && (!this.jumpOnlyWhileSpacePressed.getValue() || mc.f_58088711.f_94470987.m_70603120())) {
+            if (this.blocksPlacedSinceJump >= n && (!this.jumpOnlyWhileSpacePressed.getValue() || mc.options.jumpKey.isPressed())) {
                this.blocksPlacedSinceJump = 0;
                this.jumpAfterXBlocksForward.nextValue();
                this.jumpAfterXBlocksDiagonal.nextValue();
@@ -1818,16 +1803,9 @@ public class Scaffold
          if (this.sneak.getValue()) {
             boolean isNearCardinalYaw = RotationUtil.isNearCardinalYaw(this.computeBaseBridgeYaw());
             if (this.timeJumpForOneStackForward.getValue() && isKeyDown && isNearCardinalYaw && MoveUtil.isMoving() && !this.isStationaryTowering()) {
-               isKeyDown = !mc.f_28396371.f_47825615;
-               if ((
-                     mc.f_26407825
-                           .getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941)
-                           .m_41958956()
-                           .m_80029306()
-                           .m_12141751()
-                        || !this.hasPlacedFirstBlock
-                  )
-                  && mc.f_28396371.f_47825615) {
+               isKeyDown = !mc.player.onGround;
+               if ((mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().getMaterial().isReplaceable() || !this.hasPlacedFirstBlock)
+                  && mc.player.onGround) {
                   event.setJump(true);
                   event.setSneak(true);
                   isKeyDown = true;
@@ -1893,7 +1871,7 @@ public class Scaffold
                         )
                )) {
                event.setSneak(true);
-               this.sneakingOnGroundForEdge = mc.f_28396371.f_47825615;
+               this.sneakingOnGroundForEdge = mc.player.onGround;
             }
 
             this.blocksSinceLastSneak = this.placedBlocksSinceSneak;
@@ -1922,42 +1900,42 @@ public class Scaffold
          }
 
          if (!this.adhsMode.getSelectedValue().equals("None")) {
-            if (mc.f_28396371.m_27258118(C_26934808.f_83121517)) {
-               for (C_30281404 potionEffect : mc.f_28396371.m_90679760()) {
-                  if (potionEffect.m_18765928() == C_26934808.f_83121517.f_00979005 && mc.f_28396371.f_41909716 % (3 + potionEffect.m_93377630()) != 0) {
+            if (mc.player.hasStatusEffect(StatusEffect.SPEED)) {
+               for (StatusEffectInstance potionEffect : (Iterable<StatusEffectInstance>)(Iterable)mc.player.getStatusEffects()) {
+                  if (potionEffect.getId() == StatusEffect.SPEED.id && mc.player.ticks % (3 + potionEffect.getAmplifier()) != 0) {
                      event.setSneak(true);
                      break;
                   }
                }
             } else if (this.adhsMode.getSelectedValue().equals("ADS")) {
-               if (mc.f_28396371.f_41909716 % 3 == 0 || mc.f_28396371.f_41909716 % 4 == 0) {
+               if (mc.player.ticks % 3 == 0 || mc.player.ticks % 4 == 0) {
                   event.setSneak(true);
                }
-            } else if (this.adhsMode.getSelectedValue().equals("ADHS") && mc.f_28396371.f_41909716 % 2 == 0) {
+            } else if (this.adhsMode.getSelectedValue().equals("ADHS") && mc.player.ticks % 2 == 0) {
                event.setSneak(true);
             }
          }
 
          if (this.moonWalk.getValue()
-            && (!this.onlyOnGround.getValue() || mc.f_28396371.f_47825615)
+            && (!this.onlyOnGround.getValue() || mc.player.onGround)
             && this.targetBlockPos != null
             && !isKeyDown
             && MoveUtil.isMoving()
             && RotationUtil.isNearCardinalYaw(ClientManagers.rotationController.getPreviousRotation().yaw)
             && (!this.sneakingOnGroundForEdge || !this.stopClickingAtSneaking.getValue())) {
-            C_28786548 horizontalFacing = mc.f_28396371.getHorizontalFacing(ClientManagers.rotationController.getPreviousRotation().yaw);
+            Direction horizontalFacing = mc.player.getHorizontalFacing(ClientManagers.rotationController.getPreviousRotation().yaw);
             boolean flag25 = false;
 
-            for (C_82690114 box2 : mc.f_26407825.m_96987242(mc.f_28396371, mc.f_28396371.m_41837471().m_64578311(0.0, -1.0, 0.0))) {
-               if (mc.f_28396371
-                  .m_41837471()
-                  .m_76425512(-0.3, 0.0, -0.3)
-                  .m_64578311(0.0, -1.0, 0.0)
-                  .m_39770760(
-                     box2.m_76425512(
-                        horizontalFacing != C_28786548.f_13837784 && horizontalFacing != C_28786548.f_22873477 ? 0.0 : this.moonWalkEdgeExpandDist,
+            for (Box box2 : (Iterable<Box>)(Iterable)mc.world.getCollisions(mc.player, mc.player.getShape().moved(0.0, -1.0, 0.0))) {
+               if (mc.player
+                  .getShape()
+                  .grown(-0.3, 0.0, -0.3)
+                  .moved(0.0, -1.0, 0.0)
+                  .intersects(
+                     box2.grown(
+                        horizontalFacing != Direction.EAST && horizontalFacing != Direction.WEST ? 0.0 : this.moonWalkEdgeExpandDist,
                         0.0,
-                        horizontalFacing != C_28786548.f_85894169 && horizontalFacing != C_28786548.f_69435489 ? 0.0 : this.moonWalkEdgeExpandDist
+                        horizontalFacing != Direction.NORTH && horizontalFacing != Direction.SOUTH ? 0.0 : this.moonWalkEdgeExpandDist
                      )
                   )) {
                   flag25 = true;
@@ -1979,31 +1957,31 @@ public class Scaffold
                || this.ticksSinceLastPlace <= this.postPlacementStrafeTicks.getLastIntValue()
                || this.moonWalkTicks <= this.minMoonwalkTicks.getLastIntValue()) {
                switch (horizontalFacing) {
-                  case f_13837784:
-                     if (this.targetBlockPos.m_23514936() + lastValue - lastValue2 > mc.f_28396371.f_97691941) {
+                  case EAST:
+                     if (this.targetBlockPos.getZ() + lastValue - lastValue2 > mc.player.z) {
                         this.setMoonWalkLeftStrafe(event);
-                     } else if (this.targetBlockPos.m_23514936() + lastValue + lastValue2 < mc.f_28396371.f_97691941) {
+                     } else if (this.targetBlockPos.getZ() + lastValue + lastValue2 < mc.player.z) {
                         this.setMoonWalkRightStrafe(event);
                      }
                      break;
-                  case f_22873477:
-                     if (this.targetBlockPos.m_23514936() + lastValue + lastValue2 < mc.f_28396371.f_97691941) {
+                  case WEST:
+                     if (this.targetBlockPos.getZ() + lastValue + lastValue2 < mc.player.z) {
                         this.setMoonWalkLeftStrafe(event);
-                     } else if (this.targetBlockPos.m_23514936() + lastValue - lastValue2 > mc.f_28396371.f_97691941) {
+                     } else if (this.targetBlockPos.getZ() + lastValue - lastValue2 > mc.player.z) {
                         this.setMoonWalkRightStrafe(event);
                      }
                      break;
-                  case f_69435489:
-                     if (this.targetBlockPos.m_32364273() + lastValue + lastValue2 < mc.f_28396371.f_78826675) {
+                  case SOUTH:
+                     if (this.targetBlockPos.getX() + lastValue + lastValue2 < mc.player.x) {
                         this.setMoonWalkLeftStrafe(event);
-                     } else if (this.targetBlockPos.m_32364273() + lastValue - lastValue2 > mc.f_28396371.f_78826675) {
+                     } else if (this.targetBlockPos.getX() + lastValue - lastValue2 > mc.player.x) {
                         this.setMoonWalkRightStrafe(event);
                      }
                      break;
-                  case f_85894169:
-                     if (this.targetBlockPos.m_32364273() + lastValue - lastValue2 > mc.f_28396371.f_78826675) {
+                  case NORTH:
+                     if (this.targetBlockPos.getX() + lastValue - lastValue2 > mc.player.x) {
                         this.setMoonWalkLeftStrafe(event);
-                     } else if (this.targetBlockPos.m_32364273() + lastValue + lastValue2 < mc.f_28396371.f_78826675) {
+                     } else if (this.targetBlockPos.getX() + lastValue + lastValue2 < mc.player.x) {
                         this.setMoonWalkRightStrafe(event);
                      }
                }
@@ -2038,10 +2016,10 @@ public class Scaffold
                d20 = this.strafeCorrectionMiddle - lastValue3;
             }
 
-            switch (mc.f_28396371.getHorizontalFacing(this.computeBaseBridgeYaw() - 180.0F)) {
-               case f_13837784:
-                  if (!(mc.f_28396371.f_97691941 > this.targetBlockPos.m_23514936() + d19) || !(strafeYawOffset2 > 0.0F) && !value3) {
-                     if (mc.f_28396371.f_97691941 < this.targetBlockPos.m_23514936() + d20 && (strafeYawOffset2 < 0.0F || value3)) {
+            switch (mc.player.getHorizontalFacing(this.computeBaseBridgeYaw() - 180.0F)) {
+               case EAST:
+                  if (!(mc.player.z > this.targetBlockPos.getZ() + d19) || !(strafeYawOffset2 > 0.0F) && !value3) {
+                     if (mc.player.z < this.targetBlockPos.getZ() + d20 && (strafeYawOffset2 < 0.0F || value3)) {
                         this.strafeCorrectionCounter.reset();
                         this.setKeyBindCorrectionRight(event);
                      }
@@ -2050,9 +2028,9 @@ public class Scaffold
                      this.setKeyBindCorrectionLeft(event);
                   }
                   break;
-               case f_22873477:
-                  if (!(mc.f_28396371.f_97691941 > this.targetBlockPos.m_23514936() + d19) || !(strafeYawOffset2 < 0.0F) && !value3) {
-                     if (mc.f_28396371.f_97691941 < this.targetBlockPos.m_23514936() + d20 && (strafeYawOffset2 > 0.0F || value3)) {
+               case WEST:
+                  if (!(mc.player.z > this.targetBlockPos.getZ() + d19) || !(strafeYawOffset2 < 0.0F) && !value3) {
+                     if (mc.player.z < this.targetBlockPos.getZ() + d20 && (strafeYawOffset2 > 0.0F || value3)) {
                         this.strafeCorrectionCounter.reset();
                         this.setKeyBindCorrectionLeft(event);
                      }
@@ -2061,9 +2039,9 @@ public class Scaffold
                      this.setKeyBindCorrectionRight(event);
                   }
                   break;
-               case f_69435489:
-                  if (!(mc.f_28396371.f_78826675 > this.targetBlockPos.m_32364273() + d19) || !(strafeYawOffset2 < 0.0F) && !value3) {
-                     if (mc.f_28396371.f_78826675 < this.targetBlockPos.m_32364273() + d20 && (strafeYawOffset2 > 0.0F || value3)) {
+               case SOUTH:
+                  if (!(mc.player.x > this.targetBlockPos.getX() + d19) || !(strafeYawOffset2 < 0.0F) && !value3) {
+                     if (mc.player.x < this.targetBlockPos.getX() + d20 && (strafeYawOffset2 > 0.0F || value3)) {
                         this.strafeCorrectionCounter.reset();
                         this.setKeyBindCorrectionLeft(event);
                      }
@@ -2072,9 +2050,9 @@ public class Scaffold
                      this.setKeyBindCorrectionRight(event);
                   }
                   break;
-               case f_85894169:
-                  if (!(mc.f_28396371.f_78826675 > this.targetBlockPos.m_32364273() + d19) || !(strafeYawOffset2 > 0.0F) && !value3) {
-                     if (mc.f_28396371.f_78826675 < this.targetBlockPos.m_32364273() + d20 && (strafeYawOffset2 < 0.0F || value3)) {
+               case NORTH:
+                  if (!(mc.player.x > this.targetBlockPos.getX() + d19) || !(strafeYawOffset2 > 0.0F) && !value3) {
+                     if (mc.player.x < this.targetBlockPos.getX() + d20 && (strafeYawOffset2 < 0.0F || value3)) {
                         this.strafeCorrectionCounter.reset();
                         this.setKeyBindCorrectionRight(event);
                      }
@@ -2107,12 +2085,12 @@ public class Scaffold
          }
 
          if (this.sameYBlock.getValue()) {
-            if (this.sameYBlockJumpActive && mc.f_28396371.f_47825615 && mc.f_28396371.f_31030949 == this.sameYBlockBaseY) {
+            if (this.sameYBlockJumpActive && mc.player.onGround && mc.player.y == this.sameYBlockBaseY) {
                this.sameYBlockJumpActive = false;
             }
 
             if (this.stopMovementUntilLand && this.stopMovementAfterJump.getValue()) {
-               if (!mc.f_28396371.f_47825615) {
+               if (!mc.player.onGround) {
                   event.setMoveForward(0.0F);
                   event.setMoveStrafe(0.0F);
                } else {
@@ -2128,7 +2106,7 @@ public class Scaffold
          }
 
          if (this.intaveBlockPlacePenalty > 0.0) {
-            if (mc.f_28396371.f_47825615) {
+            if (mc.player.onGround) {
                event.setSneak(true);
             }
 
@@ -2148,11 +2126,11 @@ public class Scaffold
    }
 
    private void handleGodBridgeInput(EventMoveInput event) {
-      if (mc.f_58088711.f_94470987.m_70603120()) {
+      if (mc.options.jumpKey.isPressed()) {
          this.godBridgeJumpHeld = true;
          this.resetGodBridgeState();
       } else if (this.godBridgeJumpHeld) {
-         if (mc.f_28396371.onGroundTicks > 2) {
+         if (mc.player.onGroundTicks > 2) {
             this.godBridgeJumpHeld = false;
          }
       } else {
@@ -2165,10 +2143,7 @@ public class Scaffold
          if (!RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw)) {
             if (this.godBridgeResetting && !this.disableGodbridgeSafetyFeature.getValue()) {
                event.setSneak(true);
-               if (event.getMoveForward() > 0.0F
-                     && this.safeWalkEdgeDetected
-                     && this.lastGodBridgePosX == mc.f_28396371.f_78826675
-                     && this.lastGodBridgePosZ == mc.f_28396371.f_97691941
+               if (event.getMoveForward() > 0.0F && this.safeWalkEdgeDetected && this.lastGodBridgePosX == mc.player.x && this.lastGodBridgePosZ == mc.player.z
                   || this.godBridgeSetupTicks > 3) {
                   event.setMoveForward(0.0F);
                   event.setMoveStrafe(0.0F);
@@ -2185,8 +2160,8 @@ public class Scaffold
                }
             }
 
-            this.lastGodBridgePosX = mc.f_28396371.f_78826675;
-            this.lastGodBridgePosZ = mc.f_28396371.f_97691941;
+            this.lastGodBridgePosX = mc.player.x;
+            this.lastGodBridgePosZ = mc.player.z;
          } else {
             if (this.godBridgePlacedBlocks >= this.jumpAfterXBlocks.getLastIntValue()
                && this.ticksSinceGodBridgePlace >= this.jumpDelayAfterPlace.getLastIntValue()) {
@@ -2274,8 +2249,8 @@ public class Scaffold
    @Override
    public void onRayCast() {
       if (!this.waitingForStartEdge && this.overrideRayTrace != null) {
-         C_24654288 overrideRayTrace2 = this.overrideRayTrace;
-         mc.f_81460813 = overrideRayTrace2;
+         HitResult overrideRayTrace2 = this.overrideRayTrace;
+         mc.crosshairTarget = overrideRayTrace2;
          this.overrideRayTrace = null;
       }
    }
@@ -2284,25 +2259,22 @@ public class Scaffold
    public void onPreSafeWalk(EventSafeWalk event) {
       if (!this.waitingForStartEdge) {
          if ((this.removeSneakStop.getValue() || this.isIntaveFastSneakActive()) && this.sneakNoBlocks.getValue()) {
-            C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
+            ItemStack currentEquippedItem = mc.player.getItemInHand();
             if (currentEquippedItem != null && BlockUtil.isValidScaffoldBlock(currentEquippedItem)
-               || mc.f_26407825
-                  .m_77852500(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941))
-                  .m_41958956()
-                  .m_80741346()) {
+               || mc.world.getBlockState(new BlockPos(mc.player.x, mc.player.y - 0.5, mc.player.z)).getBlock().isOpaque()) {
                event.setDisableSneakSafeWalk(true);
             }
          }
 
          if (this.safeWalk.getValue()
-            && (this.safeWalkAir.getValue() || mc.f_28396371.f_47825615)
+            && (this.safeWalkAir.getValue() || mc.player.onGround)
             && (!this.safeWalkOnlyDiagonal.getValue() || !RotationUtil.isNearCardinalYaw(ClientManagers.rotationController.getPreviousRotation().yaw))) {
             event.setSafeWalk(true);
             event.setDisableSneakSafeWalk(false);
          }
 
          if (this.safeWalkNoBlocks.getValue()
-            && !BlockUtil.isValidScaffoldBlock(mc.f_28396371.m_01577449())
+            && !BlockUtil.isValidScaffoldBlock(mc.player.getItemInHand())
             && this.getSelectedBlockSlot() < 0
             && !this.firstSilentSwitchPending) {
             event.setSafeWalk(true);
@@ -2310,7 +2282,7 @@ public class Scaffold
          }
 
          if (this.sneakNoBlocks.getValue()
-            && !BlockUtil.isValidScaffoldBlock(mc.f_28396371.m_01577449())
+            && !BlockUtil.isValidScaffoldBlock(mc.player.getItemInHand())
             && this.getSelectedBlockSlot() < 0
             && !this.firstSilentSwitchPending) {
             event.setDisableSneakSafeWalk(false);
@@ -2348,19 +2320,19 @@ public class Scaffold
       if (!this.waitingForStartEdge) {
          if (!ClientManagers.moduleManager.timer.isToggled() || ClientManagers.moduleManager.timer.time.getValue() == 1.0) {
             if (this.timerDrop.getValue()) {
-               if (!mc.f_58088711.f_94470987.m_70603120()) {
-                  if (mc.f_28396371.f_41909716 % 3 == 0) {
-                     mc.getTimer().f_18308006 = (float)C_45510667.m_07556073(this.timerSpeed.getMinValue(), 0.1F, 100.0);
+               if (!mc.options.jumpKey.isPressed()) {
+                  if (mc.player.ticks % 3 == 0) {
+                     mc.getTimer().tpsScale = (float)MathHelper.clamp(this.timerSpeed.getMinValue(), 0.1F, 100.0);
                   } else {
-                     mc.getTimer().f_18308006 = (float)C_45510667.m_07556073(this.timerSpeed.getMaxValue(), 0.1F, 100.0);
+                     mc.getTimer().tpsScale = (float)MathHelper.clamp(this.timerSpeed.getMaxValue(), 0.1F, 100.0);
                   }
                }
-            } else if (!mc.f_58088711.f_94470987.m_70603120()) {
-               mc.getTimer().f_18308006 = (float)this.timer.getValue();
+            } else if (!mc.options.jumpKey.isPressed()) {
+               mc.getTimer().tpsScale = (float)this.timer.getValue();
             }
          }
 
-         if (this.hover.getValue() && this.hoverJumpStarted && mc.f_28396371.f_41909716 % 2 == 0 && mc.f_28396371.f_47825615 && event.getY() % 1.0 == 0.0) {
+         if (this.hover.getValue() && this.hoverJumpStarted && mc.player.ticks % 2 == 0 && mc.player.onGround && event.getY() % 1.0 == 0.0) {
             this.hoverOffsetActive = true;
             double d = Math.random() * 1.0E-4;
             event.setY(event.getY() + d);
@@ -2373,7 +2345,7 @@ public class Scaffold
    public void onPreMoveEntity(EventMoveEntity event) {
       if (!this.waitingForStartEdge) {
          double d;
-         if (mc.f_28396371.f_47825615) {
+         if (mc.player.onGround) {
             d = RotationUtil.isNearCardinalYaw(ClientManagers.rotationController.getPreviousRotation().yaw)
                ? this.motionMultiplierGroundForward.nextValue()
                : this.motionMultiplierGroundStrafe.nextValue();
@@ -2397,12 +2369,12 @@ public class Scaffold
          && !this.rightClickHeldOnGround
          && MoveUtil.isMoving()
          && this.hotbarBlockCount > 0
-         && mc.f_28396371.f_51635995 <= 0
-         && !mc.f_28396371.m_27780286()
+         && mc.player.damagedTimer <= 0
+         && !mc.player.isSprinting()
          && this.enableTimer.reached(400L)) {
-         if (mc.f_28396371.f_47825615) {
-            mc.f_28396371.m_47773948();
-         } else if (mc.f_28396371.f_35148123 > 0.0) {
+         if (mc.player.onGround) {
+            mc.player.jump();
+         } else if (mc.player.velocityY > 0.0) {
             MoveUtil.setSpeed(0.28F, false);
          }
       }
@@ -2410,10 +2382,10 @@ public class Scaffold
 
    private boolean alignGodBridgePosition(EventMoveInput event) {
       boolean flag = false;
-      C_28786548 horizontalFacing = mc.f_28396371.getHorizontalFacing(Augustus.getInstance().getYawPitchHelper().realYaw);
-      double d = horizontalFacing != C_28786548.f_85894169 && horizontalFacing != C_28786548.f_69435489 ? mc.f_28396371.f_97691941 : mc.f_28396371.f_78826675;
+      Direction horizontalFacing = mc.player.getHorizontalFacing(Augustus.getInstance().getYawPitchHelper().realYaw);
+      double d = horizontalFacing != Direction.NORTH && horizontalFacing != Direction.SOUTH ? mc.player.z : mc.player.x;
       double d2 = d < 0.0 ? 1.0 + d % 1.0 : d % 1.0;
-      boolean flag2 = horizontalFacing == C_28786548.f_85894169 || horizontalFacing == C_28786548.f_13837784;
+      boolean flag2 = horizontalFacing == Direction.NORTH || horizontalFacing == Direction.EAST;
       if (d2 < 0.5) {
          if (d2 < 0.2) {
             event.setMoveStrafe(flag2 ? -1.0F : 1.0F);
@@ -2453,11 +2425,10 @@ public class Scaffold
       } else if (this.lastStrictYawSector >= 0
          && this.hasPlacedFirstBlock
          && this.changeDirectionOnlyIfBlockUnderYou.getValue()
-         && mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).m_41958956().m_80029306()
-            == C_89604096.f_74758574) {
+         && mc.world.getBlockState(mc.player.x, mc.player.y - 1.0, mc.player.z).getBlock().getMaterial() == Material.AIR) {
          return flag ? this.cachedStrictRotationYaw : this.cachedStrictMoveYaw;
       } else {
-         float f2 = C_45510667.m_83449261(f);
+         float f2 = MathHelper.wrapDegrees(f);
          if (f2 > -25.0F && f2 < 25.0F) {
             return this.applyStrictYawError(0.0F, 0, flag);
          } else if (f2 > -25.0F && f2 < 70.0F) {
@@ -2496,26 +2467,26 @@ public class Scaffold
 
    private float applyMovementYawOffset(float f) {
       if (this.rotateWithMovement.getValue()) {
-         if (mc.f_58088711.f_46759128.m_70603120()) {
+         if (mc.options.backKey.isPressed()) {
             f += 180.0F;
             if (!this.rotateWithMovementOnlyOrthogonal.getValue()) {
-               if (mc.f_58088711.f_20678369.m_70603120()) {
+               if (mc.options.leftKey.isPressed()) {
                   f += 45.0F;
-               } else if (mc.f_58088711.f_25268871.m_70603120()) {
+               } else if (mc.options.rightKey.isPressed()) {
                   f -= 45.0F;
                }
             }
-         } else if (mc.f_58088711.f_15607202.m_70603120()) {
+         } else if (mc.options.forwardKey.isPressed()) {
             if (!this.rotateWithMovementOnlyOrthogonal.getValue()) {
-               if (mc.f_58088711.f_20678369.m_70603120()) {
+               if (mc.options.leftKey.isPressed()) {
                   f -= 45.0F;
-               } else if (mc.f_58088711.f_25268871.m_70603120()) {
+               } else if (mc.options.rightKey.isPressed()) {
                   f += 45.0F;
                }
             }
-         } else if (mc.f_58088711.f_25268871.m_70603120()) {
+         } else if (mc.options.rightKey.isPressed()) {
             f += 90.0F;
-         } else if (mc.f_58088711.f_20678369.m_70603120()) {
+         } else if (mc.options.leftKey.isPressed()) {
             f -= 90.0F;
          }
       }
@@ -2530,23 +2501,23 @@ public class Scaffold
    private float computeBaseBridgeYaw() {
       float f = this.applyMovementYawOffset(Augustus.getInstance().getYawPitchHelper().realYaw);
       f = this.applyStrictYaw(f, true);
-      if (this.isTellyBridgeEnabled() && !mc.f_28396371.f_47825615) {
+      if (this.isTellyBridgeEnabled() && !mc.player.onGround) {
          f = this.cachedStrictRotationYaw;
       } else {
          this.cachedStrictRotationYaw = f;
       }
 
       if (this.shouldImproveRotation() && MoveUtil.hasHorizontalMotion()) {
-         double d = mc.f_28396371.f_78826675 + mc.f_28396371.f_24826402;
-         double posY = mc.f_28396371.f_31030949;
-         double d2 = mc.f_28396371.f_97691941 + mc.f_28396371.f_21201587;
+         double d = mc.player.x + mc.player.velocityX;
+         double posY = mc.player.y;
+         double d2 = mc.player.z + mc.player.velocityZ;
          Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
          float f2 = 180.0F;
          float yaw = RotationUtil.getRotationsToPos(d, posY, d2, previousRotation, 180.0F, f2, false).yaw;
-         if (Math.abs(EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_83449261(yaw), C_45510667.m_83449261(f))) > 12.0
+         if (Math.abs(EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees(yaw), MathHelper.wrapDegrees(f))) > 12.0
                && !this.moonWalk.getValue()
-               && mc.f_28396371.f_02385719 != 0
-            || mc.f_28396371.f_51635995 != 0) {
+               && mc.player.invulnerableTimer != 0
+            || mc.player.damagedTimer != 0) {
             f = yaw;
          }
       }
@@ -2556,8 +2527,8 @@ public class Scaffold
             f -= 180.0F;
          }
       } else if (this.flickMode.getSelectedValue().equals("Jump")) {
-         if (!mc.f_28396371.f_47825615) {
-            if (mc.f_28396371.airTicks != 1 && PlayerUtil.predictPlayerPosition(0, mc.f_28396371)[9] != 1.0) {
+         if (!mc.player.onGround) {
+            if (mc.player.airTicks != 1 && PlayerUtil.predictPlayerPosition(0, mc.player)[9] != 1.0) {
                f -= 180.0F;
             } else {
                f -= 160.0F;
@@ -2595,24 +2566,18 @@ public class Scaffold
       float f4 = this.rotationUtil
          .stepYawWithGcd(f, ClientManagers.rotationController.getPreviousRotation().yaw, Augustus.getInstance().getYawPitchHelper().realYaw);
       if (this.isStationaryTowering() && this.targetBlockPos != null) {
-         C_81592558 block = mc.f_26407825.m_77852500(this.targetBlockPos).m_41958956();
-         C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
+         Block block = mc.world.getBlockState(this.targetBlockPos).getBlock();
+         Vec3d positionEyes = mc.player.getEyePosition(1.0F);
          Rotation rotationsToPos = RotationUtil.getRotationsToPos(
-            C_45510667.m_07556073(
-               positionEyes.f_96140729, this.targetBlockPos.m_32364273() + block.m_48635736(), this.targetBlockPos.m_32364273() + block.m_34246495()
-            ),
-            C_45510667.m_07556073(
-               positionEyes.f_95060918, this.targetBlockPos.m_62825721() + block.m_87001552(), this.targetBlockPos.m_62825721() + block.m_34246495() - 0.02
-            ),
-            C_45510667.m_07556073(
-               positionEyes.f_88390642, this.targetBlockPos.m_23514936() + block.m_31019677(), this.targetBlockPos.m_23514936() + block.m_61749209()
-            ),
+            MathHelper.clamp(positionEyes.x, this.targetBlockPos.getX() + block.getMinX(), this.targetBlockPos.getX() + block.getMaxY()),
+            MathHelper.clamp(positionEyes.y, this.targetBlockPos.getY() + block.getMinY(), this.targetBlockPos.getY() + block.getMaxY() - 0.02),
+            MathHelper.clamp(positionEyes.z, this.targetBlockPos.getZ() + block.getMinZ(), this.targetBlockPos.getZ() + block.getMaxZ()),
             ClientManagers.rotationController.getPreviousRotation(),
             f,
             f2,
             true
          );
-         if (new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).equalsXZ(this.targetBlockPos)) {
+         if (new BlockPos(mc.player.x, mc.player.y - 1.0, mc.player.z).equalsXZ(this.targetBlockPos)) {
             rotationsToPos.yaw = f4;
          }
 
@@ -2620,15 +2585,15 @@ public class Scaffold
          ClientManagers.rotationController.requestRotation(rotationsToPos, -1, this, this.getRotationPriority());
       } else {
          double value = this.expandLength.getValue();
-         double d4 = Math.sqrt(mc.f_28396371.f_24826402 * mc.f_28396371.f_24826402 + mc.f_28396371.f_21201587 * mc.f_28396371.f_21201587);
+         double d4 = Math.sqrt(mc.player.velocityX * mc.player.velocityX + mc.player.velocityZ * mc.player.velocityZ);
          value /= d4;
-         if (mc.f_28396371.f_47825615) {
+         if (mc.player.onGround) {
             this.expandAirYOffset = 0.0;
          }
 
-         if (!mc.f_28396371.f_47825615 && (!this.sameY.getValue() || MouseInputUtil.isButtonDown(1))) {
+         if (!mc.player.onGround && (!this.sameY.getValue() || MouseInputUtil.isButtonDown(1))) {
             this.expandAirYOffset = 1.0;
-            if (PlayerUtil.predictPlayerPosition(0, mc.f_28396371)[9] == 1.0) {
+            if (PlayerUtil.predictPlayerPosition(0, mc.player)[9] == 1.0) {
                return;
             }
 
@@ -2636,24 +2601,21 @@ public class Scaffold
             double d6 = 0.0;
 
             for (int i = 0; i < 10; i++) {
-               double[] doubles = PlayerUtil.predictPlayerPosition(i, mc.f_28396371);
-               double d7 = doubles[1] - mc.f_28396371.lastGroundY;
+               double[] doubles = PlayerUtil.predictPlayerPosition(i, mc.player);
+               double d7 = doubles[1] - mc.player.lastGroundY;
                if (d7 > 1.0 && d7 < 2.0) {
                   d5 = doubles[0];
                   d6 = doubles[2];
                }
             }
 
-            C_32594356 pos = new C_32594356(d5, mc.f_28396371.lastGroundY - 0.1, d6);
-            if (d5 != 0.0
-               && d6 != 0.0
-               && mc.f_26407825.m_77852500(pos).m_41958956().m_80741346()
-               && !mc.f_26407825.m_77852500(pos.m_61542932()).m_41958956().m_80741346()) {
-               this.blockPlacementData = new BlockPlacementData(pos, C_28786548.f_59813843, new C_94584382(d5, mc.f_28396371.lastGroundY, d6));
+            BlockPos pos = new BlockPos(d5, mc.player.lastGroundY - 0.1, d6);
+            if (d5 != 0.0 && d6 != 0.0 && mc.world.getBlockState(pos).getBlock().isOpaque() && !mc.world.getBlockState(pos.up()).getBlock().isOpaque()) {
+               this.blockPlacementData = new BlockPlacementData(pos, Direction.UP, new Vec3d(d5, mc.player.lastGroundY, d6));
                Rotation rotationsToPos2 = RotationUtil.getRotationsToPos(
-                  this.blockPlacementData.getHitVec().f_96140729,
-                  this.blockPlacementData.getHitVec().f_95060918,
-                  this.blockPlacementData.getHitVec().f_88390642,
+                  this.blockPlacementData.getHitVec().x,
+                  this.blockPlacementData.getHitVec().y,
+                  this.blockPlacementData.getHitVec().z,
                   ClientManagers.rotationController.getPreviousRotation(),
                   f,
                   f2,
@@ -2671,17 +2633,17 @@ public class Scaffold
          }
 
          for (float j = 0.5F; j < Math.min(20.0, value); j = (float)(j + 0.25)) {
-            double d8 = mc.f_28396371.f_78826675 + C_45510667.m_07556073(mc.f_28396371.f_24826402 * j, -j, j);
-            double d9 = mc.f_28396371.lastGroundY - 0.5 + this.expandAirYOffset;
-            double d10 = mc.f_28396371.f_97691941 + C_45510667.m_07556073(mc.f_28396371.f_21201587 * j, -j, j);
-            C_24654288 hit = mc.f_26407825.rayTraceBlocks(d8, d9, d10, mc.f_28396371.f_78826675, d9, mc.f_28396371.f_97691941, false, false, true);
-            if (MoveUtil.isMoving() && hit != null && hit.f_92820457 == C_25850426.f_13890456 && !hit.m_76126067().equalsPos(new C_32594356(d8, d9, d10))) {
-               this.blockPlacementData = new BlockPlacementData(hit.m_76126067(), hit.f_72698539, hit.f_94083482);
+            double d8 = mc.player.x + MathHelper.clamp(mc.player.velocityX * j, -j, j);
+            double d9 = mc.player.lastGroundY - 0.5 + this.expandAirYOffset;
+            double d10 = mc.player.z + MathHelper.clamp(mc.player.velocityZ * j, -j, j);
+            HitResult hit = mc.world.rayTraceBlocks(d8, d9, d10, mc.player.x, d9, mc.player.z, false, false, true);
+            if (MoveUtil.isMoving() && hit != null && hit.type == Type.BLOCK && !hit.getPos().equalsPos(new BlockPos(d8, d9, d10))) {
+               this.blockPlacementData = new BlockPlacementData(hit.getPos(), hit.face, hit.facePos);
                this.targetBlockPos = this.blockPlacementData.getBlockPos();
                Rotation rotationsToPos3 = RotationUtil.getRotationsToPos(
-                  this.blockPlacementData.getHitVec().f_96140729,
-                  this.blockPlacementData.getHitVec().f_95060918,
-                  this.blockPlacementData.getHitVec().f_88390642,
+                  this.blockPlacementData.getHitVec().x,
+                  this.blockPlacementData.getHitVec().y,
+                  this.blockPlacementData.getHitVec().z,
                   ClientManagers.rotationController.getPreviousRotation(),
                   f,
                   f2,
@@ -2698,17 +2660,17 @@ public class Scaffold
             }
          }
 
-         double d11 = mc.f_28396371.f_78826675 + C_45510667.m_07556073(mc.f_28396371.f_24826402 * value, -value, value);
-         double d12 = mc.f_28396371.lastGroundY - 0.5;
-         double d13 = mc.f_28396371.f_97691941 + C_45510667.m_07556073(mc.f_28396371.f_21201587 * value, -value, value);
-         C_24654288 hit2 = mc.f_26407825.rayTraceBlocks(d11, d12, d13, mc.f_28396371.f_78826675, d12, mc.f_28396371.f_97691941, false, false, true);
-         if (MoveUtil.isMoving() && hit2 != null && hit2.f_92820457 == C_25850426.f_13890456) {
-            this.blockPlacementData = new BlockPlacementData(hit2.m_76126067(), hit2.f_72698539, hit2.f_94083482);
+         double d11 = mc.player.x + MathHelper.clamp(mc.player.velocityX * value, -value, value);
+         double d12 = mc.player.lastGroundY - 0.5;
+         double d13 = mc.player.z + MathHelper.clamp(mc.player.velocityZ * value, -value, value);
+         HitResult hit2 = mc.world.rayTraceBlocks(d11, d12, d13, mc.player.x, d12, mc.player.z, false, false, true);
+         if (MoveUtil.isMoving() && hit2 != null && hit2.type == Type.BLOCK) {
+            this.blockPlacementData = new BlockPlacementData(hit2.getPos(), hit2.face, hit2.facePos);
             this.targetBlockPos = this.blockPlacementData.getBlockPos();
             Rotation rotationsToPos4 = RotationUtil.getRotationsToPos(
-               this.blockPlacementData.getHitVec().f_96140729,
-               this.blockPlacementData.getHitVec().f_95060918,
-               this.blockPlacementData.getHitVec().f_88390642,
+               this.blockPlacementData.getHitVec().x,
+               this.blockPlacementData.getHitVec().y,
+               this.blockPlacementData.getHitVec().z,
                ClientManagers.rotationController.getPreviousRotation(),
                f,
                f2,
@@ -2736,7 +2698,7 @@ public class Scaffold
          flag2 = this.shouldRotateBackwardInTelly();
       } else if (!selectedValue.equals("None")) {
          if (selectedValue.equals("Jump")) {
-            flag2 = !mc.f_28396371.f_47825615;
+            flag2 = !mc.player.onGround;
          } else {
             flag2 = this.flickUserStrafeSettingForForwardLooking.getValue() || this.isAtBlockEdge();
          }
@@ -2744,7 +2706,8 @@ public class Scaffold
          flag2 = true;
       }
 
-      if (shouldApplyStrafeYaw && flag2 && this.targetBlockPos != null) {
+      boolean flag3 = flag2;
+      if (shouldApplyStrafeYaw && flag3 && this.targetBlockPos != null) {
          float strafeYawOffset2 = this.strafeYawOffset;
          double d;
          double d2;
@@ -2752,13 +2715,13 @@ public class Scaffold
             d = 0.5;
             d2 = 0.5;
          } else if (Math.abs(this.strafeYawOffset) <= 22.5) {
-            double d3 = C_45510667.m_07556073(this.strafeWidth.nextValue(), 0.0, 0.5);
+            double d3 = MathHelper.clamp(this.strafeWidth.nextValue(), 0.0, 0.5);
             d = 0.5 + d3;
             d2 = 0.5 - d3;
          } else {
-            double d4 = C_45510667.m_07556073(
+            double d4 = MathHelper.clamp(
                MathStatisticsUtil.lawOfSinesSide(
-                     MathStatisticsUtil.angleBetweenDegrees(mc.f_28396371.m_17149604(80.0F, 0.0F), mc.f_28396371.m_17149604(80.0F, this.strafeYawOffset)),
+                     MathStatisticsUtil.angleBetweenDegrees(mc.player.getRotationVector(80.0F, 0.0F), mc.player.getRotationVector(80.0F, this.strafeYawOffset)),
                      90.0,
                      1.6
                   )
@@ -2771,32 +2734,32 @@ public class Scaffold
          }
 
          if ((this.initialStrafeDirectionPending || this.correctRotationWhileBuilding.getValue()) && (!selectedValue.equals("Simple") || this.isAtBlockEdge())) {
-            switch (mc.f_28396371.getHorizontalFacing(f - 180.0F)) {
-               case f_13837784:
-                  if (mc.f_28396371.f_97691941 > this.targetBlockPos.m_23514936() + d && strafeYawOffset2 > 0.0F) {
+            switch (mc.player.getHorizontalFacing(f - 180.0F)) {
+               case EAST:
+                  if (mc.player.z > this.targetBlockPos.getZ() + d && strafeYawOffset2 > 0.0F) {
                      this.strafeYawOffset = -((float)Math.max(1.0, this.strafeDegree.nextValue()));
-                  } else if (mc.f_28396371.f_97691941 < this.targetBlockPos.m_23514936() + d2 && strafeYawOffset2 < 0.0F) {
+                  } else if (mc.player.z < this.targetBlockPos.getZ() + d2 && strafeYawOffset2 < 0.0F) {
                      this.strafeYawOffset = (float)Math.max(1.0, this.strafeDegree.nextValue());
                   }
                   break;
-               case f_22873477:
-                  if (mc.f_28396371.f_97691941 > this.targetBlockPos.m_23514936() + d && strafeYawOffset2 < 0.0F) {
+               case WEST:
+                  if (mc.player.z > this.targetBlockPos.getZ() + d && strafeYawOffset2 < 0.0F) {
                      this.strafeYawOffset = (float)Math.max(1.0, this.strafeDegree.nextValue());
-                  } else if (mc.f_28396371.f_97691941 < this.targetBlockPos.m_23514936() + d2 && strafeYawOffset2 > 0.0F) {
+                  } else if (mc.player.z < this.targetBlockPos.getZ() + d2 && strafeYawOffset2 > 0.0F) {
                      this.strafeYawOffset = -((float)Math.max(1.0, this.strafeDegree.nextValue()));
                   }
                   break;
-               case f_69435489:
-                  if (mc.f_28396371.f_78826675 > this.targetBlockPos.m_32364273() + d && strafeYawOffset2 < 0.0F) {
+               case SOUTH:
+                  if (mc.player.x > this.targetBlockPos.getX() + d && strafeYawOffset2 < 0.0F) {
                      this.strafeYawOffset = (float)Math.max(1.0, this.strafeDegree.nextValue());
-                  } else if (mc.f_28396371.f_78826675 < this.targetBlockPos.m_32364273() + d2 && strafeYawOffset2 > 0.0F) {
+                  } else if (mc.player.x < this.targetBlockPos.getX() + d2 && strafeYawOffset2 > 0.0F) {
                      this.strafeYawOffset = -((float)Math.max(1.0, this.strafeDegree.nextValue()));
                   }
                   break;
-               case f_85894169:
-                  if (mc.f_28396371.f_78826675 > this.targetBlockPos.m_32364273() + d && strafeYawOffset2 > 0.0F) {
+               case NORTH:
+                  if (mc.player.x > this.targetBlockPos.getX() + d && strafeYawOffset2 > 0.0F) {
                      this.strafeYawOffset = -((float)Math.max(1.0, this.strafeDegree.nextValue()));
-                  } else if (mc.f_28396371.f_78826675 < this.targetBlockPos.m_32364273() + d2 && strafeYawOffset2 < 0.0F) {
+                  } else if (mc.player.x < this.targetBlockPos.getX() + d2 && strafeYawOffset2 < 0.0F) {
                      this.strafeYawOffset = (float)Math.max(1.0, this.strafeDegree.nextValue());
                   }
             }
@@ -2816,7 +2779,7 @@ public class Scaffold
       }
 
       if (selectedValue.equals("Jump")) {
-         f += mc.f_28396371.f_41909716 % 2 == 0 ? 1.0F : 0.0F;
+         f += mc.player.ticks % 2 == 0 ? 1 : 0;
       }
 
       if (this.randomizeYaw.getValue() && (this.getYawRandomizeChance() > 0.0 || this.yawRandomizationTriggered)) {
@@ -2843,84 +2806,78 @@ public class Scaffold
 
       if (this.targetBlockPos == null) {
          return new TuplePair(new Rotation(f, pitch), true);
+      }
+
+      Block block = mc.world.getBlockState(this.targetBlockPos).getBlock();
+      if (this.shouldImproveRotation()
+         && (selectedValue.equals("None") || this.isAtBlockEdge())
+         && (!this.isTellyBridgeEnabled() || this.shouldRotateBackwardInTelly())) {
+         float f2 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f, 180.0F);
+         double d5 = this.targetBlockPos.getX() + block.getMinX();
+         double d6 = this.targetBlockPos.getX() + block.getMaxX();
+         double d7 = this.targetBlockPos.getY() + block.getMaxY();
+         double d8 = this.targetBlockPos.getZ() + block.getMinZ();
+         double d9 = this.targetBlockPos.getZ() + block.getMaxZ();
+         ArrayList list = new ArrayList();
+         Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
+         float f3 = 180.0F;
+         list.add(RotationUtil.getRotationsToPos(d5, d7, d8, previousRotation, 180.0F, f3, false).yaw);
+         previousRotation = ClientManagers.rotationController.getPreviousRotation();
+         float f5 = 180.0F;
+         list.add(RotationUtil.getRotationsToPos(d5, d7, d9, previousRotation, 180.0F, f5, false).yaw);
+         previousRotation = ClientManagers.rotationController.getPreviousRotation();
+         float f7 = 180.0F;
+         list.add(RotationUtil.getRotationsToPos(d6, d7, d8, previousRotation, 180.0F, f7, false).yaw);
+         previousRotation = ClientManagers.rotationController.getPreviousRotation();
+         float f9 = 180.0F;
+         list.add(RotationUtil.getRotationsToPos(d6, d7, d9, previousRotation, 180.0F, f9, false).yaw);
+         Collections.sort(list);
+         f = MathHelper.clamp(f2, (Float)list.get(0) + 0.5F, (Float)list.get(list.size() - 1) - 0.5F);
+         this.lastTargetYaw = shouldApplyStrafeYaw ? f - this.strafeYawOffset : f;
+      }
+
+      if (this.isStationaryTowering()) {
+         Vec3d positionEyes = mc.player.getEyePosition(1.0F);
+         double d10 = MathHelper.clamp(positionEyes.x, this.targetBlockPos.getX() + block.getMinX(), this.targetBlockPos.getX() + block.getMaxY());
+         double d11 = MathHelper.clamp(positionEyes.y, this.targetBlockPos.getY() + block.getMinY(), this.targetBlockPos.getY() + block.getMaxY() - 0.02);
+         double d12 = MathHelper.clamp(positionEyes.z, this.targetBlockPos.getZ() + block.getMinZ(), this.targetBlockPos.getZ() + block.getMaxZ());
+         Rotation previousRotation2 = ClientManagers.rotationController.getPreviousRotation();
+         float f11 = 180.0F;
+         Rotation rotationsToPos = RotationUtil.getRotationsToPos(d10, d11, d12, previousRotation2, 180.0F, f11, false);
+         if (new BlockPos(mc.player.x, mc.player.y - 1.0, mc.player.z).equalsXZ(this.targetBlockPos)) {
+            rotationsToPos.yaw = f;
+         }
+
+         rotationsToPos = RotationUtil.applyGcdFix(rotationsToPos, ClientManagers.rotationController.getPreviousRotation());
+         return new TuplePair(rotationsToPos, true);
       } else {
-         C_81592558 block = mc.f_26407825.m_77852500(this.targetBlockPos).m_41958956();
-         if (this.shouldImproveRotation()
-            && (selectedValue.equals("None") || this.isAtBlockEdge())
-            && (!this.isTellyBridgeEnabled() || this.shouldRotateBackwardInTelly())) {
-            float f2 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f, 180.0F);
-            double d5 = this.targetBlockPos.m_32364273() + block.m_48635736();
-            double d6 = this.targetBlockPos.m_32364273() + block.m_00876361();
-            double d7 = this.targetBlockPos.m_62825721() + block.m_34246495();
-            double d8 = this.targetBlockPos.m_23514936() + block.m_31019677();
-            double d9 = this.targetBlockPos.m_23514936() + block.m_61749209();
-            ArrayList list = new ArrayList();
-            Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
-            float f3 = 180.0F;
-            list.add(RotationUtil.getRotationsToPos(d5, d7, d8, previousRotation, 180.0F, f3, false).yaw);
-            previousRotation = ClientManagers.rotationController.getPreviousRotation();
-            float f5 = 180.0F;
-            list.add(RotationUtil.getRotationsToPos(d5, d7, d9, previousRotation, 180.0F, f5, false).yaw);
-            previousRotation = ClientManagers.rotationController.getPreviousRotation();
-            float f7 = 180.0F;
-            list.add(RotationUtil.getRotationsToPos(d6, d7, d8, previousRotation, 180.0F, f7, false).yaw);
-            previousRotation = ClientManagers.rotationController.getPreviousRotation();
-            float f9 = 180.0F;
-            list.add(RotationUtil.getRotationsToPos(d6, d7, d9, previousRotation, 180.0F, f9, false).yaw);
-            Collections.sort(list);
-            f = C_45510667.m_08389758(f2, (Float)list.get(0) + 0.5F, (Float)list.get(list.size() - 1) - 0.5F);
-            this.lastTargetYaw = shouldApplyStrafeYaw ? f - this.strafeYawOffset : f;
-         }
-
-         if (this.isStationaryTowering()) {
-            C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
-            double d10 = C_45510667.m_07556073(
-               positionEyes.f_96140729, this.targetBlockPos.m_32364273() + block.m_48635736(), this.targetBlockPos.m_32364273() + block.m_34246495()
-            );
-            double d11 = C_45510667.m_07556073(
-               positionEyes.f_95060918, this.targetBlockPos.m_62825721() + block.m_87001552(), this.targetBlockPos.m_62825721() + block.m_34246495() - 0.02
-            );
-            double d12 = C_45510667.m_07556073(
-               positionEyes.f_88390642, this.targetBlockPos.m_23514936() + block.m_31019677(), this.targetBlockPos.m_23514936() + block.m_61749209()
-            );
-            Rotation previousRotation2 = ClientManagers.rotationController.getPreviousRotation();
-            float f11 = 180.0F;
-            Rotation rotationsToPos = RotationUtil.getRotationsToPos(d10, d11, d12, previousRotation2, 180.0F, f11, false);
-            if (new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).equalsXZ(this.targetBlockPos)) {
-               rotationsToPos.yaw = f;
-            }
-
-            rotationsToPos = RotationUtil.applyGcdFix(rotationsToPos, ClientManagers.rotationController.getPreviousRotation());
-            return new TuplePair(rotationsToPos, true);
-         } else {
-            if (RotationUtil.isNearCardinalYaw(f)) {
-               if (this.staticPitchBool.getValue()
-                  && (!mc.f_58088711.f_94470987.m_70603120() || this.staticPitchAtJump.getValue())
-                  && !this.shouldIgnoreStaticPitchForClutch()) {
-                  if (!this.staticPitchRandomizeOnlyAtStart.getValue()) {
-                     this.staticPitch.nextValue();
-                  }
-
-                  float lastValue = (float)this.staticPitch.getLastValue();
-                  Rotation rotation = new Rotation(f, lastValue);
-                  return new TuplePair(this.applyMinimalMouseMovement(rotation), true);
-               }
-            } else if (this.staticPitchBoolDiagonal.getValue()
-               && (!mc.f_58088711.f_94470987.m_70603120() || this.staticPitchAtJumpDiagonal.getValue())
-               && !this.shouldIgnoreDiagonalStaticPitchForClutch()) {
-               if (!this.staticPitchRandomizeOnlyAtStartDiagonal.getValue()) {
-                  this.staticPitchDiagonal.nextValue();
+         if (RotationUtil.isNearCardinalYaw(f)) {
+            if (this.staticPitchBool.getValue()
+               && (!mc.options.jumpKey.isPressed() || this.staticPitchAtJump.getValue())
+               && !this.shouldIgnoreStaticPitchForClutch()) {
+               if (!this.staticPitchRandomizeOnlyAtStart.getValue()) {
+                  this.staticPitch.nextValue();
                }
 
-               float lastValue2 = (float)this.staticPitchDiagonal.getLastValue();
-               Rotation rotation2 = new Rotation(f, lastValue2);
-               return new TuplePair(this.applyMinimalMouseMovement(rotation2), true);
+               float lastValue = (float)this.staticPitch.getLastValue();
+               Rotation rotation = new Rotation(f, lastValue);
+               return new TuplePair(this.applyMinimalMouseMovement(rotation), true);
+            }
+         } else if (this.staticPitchBoolDiagonal.getValue()
+            && (!mc.options.jumpKey.isPressed() || this.staticPitchAtJumpDiagonal.getValue())
+            && !this.shouldIgnoreDiagonalStaticPitchForClutch()) {
+            if (!this.staticPitchRandomizeOnlyAtStartDiagonal.getValue()) {
+               this.staticPitchDiagonal.nextValue();
             }
 
-            return this.godBridge.getValue()
-               ? new TuplePair(new Rotation(f, RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw) ? 75.83F : 76.5F), true)
-               : new TuplePair(new Rotation(f, pitch), false);
+            float lastValue2 = (float)this.staticPitchDiagonal.getLastValue();
+            Rotation rotation2 = new Rotation(f, lastValue2);
+            return new TuplePair(this.applyMinimalMouseMovement(rotation2), true);
          }
+
+         return this.godBridge.getValue()
+            ? new TuplePair(new Rotation(f, RotationUtil.isNearCardinalYaw(Augustus.getInstance().getYawPitchHelper().realYaw) ? 75.83F : 76.5F), true)
+            : new TuplePair(new Rotation(f, pitch), false);
       }
    }
 
@@ -2928,8 +2885,7 @@ public class Scaffold
       if (this.minimalMouseMovement.getValue()) {
          long l = this.minimalMouseMoveIntervalMs;
          if (this.minimalMouseMoveTimer.reached(l)
-            && mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941).m_41958956().m_80029306()
-               != C_89604096.f_74758574) {
+            && mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().getMaterial() != Material.AIR) {
             this.minimalMouseMoveCounter.increment();
             int n = this.minimalMouseMoveDurationTicks;
             if (this.minimalMouseMoveCounter.hasReached(n)) {
@@ -2975,14 +2931,14 @@ public class Scaffold
                this.minimalMousePitchOffset -= f2;
                rotation2 = RotationUtil.applyGcdFix(
                   rotation.yaw + this.minimalMouseYawOffset,
-                  C_45510667.m_08389758(rotation.pitch + this.minimalMousePitchOffset, f3, f4),
+                  MathHelper.clamp(rotation.pitch + this.minimalMousePitchOffset, f3, f4),
                   ClientManagers.rotationController.getPreviousRotation()
                );
             } else if (rotation2.pitch <= f3) {
                this.minimalMousePitchOffset -= f2;
                rotation2 = RotationUtil.applyGcdFix(
                   rotation.yaw + this.minimalMouseYawOffset,
-                  C_45510667.m_08389758(rotation.pitch + this.minimalMousePitchOffset, f3, f4),
+                  MathHelper.clamp(rotation.pitch + this.minimalMousePitchOffset, f3, f4),
                   ClientManagers.rotationController.getPreviousRotation()
                );
             } else {
@@ -3059,39 +3015,40 @@ public class Scaffold
          float f7 = RotationUtil.applyPitchGcd(first.pitch, ClientManagers.rotationController.getPreviousRotation().pitch);
          RandomizedRangeSettings randomizedRangeSettings2 = this.getActivePitchAcceleration();
          float f8 = ClientManagers.rotationController.getPreviousRotation().pitch - ClientManagers.rotationController.getLastTickRotation().pitch;
-         rotation = new Rotation(f6, rotationUtil6.stepPitchAccelerated(f2, yaw2, f7, randomizedRangeSettings2, f8));
+         float f10 = yaw2;
+         rotation = new Rotation(f6, rotationUtil6.stepPitchAccelerated(f2, f10, f7, randomizedRangeSettings2, f8));
       }
 
       if ((Boolean)tuplePair.getSecond()) {
          float pitch = rotation.pitch;
-         this.applyScaffoldRotation(rotation.yaw, pitch, (C_24654288)null, false);
+         this.applyScaffoldRotation(rotation.yaw, pitch, (HitResult)null, false);
       } else {
          float yaw4 = rotation.yaw;
          float pitch2 = rotation.pitch;
          if (this.targetBlockPos == null) {
-            this.applyScaffoldRotation(yaw4, pitch2, (C_24654288)null);
+            this.applyScaffoldRotation(yaw4, pitch2, (HitResult)null);
          } else {
             if (this.isStationaryTowering()) {
-               this.applyScaffoldRotation(yaw4, pitch2, (C_24654288)null);
+               this.applyScaffoldRotation(yaw4, pitch2, (HitResult)null);
             } else {
                if (this.godBridge.getValue()) {
-                  this.applyScaffoldRotation(yaw4, pitch2, (C_24654288)null);
+                  this.applyScaffoldRotation(yaw4, pitch2, (HitResult)null);
                   return;
                }
 
                if (this.recycleRotation.getValue()) {
-                  C_24654288 hit = RayCastUtil.rayCast(1.0F, yaw4, pitch2);
+                  HitResult hit = RayCastUtil.rayCast(1.0F, yaw4, pitch2);
                   boolean flag4 = !this.intave.getValue()
                      && this.towerWhileMoving.getValue()
-                     && hit.m_76126067() != null
-                     && !mc.f_28396371.f_47825615
-                     && mc.f_28396371.f_31030949 - hit.m_76126067().m_62825721() > 2.0
-                     && mc.f_28396371.f_31030949 - hit.m_76126067().m_62825721() < 2.5;
-                  if (hit.f_92820457 == C_25850426.f_13890456
-                     && BlockUtil.isSolidBlock(hit.m_76126067())
-                     && hit.f_72698539 != C_28786548.f_49145803
-                     && (flag4 ? hit.f_72698539 == C_28786548.f_59813843 : hit.f_72698539 != C_28786548.f_59813843)
-                     && this.targetBlockPos.equalsPos(hit.m_76126067())) {
+                     && hit.getPos() != null
+                     && !mc.player.onGround
+                     && mc.player.y - hit.getPos().getY() > 2.0
+                     && mc.player.y - hit.getPos().getY() < 2.5;
+                  if (hit.type == Type.BLOCK
+                     && BlockUtil.isSolidBlock(hit.getPos())
+                     && hit.face != Direction.DOWN
+                     && (flag4 ? hit.face == Direction.UP : hit.face != Direction.UP)
+                     && this.targetBlockPos.equalsPos(hit.getPos())) {
                      this.applyScaffoldRotation(yaw4, pitch2, hit);
                      return;
                   }
@@ -3112,20 +3069,20 @@ public class Scaffold
                   for (float i = 15.0F; i < (!this.intave.getValue() && !this.otherRotation.getValue() ? 90 : 85); i += 0.04F) {
                      float f14 = RotationUtil.applyPitchGcd(i, ClientManagers.rotationController.getPreviousRotation().pitch);
                      if (f14 != f13) {
-                        C_24654288 hit2 = RayCastUtil.rayCast(1.0F, yaw4, f14);
+                        HitResult hit2 = RayCastUtil.rayCast(1.0F, yaw4, f14);
                         if (hit2 != null) {
                            boolean flag6 = !this.intave.getValue()
                               && this.towerWhileMoving.getValue()
-                              && hit2.m_76126067() != null
-                              && !mc.f_28396371.f_47825615
-                              && mc.f_28396371.f_31030949 - hit2.m_76126067().m_62825721() > 2.0
-                              && mc.f_28396371.f_31030949 - hit2.m_76126067().m_62825721() < 2.5;
-                           if (hit2.f_92820457 == C_25850426.f_13890456
-                              && BlockUtil.isSolidBlock(hit2.m_76126067())
-                              && hit2.f_72698539 != C_28786548.f_49145803
-                              && (flag6 ? hit2.f_72698539 == C_28786548.f_59813843 : hit2.f_72698539 != C_28786548.f_59813843)
-                              && this.targetBlockPos.equalsPos(hit2.m_76126067())
-                              && (hit2.f_94083482.f_95060918 % 1.0 < 0.88 && hit2.f_94083482.f_95060918 % 1.0 > 0.18 || !this.intave.getValue())) {
+                              && hit2.getPos() != null
+                              && !mc.player.onGround
+                              && mc.player.y - hit2.getPos().getY() > 2.0
+                              && mc.player.y - hit2.getPos().getY() < 2.5;
+                           if (hit2.type == Type.BLOCK
+                              && BlockUtil.isSolidBlock(hit2.getPos())
+                              && hit2.face != Direction.DOWN
+                              && (flag6 ? hit2.face == Direction.UP : hit2.face != Direction.UP)
+                              && this.targetBlockPos.equalsPos(hit2.getPos())
+                              && (hit2.facePos.y % 1.0 < 0.88 && hit2.facePos.y % 1.0 > 0.18 || !this.intave.getValue())) {
                               list.add(new ScaffoldRaycastResult(hit2, f14));
                            }
                         }
@@ -3138,29 +3095,24 @@ public class Scaffold
                   if (scaffoldRaycastResult != null) {
                      TuplePair tuplePair2 = this.clampPitchCorrection(scaffoldRaycastResult, yaw4);
                      float first2 = (Float)tuplePair2.getFirst();
-                     this.applyScaffoldRotation(yaw4, first2, (C_24654288)tuplePair2.getSecond(), true);
+                     this.applyScaffoldRotation(yaw4, first2, (HitResult)tuplePair2.getSecond(), true);
                      return;
                   }
 
                   if (this.extraBlockSearch.getValue()
                      && (!this.extraBlockSearchOnlyAtClutch.getValue() || this.isBlockClutching())
-                     && mc.f_26407825
-                        .m_96987242(mc.f_28396371, mc.f_28396371.m_41837471().m_64578311(0.0, -0.5, 0.0).m_76425512(-0.001, 0.0, -0.001))
-                        .isEmpty()
-                     && mc.f_28396371.f_47825615) {
+                     && mc.world.getCollisions(mc.player, mc.player.getShape().moved(0.0, -0.5, 0.0).grown(-0.001, 0.0, -0.001)).isEmpty()
+                     && mc.player.onGround) {
                      int n = Math.min(30, (int)this.yawSpeed.getMaxValue());
-                     C_32594356 pos = new C_32594356(
-                        mc.f_28396371.f_78826675 + mc.f_28396371.f_24826402,
-                        mc.f_28396371.f_31030949 - 0.5,
-                        mc.f_28396371.f_97691941 + mc.f_28396371.f_21201587
-                     );
+                     BlockPos pos = new BlockPos(mc.player.x + mc.player.velocityX, mc.player.y - 0.5, mc.player.z + mc.player.velocityZ);
                      int n2 = n * 2;
-                     ArrayList<Float> list2 = new ArrayList();
+                     ArrayList list2 = new ArrayList();
                      byte b2 = 0;
                      float f16 = ClientManagers.rotationController.getPreviousRotation().yaw + n;
                      float f17 = ClientManagers.rotationController.getPreviousRotation().yaw - n;
+                     int j = 0;
 
-                     for (int j = 0; n2 > 0; n2--) {
+                     while (n2 > 0) {
                         if (b2 == 0) {
                            float f18 = yaw4 + ++j;
                            float f19 = yaw4 - j;
@@ -3184,9 +3136,11 @@ public class Scaffold
                            n2--;
                            list2.add(yaw4 + j);
                         }
+
+                        n2--;
                      }
 
-                     for (float f20 : list2) {
+                     for (float f20 : (Iterable<Float>)(Iterable)list2) {
                         list.clear();
                         f13 = 0.0F;
                         float f21 = RotationUtil.applyYawGcd(f20, ClientManagers.rotationController.getPreviousRotation().yaw);
@@ -3194,16 +3148,15 @@ public class Scaffold
                         for (float k = 15.0F; k < (!this.intave.getValue() && !this.otherRotation.getValue() ? 90 : 85); k += 0.04F) {
                            float f22 = RotationUtil.applyPitchGcd(k, ClientManagers.rotationController.getPreviousRotation().pitch);
                            if (f22 != f13) {
-                              C_24654288 hit4 = RayCastUtil.rayCast(1.0F, f21, f22);
-                              if (hit4.f_92820457 == C_25850426.f_13890456
-                                 && BlockUtil.isSolidBlock(hit4.m_76126067())
-                                 && hit4.f_72698539 != C_28786548.f_49145803
-                                 && hit4.f_72698539 != C_28786548.f_59813843
+                              HitResult hit4 = RayCastUtil.rayCast(1.0F, f21, f22);
+                              if (hit4.type == Type.BLOCK
+                                 && BlockUtil.isSolidBlock(hit4.getPos())
+                                 && hit4.face != Direction.DOWN
+                                 && hit4.face != Direction.UP
                                  && (
-                                    hit4.m_76126067().m_39481470(hit4.f_72698539).equalsXZ(pos) && !this.sameYBlockJumpActive
-                                       || hit4.m_76126067().equalsPos(this.targetBlockPos)
+                                    hit4.getPos().offset(hit4.face).equalsXZ(pos) && !this.sameYBlockJumpActive || hit4.getPos().equalsPos(this.targetBlockPos)
                                  )
-                                 && (hit4.f_94083482.f_95060918 % 1.0 < 0.88 && hit4.f_94083482.f_95060918 % 1.0 > 0.18 || !this.intave.getValue())) {
+                                 && (hit4.facePos.y % 1.0 < 0.88 && hit4.facePos.y % 1.0 > 0.18 || !this.intave.getValue())) {
                                  list.add(new ScaffoldRaycastResult(hit4, f22));
                               }
                            }
@@ -3215,7 +3168,7 @@ public class Scaffold
                         if (scaffoldRaycastResult != null) {
                            TuplePair tuplePair3 = this.clampPitchCorrection(scaffoldRaycastResult, f21);
                            float first3 = (Float)tuplePair3.getFirst();
-                           this.applyScaffoldRotation(f21, first3, (C_24654288)tuplePair3.getSecond(), true);
+                           this.applyScaffoldRotation(f21, first3, (HitResult)tuplePair3.getSecond(), true);
                            return;
                         }
                      }
@@ -3225,7 +3178,7 @@ public class Scaffold
                }
             }
 
-            this.applyScaffoldRotation(yaw4, pitch2, (C_24654288)null);
+            this.applyScaffoldRotation(yaw4, pitch2, (HitResult)null);
          }
       }
    }
@@ -3233,21 +3186,21 @@ public class Scaffold
    private TuplePair clampPitchCorrection(ScaffoldRaycastResult scaffoldRaycastResult, float f) {
       if (this.maxPitchCorrection.getValue() == 180.0) {
          return new TuplePair(scaffoldRaycastResult.pitch, scaffoldRaycastResult.hitResult);
-      } else {
-         C_24654288 hitResult = scaffoldRaycastResult.hitResult;
-         float f2 = this.isBlockClutching() ? (float)this.maxPitchCorrectionAtBlockClutch.getValue() : (float)this.maxPitchCorrection.getValue();
-         float f3 = C_45510667.m_08389758(
-            scaffoldRaycastResult.pitch,
-            ClientManagers.rotationController.getPreviousRotation().pitch - f2,
-            ClientManagers.rotationController.getPreviousRotation().pitch + f2
-         );
-         if (f3 != scaffoldRaycastResult.pitch) {
-            f3 = RotationUtil.applyPitchGcd(f3, ClientManagers.rotationController.getPreviousRotation().pitch);
-            hitResult = RayCastUtil.rayCast(1.0F, f, f3);
-         }
-
-         return new TuplePair(f3, hitResult);
       }
+
+      HitResult hitResult = scaffoldRaycastResult.hitResult;
+      float f2 = this.isBlockClutching() ? (float)this.maxPitchCorrectionAtBlockClutch.getValue() : (float)this.maxPitchCorrection.getValue();
+      float f3 = MathHelper.clamp(
+         scaffoldRaycastResult.pitch,
+         ClientManagers.rotationController.getPreviousRotation().pitch - f2,
+         ClientManagers.rotationController.getPreviousRotation().pitch + f2
+      );
+      if (f3 != scaffoldRaycastResult.pitch) {
+         f3 = RotationUtil.applyPitchGcd(f3, ClientManagers.rotationController.getPreviousRotation().pitch);
+         hitResult = RayCastUtil.rayCast(1.0F, f, f3);
+      }
+
+      return new TuplePair(f3, hitResult);
    }
 
    private boolean isBlockClutching() {
@@ -3255,14 +3208,12 @@ public class Scaffold
    }
 
    private boolean checkBlockClutchState(boolean flag) {
-      if (mc.f_28396371.f_47825615) {
+      if (mc.player.onGround) {
          return false;
-      } else if (mc.f_28396371.f_80036488 > 3.0F) {
+      } else if (mc.player.fallDistance > 3.0F) {
          return true;
       } else {
-         return mc.f_28396371.f_51635995 != 0
-            ? true
-            : mc.f_28396371.f_31030949 < mc.f_28396371.lastGroundY + (flag ? 0.5 : 0.9) && mc.f_28396371.f_35148123 < 0.0;
+         return mc.player.damagedTimer != 0 ? true : mc.player.y < mc.player.lastGroundY + (flag ? 0.5 : 0.9) && mc.player.velocityY < 0.0;
       }
    }
 
@@ -3278,118 +3229,117 @@ public class Scaffold
       return this.ignoreStaticPitchForBlockClutchesDiagonal.getValue() && this.staticPitchBoolDiagonal.getValue() ? this.isBlockClutching() : false;
    }
 
-   private ScaffoldRaycastResult selectBestPitchCandidate(ArrayList<ScaffoldRaycastResult> list, float f) {
+   private ScaffoldRaycastResult selectBestPitchCandidate(ArrayList list, float f) {
       if (list.isEmpty()) {
          return null;
-      } else {
-         String str = this.pitchSelection.getSelectedValue();
-         switch (str) {
-            case "Nearest":
-               list.sort(Comparator.comparingDouble(obj -> this.getPitchDeltaScore((ScaffoldRaycastResult)obj)));
-               return (ScaffoldRaycastResult)list.get(0);
-            case "Furthest":
-               list.sort(Comparator.comparingDouble(obj2 -> this.scoreFurthestPitchCandidate((ScaffoldRaycastResult)obj2)));
-               return (ScaffoldRaycastResult)list.get(0);
-            case "Highest":
-               ScaffoldRaycastResult scaffoldRaycastResult = null;
+      }
 
-               for (ScaffoldRaycastResult scaffoldRaycastResult2 : list) {
-                  if (scaffoldRaycastResult2 != null && (scaffoldRaycastResult == null || scaffoldRaycastResult2.pitch > scaffoldRaycastResult.pitch)) {
-                     scaffoldRaycastResult = scaffoldRaycastResult2;
-                  }
+      switch (this.pitchSelection.getSelectedValue()) {
+         case "Nearest":
+            list.sort(Comparator.comparingDouble(obj -> this.getPitchDeltaScore((ScaffoldRaycastResult)obj)));
+            return (ScaffoldRaycastResult)list.get(0);
+         case "Furthest":
+            list.sort(Comparator.comparingDouble(obj2 -> this.scoreFurthestPitchCandidate((ScaffoldRaycastResult)obj2)));
+            return (ScaffoldRaycastResult)list.get(0);
+         case "Highest":
+            ScaffoldRaycastResult scaffoldRaycastResult = null;
+
+            for (ScaffoldRaycastResult scaffoldRaycastResult2 : (Iterable<ScaffoldRaycastResult>)(Iterable)list) {
+               if (scaffoldRaycastResult2 != null && (scaffoldRaycastResult == null || scaffoldRaycastResult2.pitch > scaffoldRaycastResult.pitch)) {
+                  scaffoldRaycastResult = scaffoldRaycastResult2;
                }
+            }
 
-               return scaffoldRaycastResult;
-            case "Lowest":
-               ScaffoldRaycastResult scaffoldRaycastResult3 = null;
+            return scaffoldRaycastResult;
+         case "Lowest":
+            ScaffoldRaycastResult scaffoldRaycastResult3 = null;
 
-               for (ScaffoldRaycastResult scaffoldRaycastResult4 : list) {
-                  if (scaffoldRaycastResult4 != null && (scaffoldRaycastResult3 == null || scaffoldRaycastResult4.pitch < scaffoldRaycastResult3.pitch)) {
-                     scaffoldRaycastResult3 = scaffoldRaycastResult4;
-                  }
+            for (ScaffoldRaycastResult scaffoldRaycastResult4 : (Iterable<ScaffoldRaycastResult>)(Iterable)list) {
+               if (scaffoldRaycastResult4 != null && (scaffoldRaycastResult3 == null || scaffoldRaycastResult4.pitch < scaffoldRaycastResult3.pitch)) {
+                  scaffoldRaycastResult3 = scaffoldRaycastResult4;
                }
+            }
 
-               return scaffoldRaycastResult3;
-            case "Mid":
-               list.sort(Comparator.comparingDouble(obj3 -> this.scoreMidPitchCandidate(f, (ScaffoldRaycastResult)obj3)));
-               return (ScaffoldRaycastResult)list.get(0);
-            case "Random":
-               return (ScaffoldRaycastResult)list.get(DefaultRandomGenerator.instance.nextInt(0, list.size() - 1));
-            default:
-               return null;
-         }
+            return scaffoldRaycastResult3;
+         case "Mid":
+            list.sort(Comparator.comparingDouble(obj3 -> this.scoreMidPitchCandidate(f, (ScaffoldRaycastResult)obj3)));
+            return (ScaffoldRaycastResult)list.get(0);
+         case "Random":
+            return (ScaffoldRaycastResult)list.get(DefaultRandomGenerator.instance.nextInt(0, list.size() - 1));
+         default:
+            return null;
       }
    }
 
    private float computeYawRandomOffset(boolean flag) {
       if (Math.random() * 100.0 > (flag ? this.randomizeYawChanceWhilePitchRotation.getValue() : this.getYawRandomizeChance())) {
          return 0.0F;
-      } else {
-         float f;
-         if (this.otherYawRandomization.getValue()) {
-            double d = mc.f_28396371.f_41909716 * 0.75;
-            double d2 = 0.2;
-            double d3 = -0.2;
-            f = (float)Math.sin(d + DefaultRandomGenerator.instance.nextFloat(d3, d2)) * 0.75F;
-         } else {
-            f = DefaultRandomGenerator.instance.nextFloat(-this.randomizeYawVal.getLastValue(), this.randomizeYawVal.nextValue());
-         }
-
-         if (this.yawRandomizeCounter.hasReached(this.randomizeYawInterval.getLastIntValue())) {
-            this.yawRandomizeCounter.reset();
-            this.randomizeYawInterval.nextValue();
-            this.randomizeYawVal.nextValue();
-            this.yawRandomizationTriggered = false;
-         }
-
-         return f;
       }
+
+      float f;
+      if (this.otherYawRandomization.getValue()) {
+         double d = mc.player.ticks * 0.75;
+         double d2 = 0.2;
+         double d3 = -0.2;
+         f = (float)Math.sin(d + DefaultRandomGenerator.instance.nextFloat(d3, d2)) * 0.75F;
+      } else {
+         f = DefaultRandomGenerator.instance.nextFloat(-this.randomizeYawVal.getLastValue(), this.randomizeYawVal.nextValue());
+      }
+
+      if (this.yawRandomizeCounter.hasReached(this.randomizeYawInterval.getLastIntValue())) {
+         this.yawRandomizeCounter.reset();
+         this.randomizeYawInterval.nextValue();
+         this.randomizeYawVal.nextValue();
+         this.yawRandomizationTriggered = false;
+      }
+
+      return f;
    }
 
    public float computePitchRandomOffset(boolean flag) {
       if (Math.random() * 100.0 > (flag ? this.randomizePitchChanceWhileYawRotation.getValue() : this.getPitchRandomizeChance())) {
          return 0.0F;
-      } else {
-         float f;
-         if (this.otherYawRandomization.getValue()) {
-            double d = mc.f_28396371.f_41909716 * 0.75;
-            double d2 = 0.2;
-            double d3 = -0.2;
-            f = (float)Math.sin(d + DefaultRandomGenerator.instance.nextFloat(d3, d2) + 1000.0) * 0.75F;
-         } else {
-            f = DefaultRandomGenerator.instance.nextFloat(-this.randomizePitchVal.getLastValue(), this.randomizePitchVal.nextValue());
-         }
-
-         if (this.pitchRandomizeCounter.hasReached(this.randomizePitchInterval.getLastIntValue())) {
-            this.pitchRandomizeCounter.reset();
-            this.randomizePitchInterval.nextValue();
-            this.randomizePitchVal.nextValue();
-            this.pitchRandomizationTriggered = false;
-         }
-
-         return f;
       }
+
+      float f;
+      if (this.otherYawRandomization.getValue()) {
+         double d = mc.player.ticks * 0.75;
+         double d2 = 0.2;
+         double d3 = -0.2;
+         f = (float)Math.sin(d + DefaultRandomGenerator.instance.nextFloat(d3, d2) + 1000.0) * 0.75F;
+      } else {
+         f = DefaultRandomGenerator.instance.nextFloat(-this.randomizePitchVal.getLastValue(), this.randomizePitchVal.nextValue());
+      }
+
+      if (this.pitchRandomizeCounter.hasReached(this.randomizePitchInterval.getLastIntValue())) {
+         this.pitchRandomizeCounter.reset();
+         this.randomizePitchInterval.nextValue();
+         this.randomizePitchVal.nextValue();
+         this.pitchRandomizationTriggered = false;
+      }
+
+      return f;
    }
 
    private double getYawRandomizeChance() {
-      C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941);
-      return mc.f_26407825.m_64558657(pos) ? this.randomizeYawChanceOnAir.getValue() : this.randomizeYawChanceOnBlock.getValue();
+      BlockPos pos = new BlockPos(mc.player.x, mc.player.y - 0.5, mc.player.z);
+      return mc.world.isAir(pos) ? this.randomizeYawChanceOnAir.getValue() : this.randomizeYawChanceOnBlock.getValue();
    }
 
    private double getPitchRandomizeChance() {
-      C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941);
-      return mc.f_26407825.m_64558657(pos) ? this.randomizePitchChanceInAir.getValue() : this.randomizePitchChanceOnBlock.getValue();
+      BlockPos pos = new BlockPos(mc.player.x, mc.player.y - 0.5, mc.player.z);
+      return mc.world.isAir(pos) ? this.randomizePitchChanceInAir.getValue() : this.randomizePitchChanceOnBlock.getValue();
    }
 
-   private void applyScaffoldRotation(float f, float f2, C_24654288 hit) {
+   private void applyScaffoldRotation(float f, float f2, HitResult hit) {
       this.applyScaffoldRotation(f, f2, hit, false);
    }
 
-   private void applyScaffoldRotation(float f, float f2, C_24654288 hit, boolean flag) {
+   private void applyScaffoldRotation(float f, float f2, HitResult hit, boolean flag) {
       this.applyScaffoldRotation(f, f2, hit, flag, false);
    }
 
-   private void applyScaffoldRotation(float f, float f2, C_24654288 hit, boolean flag, boolean flag2) {
+   private void applyScaffoldRotation(float f, float f2, HitResult hit, boolean flag, boolean flag2) {
       this.rotationUtil.updateLastRotationSpeeds(new Rotation(f, f2), ClientManagers.rotationController.getPreviousRotation());
       this.overrideRayTrace = hit;
       if (this.randomizeYaw.getValue()
@@ -3449,9 +3399,9 @@ public class Scaffold
    }
 
    private double getHitCenterOffset(ScaffoldRaycastResult scaffoldRaycastResult, float f) {
-      C_24654288 hit = RayCastUtil.rayCast(1.0F, f, scaffoldRaycastResult.pitch);
-      if (hit != null && hit.m_76126067() != null && hit.f_94083482 != null) {
-         double d = hit.f_94083482.f_95060918 % 1.0;
+      HitResult hit = RayCastUtil.rayCast(1.0F, f, scaffoldRaycastResult.pitch);
+      if (hit != null && hit.getPos() != null && hit.facePos != null) {
+         double d = hit.facePos.y % 1.0;
          return Math.abs(0.5 - d);
       } else {
          return 100.0;
@@ -3466,19 +3416,14 @@ public class Scaffold
       if (this.isToweringWhileMoving()) {
          return true;
       } else {
-         return this.edgeRotateCheck.getValue() && this.targetBlockPos != null
-            ? this.isOutsideTargetBlockBounds() || this.isPredictedOutsideNextBlock(f)
-            : mc.f_26407825
-               .isAirBlock(
-                  C_45510667.m_80489169(mc.f_28396371.f_78826675),
-                  C_45510667.m_80489169(mc.f_28396371.f_31030949 - 0.5),
-                  C_45510667.m_80489169(mc.f_28396371.f_97691941)
-               );
+         return !this.edgeRotateCheck.getValue() || this.targetBlockPos == null
+            ? mc.world.isAirBlock(MathHelper.floor(mc.player.x), MathHelper.floor(mc.player.y - 0.5), MathHelper.floor(mc.player.z))
+            : this.isOutsideTargetBlockBounds() || this.isPredictedOutsideNextBlock(f);
       }
    }
 
    private boolean isToweringWhileMoving() {
-      return !mc.f_28396371.f_47825615 && this.towerWhileMoving.getValue() && MoveUtil.isMoving() && mc.f_28396371.f_31030949 - mc.f_28396371.lastGroundY > 1.0;
+      return !mc.player.onGround && this.towerWhileMoving.getValue() && MoveUtil.isMoving() && mc.player.y - mc.player.lastGroundY > 1.0;
    }
 
    private void setMoonWalkLeftStrafe(EventMoveInput event) {
@@ -3542,9 +3487,8 @@ public class Scaffold
          this.moonWalkDirChangeTicks = 0;
          this.directionChangeDelay.nextValue();
          if (this.directionChangeDelay.getLastIntValue() > 0
-            && mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941).m_41958956().m_80029306()
-               == C_89604096.f_74758574
-            && mc.f_28396371.f_47825615) {
+            && mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().getMaterial() == Material.AIR
+            && mc.player.onGround) {
             this.moonWalkDirChangeTicks = 100;
          }
       }
@@ -3559,30 +3503,30 @@ public class Scaffold
    }
 
    public boolean isPredictedOutsideNextBlock(float f) {
-      double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.f_28396371, f);
-      C_32594356 pos = this.findNextRaytracedBlockPos();
+      double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.player, f);
+      BlockPos pos = this.findNextRaytracedBlockPos();
       if (pos == null) {
          return false;
-      } else {
-         double d = pos.m_32364273() + 1.285;
-         double d2 = pos.m_32364273() - 0.285;
-         double d3 = pos.m_23514936() + 1.285;
-         double d4 = pos.m_23514936() - 0.285;
-         return doubles[0] > d || doubles[0] < d2 || doubles[2] > d3 || doubles[2] < d4;
       }
+
+      double d = pos.getX() + 1.285;
+      double d2 = pos.getX() - 0.285;
+      double d3 = pos.getZ() + 1.285;
+      double d4 = pos.getZ() - 0.285;
+      return doubles[0] > d || doubles[0] < d2 || doubles[2] > d3 || doubles[2] < d4;
    }
 
-   private C_32594356 findNextRaytracedBlockPos() {
+   private BlockPos findNextRaytracedBlockPos() {
       ArrayList list = new ArrayList();
 
       for (float i = 15.0F; i < (!this.intave.getValue() && !this.otherRotation.getValue() ? 90 : 85); i += 0.05F) {
          float[] floats = new float[]{ClientManagers.rotationController.getPreviousRotation().yaw, i};
-         C_24654288 hit = mc.f_28396371.rayTraceCustom(4.5, 2.0F, ClientManagers.rotationController.getPreviousRotation().yaw, floats[1]);
-         if (hit.f_92820457 == C_25850426.f_13890456
-            && BlockUtil.isSolidBlock(hit.m_76126067())
-            && hit.f_72698539 != C_28786548.f_49145803
-            && hit.f_72698539 != C_28786548.f_59813843
-            && (hit.f_94083482.f_95060918 % 1.0 < 0.65 && hit.f_94083482.f_95060918 % 1.0 > 0.35 || !this.intave.getValue())) {
+         HitResult hit = mc.player.rayTraceCustom(4.5, 2.0F, ClientManagers.rotationController.getPreviousRotation().yaw, floats[1]);
+         if (hit.type == Type.BLOCK
+            && BlockUtil.isSolidBlock(hit.getPos())
+            && hit.face != Direction.DOWN
+            && hit.face != Direction.UP
+            && (hit.facePos.y % 1.0 < 0.65 && hit.facePos.y % 1.0 > 0.35 || !this.intave.getValue())) {
             list.add(floats[1]);
          }
       }
@@ -3595,23 +3539,23 @@ public class Scaffold
             floats2[0] = ClientManagers.rotationController.getPreviousRotation().yaw;
          }
 
-         C_24654288 hit2 = mc.f_28396371.rayTraceCustom(4.5, 2.0F, floats2[0], floats2[1]);
-         C_28786548 sideHit = hit2.f_72698539;
-         C_32594356 blockPos = hit2.m_76126067();
-         if (sideHit == C_28786548.f_13837784) {
-            return blockPos.m_78204897(1, 0, 0);
+         HitResult hit2 = mc.player.rayTraceCustom(4.5, 2.0F, floats2[0], floats2[1]);
+         Direction sideHit = hit2.face;
+         BlockPos blockPos = hit2.getPos();
+         if (sideHit == Direction.EAST) {
+            return blockPos.add(1, 0, 0);
          }
 
-         if (sideHit == C_28786548.f_22873477) {
-            return blockPos.m_78204897(-1, 0, 0);
+         if (sideHit == Direction.WEST) {
+            return blockPos.add(-1, 0, 0);
          }
 
-         if (sideHit == C_28786548.f_85894169) {
-            return blockPos.m_78204897(0, 0, -1);
+         if (sideHit == Direction.NORTH) {
+            return blockPos.add(0, 0, -1);
          }
 
-         if (sideHit == C_28786548.f_69435489) {
-            return blockPos.m_78204897(0, 0, 1);
+         if (sideHit == Direction.SOUTH) {
+            return blockPos.add(0, 0, 1);
          }
       }
 
@@ -3623,32 +3567,32 @@ public class Scaffold
    }
 
    private boolean shouldRotateBackwardInTelly() {
-      return (mc.f_28396371.f_47825615 || mc.f_28396371.airTicks >= 1)
-         && (!mc.f_28396371.f_47825615 || PlayerUtil.predictPlayerPosition(0, mc.f_28396371)[9] != 1.0 || !MoveUtil.hasHorizontalMotion());
+      return (mc.player.onGround || mc.player.airTicks >= 1)
+         && (!mc.player.onGround || PlayerUtil.predictPlayerPosition(0, mc.player)[9] != 1.0 || !MoveUtil.hasHorizontalMotion());
    }
 
    private int countVoxelStepsToTarget(BlockPlacementData blockPlacementData2, double d, double d2) {
       if (blockPlacementData2 != null && blockPlacementData2.getBlockPos() != null) {
-         C_32594356 blockPos = blockPlacementData2.getBlockPos();
-         C_94584382 hitVec = blockPlacementData2.getHitVec();
-         double d3 = blockPos.m_62825721() + 0.5;
-         double d4 = d - (blockPos.m_32364273() + hitVec.f_96140729);
+         BlockPos blockPos = blockPlacementData2.getBlockPos();
+         Vec3d hitVec = blockPlacementData2.getHitVec();
+         double d3 = blockPos.getY() + 0.5;
+         double d4 = d - (blockPos.getX() + hitVec.x);
          double d5 = 0.0;
-         double d6 = d2 - (blockPos.m_23514936() + hitVec.f_88390642);
-         float f = (float)(C_45510667.m_25598974(d6, d4) * 180.0 / Math.PI - 90.0);
-         float f2 = (float)(-(C_45510667.m_25598974(0.0, C_45510667.m_14578936(d4 * d4 + d6 * d6)) * 180.0 / Math.PI));
+         double d6 = d2 - (blockPos.getZ() + hitVec.z);
+         float f = (float)(MathHelper.fastAtan2(d6, d4) * 180.0 / Math.PI - 90.0);
+         float f2 = (float)(-(MathHelper.fastAtan2(0.0, MathHelper.sqrt(d4 * d4 + d6 * d6)) * 180.0 / Math.PI));
          float f3 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f, 180.0F);
          float f4 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().pitch, f2, 180.0F);
-         C_94584382 vectorForRotation = mc.f_28396371.m_17149604(f4, f3);
-         double xCoord = vectorForRotation.f_96140729;
-         double yCoord = vectorForRotation.f_95060918;
-         double zCoord = vectorForRotation.f_88390642;
-         int n = C_45510667.m_80489169(d);
-         int n2 = C_45510667.m_80489169(d3);
-         int n3 = C_45510667.m_80489169(d2);
-         int x2 = blockPos.m_32364273();
-         int y2 = blockPos.m_62825721();
-         int z = blockPos.m_23514936();
+         Vec3d vectorForRotation = mc.player.getRotationVector(f4, f3);
+         double xCoord = vectorForRotation.x;
+         double yCoord = vectorForRotation.y;
+         double zCoord = vectorForRotation.z;
+         int n = MathHelper.floor(d);
+         int n2 = MathHelper.floor(d3);
+         int n3 = MathHelper.floor(d2);
+         int x2 = blockPos.getX();
+         int y2 = blockPos.getY();
+         int z = blockPos.getZ();
          int n4 = Integer.signum((int)Math.round(xCoord * 1000.0));
          int n5 = Integer.signum((int)Math.round(yCoord * 1000.0));
          int n6 = Integer.signum((int)Math.round(zCoord * 1000.0));
@@ -3711,11 +3655,11 @@ public class Scaffold
    }
 
    public BlockPlacementData findBlockPlacementData() {
-      if (Math.abs(mc.f_28396371.f_21201587) < 1.0E-6 && Math.abs(mc.f_28396371.f_24826402) < 1.0E-6) {
+      if (Math.abs(mc.player.velocityZ) < 1.0E-6 && Math.abs(mc.player.velocityX) < 1.0E-6) {
          for (int i = 1; i < 4; i++) {
-            C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - i, mc.f_28396371.f_97691941);
+            BlockPos pos = new BlockPos(mc.player.x, mc.player.y - i, mc.player.z);
             if (BlockUtil.isSolidBlock(pos)) {
-               return new BlockPlacementData(pos, C_28786548.f_59813843, new C_94584382(pos.m_32364273() + 0.5, pos.m_62825721() + 1, pos.m_23514936() + 0.5));
+               return new BlockPlacementData(pos, Direction.UP, new Vec3d(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5));
             }
          }
       }
@@ -3730,64 +3674,49 @@ public class Scaffold
       }
 
       float f = lookForward ? -180.0F : 0.0F;
-      C_94584382 vectorForRotation = mc.f_28396371
-         .m_17149604(Augustus.getInstance().getYawPitchHelper().realPitch, Augustus.getInstance().getYawPitchHelper().realYaw - 180.0F + f);
-      double d = (
-            mc.f_28396371.f_09368719 - mc.f_28396371.f_78826675 == 0.0 ? vectorForRotation.f_96140729 : mc.f_28396371.f_09368719 - mc.f_28396371.f_78826675
-         )
-         * 2.0;
-      double d2 = (
-            mc.f_28396371.f_84066837 - mc.f_28396371.f_97691941 == 0.0 ? vectorForRotation.f_88390642 : mc.f_28396371.f_84066837 - mc.f_28396371.f_97691941
-         )
-         * 2.0;
+      float f2 = f;
+      Vec3d vectorForRotation = mc.player
+         .getRotationVector(Augustus.getInstance().getYawPitchHelper().realPitch, Augustus.getInstance().getYawPitchHelper().realYaw - 180.0F + f2);
+      double d = (mc.player.prevX - mc.player.x == 0.0 ? vectorForRotation.x : mc.player.prevX - mc.player.x) * 2.0;
+      double d2 = (mc.player.prevZ - mc.player.z == 0.0 ? vectorForRotation.z : mc.player.prevZ - mc.player.z) * 2.0;
       ArrayList list = new ArrayList();
       ArrayList list2 = new ArrayList();
-      float f3 = this.sameY.getValue() && !this.rightClickHeldOnGround ? (float)(mc.f_28396371.f_31030949 - mc.f_28396371.lastGroundY) : 0.0F;
+      float f3 = this.sameY.getValue() && !this.rightClickHeldOnGround ? (float)(mc.player.y - mc.player.lastGroundY) : 0.0F;
       float f4 = this.sameY.getValue() && !this.rightClickHeldOnGround ? 4.5F : 1.0F;
       double[] doubles = new double[]{1.5, 0.5, 2.5, 3.5};
 
       for (double d3 : doubles) {
-         double d4 = mc.f_28396371.f_78826675 + d;
-         double d5 = mc.f_28396371.f_31030949 - (d3 + f3);
-         double d6 = mc.f_28396371.f_97691941 + d2;
-         double d7 = d4 - mc.f_28396371.f_78826675;
+         double d4 = mc.player.x + d;
+         double d5 = mc.player.y - (d3 + f3);
+         double d6 = mc.player.z + d2;
+         double d7 = d4 - mc.player.x;
          double d8 = 0.0;
-         double d9 = d6 - mc.f_28396371.f_97691941;
-         float f5 = (float)(C_45510667.m_25598974(d9, d7) * 180.0 / Math.PI - 90.0);
-         float f6 = (float)(-(C_45510667.m_25598974(d8, C_45510667.m_14578936(d7 * d7 + d9 * d9)) * 180.0 / Math.PI));
+         double d9 = d6 - mc.player.z;
+         float f5 = (float)(MathHelper.fastAtan2(d9, d7) * 180.0 / Math.PI - 90.0);
+         float f6 = (float)(-(MathHelper.fastAtan2(d8, MathHelper.sqrt(d7 * d7 + d9 * d9)) * 180.0 / Math.PI));
          float f7 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f5, 180.0F);
          float f8 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().pitch, f6, 180.0F);
 
          for (float j = -45.0F; j <= 45.0F; j++) {
-            C_94584382 vectorForRotation2 = mc.f_28396371.m_17149604(f8, f7 + j);
-            C_24654288 hit = mc.f_26407825
-               .rayTraceBlocks(
-                  d4,
-                  d5,
-                  d6,
-                  d4 + vectorForRotation2.f_96140729 * f4,
-                  d5 + vectorForRotation2.f_95060918 * f4,
-                  d6 + vectorForRotation2.f_88390642 * f4,
-                  false,
-                  false,
-                  true
-               );
+            Vec3d vectorForRotation2 = mc.player.getRotationVector(f8, f7 + j);
+            HitResult hit = mc.world
+               .rayTraceBlocks(d4, d5, d6, d4 + vectorForRotation2.x * f4, d5 + vectorForRotation2.y * f4, d6 + vectorForRotation2.z * f4, false, false, true);
             if (hit != null
-               && hit.f_92820457 == C_25850426.f_13890456
-               && hit.m_76126067() != null
-               && BlockUtil.isSolidBlock(hit.m_76126067())
-               && !list2.contains(hit.m_76126067())
-               && (!BlockUtil.isWalkableBlock(hit.m_76126067().m_61542932()) || this.sameYBlockJumpActive)) {
-               C_32594356 blockPos = hit.m_76126067();
-               C_32594356 blockPos2 = hit.m_76126067();
-               C_28786548 sideHit = hit.f_72698539;
-               C_94584382 hitVec = hit.f_94083482;
-               double d10 = mc.f_28396371.m_65039111(blockPos.m_32364273() + 0.5, blockPos.m_62825721() + 0.5, blockPos.m_23514936() + 0.5)
+               && hit.type == Type.BLOCK
+               && hit.getPos() != null
+               && BlockUtil.isSolidBlock(hit.getPos())
+               && !list2.contains(hit.getPos())
+               && (!BlockUtil.isWalkableBlock(hit.getPos().up()) || this.sameYBlockJumpActive)) {
+               BlockPos blockPos = hit.getPos();
+               BlockPos blockPos2 = hit.getPos();
+               Direction sideHit = hit.face;
+               Vec3d hitVec = hit.facePos;
+               double d10 = mc.player.distanceTo(blockPos.getX() + 0.5, blockPos.getY() + 0.5, blockPos.getZ() + 0.5)
                   + (d3 == 1.5 && this.sameYBlock.getValue() ? -10 : 0)
                   + j / 20.0
-                  - (hit.m_76126067().equals(this.lastPlacedBlockPos) ? 1.5 : 0.0);
+                  - (hit.getPos().equals(this.lastPlacedBlockPos) ? 1.5 : 0.0);
                list.add(new BlockPlacementData(blockPos2, sideHit, hitVec, d10));
-               list2.add(hit.m_76126067());
+               list2.add(hit.getPos());
             }
          }
       }
@@ -3795,77 +3724,67 @@ public class Scaffold
       list.sort(Comparator.comparingDouble(BlockPlacementData::getScore));
       if (!list.isEmpty()) {
          return (BlockPlacementData)list.get(0);
-      } else {
-         for (double d11 : doubles) {
-            double d12 = mc.f_28396371.f_78826675 + d;
-            double d13 = mc.f_28396371.f_31030949 - (d11 + f3);
-            double d14 = mc.f_28396371.f_97691941 + d2;
-            double d15 = d12 - mc.f_28396371.f_78826675;
-            double d16 = 0.0;
-            double d17 = d14 - mc.f_28396371.f_97691941;
-            float f9 = (float)(C_45510667.m_25598974(d17, d15) * 180.0 / Math.PI - 90.0);
-            float f10 = (float)(-(C_45510667.m_25598974(d16, C_45510667.m_14578936(d15 * d15 + d17 * d17)) * 180.0 / Math.PI));
-            float f11 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f9, 180.0F);
-            float f12 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().pitch, f10, 180.0F);
+      }
 
-            for (float k = 0.0F; k <= 360.0F; k++) {
-               C_94584382 vectorForRotation3 = mc.f_28396371.m_17149604(f12, f11 + k);
-               C_24654288 hit2 = mc.f_26407825
-                  .rayTraceBlocks(
-                     d12,
-                     d13,
-                     d14,
-                     d12 + vectorForRotation3.f_96140729 * 4.5,
-                     d13 + vectorForRotation3.f_95060918 * 4.5,
-                     d14 + vectorForRotation3.f_88390642 * 4.5,
-                     false,
-                     false,
-                     true
-                  );
-               if (hit2 != null
-                  && hit2.f_92820457 == C_25850426.f_13890456
-                  && hit2.m_76126067() != null
-                  && BlockUtil.isSolidBlock(hit2.m_76126067())
-                  && !list2.contains(hit2.m_76126067())
-                  && (!BlockUtil.isWalkableBlock(hit2.m_76126067().m_61542932()) || this.sameYBlockJumpActive)) {
-                  C_32594356 blockPos3 = hit2.m_76126067();
-                  C_32594356 blockPos4 = hit2.m_76126067();
-                  C_28786548 sideHit2 = hit2.f_72698539;
-                  C_94584382 hitVec2 = hit2.f_94083482;
-                  double d18 = mc.f_28396371.m_65039111(blockPos3.m_32364273() + 0.5, blockPos3.m_62825721() + 0.5, blockPos3.m_23514936() + 0.5)
-                     + (d11 == 1.5 && this.sameYBlock.getValue() ? -10 : 0);
-                  list.add(new BlockPlacementData(blockPos4, sideHit2, hitVec2, d18));
-                  list2.add(hit2.m_76126067());
-               }
+      for (double d11 : doubles) {
+         double d12 = mc.player.x + d;
+         double d13 = mc.player.y - (d11 + f3);
+         double d14 = mc.player.z + d2;
+         double d15 = d12 - mc.player.x;
+         double d16 = 0.0;
+         double d17 = d14 - mc.player.z;
+         float f9 = (float)(MathHelper.fastAtan2(d17, d15) * 180.0 / Math.PI - 90.0);
+         float f10 = (float)(-(MathHelper.fastAtan2(d16, MathHelper.sqrt(d15 * d15 + d17 * d17)) * 180.0 / Math.PI));
+         float f11 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f9, 180.0F);
+         float f12 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().pitch, f10, 180.0F);
+
+         for (float k = 0.0F; k <= 360.0F; k++) {
+            Vec3d vectorForRotation3 = mc.player.getRotationVector(f12, f11 + k);
+            HitResult hit2 = mc.world
+               .rayTraceBlocks(
+                  d12, d13, d14, d12 + vectorForRotation3.x * 4.5, d13 + vectorForRotation3.y * 4.5, d14 + vectorForRotation3.z * 4.5, false, false, true
+               );
+            if (hit2 != null
+               && hit2.type == Type.BLOCK
+               && hit2.getPos() != null
+               && BlockUtil.isSolidBlock(hit2.getPos())
+               && !list2.contains(hit2.getPos())
+               && (!BlockUtil.isWalkableBlock(hit2.getPos().up()) || this.sameYBlockJumpActive)) {
+               BlockPos blockPos3 = hit2.getPos();
+               BlockPos blockPos4 = hit2.getPos();
+               Direction sideHit2 = hit2.face;
+               Vec3d hitVec2 = hit2.facePos;
+               double d18 = mc.player.distanceTo(blockPos3.getX() + 0.5, blockPos3.getY() + 0.5, blockPos3.getZ() + 0.5)
+                  + (d11 == 1.5 && this.sameYBlock.getValue() ? -10 : 0);
+               list.add(new BlockPlacementData(blockPos4, sideHit2, hitVec2, d18));
+               list2.add(hit2.getPos());
             }
-         }
-
-         list.sort(Comparator.comparingDouble(BlockPlacementData::getScore));
-         if (!list.isEmpty()) {
-            return (BlockPlacementData)list.get(0);
-         } else {
-            for (int m = 1; m < 4; m++) {
-               C_32594356 pos4 = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - m, mc.f_28396371.f_97691941);
-               if (BlockUtil.isSolidBlock(pos4)) {
-                  return new BlockPlacementData(
-                     pos4, C_28786548.f_59813843, new C_94584382(pos4.m_32364273() + 0.5, pos4.m_62825721() + 1, pos4.m_23514936() + 0.5)
-                  );
-               }
-            }
-
-            System.out.println("Null");
-            return null;
          }
       }
+
+      list.sort(Comparator.comparingDouble(BlockPlacementData::getScore));
+      if (!list.isEmpty()) {
+         return (BlockPlacementData)list.get(0);
+      }
+
+      for (int m = 1; m < 4; m++) {
+         BlockPos pos4 = new BlockPos(mc.player.x, mc.player.y - m, mc.player.z);
+         if (BlockUtil.isSolidBlock(pos4)) {
+            return new BlockPlacementData(pos4, Direction.UP, new Vec3d(pos4.getX() + 0.5, pos4.getY() + 1, pos4.getZ() + 0.5));
+         }
+      }
+
+      System.out.println("Null");
+      return null;
    }
 
    private boolean canRunScaffoldInCurrentScreen() {
-      boolean flag = mc.isNotInGui() || mc.f_70816363 instanceof ClickGuiScreen;
+      boolean flag = mc.isNotInGui() || mc.screen instanceof ClickGuiScreen;
       return !ClientManagers.moduleManager.guiMove.isToggled() ? flag : ClientManagers.moduleManager.guiMove.canMoveInGui() || flag;
    }
 
    private boolean isStationaryTowering() {
-      return mc.f_58088711.f_94470987.m_70603120() && Math.abs(mc.f_28396371.f_21201587) < 0.01 && Math.abs(mc.f_28396371.f_24826402) < 0.01;
+      return mc.options.jumpKey.isPressed() && Math.abs(mc.player.velocityZ) < 0.01 && Math.abs(mc.player.velocityX) < 0.01;
    }
 
    @Override
@@ -3875,7 +3794,7 @@ public class Scaffold
          int colorInt = this.espColor.getColorInt(0);
          float f2 = 0.0F;
          if (this.targetBlockPos != null) {
-            C_37925375.m_65380947(516, 0.0F);
+            GlStateManager.alphaFunc(516, 0.0F);
             BlurShadowManager.enableOneShotPass(this.esp2.isBlurActive(), this.esp2.isShadowActive());
             BlurShadowManager.submitRenderTask(
                false,
@@ -3890,7 +3809,7 @@ public class Scaffold
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.blockCount.getValue()) {
          this.renderBlockCountHud();
       }
@@ -3900,29 +3819,29 @@ public class Scaffold
 
    private void renderBlockCountHud() {
       if (this.hotbarBlockCount != 0 && this.getSelectedBlockSlot() >= 0) {
-         C_43718703 sr = new C_43718703(mc);
+         Window sr = new Window(mc);
          GL11.glPushMatrix();
-         GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
+         GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
          GL11.glScaled(this.scale.getValue(), this.scale.getValue(), 1.0);
-         double d = mc.f_31800787 / this.scale.getValue();
-         double d2 = mc.f_74192110 / this.scale.getValue();
-         int n = C_45510667.m_78771816(d);
-         int n2 = C_45510667.m_78771816(d2);
+         double d = mc.width / this.scale.getValue();
+         double d2 = mc.height / this.scale.getValue();
+         int n = MathHelper.ceil(d);
+         int n2 = MathHelper.ceil(d2);
          String str = this.hotbarBlockCount + "";
-         int n3 = (20 + mc.f_21497584.m_09235706(str)) / 2;
+         int n3 = (20 + mc.textRenderer.getWidth(str)) / 2;
          int n4 = n3 + 2 + (int)((n - (n3 + 2) * 2) * (this.x.getValue() / 100.0));
          int n5 = 2 + (int)((n2 - 19) * (this.y.getValue() / 100.0));
-         C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
          if (this.backGround.getValue()) {
             int colorInt = this.backgroundColor.getColorInt(0);
             BlurShadowManager.enableOneShotPass(this.blockCount2.isBlurActive(), this.blockCount2.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderBlockCountBackground(n4, n3, n5, colorInt, shaderRenderPass));
          }
 
-         C_14999373.m_28358909();
-         RenderUtil.renderItemIntoGuiElevated(mc.f_28396371.f_67740326.m_89372629(this.getSelectedBlockSlot() + 36).m_96527510(), n4 - n3, n5, false);
-         C_14999373.m_94129982();
-         mc.f_21497584.m_72964882(str, n4 - n3 + 20, n5 + 4, -1);
+         Lighting.turnOnGui();
+         RenderUtil.renderItemIntoGuiElevated(mc.player.playerMenu.getSlot(this.getSelectedBlockSlot() + 36).getItem(), n4 - n3, n5, false);
+         Lighting.turnOff();
+         mc.textRenderer.draw(str, n4 - n3 + 20, n5 + 4, -1);
          GL11.glPopMatrix();
       }
    }
@@ -3931,9 +3850,9 @@ public class Scaffold
       int n = 0;
 
       for (int i = 0; i < 9; i++) {
-         C_88708284 stackInSlot = mc.f_28396371.f_29439708.m_87969967(i);
-         if (stackInSlot != null && stackInSlot.m_23235460() instanceof C_71827890 && BlockUtil.isValidScaffoldBlock(stackInSlot)) {
-            n += stackInSlot.f_60602012;
+         ItemStack stackInSlot = mc.player.inventory.getItem(i);
+         if (stackInSlot != null && stackInSlot.getItem() instanceof BlockItem && BlockUtil.isValidScaffoldBlock(stackInSlot)) {
+            n += stackInSlot.size;
          }
       }
 
@@ -3948,23 +3867,23 @@ public class Scaffold
       int n = -1;
       int n2 = -1;
 
-      for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
+      for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
          if (stack != null
-            && stack.m_23235460() instanceof C_71827890
+            && stack.getItem() instanceof BlockItem
             && BlockUtil.isValidScaffoldBlock(stack)
             && (
                this.slotMinStackThresholds.containsKey(i - 36)
-                  ? stack.f_60602012 > (Integer)this.slotMinStackThresholds.get(i - 36)
-                  : stack.f_60602012 > this.stackCountToStartSwitchProcess.getLastIntValue()
+                  ? stack.size > (Integer)this.slotMinStackThresholds.get(i - 36)
+                  : stack.size > this.stackCountToStartSwitchProcess.getLastIntValue()
             )) {
             if (!this.useBiggestStackSilent.getValue()) {
                n2 = i - 36;
                break;
             }
 
-            if (stack.f_60602012 > n) {
-               n = stack.f_60602012;
+            if (stack.size > n) {
+               n = stack.size;
                n2 = i - 36;
             }
          }
@@ -3988,9 +3907,9 @@ public class Scaffold
    }
 
    private int findNonBlockHotbarSlot() {
-      for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-         if (stack == null || !(stack.m_23235460() instanceof C_71827890) || !BlockUtil.isValidScaffoldBlock(stack)) {
+      for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack == null || !(stack.getItem() instanceof BlockItem) || !BlockUtil.isValidScaffoldBlock(stack)) {
             return i - 36;
          }
       }
@@ -4010,16 +3929,17 @@ public class Scaffold
             n = this.getSelectedBlockSlot();
          }
 
-         if (n >= 0 && n < 9) {
+         int n2 = n;
+         if (n2 >= 0 && n2 < 9) {
             int n3 = 1;
             if (this.silentMode.getSelectedValue().equals("Default")) {
                n3 = this.backSwitchTickDelay.getLastIntValue() + 1;
-               if (this.dynamicBackSwitchTickDelay.getValue() && CombatTargetUtil.getActiveTargetOrDefault((C_74425583)null) != null) {
+               if (this.dynamicBackSwitchTickDelay.getValue() && CombatTargetUtil.getActiveTargetOrDefault((LivingEntity)null) != null) {
                   n3 = Math.max(1, n3 / 2);
                }
             }
 
-            SilentSlotManager.scheduleSlotSwitch(this, -1, n, n3, !this.silentMode.getSelectedValue().equals("Legit"));
+            SilentSlotManager.scheduleSlotSwitch(this, -1, n2, n3, !this.silentMode.getSelectedValue().equals("Legit"));
          }
       } else {
          this.selectedBlockSlot = 0;
@@ -4029,7 +3949,7 @@ public class Scaffold
    @Override
    public void onAIMoveSpeed(EventAIMoveSpeed event) {
       if (!this.waitingForStartEdge && this.ignoreSpeedMotion.getValue()) {
-         event.setMoveSpeed(C_45510667.m_08389758(event.getMoveSpeed(), -0.13000001F, 0.13000001F));
+         event.setMoveSpeed(MathHelper.clamp(event.getMoveSpeed(), -0.13000001F, 0.13000001F));
       }
    }
 
@@ -4039,38 +3959,38 @@ public class Scaffold
    }
 
    private boolean isIntaveFastSneakActive() {
-      float f = C_45510667.m_83449261(ClientManagers.rotationController.getPreviousRotation().yaw);
+      float f = MathHelper.wrapDegrees(ClientManagers.rotationController.getPreviousRotation().yaw);
       return this.intave.getValue()
          && this.intaveFast.getValue()
          && MoveUtil.isMoving()
          && !this.isStationaryTowering()
          && (f > -2.0F && f < 2.0F || f > 88.0F && f < 92.0F || f < -178.0F || f > 178.0F || f < -88.0F && f > -92.0F)
-         && mc.f_28396371.f_47825615
-         && !mc.f_58088711.f_94470987.m_70603120();
+         && mc.player.onGround
+         && !mc.options.jumpKey.isPressed();
    }
 
    private boolean wouldFallNextTick() {
-      return mc.f_28396371.f_47825615 && this.forcePlaceIfYouWouldFallDown.getValue() ? PlayerUtil.predictPlayerPosition(0, mc.f_28396371)[9] != 1.0 : false;
+      return mc.player.onGround && this.forcePlaceIfYouWouldFallDown.getValue() ? PlayerUtil.predictPlayerPosition(0, mc.player)[9] != 1.0 : false;
    }
 
    public boolean isOutsideTargetBlockBounds() {
       if (this.targetBlockPos == null) {
          return false;
-      } else {
-         double d = 1.282;
-         double d2 = 0.282;
-         double posX = mc.f_28396371.f_78826675;
-         double posZ = mc.f_28396371.f_97691941;
-         double d3 = this.targetBlockPos.m_32364273() + d;
-         double d4 = this.targetBlockPos.m_32364273() - d2;
-         double d5 = this.targetBlockPos.m_23514936() + d;
-         double d6 = this.targetBlockPos.m_23514936() - d2;
-         return posX > d3 || posX < d4 || posZ > d5 || posZ < d6;
       }
+
+      double d = 1.282;
+      double d2 = 0.282;
+      double posX = mc.player.x;
+      double posZ = mc.player.z;
+      double d3 = this.targetBlockPos.getX() + d;
+      double d4 = this.targetBlockPos.getX() - d2;
+      double d5 = this.targetBlockPos.getZ() + d;
+      double d6 = this.targetBlockPos.getZ() - d2;
+      return posX > d3 || posX < d4 || posZ > d5 || posZ < d6;
    }
 
    private boolean isStrafeActive() {
-      return this.strafe.getValue() && (mc.f_58088711.f_94470987.m_70603120() || !this.strafeOnlyWhileJump.getValue());
+      return this.strafe.getValue() && (mc.options.jumpKey.isPressed() || !this.strafeOnlyWhileJump.getValue());
    }
 
    private boolean isBezierRotationModeActive() {
@@ -4106,9 +4026,9 @@ public class Scaffold
    }
 
    private boolean isEarlySneakCalculationActive() {
-      return mc.f_28396371 != null
+      return mc.player != null
          && this.earlySneakCalculation.getValue()
-         && (mc.f_28396371.m_27258118(C_26934808.f_83121517) || !this.earlySneakCalculationOnlyAtSpeedEffect.getValue());
+         && (mc.player.hasStatusEffect(StatusEffect.SPEED) || !this.earlySneakCalculationOnlyAtSpeedEffect.getValue());
    }
 
    private void renderBlockCountBackground(int n, int n2, int n3, int n4, ShaderRenderPass shaderRenderPass) {
@@ -4137,17 +4057,18 @@ public class Scaffold
          int n = -1;
          if (this.silentMode.getSelectedValue().equals("Exploit")) {
             int n2 = this.getSelectedBlockSlot() + 36;
-            if (!PlayerUtil.canPlaceHeldItemAtMouseOver(mc.f_28396371.f_67740326.m_89372629(n2).m_96527510())) {
+            if (!PlayerUtil.canPlaceHeldItemAtMouseOver(mc.player.playerMenu.getSlot(n2).getItem())) {
                return false;
             }
 
             n = this.switchToExploitSlot();
          }
 
-         C_88708284 currentItem = mc.f_28396371.f_29439708.m_27760697();
-         int n3 = currentItem != null ? currentItem.f_60602012 : 0;
-         if (mc.f_17639899
-            .m_10759796(mc.f_28396371, mc.f_26407825, currentItem, mc.f_81460813.m_76126067(), mc.f_81460813.f_72698539, mc.f_81460813.f_94083482)) {
+         ItemStack currentItem = mc.player.inventory.getSelectedItem();
+         int n3 = currentItem != null ? currentItem.size : 0;
+         if (mc.interactionManager.useBlock(mc.player, mc.world, currentItem, mc.crosshairTarget.getPos(), mc.crosshairTarget.face, mc.crosshairTarget.facePos)
+            )
+          {
             this.hasPlacedFirstBlock = true;
             this.placedBlocksSinceSneak++;
             this.godBridgePlacedBlocks++;
@@ -4161,30 +4082,30 @@ public class Scaffold
             this.ticksSinceLastPlace = 0;
             this.postPlacementStrafeTicks.nextValue();
             this.placedBlockSinceEnable = true;
-            this.lastPlacedBlockPos = mc.f_81460813.m_76126067().m_39481470(mc.f_81460813.f_72698539);
+            this.lastPlacedBlockPos = mc.crosshairTarget.getPos().offset(mc.crosshairTarget.face);
             this.swingHandIfAllowed();
          }
 
          if (currentItem == null) {
             this.restoreExploitSlot(n);
             return false;
-         } else {
-            if (currentItem.f_60602012 == 0) {
-               mc.f_28396371.f_29439708.f_35249023[mc.f_28396371.f_29439708.f_13682807] = null;
-            } else if ((currentItem.f_60602012 != n3 || mc.f_17639899.m_87073809()) && !this.noSwing.getValue()) {
-               mc.f_19113424.f_75697535.m_73414843();
-            }
-
-            if (flag2) {
-               this.lastRightClickTimer.reset();
-               if (currentItem != null && mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, currentItem)) {
-                  mc.f_19113424.f_75697535.m_65790524();
-               }
-            }
-
-            this.restoreExploitSlot(n);
-            return !flag2;
          }
+
+         if (currentItem.size == 0) {
+            mc.player.inventory.items[mc.player.inventory.selectedSlot] = null;
+         } else if ((currentItem.size != n3 || mc.interactionManager.hasCreativeInventory()) && !this.noSwing.getValue()) {
+            mc.gameRenderer.itemInHandRenderer.onBlockUsed();
+         }
+
+         if (flag2) {
+            this.lastRightClickTimer.reset();
+            if (currentItem != null && mc.interactionManager.useItem(mc.player, mc.world, currentItem)) {
+               mc.gameRenderer.itemInHandRenderer.onItemUsed();
+            }
+         }
+
+         this.restoreExploitSlot(n);
+         return !flag2;
       } else {
          return false;
       }
@@ -4196,17 +4117,18 @@ public class Scaffold
          int n = -1;
          if (this.silentMode.getSelectedValue().equals("Exploit")) {
             int n2 = this.getSelectedBlockSlot() + 36;
-            if (!PlayerUtil.canPlaceHeldItemAtMouseOver(mc.f_28396371.f_67740326.m_89372629(n2).m_96527510())) {
+            if (!PlayerUtil.canPlaceHeldItemAtMouseOver(mc.player.playerMenu.getSlot(n2).getItem())) {
                return false;
             }
 
             n = this.switchToExploitSlot();
          }
 
-         C_88708284 currentItem = mc.f_28396371.f_29439708.m_27760697();
-         int n3 = currentItem != null ? currentItem.f_60602012 : 0;
-         if (mc.f_17639899
-            .m_10759796(mc.f_28396371, mc.f_26407825, currentItem, mc.f_81460813.m_76126067(), mc.f_81460813.f_72698539, mc.f_81460813.f_94083482)) {
+         ItemStack currentItem = mc.player.inventory.getSelectedItem();
+         int n3 = currentItem != null ? currentItem.size : 0;
+         if (mc.interactionManager.useBlock(mc.player, mc.world, currentItem, mc.crosshairTarget.getPos(), mc.crosshairTarget.face, mc.crosshairTarget.facePos)
+            )
+          {
             if (this.sameYBlockJumpActive) {
                this.sameYBlockTopPlaced = true;
             }
@@ -4222,30 +4144,30 @@ public class Scaffold
             this.ticksSinceLastPlace = 0;
             this.postPlacementStrafeTicks.nextValue();
             this.placedBlockSinceEnable = true;
-            this.lastPlacedBlockPos = mc.f_81460813.m_76126067().m_39481470(mc.f_81460813.f_72698539);
+            this.lastPlacedBlockPos = mc.crosshairTarget.getPos().offset(mc.crosshairTarget.face);
             this.swingHandIfAllowed();
          }
 
          if (currentItem == null) {
             this.restoreExploitSlot(n);
             return false;
-         } else {
-            if (currentItem.f_60602012 == 0) {
-               mc.f_28396371.f_29439708.f_35249023[mc.f_28396371.f_29439708.f_13682807] = null;
-            } else if ((currentItem.f_60602012 != n3 || mc.f_17639899.m_87073809()) && !this.noSwing.getValue()) {
-               mc.f_19113424.f_75697535.m_73414843();
-            }
-
-            if (flag2) {
-               this.lastRightClickTimer.reset();
-               if (currentItem != null && mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, currentItem)) {
-                  mc.f_19113424.f_75697535.m_65790524();
-               }
-            }
-
-            this.restoreExploitSlot(n);
-            return false;
          }
+
+         if (currentItem.size == 0) {
+            mc.player.inventory.items[mc.player.inventory.selectedSlot] = null;
+         } else if ((currentItem.size != n3 || mc.interactionManager.hasCreativeInventory()) && !this.noSwing.getValue()) {
+            mc.gameRenderer.itemInHandRenderer.onBlockUsed();
+         }
+
+         if (flag2) {
+            this.lastRightClickTimer.reset();
+            if (currentItem != null && mc.interactionManager.useItem(mc.player, mc.world, currentItem)) {
+               mc.gameRenderer.itemInHandRenderer.onItemUsed();
+            }
+         }
+
+         this.restoreExploitSlot(n);
+         return false;
       } else {
          return false;
       }

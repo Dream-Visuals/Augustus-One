@@ -54,16 +54,19 @@ public class RecordedMovementInput {
    public void fromJson(JsonObject json) {
       JsonPropertyCodec floatCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getFloatCodec();
       Float f = 1.0F;
-      this.yaw = (Float)floatCodec.read("Y", f, json);
+      Float f2 = f;
+      this.yaw = (Float)floatCodec.read("Y", f2, json);
       JsonPropertyCodec floatCodec2 = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getFloatCodec();
       f = 1.0F;
-      this.pitch = (Float)floatCodec2.read("P", f, json);
+      Float f3 = f;
+      this.pitch = (Float)floatCodec2.read("P", f3, json);
       JsonPropertyCodec floatCodec3 = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getFloatCodec();
       Float f4 = 1.0F;
       this.forward = (Float)floatCodec3.read("F", f4, json);
       JsonPropertyCodec floatCodec4 = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getFloatCodec();
       f = 1.0F;
-      this.strafe = (Float)floatCodec4.read("S", f, json);
+      Float f6 = f;
+      this.strafe = (Float)floatCodec4.read("S", f6, json);
       JsonPropertyCodec booleanCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanCodec();
       Boolean bool = false;
       this.sprinting = (Boolean)booleanCodec.read("SP", bool, json);

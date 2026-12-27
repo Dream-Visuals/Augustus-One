@@ -19,6 +19,7 @@ public final class ViaLegacyGameProfileFetcher extends GameProfileFetcher {
    public static final MinecraftSessionService SESSION_SERVICE = AUTHENTICATION_SERVICE.createMinecraftSessionService();
    public static final GameProfileRepository PROFILE_REPOSITORY = AUTHENTICATION_SERVICE.createProfileRepository();
 
+   @Override
    public UUID loadMojangUuid(String str) throws Exception {
       CompletableFuture completableFuture = new CompletableFuture();
       PROFILE_REPOSITORY.findProfilesByNames(new String[]{str}, Agent.MINECRAFT, new ViaLegacyProfileLookupCallback(this, completableFuture));
@@ -29,24 +30,25 @@ public final class ViaLegacyGameProfileFetcher extends GameProfileFetcher {
       return ((GameProfile)completableFuture.get()).getId();
    }
 
+   @Override
    public com.viaversion.viaversion.api.minecraft.GameProfile loadGameProfile(UUID uuid) {
       GameProfile profile = new GameProfile(uuid, null);
       GameProfile profile2 = SESSION_SERVICE.fillProfileProperties(profile, true);
       if (profile2.equals(profile)) {
          throw new ProfileNotFoundException();
-      } else {
-         Property[] propertys = new Property[profile2.getProperties().size()];
-         int n = 0;
-
-         for (Entry entry : profile2.getProperties().entries()) {
-            propertys[n++] = new Property(
-               ((com.mojang.authlib.properties.Property)entry.getValue()).getName(),
-               ((com.mojang.authlib.properties.Property)entry.getValue()).getValue(),
-               ((com.mojang.authlib.properties.Property)entry.getValue()).getSignature()
-            );
-         }
-
-         return new com.viaversion.viaversion.api.minecraft.GameProfile(profile2.getName(), profile2.getId(), propertys);
       }
+
+      Property[] propertys = new Property[profile2.getProperties().size()];
+      int n = 0;
+
+      for (Entry entry : profile2.getProperties().entries()) {
+         propertys[n++] = new Property(
+            ((com.mojang.authlib.properties.Property)entry.getValue()).getName(),
+            ((com.mojang.authlib.properties.Property)entry.getValue()).getValue(),
+            ((com.mojang.authlib.properties.Property)entry.getValue()).getSignature()
+         );
+      }
+
+      return new com.viaversion.viaversion.api.minecraft.GameProfile(profile2.getName(), profile2.getId(), propertys);
    }
 }

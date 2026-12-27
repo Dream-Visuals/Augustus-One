@@ -5,8 +5,8 @@ import net.augustus.modules.player.Stealer;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.math.Vec2d;
 import net.augustus.utils.player.ContainerUtil;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_46053237;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
 
 public class StealerNoneMouseMode extends AbstractStealerMouseMode {
    public StealerNoneMouseMode(Stealer stealer, SettingGroup doubleValue) {
@@ -14,8 +14,8 @@ public class StealerNoneMouseMode extends AbstractStealerMouseMode {
    }
 
    @Override
-   public Vec2d computeNextCursorPos(C_46053237 container, List list) {
-      C_12356698 slot = (C_12356698)list.get(0);
+   public Vec2d computeNextCursorPos(InventoryMenu container, List list) {
+      InventorySlot slot = (InventorySlot)list.get(0);
       int slotCenterX = (int)ContainerUtil.getSlotCenterX(slot);
       int slotCenterY = (int)ContainerUtil.getSlotCenterY(container, slot);
       return new Vec2d(slotCenterX, slotCenterY);

@@ -5,7 +5,7 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.RangeSetting;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class TargetArea extends Module {
    private final RangeSetting x = (RangeSetting)new RangeSetting(this, "x", -1000.0, 1000.0, -1000.0, 1000.0, 0).markVisualOnly();
@@ -29,14 +29,14 @@ public class TargetArea extends Module {
    public void updateEventSubscriptions() {
    }
 
-   public boolean isEntityInArea(C_42232651 entity) {
+   public boolean isEntityInArea(Entity entity) {
       boolean flag;
-      if (entity.f_78826675 >= this.x.getMinValue()) {
-         if (!(entity.f_78826675 <= this.x.getMaxValue()) || !(entity.f_31030949 >= this.y.getMinValue())) {
+      if (entity.x >= this.x.getMinValue()) {
+         if (!(entity.x <= this.x.getMaxValue()) || !(entity.y >= this.y.getMinValue())) {
             flag = false;
-         } else if (!(entity.f_31030949 <= this.y.getMaxValue()) || !(entity.f_97691941 >= this.z.getMinValue())) {
+         } else if (!(entity.y <= this.y.getMaxValue()) || !(entity.z >= this.z.getMinValue())) {
             flag = false;
-         } else if (entity.f_97691941 <= this.z.getMaxValue()) {
+         } else if (entity.z <= this.z.getMaxValue()) {
             flag = true;
          } else {
             flag = false;
@@ -45,6 +45,7 @@ public class TargetArea extends Module {
          flag = false;
       }
 
-      return this.reverse.getValue() != flag;
+      boolean flag2 = flag;
+      return this.reverse.getValue() != flag2;
    }
 }

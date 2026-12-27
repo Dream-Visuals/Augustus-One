@@ -2,20 +2,21 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.RenderBlockListener;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.BlockPos;
 
 public class EventRenderBlock extends AbstractEvent<RenderBlockListener> {
-   private C_32594356 mutablePos;
-   private C_15815210 blockState;
+   private BlockPos mutablePos;
+   private BlockState blockState;
    public static final int ID = 30;
-   private C_32594356 cachedBlockPos;
+   private BlockPos cachedBlockPos;
 
-   public static C_15815210 setBlockState(EventRenderBlock event, C_15815210 state) {
+   public static BlockState setBlockState(EventRenderBlock event, BlockState state) {
       return event.blockState = state;
    }
 
-   public static C_32594356 setMutablePos(EventRenderBlock event, C_32594356 blockPosM) {
+   public static BlockPos setMutablePos(EventRenderBlock event, BlockPos blockPosM) {
       return event.mutablePos = blockPosM;
    }
 
@@ -23,27 +24,27 @@ public class EventRenderBlock extends AbstractEvent<RenderBlockListener> {
       listener.onRenderBlock(this);
    }
 
-   public C_15815210 getBlockState() {
+   public BlockState getBlockState() {
       return this.blockState;
    }
 
-   public static C_32594356 setCachedBlockPos(EventRenderBlock event, C_32594356 pos) {
+   public static BlockPos setCachedBlockPos(EventRenderBlock event, BlockPos pos) {
       return event.cachedBlockPos = pos;
    }
 
-   public C_32594356 getMutablePos() {
+   public BlockPos getMutablePos() {
       return this.mutablePos;
    }
 
-   public EventRenderBlock(C_32594356 blockPosM, C_15815210 state) {
+   public EventRenderBlock(BlockPos blockPosM, BlockState state) {
       this.mutablePos = blockPosM;
       this.cachedBlockPos = null;
       this.blockState = state;
    }
 
-   public C_32594356 getImmutableBlockPos() {
+   public BlockPos getImmutableBlockPos() {
       return this.cachedBlockPos != null
          ? this.cachedBlockPos
-         : (this.cachedBlockPos = new C_32594356(this.mutablePos.m_32364273(), this.mutablePos.m_62825721(), this.mutablePos.m_23514936()));
+         : (this.cachedBlockPos = new BlockPos(this.mutablePos.getX(), this.mutablePos.getY(), this.mutablePos.getZ()));
    }
 }

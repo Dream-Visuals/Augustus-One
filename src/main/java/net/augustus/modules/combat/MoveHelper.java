@@ -22,10 +22,10 @@ import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult.Type;
 
 public class MoveHelper extends Module implements LoadWorldListener, MoveInputListener, AttackEntityListener, TickListener, SoundListener {
    private boolean shouldHitSelect = false;
@@ -41,8 +41,8 @@ public class MoveHelper extends Module implements LoadWorldListener, MoveInputLi
    private int incomingComboHits = 0;
    private int hitSelectTicks = 0;
    private final TickCounter tickCounter = new TickCounter();
-   private C_74425583 currentTarget = null;
-   private C_74425583 lastTarget = null;
+   private LivingEntity currentTarget = null;
+   private LivingEntity lastTarget = null;
    private final TimeHelper playerFallHurtTimer = new TimeHelper();
    private final TimeHelper targetFallHurtTimer = new TimeHelper();
    private boolean previousShouldHitSelect = false;
@@ -74,7 +74,7 @@ public class MoveHelper extends Module implements LoadWorldListener, MoveInputLi
 
    @Override
    public void onEarlyTick() {
-      C_74425583 entity = this.findTarget();
+      LivingEntity entity = this.findTarget();
       if (entity != null) {
          this.currentTarget = entity;
       }
@@ -91,9 +91,9 @@ public class MoveHelper extends Module implements LoadWorldListener, MoveInputLi
 
    @Override
    public void onSound(EventSound event) {
-      if (MathStatisticsUtil.isWithinTolerance(event.getX(), mc.f_28396371.f_78826675, 0.01)
-         && MathStatisticsUtil.isWithinTolerance(event.getY(), mc.f_28396371.f_31030949, 0.01)
-         && MathStatisticsUtil.isWithinTolerance(event.getZ(), mc.f_28396371.f_97691941, 0.01)) {
+      if (MathStatisticsUtil.isWithinTolerance(event.getX(), mc.player.x, 0.01)
+         && MathStatisticsUtil.isWithinTolerance(event.getY(), mc.player.y, 0.01)
+         && MathStatisticsUtil.isWithinTolerance(event.getZ(), mc.player.z, 0.01)) {
          if (event.getSoundName().equals("game.player.hurt.fall.small") || event.getSoundName().equals("game.player.hurt.fall.big")) {
             this.playerFallHurtTimer.reset();
          }
@@ -129,8 +129,8 @@ public class MoveHelper extends Module implements LoadWorldListener, MoveInputLi
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (event.getTarget() instanceof C_74425583) {
-         this.lastTarget = (C_74425583)event.getTarget();
+      if (event.getTarget() instanceof LivingEntity) {
+         this.lastTarget = (LivingEntity)event.getTarget();
       }
    }
 
@@ -142,29 +142,33 @@ public class MoveHelper extends Module implements LoadWorldListener, MoveInputLi
 
    private void updateHitSelection() {
       if (this.currentTarget != null
-         && mc.f_28396371 != null
-         && mc.f_28396371.getSmoothedServerPos() != null
+         && mc.player != null
+         && mc.player.getSmoothedServerPos() != null
          && this.currentTarget.rawServerPos != null
-         && mc.f_28396371.f_41909716 >= 10) {
-         C_94584382 nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(this.currentTarget);
-         double distance = mc.f_28396371.m_53162711(1.0F).m_74339345(nearestPointOnEntity);
-         double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.f_28396371);
+         && mc.player.ticks >= 10) {
+         Vec3d nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(this.currentTarget);
+         double distance = mc.player.getEyePosition(1.0F).distanceTo(nearestPointOnEntity);
+         double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.player);
          double[] interpolatedEntityPosition = PlayerUtil.getInterpolatedEntityPosition(this.currentTarget);
-         C_94584382 vec = new C_94584382(doubles[0], doubles[1] + this.currentTarget.m_75246573(), doubles[2]);
+         Vec3d vec = new Vec3d(doubles[0], doubles[1] + this.currentTarget.getEyeHeight(), doubles[2]);
          double d2 = interpolatedEntityPosition[0];
          double d3 = interpolatedEntityPosition[1];
          double d4 = interpolatedEntityPosition[2];
-         double d7 = vec.m_74339345(RotationUtil.getNearestPointOnEntityAt(vec, this.currentTarget, d2, d3, d4));
-         C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
+         double d5 = d3;
+         double d6 = d2;
+         double d7 = vec.distanceTo(RotationUtil.getNearestPointOnEntityAt(vec, this.currentTarget, d6, d5, d4));
+         Vec3d positionEyes = mc.player.getEyePosition(1.0F);
          d2 = interpolatedEntityPosition[0];
          d3 = interpolatedEntityPosition[1];
          double d8 = interpolatedEntityPosition[2];
-         double d11 = RotationUtil.getNearestPointOnEntityAt(positionEyes, this.currentTarget, d2, d3, d8).distanceToXZ(mc.f_28396371.m_53162711(1.0F));
-         double d12 = mc.f_28396371.m_53162711(1.0F).distanceToXZ(nearestPointOnEntity);
-         this.hitSelectTicks = this.currentTarget.f_51635995 != this.currentTarget.prevHurtTime
-               || mc.f_28396371.f_51635995 != mc.f_28396371.prevHurtTime && (!(d7 < 2.9) || !(distance < 3.0) || mc.f_28396371.f_51635995 <= 8)
-            ? 0
-            : this.hitSelectTicks + 1;
+         double d9 = d3;
+         double d10 = d2;
+         double d11 = RotationUtil.getNearestPointOnEntityAt(positionEyes, this.currentTarget, d10, d9, d8).distanceToXZ(mc.player.getEyePosition(1.0F));
+         double d12 = mc.player.getEyePosition(1.0F).distanceToXZ(nearestPointOnEntity);
+         this.hitSelectTicks = this.currentTarget.damagedTimer == this.currentTarget.prevHurtTime
+               && (mc.player.damagedTimer == mc.player.prevHurtTime || d7 < 2.9 && distance < 3.0 && mc.player.damagedTimer > 8)
+            ? this.hitSelectTicks + 1
+            : 0;
          this.previousShouldHitSelect = this.shouldHitSelect;
          this.shouldHitSelect = d12 > d11 && d7 < 2.9 && distance > 2.0 && this.hitSelectTicks > 3;
       } else {
@@ -173,8 +177,8 @@ public class MoveHelper extends Module implements LoadWorldListener, MoveInputLi
    }
 
    private void applyComboBreaker(EventMoveInput event) {
-      if (this.incomingComboHits > this.combos.getValue() && mc.f_28396371.f_51635995 == 9 && mc.f_28396371.f_47825615) {
-         if (this.doNotBreakCombosWhilePlayerHasJumpboost.getValue() && mc.f_28396371.m_71815087(C_26934808.f_92758341) != null) {
+      if (this.incomingComboHits > this.combos.getValue() && mc.player.damagedTimer == 9 && mc.player.onGround) {
+         if (this.doNotBreakCombosWhilePlayerHasJumpboost.getValue() && mc.player.getEffectInstance(StatusEffect.JUMP_BOOST) != null) {
             return;
          }
 
@@ -191,10 +195,10 @@ public class MoveHelper extends Module implements LoadWorldListener, MoveInputLi
       return this.previousShouldHitSelect;
    }
 
-   private C_74425583 findTarget() {
-      C_74425583 entity = null;
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583) {
-         entity = (C_74425583)mc.f_81460813.f_38514196;
+   private LivingEntity findTarget() {
+      LivingEntity entity = null;
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity) {
+         entity = (LivingEntity)mc.crosshairTarget.entity;
       }
 
       return CombatTargetUtil.getActiveTargetOrDefault(entity);

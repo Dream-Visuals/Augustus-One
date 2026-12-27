@@ -5,5 +5,5 @@ public interface ICachedRegion extends IBlockLookup {
 
    int getX();
 
-   boolean isCached(int n, int n2);
+   boolean isCached(int var1, int var2);
 }

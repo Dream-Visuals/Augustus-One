@@ -31,23 +31,21 @@ public class RotationOvershootController {
       if (this.suppressionTicks > 0) {
          this.suppressionTicks--;
          return 1.0;
-      } else {
-         double d2 = this.missstrength.sample() + 1.0;
-         double d4 = (d - d2 * d) * 0.15;
-         this.missDeltaBuffer.add(d4);
-         if ((this.applymisscalccorrectly.getValue() ? Math.abs(this.missDeltaBuffer.sum()) : this.missDeltaBuffer.sum()) >= this.maxmissdegrees.getLastValue()
-            )
-          {
-            this.missDeltaBuffer.clear();
-            this.maxmissdegrees.nextValue(true);
-            this.suppressionTicks = this.suppressiontime.nextInt(true);
-            if (this.suppressionTicks > 0) {
-               return 1.0;
-            }
-         }
-
-         return d2;
       }
+
+      double d2 = this.missstrength.sample() + 1.0;
+      double d4 = (d - d2 * d) * 0.15;
+      this.missDeltaBuffer.add(d4);
+      if ((this.applymisscalccorrectly.getValue() ? Math.abs(this.missDeltaBuffer.sum()) : this.missDeltaBuffer.sum()) >= this.maxmissdegrees.getLastValue()) {
+         this.missDeltaBuffer.clear();
+         this.maxmissdegrees.nextValue(true);
+         this.suppressionTicks = this.suppressiontime.nextInt(true);
+         if (this.suppressionTicks > 0) {
+            return 1.0;
+         }
+      }
+
+      return d2;
    }
 
    public RotationOvershootController(UNoise3SettingContext uNoise3SettingContext, String str) {

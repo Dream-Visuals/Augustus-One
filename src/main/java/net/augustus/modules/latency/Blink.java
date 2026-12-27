@@ -1,6 +1,5 @@
 package net.augustus.modules.latency;
 
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.awt.Color;
 import java.util.ArrayList;
 import net.augustus.Augustus;
@@ -28,16 +27,17 @@ import net.augustus.utils.combat.EntityTargetSelector;
 import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_71252617;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.PacketUtils;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.Vec3d;
 
 public class Blink extends Module implements PacketDelayListener, PacketListener, RenderListener, RenderEntityListener, TickListener {
    public final StringValue packetDirection = new StringValue(this, "PacketDirection", "OnlyOutgoing", new String[]{"OnlyIncoming", "OnlyOutgoing", "Both"});
@@ -59,7 +59,7 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
    private final ColorSetting classicColor2;
    private final DoubleValue lineWidthMe;
    public final BlurShadowSettings player;
-   private final ArrayList<C_74425583> renderedTargets;
+   private final ArrayList renderedTargets;
    private int queuedMovePackets;
    public long enableTimestampMs;
 
@@ -67,8 +67,9 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
       super("Blink", "Laag", new Color(75, 5, 161), Categorys.LATENCY);
       Color color2 = new Color(0, 255, 0, 255);
       SettingGroup targetESPs2 = this.targetESPs;
+      Color color3 = color2;
       String str = "ClassicColorTarget";
-      this.classicColor = (ColorSetting)((ColorSetting)new ColorSetting(this, str, color2, targetESPs2).withDisplayName("ClassicColor"))
+      this.classicColor = (ColorSetting)((ColorSetting)new ColorSetting(this, str, color3, targetESPs2).withDisplayName("ClassicColor"))
          .withVisibility(() -> this.isTargetClassicColorVisible());
       this.lineWidthTarget = new DoubleValue(this, "LineWidthTarget", 3.0, 0.0, 10.0, 0, this.targetESPs)
          .named("LineWidth")
@@ -85,8 +86,9 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
       this.playerESP = new StringValue(this, "PlayerESP", "Classic", new String[]{"None", "Classic", "PlayerModel", "PlayerModelArmor"}, this.playerESPs);
       color2 = new Color(0, 255, 0, 255);
       targetESPs2 = this.playerESPs;
+      color3 = color2;
       str = "ClassicColorMe";
-      this.classicColor2 = (ColorSetting)((ColorSetting)new ColorSetting(this, str, color2, targetESPs2).withDisplayName("ClassicColor"))
+      this.classicColor2 = (ColorSetting)((ColorSetting)new ColorSetting(this, str, color3, targetESPs2).withDisplayName("ClassicColor"))
          .withVisibility(() -> this.isPlayerClassicColorVisible());
       this.lineWidthMe = new DoubleValue(this, "LineWidthMe", 3.0, 0.0, 10.0, 0, this.playerESPs)
          .named("LineWidth")
@@ -128,19 +130,19 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
    @Override
    public void onTick() {
       this.renderedTargets.clear();
-      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
       entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter());
-      entityTargetSelector.forEach(obj -> this.renderedTargets.add((C_74425583)obj));
+      entityTargetSelector.forEach(obj -> this.renderedTargets.add((LivingEntity)obj));
    }
 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
-      if (mc.f_26407825 == null || mc.f_28396371 == null) {
+      if (mc.world == null || mc.player == null) {
          this.setToggled(false);
       }
 
-      if (this.disableAtSetback.getValue() && event.getPacket() instanceof C_24866764) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.disableOnSetback());
+      if (this.disableAtSetback.getValue() && event.getPacket() instanceof PlayerMoveS2CPacket) {
+         PacketUtils.runOnMainThreadImmediate(() -> this.disableOnSetback());
       }
 
       if (this.packetDirection.getSelectedValue().equals("OnlyIncoming") || this.packetDirection.getSelectedValue().equals("Both")) {
@@ -157,18 +159,20 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
       this.setSuffix("" + this.queuedMovePackets);
       if (this.autoDisable.getValue() > 0.0 && this.queuedMovePackets > this.autoDisable.getValue()) {
          this.queuedMovePackets = 0;
          this.toggle();
       }
 
-      if (packet instanceof C_20099658) {
+      if (packet instanceof PlayerMoveC2SPacket) {
          this.queuedMovePackets++;
       }
 
-      if (this.disableOnAttack.getValue() && packet instanceof C_94816707 && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+      if (this.disableOnAttack.getValue()
+         && packet instanceof PlayerInteractEntityC2SPacket
+         && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK) {
          this.setToggled(false);
       }
    }
@@ -182,9 +186,7 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderClassicTargetBoxes(shaderRenderPass));
          }
 
-         if (ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()
-            && this.playerESP.getSelectedValue().equals("Classic")
-            && mc.f_28396371 != null) {
+         if (ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets() && this.playerESP.getSelectedValue().equals("Classic") && mc.player != null) {
             BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderClassicPlayerBox(shaderRenderPass2));
          }
@@ -195,58 +197,55 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
 
    @Override
    public void onRenderEntity(EventRenderEntity event) {
-      C_74425583 entity = event.getEntity();
+      LivingEntity entity = event.getEntity();
       if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() && this.isValidEspTarget(entity) && this.isPlayerModelEspMode(this.targetESP)) {
          this.renderTargetModel(event, entity, this.targetESP.getSelectedValue().equals("PlayerModelArmor"));
       }
 
-      if (mc.f_28396371 != null
+      if (mc.player != null
          && ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()
-         && mc.f_28396371.equals(event.getEntity())
+         && mc.player.equals(event.getEntity())
          && this.isPlayerModelEspMode(this.playerESP)) {
-         this.renderPlayerModel(event, mc.f_28396371.getServerPos(), this.playerESP.getSelectedValue().equals("PlayerModelArmor"));
+         this.renderPlayerModel(event, mc.player.getServerPos(), this.playerESP.getSelectedValue().equals("PlayerModelArmor"));
       }
    }
 
-   private boolean isValidEspTarget(C_42232651 entity) {
-      return entity instanceof C_74425583 && this.targetSelection.getTargetFilter().matches(entity);
+   private boolean isValidEspTarget(Entity entity) {
+      return entity instanceof LivingEntity && this.targetSelection.getTargetFilter().matches(entity);
    }
 
    private boolean isPlayerModelEspMode(StringValue booleansSetting) {
       return booleansSetting.getSelectedValue().equals("PlayerModel") || booleansSetting.getSelectedValue().equals("PlayerModelArmor");
    }
 
-   public void renderTargetModel(EventRenderEntity event, C_74425583 entity, boolean flag) {
-      double d = entity.prevInterpolatedServerPos.f_96140729
-         + (entity.interpolatedServerPos.f_96140729 - entity.prevInterpolatedServerPos.f_96140729) * mc.getTimer().f_09102819;
-      double d2 = entity.prevInterpolatedServerPos.f_95060918
-         + (entity.interpolatedServerPos.f_95060918 - entity.prevInterpolatedServerPos.f_95060918) * mc.getTimer().f_09102819;
-      double d3 = entity.prevInterpolatedServerPos.f_88390642
-         + (entity.interpolatedServerPos.f_88390642 - entity.prevInterpolatedServerPos.f_88390642) * mc.getTimer().f_09102819;
+   public void renderTargetModel(EventRenderEntity event, LivingEntity entity, boolean flag) {
+      double d = entity.prevInterpolatedServerPos.x + (entity.interpolatedServerPos.x - entity.prevInterpolatedServerPos.x) * mc.getTimer().partialTick;
+      double d2 = entity.prevInterpolatedServerPos.y + (entity.interpolatedServerPos.y - entity.prevInterpolatedServerPos.y) * mc.getTimer().partialTick;
+      double d3 = entity.prevInterpolatedServerPos.z + (entity.interpolatedServerPos.z - entity.prevInterpolatedServerPos.z) * mc.getTimer().partialTick;
       BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
-      C_71252617 renderer = event.getRenderer();
+      LivingEntityRenderer renderer = event.getRenderer();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderTargetModelPass(event, entity, renderer, d, d2, d3, flag, shaderRenderPass));
    }
 
-   public void renderPlayerModel(EventRenderEntity event, C_94584382 vec, boolean flag) {
+   public void renderPlayerModel(EventRenderEntity event, Vec3d vec, boolean flag) {
       BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
-      C_71252617 renderer = event.getRenderer();
+      LivingEntityRenderer renderer = event.getRenderer();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderPlayerModelPass(event, renderer, vec, flag, shaderRenderPass));
    }
 
    private static void renderPlayerModelPass(
-      EventRenderEntity event, C_71252617 rendererLivingEntity, C_94584382 vec, boolean flag, ShaderRenderPass shaderRenderPass
+      EventRenderEntity event, LivingEntityRenderer rendererLivingEntity, Vec3d vec, boolean flag, ShaderRenderPass shaderRenderPass
    ) {
-      double zCoord = vec.f_88390642;
-      double yCoord = vec.f_95060918;
-      double xCoord = vec.f_96140729;
-      event.renderEntityModel(mc.f_28396371, rendererLivingEntity, xCoord, yCoord, zCoord, flag);
+      double zCoord = vec.z;
+      double yCoord = vec.y;
+      double xCoord = vec.x;
+      event.renderEntityModel(mc.player, rendererLivingEntity, xCoord, yCoord, zCoord, flag);
    }
 
    private static void renderTargetModelPass(
       EventRenderEntity event,
-      C_74425583 entity,
-      C_71252617 rendererLivingEntity,
+      LivingEntity entity,
+      LivingEntityRenderer rendererLivingEntity,
       double d,
       double d2,
       double d3,
@@ -257,12 +256,12 @@ public class Blink extends Module implements PacketDelayListener, PacketListener
    }
 
    private void renderClassicPlayerBox(ShaderRenderPass shaderRenderPass) {
-      RenderUtil.drawEntityEspBox(mc.f_28396371, this.classicColor2, (float)this.lineWidthMe.getValue(), 255, false);
+      RenderUtil.drawEntityEspBox(mc.player, this.classicColor2, (float)this.lineWidthMe.getValue(), 255, false);
    }
 
    private void renderClassicTargetBoxes(ShaderRenderPass shaderRenderPass) {
-      for (C_74425583 entity : this.renderedTargets) {
-         if (!(entity instanceof C_57778754)) {
+      for (LivingEntity entity : (Iterable<LivingEntity>)(Iterable)this.renderedTargets) {
+         if (!(entity instanceof LocalClientPlayerEntity)) {
             RenderUtil.drawEntityEspBox(entity, this.classicColor, (float)this.lineWidthTarget.getValue(), 255, this.smoothRendering.getValue());
             BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
          }

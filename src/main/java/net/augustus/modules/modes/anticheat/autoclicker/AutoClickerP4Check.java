@@ -25,14 +25,14 @@ public class AutoClickerP4Check extends AbstractHurtTimeClickCheck {
       int n = 0;
 
       for (int i = 0; i < 11; i++) {
-         ArrayList<Integer> list = (ArrayList)map.get(i);
+         ArrayList list = (ArrayList)map.get(i);
          if (list.size() >= 40) {
             double d = MathStatisticsUtil.stdDevInt(list);
             double d2 = MathStatisticsUtil.averageInt(list);
             double d3 = MathStatisticsUtil.maxInt(list);
             int n2 = 0;
 
-            for (int n3 : list) {
+            for (int n3 : (Iterable<Integer>)(Iterable)list) {
                if (n3 > 1) {
                   n2++;
                }

@@ -39,38 +39,42 @@ public interface IPath {
       return (BetterBlockPos)list.get(list.size() - 1);
    }
 
-   List<IMovement> movements();
+   List movements();
 
    default void sanityCheck() {
       List list = this.positions();
       List list2 = this.movements();
       if (!this.getSrc().equals(list.get(0))) {
          throw new IllegalStateException("Start node does not equal first path element");
-      } else if (!this.getDest().equals(list.get(list.size() - 1))) {
+      }
+
+      if (!this.getDest().equals(list.get(list.size() - 1))) {
          throw new IllegalStateException("End node does not equal last path element");
-      } else if (list.size() != list2.size() + 1) {
+      }
+
+      if (list.size() != list2.size() + 1) {
          throw new IllegalStateException("Size of path array is unexpected");
-      } else {
-         HashSet set = new HashSet();
+      }
 
-         for (int i = 0; i < list.size() - 1; i++) {
-            BetterBlockPos betterBlockPos = (BetterBlockPos)list.get(i);
-            BetterBlockPos betterBlockPos2 = (BetterBlockPos)list.get(i + 1);
-            IMovement movement = (IMovement)list2.get(i);
-            if (!betterBlockPos.equals(movement.getSrc())) {
-               throw new IllegalStateException("Path source is not equal to the movement source");
-            }
+      HashSet set = new HashSet();
 
-            if (!betterBlockPos2.equals(movement.getDest())) {
-               throw new IllegalStateException("Path destination is not equal to the movement destination");
-            }
-
-            if (set.contains(betterBlockPos)) {
-               throw new IllegalStateException("Path doubles back on itself, making a loop");
-            }
-
-            set.add(betterBlockPos);
+      for (int i = 0; i < list.size() - 1; i++) {
+         BetterBlockPos betterBlockPos = (BetterBlockPos)list.get(i);
+         BetterBlockPos betterBlockPos2 = (BetterBlockPos)list.get(i + 1);
+         IMovement movement = (IMovement)list2.get(i);
+         if (!betterBlockPos.equals(movement.getSrc())) {
+            throw new IllegalStateException("Path source is not equal to the movement source");
          }
+
+         if (!betterBlockPos2.equals(movement.getDest())) {
+            throw new IllegalStateException("Path destination is not equal to the movement destination");
+         }
+
+         if (set.contains(betterBlockPos)) {
+            throw new IllegalStateException("Path doubles back on itself, making a loop");
+         }
+
+         set.add(betterBlockPos);
       }
    }
 

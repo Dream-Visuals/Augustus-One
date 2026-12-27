@@ -13,7 +13,7 @@ public enum AutoWalkTargetOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private AutoWalkTargetOption(String str, boolean flag) {
+   AutoWalkTargetOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

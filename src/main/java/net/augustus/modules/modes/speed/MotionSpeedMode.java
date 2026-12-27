@@ -115,7 +115,7 @@ public class MotionSpeedMode extends SpeedMode {
    private void applyDirectionalMultiplier(
       EventMoveEntity event, RandomizedRangeSettings randomizedRangeSettings, RandomizedRangeSettings randomizedRangeSettings2
    ) {
-      double d = mc.f_28396371.f_47825615 ? randomizedRangeSettings2.nextValue() : randomizedRangeSettings.nextValue();
+      double d = mc.player.onGround ? randomizedRangeSettings2.nextValue() : randomizedRangeSettings.nextValue();
       event.setX(event.getX() * d);
       event.setZ(event.getZ() * d);
    }

@@ -1,11 +1,11 @@
 package net.augustus.utils.network;
 
 import java.io.IOException;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04635774;
-import net.minecraft.unmapped.C_10918870;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.handler.PacketHandler;
+import net.minecraft.network.packet.Packet;
 
-public class PacketFlushMarker implements C_03562565 {
+public class PacketFlushMarker implements Packet {
    public boolean immediate = false;
    public boolean tickBoundary = false;
 
@@ -13,15 +13,18 @@ public class PacketFlushMarker implements C_03562565 {
       this.immediate = flag;
    }
 
-   public void m_17566769(C_04635774 buf) throws IOException {
+   @Override
+   public void write(PacketByteBuf buf) throws IOException {
    }
 
-   public void m_13296744(C_04635774 buf) throws IOException {
+   @Override
+   public void read(PacketByteBuf buf) throws IOException {
    }
 
    public PacketFlushMarker() {
    }
 
-   public void m_04853589(C_10918870 handler) {
+   @Override
+   public void handle(PacketHandler handler) {
    }
 }

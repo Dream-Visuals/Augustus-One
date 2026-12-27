@@ -31,9 +31,9 @@ public class VulcanHopSpeedMode extends SpeedMode {
 
    @Override
    public void onMotion(EventMotion event) {
-      if (mc.f_28396371.f_47825615) {
+      if (mc.player.onGround) {
          if (MoveUtil.isMoving()) {
-            mc.f_28396371.m_47773948();
+            mc.player.jump();
             MoveUtil.setSpeed(MoveUtil.getBaseMoveSpeed() * 1.6);
             this.airTicks = 0;
          }

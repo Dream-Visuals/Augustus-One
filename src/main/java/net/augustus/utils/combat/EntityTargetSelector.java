@@ -12,9 +12,9 @@ import java.util.stream.Stream;
 import net.augustus.Augustus;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 public class EntityTargetSelector implements MC {
    private ToDoubleFunction sortKeyExtractor = null;
@@ -32,22 +32,22 @@ public class EntityTargetSelector implements MC {
    }
 
    public EntityTargetSelector filterFocus() {
-      this.filter = this.filter.and(obj -> EntityTypeUtil.isFocusedTarget((C_42232651)obj));
+      this.filter = this.filter.and(obj -> EntityTypeUtil.isFocusedTarget((Entity)obj));
       return this;
    }
 
    public EntityTargetSelector minDistance(double d) {
-      this.filter = this.filter.and(obj -> mc.f_28396371.getDistanceToEntityBox((C_42232651)obj) >= d);
+      this.filter = this.filter.and(obj -> mc.player.getDistanceToEntityBox((Entity)obj) >= d);
       return this;
    }
 
    private Stream streamEntities() {
-      this.filter = this.filter.and(obj -> isNotProtectedPlayer((C_42232651)obj));
+      this.filter = this.filter.and(obj -> isNotProtectedPlayer((Entity)obj));
       return this.entities.stream();
    }
 
    public EntityTargetSelector minTicksExisted(int n) {
-      this.filter = this.filter.and(obj -> ((C_42232651)obj).f_41909716 >= n);
+      this.filter = this.filter.and(obj -> ((Entity)obj).ticks >= n);
       return this;
    }
 
@@ -58,7 +58,7 @@ public class EntityTargetSelector implements MC {
    }
 
    public EntityTargetSelector maxDistance(double d) {
-      this.filter = this.filter.and(obj -> mc.f_28396371.getDistanceToEntityBox((C_42232651)obj) <= d);
+      this.filter = this.filter.and(obj -> mc.player.getDistanceToEntityBox((Entity)obj) <= d);
       return this;
    }
 
@@ -78,7 +78,7 @@ public class EntityTargetSelector implements MC {
    }
 
    public EntityTargetSelector withinFov(double d, double d2) {
-      this.filter = this.filter.and(obj -> isWithinEntityFov(d, d2, (C_42232651)obj));
+      this.filter = this.filter.and(obj -> isWithinEntityFov(d, d2, (Entity)obj));
       return this;
    }
 
@@ -96,37 +96,37 @@ public class EntityTargetSelector implements MC {
 
    public EntityTargetSelector throughWalls(boolean flag) {
       if (!flag) {
-         this.filter = this.filter.and(obj -> mc.f_28396371.m_52308176((C_42232651)obj));
+         this.filter = this.filter.and(obj -> mc.player.canSee((Entity)obj));
       }
 
       return this;
    }
 
    public EntityTargetSelector maxDeathTime(int n) {
-      this.filter = this.filter.and(obj -> !(obj instanceof C_74425583) || ((C_74425583)obj).f_74213954 <= n && ((C_42232651)obj).f_41909716 > 1);
+      this.filter = this.filter.and(obj -> !(obj instanceof LivingEntity) || ((LivingEntity)obj).deathTicks <= n && ((Entity)obj).ticks > 1);
       return this;
    }
 
-   private static boolean isWithinHitboxFov(double d, double d2, C_42232651 entity) {
+   private static boolean isWithinHitboxFov(double d, double d2, Entity entity) {
       float[] angleDiffToEntityEyes = RotationUtil.getAngleDiffToEntityEyes(
          entity, Augustus.getInstance().getYawPitchHelper().realYaw, Augustus.getInstance().getYawPitchHelper().realPitch
       );
       return Math.abs(angleDiffToEntityEyes[0]) <= d && Math.abs(angleDiffToEntityEyes[1]) <= d2;
    }
 
-   private static boolean isWithinEntityFov(double d, double d2, C_42232651 entity) {
+   private static boolean isWithinEntityFov(double d, double d2, Entity entity) {
       float[] floats = RotationUtil.getAngleDiffToEntityNearestPoint(
          entity, Augustus.getInstance().getYawPitchHelper().realYaw, Augustus.getInstance().getYawPitchHelper().realPitch
       );
       return Math.abs(floats[0]) <= d && Math.abs(floats[1]) <= d2;
    }
 
-   private static boolean isNotProtectedPlayer(C_42232651 entity) {
-      return !(entity instanceof C_40996800) || !CombatTargetUtil.hasProtectionEffect((C_40996800)entity);
+   private static boolean isNotProtectedPlayer(Entity entity) {
+      return !(entity instanceof PlayerEntity) || !CombatTargetUtil.hasProtectionEffect((PlayerEntity)entity);
    }
 
    public EntityTargetSelector withinHitboxFov(double d, double d2) {
-      this.filter = this.filter.and(obj -> isWithinHitboxFov(d, d2, (C_42232651)obj));
+      this.filter = this.filter.and(obj -> isWithinHitboxFov(d, d2, (Entity)obj));
       return this;
    }
 

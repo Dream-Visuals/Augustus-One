@@ -4,20 +4,20 @@ import baritone.api.IBaritone;
 import baritone.api.command.ICommand;
 import baritone.api.command.registry.Registry;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_22977370;
+import net.minecraft.util.Pair;
 
 public interface ICommandManager {
-   ICommand getCommand(String str);
+   ICommand getCommand(String var1);
 
    IBaritone getBaritone();
 
-   Registry<ICommand> getRegistry();
+   Registry getRegistry();
 
-   Stream tabComplete2(String str);
+   Stream tabComplete2(String var1);
 
-   boolean execute(String str);
+   boolean execute(String var1);
 
-   boolean execute2(C_22977370 value);
+   boolean execute2(Pair var1);
 
-   Stream tabComplete(C_22977370 value);
+   Stream tabComplete(Pair var1);
 }

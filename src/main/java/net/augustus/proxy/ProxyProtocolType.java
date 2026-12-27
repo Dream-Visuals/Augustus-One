@@ -12,7 +12,7 @@ public enum ProxyProtocolType {
       return Arrays.stream(values()).filter(proxyProtocolType -> proxyProtocolType.getDisplayName().equals(str)).findFirst().orElse(null);
    }
 
-   private ProxyProtocolType(String str) {
+   ProxyProtocolType(String str) {
       this.displayName = str;
    }
 

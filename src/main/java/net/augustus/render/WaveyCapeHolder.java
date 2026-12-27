@@ -5,30 +5,30 @@ import net.augustus.render.waveycape.CapeVector2f;
 import net.augustus.render.waveycape.StickConstraint;
 import net.augustus.render.waveycape.StickPoint;
 import net.augustus.render.waveycape.StickSimulation;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.util.math.MathHelper;
 
 public interface WaveyCapeHolder {
-   default void simulate(C_40996800 player) {
+   default void simulate(PlayerEntity player) {
       StickSimulation simulation = this.getSimulation();
       WaveyCapeConfig capeConfig = this.getCapeConfig();
       if (!simulation.points.isEmpty()) {
          ((StickPoint)simulation.points.get(0)).prevPosition.copy(((StickPoint)simulation.points.get(0)).position);
-         double d = player.f_59999765 - player.f_78826675;
-         double d2 = player.f_88346412 - player.f_97691941;
-         float f = player.f_14416847 + player.f_21972499 - player.f_14416847;
+         double d = player.lastX - player.x;
+         double d2 = player.lastZ - player.z;
+         float f = player.lastBodyYaw + player.bodyYaw - player.lastBodyYaw;
          double d3 = Math.sin(f * (float) (Math.PI / 180.0));
          double d4 = -Math.cos(f * (float) (Math.PI / 180.0));
          float heightMultiplier = capeConfig.heightMultiplier;
-         double d5 = C_45510667.m_07556073(((StickPoint)simulation.points.get(0)).position.y - player.f_31030949 * heightMultiplier, 0.0, 1.0);
+         double d5 = MathHelper.clamp(((StickPoint)simulation.points.get(0)).position.y - player.y * heightMultiplier, 0.0, 1.0);
          CapeVector2f position2 = ((StickPoint)simulation.points.get(0)).position;
          position2.x = (float)(position2.x + d * d3 + d2 * d4 + d5);
-         ((StickPoint)simulation.points.get(0)).position.y = (float)(player.f_31030949 * heightMultiplier + (player.m_40164672() ? -4 : 0));
+         ((StickPoint)simulation.points.get(0)).position.y = (float)(player.y * heightMultiplier + (player.isSneaking() ? -4 : 0));
          simulation.simulate();
       }
    }
 
-   default void updateSimulation(C_40996800 player, int n) {
+   default void updateSimulation(PlayerEntity player, int n) {
       StickSimulation simulation = this.getSimulation();
       boolean flag = false;
       if (simulation.points.size() != n) {

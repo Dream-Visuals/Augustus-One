@@ -6,7 +6,7 @@ import net.augustus.events.EventSwim;
 public interface SwimListener {
    EventSwim SWIM_EVENT = new EventSwim();
 
-   void onSwim(EventSwim eventSwim);
+   void onSwim(EventSwim var1);
 
    static EventSwim onSwim(float f, float f2) {
       EventSwim.reset(SWIM_EVENT, f, f2);

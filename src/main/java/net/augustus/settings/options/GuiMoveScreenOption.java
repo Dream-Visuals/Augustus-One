@@ -25,7 +25,7 @@ public enum GuiMoveScreenOption implements SelectableOption {
    private DoubleValue forwardMotionMultiplierSetting;
    private DoubleValue diagonalMotionMultiplierSetting;
 
-   private GuiMoveScreenOption(String str, boolean flag) {
+   GuiMoveScreenOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

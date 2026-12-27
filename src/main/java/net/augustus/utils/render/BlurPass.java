@@ -1,9 +1,9 @@
 package net.augustus.utils.render;
 
-import net.minecraft.unmapped.C_06196994;
+import net.minecraft.client.render.pipeline.RenderTarget;
 
 public interface BlurPass {
-   void applyMaskedBlur(C_06196994 value, C_06196994 value2, int n);
+   void applyMaskedBlur(RenderTarget var1, RenderTarget var2, int var3);
 
-   C_06196994 applyBlurToFramebuffer(C_06196994 value, int n);
+   RenderTarget applyBlurToFramebuffer(RenderTarget var1, int var2);
 }

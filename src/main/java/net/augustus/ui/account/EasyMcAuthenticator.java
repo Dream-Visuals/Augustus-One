@@ -14,11 +14,11 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import javax.net.ssl.HttpsURLConnection;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_87604186;
+import net.minecraft.client.Session;
 
 public class EasyMcAuthenticator {
    public static EasyMcSessionInfo currentSessionInfo;
-   public static C_87604186 previousSession;
+   public static Session previousSession;
    private static final Gson GSON = new Gson();
    public static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
    private static final String LEGACY_API_KEY = null;
@@ -36,8 +36,8 @@ public class EasyMcAuthenticator {
       }
    }
 
-   public static void restoreMojangSession(C_87604186 session) {
-      Minecraft.m_20213497().setSession(session);
+   public static void restoreMojangSession(Session session) {
+      Minecraft.getInstance().setSession(session);
       setSessionJoinUrl("https://sessionserver.mojang.com/session/minecraft/join");
    }
 
@@ -79,7 +79,7 @@ public class EasyMcAuthenticator {
          }
 
          reader.close();
-         JsonElement elem = (JsonElement)GSON.fromJson(sb.toString(), JsonElement.class);
+         JsonElement elem = GSON.fromJson(sb.toString(), JsonElement.class);
          if (!elem.isJsonObject()) {
             return "Could not parse response.";
          } else if (elem.getAsJsonObject().has("error")) {

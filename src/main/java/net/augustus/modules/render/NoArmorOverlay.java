@@ -6,7 +6,7 @@ import net.augustus.modules.Module;
 import net.augustus.settings.MultiOptionSetting;
 import net.augustus.settings.options.NoArmorOverlaySelfArmorOption;
 import net.augustus.settings.options.NoArmorOverlayTargetArmorOption;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class NoArmorOverlay extends Module {
    private final MultiOptionSetting armorTypes = new MultiOptionSetting(this, "ArmorTypes", NoArmorOverlayTargetArmorOption.values());
@@ -28,19 +28,19 @@ public class NoArmorOverlay extends Module {
    public void updateEventSubscriptions() {
    }
 
-   public boolean shouldHideHelmet(C_42232651 entity) {
-      return entity.equals(mc.f_28396371) ? NoArmorOverlaySelfArmorOption.HELMET.isSelected() : NoArmorOverlayTargetArmorOption.HELMET.isSelected();
+   public boolean shouldHideHelmet(Entity entity) {
+      return entity.equals(mc.player) ? NoArmorOverlaySelfArmorOption.HELMET.isSelected() : NoArmorOverlayTargetArmorOption.HELMET.isSelected();
    }
 
-   public boolean shouldHideChestplate(C_42232651 entity) {
-      return entity.equals(mc.f_28396371) ? NoArmorOverlaySelfArmorOption.CHEST_PLATE.isSelected() : NoArmorOverlayTargetArmorOption.CHEST_PLATE.isSelected();
+   public boolean shouldHideChestplate(Entity entity) {
+      return entity.equals(mc.player) ? NoArmorOverlaySelfArmorOption.CHEST_PLATE.isSelected() : NoArmorOverlayTargetArmorOption.CHEST_PLATE.isSelected();
    }
 
-   public boolean shouldHideLeggings(C_42232651 entity) {
-      return entity.equals(mc.f_28396371) ? NoArmorOverlaySelfArmorOption.TROUSERS.isSelected() : NoArmorOverlayTargetArmorOption.TROUSERS.isSelected();
+   public boolean shouldHideLeggings(Entity entity) {
+      return entity.equals(mc.player) ? NoArmorOverlaySelfArmorOption.TROUSERS.isSelected() : NoArmorOverlayTargetArmorOption.TROUSERS.isSelected();
    }
 
-   public boolean shouldHideBoots(C_42232651 entity) {
-      return entity.equals(mc.f_28396371) ? NoArmorOverlaySelfArmorOption.BOOTS.isSelected() : NoArmorOverlayTargetArmorOption.BOOTS.isSelected();
+   public boolean shouldHideBoots(Entity entity) {
+      return entity.equals(mc.player) ? NoArmorOverlaySelfArmorOption.BOOTS.isSelected() : NoArmorOverlayTargetArmorOption.BOOTS.isSelected();
    }
 }

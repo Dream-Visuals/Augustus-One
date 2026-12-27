@@ -23,11 +23,11 @@ public enum ForWaypoints implements IDatatypeFor {
    }
 
    public static IWaypoint[] getWaypointsByTag(IBaritone baritone, WaypointTag waypointTag) {
-      return waypoints(baritone)
+      return (IWaypoint[])waypoints(baritone)
          .getByTag(waypointTag)
          .stream()
          .sorted(Comparator.comparingLong(IWaypoint::getCreationTimestamp).reversed())
-         .toArray(size -> new IWaypoint[size]);
+         .toArray(x$0 -> new IWaypoint[x$0]);
    }
 
    public static String[] getWaypointNames(IBaritone baritone) {
@@ -54,10 +54,10 @@ public enum ForWaypoints implements IDatatypeFor {
    }
 
    public static IWaypoint[] getWaypoints(IBaritone baritone) {
-      return waypoints(baritone)
+      return (IWaypoint[])waypoints(baritone)
          .getAllWaypoints()
          .stream()
          .sorted(Comparator.comparingLong(IWaypoint::getCreationTimestamp).reversed())
-         .toArray(size -> new IWaypoint[size]);
+         .toArray(x$0 -> new IWaypoint[x$0]);
    }
 }

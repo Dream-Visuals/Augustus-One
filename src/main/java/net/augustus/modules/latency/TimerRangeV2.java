@@ -1,6 +1,5 @@
 package net.augustus.modules.latency;
 
-import fr.augustusfabric.compat.Ctors;
 import java.awt.Color;
 import java.util.Optional;
 import java.util.function.ToDoubleFunction;
@@ -26,16 +25,16 @@ import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.math.NumberFormatUtil;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.simulation.EntityMovementPredictor;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_94816707;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class TimerRangeV2 extends Module implements GameLoopListener, PacketDelayListener, LoadWorldListener {
    private final BooleanValue dynamicLagTicks = new BooleanValue(this, "DynamicLagTicks", true);
@@ -67,7 +66,7 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
    private int configuredLagTicks;
    private int initialPlannedTicks;
    private int elapsedStageTicks;
-   private C_82690114 predictedTargetBox;
+   private Box predictedTargetBox;
    private boolean extremeDelayActive;
 
    public TimerRangeV2() {
@@ -126,7 +125,7 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
 
    @Override
    public void onDisable() {
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
    }
 
    @Override
@@ -138,18 +137,18 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
-      C_57778754 thePlayer = mc.f_28396371;
-      if (!this.fixMode.getSelectedValue().equals("None") && thePlayer != null && thePlayer.f_41909716 > 10) {
+      LocalClientPlayerEntity thePlayer = mc.player;
+      if (!this.fixMode.getSelectedValue().equals("None") && thePlayer != null && thePlayer.ticks > 10) {
          event.setDelayed(this.delayingIncoming);
       }
    }
 
    @Override
    public void onOutgoingPacketDelay(EventPacketDelay event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
       if (!this.extreme.getValue() || this.stage != 3) {
          this.extremeDelayActive = false;
-      } else if (packet instanceof C_94816707 && !this.extremeDelayActive) {
+      } else if (packet instanceof PlayerInteractEntityC2SPacket && !this.extremeDelayActive) {
          this.extremeDelayActive = true;
       } else if (this.extremeDelayActive) {
          event.setDelayed(true);
@@ -158,12 +157,12 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
 
    @Override
    public void onLoadWorld(EventLoadWorld event) {
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
    }
 
    @Override
    public void onGameLoop(EventGameLoop event) {
-      C_74425583 entity = this.findTarget();
+      LivingEntity entity = this.findTarget();
       event.setAllowSkipRender(this.correct.getValue());
       int value2 = (int)this.timerTicks.getValue();
       this.preStopCompleted = this.lagTicks.getValue() <= 0.0 && !this.dynamicLagTicks.getValue() || this.preStopCompleted;
@@ -217,7 +216,7 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
                if (entity == null) {
                   this.canTimerTarget = false;
                } else {
-                  int n4 = this.dynamicLagTicks.getValue() ? (int)Math.max((double)this.plannedTimerTicks, this.lagTickDiff.getValue()) : value2;
+                  int n4 = this.dynamicLagTicks.getValue() ? (int)Math.max(this.plannedTimerTicks, this.lagTickDiff.getValue()) : value2;
 
                   for (int j = n4; j > Math.max(1, n3); j--) {
                      if (this.simulateTimerAdvantage(entity, j, 0)) {
@@ -310,14 +309,14 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
          }
       }
 
-      this.elapsedStageTicks = this.elapsedStageTicks + mc.getTimer().f_92994442;
+      this.elapsedStageTicks = this.elapsedStageTicks + mc.getTimer().ticksThisFrame;
       this.targetSelection.setCurrentTarget(entity);
    }
 
-   private C_74425583 findTarget() {
-      C_74425583 activeTarget = CombatTargetUtil.getActiveTarget();
+   private LivingEntity findTarget() {
+      LivingEntity activeTarget = CombatTargetUtil.getActiveTarget();
       if (!this.onlyWhileKillAura.getValue() && activeTarget == null) {
-         EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+         EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
          entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter()).filterFocus();
          entityTargetSelector = entityTargetSelector.maxDistance(this.preAimRange.getValue());
          ToDoubleFunction toDoubleFunction = this.targetSelection
@@ -326,123 +325,98 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
                ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0
             );
          Optional optional = entityTargetSelector.sortBy(toDoubleFunction).findBest();
-         return optional.isPresent() && optional.get() instanceof C_74425583 ? (C_74425583)optional.get() : null;
+         return optional.isPresent() && optional.get() instanceof LivingEntity ? (LivingEntity)optional.get() : null;
       } else {
          return activeTarget;
       }
    }
 
-   private boolean simulateTimerAdvantage(C_74425583 entity, int n, int n2) {
-      if ((!this.onlyOnGround.getValue() || mc.f_28396371.f_47825615)
-         && (!this.notInLiquid.getValue() || !mc.f_28396371.m_26067036() && !mc.f_28396371.m_16897760())
+   private boolean simulateTimerAdvantage(LivingEntity entity, int n, int n2) {
+      if ((!this.onlyOnGround.getValue() || mc.player.onGround)
+         && (!this.notInLiquid.getValue() || !mc.player.isInWater() && !mc.player.isInLava())
          && (
             !ClientManagers.moduleManager.killAura.isToggled()
                || !ClientManagers.moduleManager.killAura.rangeMode.getSelectedValue().equals("Grim")
                || !ClientManagers.moduleManager.killAura.grimRangeActive
          )
-         && entity.f_41909716 >= 20) {
-         C_94584382 vec = new C_94584382(entity.f_78826675, entity.f_31030949, entity.f_97691941);
-         C_94584382 vec2;
+         && entity.ticks >= 20) {
+         Vec3d vec = new Vec3d(entity.x, entity.y, entity.z);
+         Vec3d vec2;
          if (n2 <= 0) {
-            vec2 = new C_94584382(entity.realPosX, entity.realPosY, entity.realPosZ);
+            vec2 = new Vec3d(entity.realPosX, entity.realPosY, entity.realPosZ);
          } else {
-            C_94584382 vec3 = EntityMovementPredictor.predictConstantHorizontalPosition(entity, n2);
-            vec2 = Ctors.new_Vec3d(vec3);
+            Vec3d vec3 = EntityMovementPredictor.predictConstantHorizontalPosition(entity, n2);
+            vec2 = fr.augustusfabric.compat.Ctors.new_Vec3d(vec3);
          }
 
-         double xCoord = vec.f_96140729;
-         double yCoord = vec.f_95060918;
-         double zCoord = vec.f_88390642;
+         double xCoord = vec.x;
+         double yCoord = vec.y;
+         double zCoord = vec.z;
          int realPosRotationIncrements = entity.realPosRotationIncrements;
 
          for (int i = 0; i < n - 1; i++) {
-            xCoord += (vec2.f_96140729 - xCoord) / Math.max(1, realPosRotationIncrements);
-            yCoord += (vec2.f_95060918 - yCoord) / Math.max(1, realPosRotationIncrements);
-            zCoord += (vec2.f_88390642 - zCoord) / Math.max(1, realPosRotationIncrements);
+            xCoord += (vec2.x - xCoord) / Math.max(1, realPosRotationIncrements);
+            yCoord += (vec2.y - yCoord) / Math.max(1, realPosRotationIncrements);
+            zCoord += (vec2.z - zCoord) / Math.max(1, realPosRotationIncrements);
             realPosRotationIncrements--;
          }
 
-         float f = entity.f_89295741 / 2.0F;
-         float collisionBorderSize = entity.m_27118460();
-         C_82690114 box = new C_82690114(xCoord - f, yCoord, zCoord - f, xCoord + f, yCoord + entity.f_80245663, zCoord + f)
-            .m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-         C_94584382 serverPos = mc.f_28396371.getServerPos();
-         C_94584382 prevServerPos = mc.f_28396371.getPrevServerPos();
-         C_94584382 vec4 = new C_94584382(
-            prevServerPos.f_96140729 + (serverPos.f_96140729 - prevServerPos.f_96140729) / 2.0,
-            prevServerPos.f_95060918 + (serverPos.f_95060918 - prevServerPos.f_95060918) / 2.0,
-            prevServerPos.f_88390642 + (serverPos.f_88390642 - prevServerPos.f_88390642) / 2.0
+         float f = entity.width / 2.0F;
+         float collisionBorderSize = entity.getPickRadius();
+         Box box = new Box(xCoord - f, yCoord, zCoord - f, xCoord + f, yCoord + entity.height, zCoord + f)
+            .grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+         Vec3d serverPos = mc.player.getServerPos();
+         Vec3d prevServerPos = mc.player.getPrevServerPos();
+         Vec3d vec4 = new Vec3d(
+            prevServerPos.x + (serverPos.x - prevServerPos.x) / 2.0,
+            prevServerPos.y + (serverPos.y - prevServerPos.y) / 2.0,
+            prevServerPos.z + (serverPos.z - prevServerPos.z) / 2.0
          );
          if (this.initialPlannedTicks > 0 || n2 > 0) {
-            vec4 = new C_94584382(serverPos.f_96140729, serverPos.f_95060918, serverPos.f_88390642);
+            vec4 = new Vec3d(serverPos.x, serverPos.y, serverPos.z);
          }
 
-         double[] doubles = PlayerUtil.predictPlayerTowardsTarget(n - 1, mc.f_28396371, entity);
-         C_94584382 vec5 = new C_94584382(doubles[0], doubles[1], doubles[2]);
-         double xCoord2 = vec4.f_96140729;
-         double yCoord2 = vec4.f_95060918;
-         double zCoord2 = vec4.f_88390642;
+         double[] doubles = PlayerUtil.predictPlayerTowardsTarget(n - 1, mc.player, entity);
+         Vec3d vec5 = new Vec3d(doubles[0], doubles[1], doubles[2]);
+         double xCoord2 = vec4.x;
+         double yCoord2 = vec4.y;
+         double zCoord2 = vec4.z;
          int n4 = 3;
 
          do {
-            xCoord2 += (vec5.f_96140729 - xCoord2) / n4;
-            yCoord2 += (vec5.f_95060918 - yCoord2) / n4;
-            zCoord2 += (vec5.f_88390642 - zCoord2) / n4;
+            xCoord2 += (vec5.x - xCoord2) / n4;
+            yCoord2 += (vec5.y - yCoord2) / n4;
+            zCoord2 += (vec5.z - zCoord2) / n4;
          } while (--n4 >= 2);
 
-         C_94584382 vec6 = new C_94584382(xCoord2, yCoord2, zCoord2);
-         C_94584382 vec7 = new C_94584382(
-            vec4.f_96140729 + (vec5.f_96140729 - vec4.f_96140729) / 3.0,
-            vec4.f_95060918 + (vec5.f_95060918 - vec4.f_95060918) / 3.0,
-            vec4.f_88390642 + (vec5.f_88390642 - vec4.f_88390642) / 3.0
-         );
-         float f2 = mc.f_28396371.f_89295741 / 2.0F;
-         float collisionBorderSize2 = mc.f_28396371.m_27118460();
-         C_82690114 box2 = new C_82690114(
-               vec6.f_96140729 - f2,
-               vec6.f_95060918,
-               vec6.f_88390642 - f2,
-               vec6.f_96140729 + f2,
-               vec6.f_95060918 + mc.f_28396371.f_80245663,
-               vec6.f_88390642 + f2
-            )
-            .m_76425512(collisionBorderSize2, collisionBorderSize2, collisionBorderSize2);
-         C_82690114 box3 = new C_82690114(
-               vec7.f_96140729 - f2,
-               vec7.f_95060918,
-               vec7.f_88390642 - f2,
-               vec7.f_96140729 + f2,
-               vec7.f_95060918 + mc.f_28396371.f_80245663,
-               vec7.f_88390642 + f2
-            )
-            .m_76425512(collisionBorderSize2, collisionBorderSize2, collisionBorderSize2);
-         C_94584382 vec8 = EntityMovementPredictor.predictConstantHorizontalPosition(entity, n2 + 1);
-         C_94584382 vec9 = EntityMovementPredictor.predictConstantHorizontalPosition(entity, n2);
+         Vec3d vec6 = new Vec3d(xCoord2, yCoord2, zCoord2);
+         Vec3d vec7 = new Vec3d(vec4.x + (vec5.x - vec4.x) / 3.0, vec4.y + (vec5.y - vec4.y) / 3.0, vec4.z + (vec5.z - vec4.z) / 3.0);
+         float f2 = mc.player.width / 2.0F;
+         float collisionBorderSize2 = mc.player.getPickRadius();
+         Box box2 = new Box(vec6.x - f2, vec6.y, vec6.z - f2, vec6.x + f2, vec6.y + mc.player.height, vec6.z + f2)
+            .grown(collisionBorderSize2, collisionBorderSize2, collisionBorderSize2);
+         Box box3 = new Box(vec7.x - f2, vec7.y, vec7.z - f2, vec7.x + f2, vec7.y + mc.player.height, vec7.z + f2)
+            .grown(collisionBorderSize2, collisionBorderSize2, collisionBorderSize2);
+         Vec3d vec8 = EntityMovementPredictor.predictConstantHorizontalPosition(entity, n2 + 1);
+         Vec3d vec9 = EntityMovementPredictor.predictConstantHorizontalPosition(entity, n2);
          boolean flag = EntityMovementPredictor.predictFullState(entity, n2 + 1)[9] == 1.0;
-         C_94584382 vec10 = Ctors.new_Vec3d(vec8);
-         C_94584382 vec11 = Ctors.new_Vec3d(vec9);
+         Vec3d vec10 = fr.augustusfabric.compat.Ctors.new_Vec3d(vec8);
+         Vec3d vec11 = fr.augustusfabric.compat.Ctors.new_Vec3d(vec9);
          float f3 = 0.91F;
          if (flag) {
-            f3 = entity.f_94306729
-                  .m_77852500(
-                     new C_32594356(
-                        C_45510667.m_80489169(vec10.f_96140729), C_45510667.m_80489169(vec10.f_95060918) - 1, C_45510667.m_80489169(vec10.f_88390642)
-                     )
-                  )
-                  .m_41958956()
-                  .f_87235200
+            f3 = entity.entityWorld.getBlockState(new BlockPos(MathHelper.floor(vec10.x), MathHelper.floor(vec10.y) - 1, MathHelper.floor(vec10.z))).getBlock().slipperiness
                * 0.91F;
          }
 
-         double d = vec10.f_96140729 - vec11.f_96140729;
-         double d2 = vec10.f_95060918 - vec11.f_95060918;
-         double d3 = vec10.f_88390642 - vec11.f_88390642;
-         if (mc.f_26407825.f_50876584
+         double d = vec10.x - vec11.x;
+         double d2 = vec10.y - vec11.y;
+         double d3 = vec10.z - vec11.z;
+         if (mc.world.isClient
             && (
-               !mc.f_26407825.m_09893682(new C_32594356((int)vec10.f_96140729, 0, (int)vec10.f_88390642))
-                  || !mc.f_26407825.m_41814513(new C_32594356((int)vec10.f_96140729, 0, (int)vec10.f_88390642)).m_78175674()
+               !mc.world.isChunkLoaded(new BlockPos((int)vec10.x, 0, (int)vec10.z))
+                  || !mc.world.getChunk(new BlockPos((int)vec10.x, 0, (int)vec10.z)).isLoaded()
             )) {
-            if (vec10.f_95060918 > 0.0) {
+            if (vec10.y > 0.0) {
                d2 = -0.1;
             } else {
                d2 = 0.0;
@@ -454,9 +428,9 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
          d2 *= 0.98F;
          d *= f3;
          d3 *= f3;
-         double d4 = mc.f_28396371.f_78826675 - vec11.f_96140729;
-         double d5 = mc.f_28396371.f_97691941 - vec11.f_88390642;
-         float f4 = C_45510667.m_14578936(d4 * d4 + d5 * d5);
+         double d4 = mc.player.x - vec11.x;
+         double d5 = mc.player.z - vec11.z;
+         float f4 = MathHelper.sqrt(d4 * d4 + d5 * d5);
          float f5 = 0.4F;
          d /= 2.0;
          d2 /= 2.0;
@@ -468,42 +442,33 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
             d2 = 0.4F;
          }
 
-         C_94584382 vec12 = new C_94584382(d, d2, d3);
-         C_94584382 vec13 = new C_94584382(doubles[3], doubles[4] + mc.f_28396371.m_75246573(), doubles[5]);
-         double d6 = C_45510667.m_07556073(vec13.f_96140729, box.f_87518512, box.f_89130367);
-         double d7 = C_45510667.m_07556073(vec13.f_88390642, box.f_85940458, box.f_24562106);
+         Vec3d vec12 = new Vec3d(d, d2, d3);
+         Vec3d vec13 = new Vec3d(doubles[3], doubles[4] + mc.player.getEyeHeight(), doubles[5]);
+         double d6 = MathHelper.clamp(vec13.x, box.minX, box.maxX);
+         double d7 = MathHelper.clamp(vec13.z, box.minZ, box.maxZ);
          double d8 = d6 - doubles[3];
-         float f6 = (float)(C_45510667.m_25598974(d7 - doubles[5], d8) * 180.0 / Math.PI - 90.0);
-         int n8 = 1 + C_47465897.m_81396724(mc.f_28396371);
-         vec12 = vec12.m_88858529(
-            -C_45510667.m_61414107(f6 * (float) Math.PI / 180.0F) * n8 * 0.5F, 0.1, C_45510667.m_64246150(f6 * (float) Math.PI / 180.0F) * n8 * 0.5F
-         );
+         float f6 = (float)(MathHelper.fastAtan2(d7 - doubles[5], d8) * 180.0 / Math.PI - 90.0);
+         int n8 = 1 + EnchantmentHelper.getKnockbackLevel(mc.player);
+         vec12 = vec12.add(-MathHelper.sin(f6 * (float) Math.PI / 180.0F) * n8 * 0.5F, 0.1, MathHelper.cos(f6 * (float) Math.PI / 180.0F) * n8 * 0.5F);
          f3 = 0.91F;
          if (flag) {
-            f3 = entity.f_94306729
-                  .m_77852500(
-                     new C_32594356(
-                        C_45510667.m_80489169(vec10.f_96140729), C_45510667.m_80489169(vec10.f_95060918) - 1, C_45510667.m_80489169(vec10.f_88390642)
-                     )
-                  )
-                  .m_41958956()
-                  .f_87235200
+            f3 = entity.entityWorld.getBlockState(new BlockPos(MathHelper.floor(vec10.x), MathHelper.floor(vec10.y) - 1, MathHelper.floor(vec10.z))).getBlock().slipperiness
                * 0.91F;
          }
 
          float f7 = 0.16277136F / (f3 * f3 * f3);
          float f8;
          if (flag) {
-            f8 = entity.m_77759738() * f7;
+            f8 = entity.getSpeed() * f7;
          } else {
-            f8 = entity.f_12506421;
+            f8 = entity.speedInAir;
          }
 
          float f9 = 0.0F;
          float f10 = 0.98F;
          float f11 = f9 * f9 + f10 * f10;
          if (f11 >= 1.0E-4F) {
-            f11 = C_45510667.m_51290972(f11);
+            f11 = MathHelper.sqrt(f11);
             if (f11 < 1.0F) {
                f11 = 1.0F;
             }
@@ -511,61 +476,55 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
             f11 = f8 / f11;
             f9 *= f11;
             f10 *= f11;
-            C_94584382 vec14 = new C_94584382(vec10.f_96140729, vec10.f_95060918 + entity.m_75246573(), vec10.f_88390642);
-            new C_94584382(
-               C_45510667.m_07556073(vec14.f_96140729, box2.f_87518512, box2.f_89130367),
-               C_45510667.m_07556073(vec14.f_95060918, box2.f_80314167, box2.f_98553650),
-               C_45510667.m_07556073(vec14.f_88390642, box2.f_85940458, box2.f_24562106)
+            Vec3d vec14 = new Vec3d(vec10.x, vec10.y + entity.getEyeHeight(), vec10.z);
+            new Vec3d(
+               MathHelper.clamp(vec14.x, box2.minX, box2.maxX),
+               MathHelper.clamp(vec14.y, box2.minY, box2.maxY),
+               MathHelper.clamp(vec14.z, box2.minZ, box2.maxZ)
             );
-            double d10 = vec12.f_96140729 * -1.0;
-            float f12 = (float)(C_45510667.m_25598974(vec12.f_88390642 * -1.0, d10) * 180.0 / Math.PI - 90.0);
-            float f13 = C_45510667.m_61414107(f12 * (float) Math.PI / 180.0F);
-            float f14 = C_45510667.m_64246150(f12 * (float) Math.PI / 180.0F);
-            vec12 = vec12.m_88858529(f9 * f14 - f10 * f13, 0.0, f10 * f14 + f9 * f13);
+            double d10 = vec12.x * -1.0;
+            float f12 = (float)(MathHelper.fastAtan2(vec12.z * -1.0, d10) * 180.0 / Math.PI - 90.0);
+            float f13 = MathHelper.sin(f12 * (float) Math.PI / 180.0F);
+            float f14 = MathHelper.cos(f12 * (float) Math.PI / 180.0F);
+            vec12 = vec12.add(f9 * f14 - f10 * f13, 0.0, f10 * f14 + f9 * f13);
          }
 
-         C_94584382 vec15 = vec10.m_88217972(vec12);
-         C_94584382 vec16 = new C_94584382(vec15.f_96140729, vec15.f_95060918 + entity.m_75246573(), vec15.f_88390642);
-         C_94584382 vec17 = new C_94584382(
-            C_45510667.m_07556073(vec16.f_96140729, box2.f_87518512, box2.f_89130367),
-            C_45510667.m_07556073(vec16.f_95060918, box2.f_80314167, box2.f_98553650),
-            C_45510667.m_07556073(vec16.f_88390642, box2.f_85940458, box2.f_24562106)
+         Vec3d vec15 = vec10.add(vec12);
+         Vec3d vec16 = new Vec3d(vec15.x, vec15.y + entity.getEyeHeight(), vec15.z);
+         Vec3d vec17 = new Vec3d(
+            MathHelper.clamp(vec16.x, box2.minX, box2.maxX), MathHelper.clamp(vec16.y, box2.minY, box2.maxY), MathHelper.clamp(vec16.z, box2.minZ, box2.maxZ)
          );
-         C_94584382 vec18 = new C_94584382(vec10.f_96140729, vec10.f_95060918 + entity.m_75246573(), vec10.f_88390642);
-         C_94584382 vec19 = new C_94584382(
-            C_45510667.m_07556073(vec18.f_96140729, box3.f_87518512, box3.f_89130367),
-            C_45510667.m_07556073(vec18.f_95060918, box3.f_80314167, box3.f_98553650),
-            C_45510667.m_07556073(vec18.f_88390642, box3.f_85940458, box3.f_24562106)
+         Vec3d vec18 = new Vec3d(vec10.x, vec10.y + entity.getEyeHeight(), vec10.z);
+         Vec3d vec19 = new Vec3d(
+            MathHelper.clamp(vec18.x, box3.minX, box3.maxX), MathHelper.clamp(vec18.y, box3.minY, box3.maxY), MathHelper.clamp(vec18.z, box3.minZ, box3.maxZ)
          );
-         C_94584382 vec20 = new C_94584382(doubles[3], doubles[4], doubles[5]);
-         C_94584382 vec21 = new C_94584382(vec20.f_96140729, vec20.f_95060918 + mc.f_28396371.m_75246573(), vec20.f_88390642);
-         C_94584382 vec22 = new C_94584382(
-            C_45510667.m_07556073(vec21.f_96140729, box.f_87518512, box.f_89130367),
-            C_45510667.m_07556073(vec21.f_95060918, box.f_80314167, box.f_98553650),
-            C_45510667.m_07556073(vec21.f_88390642, box.f_85940458, box.f_24562106)
+         Vec3d vec20 = new Vec3d(doubles[3], doubles[4], doubles[5]);
+         Vec3d vec21 = new Vec3d(vec20.x, vec20.y + mc.player.getEyeHeight(), vec20.z);
+         Vec3d vec22 = new Vec3d(
+            MathHelper.clamp(vec21.x, box.minX, box.maxX), MathHelper.clamp(vec21.y, box.minY, box.maxY), MathHelper.clamp(vec21.z, box.minZ, box.maxZ)
          );
          double d12 = ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
             ? ClientManagers.moduleManager.killAura.currentRange
             : (ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0);
          if (this.debug.getValue()
-            && entity.f_51635995 <= this.maxTargetHurttime.getValue()
-            && (vec18.m_74339345(vec19) > 3.0 || !this.accurate.getValue())
-            && vec16.m_74339345(vec17) > 3.0
-            && vec21.m_74339345(vec22) < d12
-            && mc.f_28396371.getDistanceToEntityBox(entity) > 3.0F) {
-            String str = NumberFormatUtil.formatDecimal(vec18.m_74339345(vec19), 4)
+            && entity.damagedTimer <= this.maxTargetHurttime.getValue()
+            && (vec18.distanceTo(vec19) > 3.0 || !this.accurate.getValue())
+            && vec16.distanceTo(vec17) > 3.0
+            && vec21.distanceTo(vec22) < d12
+            && mc.player.getDistanceToEntityBox(entity) > 3.0F) {
+            String str = NumberFormatUtil.formatDecimal(vec18.distanceTo(vec19), 4)
                + "  "
-               + NumberFormatUtil.formatDecimal(vec16.m_74339345(vec17), 4)
+               + NumberFormatUtil.formatDecimal(vec16.distanceTo(vec17), 4)
                + "  "
-               + NumberFormatUtil.formatDecimal(vec21.m_74339345(vec22), 4);
+               + NumberFormatUtil.formatDecimal(vec21.distanceTo(vec22), 4);
             this.sendChatMessage(str);
          }
 
-         boolean flag2 = entity.f_51635995 <= this.maxTargetHurttime.getValue()
-            && (vec18.m_74339345(vec19) > 3.0 || !this.accurate.getValue())
-            && vec16.m_74339345(vec17) > 3.0
-            && vec21.m_74339345(vec22) < d12
-            && mc.f_28396371.getDistanceToEntityBox(entity) > 3.0F;
+         boolean flag2 = entity.damagedTimer <= this.maxTargetHurttime.getValue()
+            && (vec18.distanceTo(vec19) > 3.0 || !this.accurate.getValue())
+            && vec16.distanceTo(vec17) > 3.0
+            && vec21.distanceTo(vec22) < d12
+            && mc.player.getDistanceToEntityBox(entity) > 3.0F;
          this.predictedTargetBox = flag2 ? box : null;
          return flag2;
       } else {
@@ -582,7 +541,7 @@ public class TimerRangeV2 extends Module implements GameLoopListener, PacketDela
       return this.isToggled() && this.predictedTargetBox != null;
    }
 
-   public C_82690114 getPredictedTargetBox() {
+   public Box getPredictedTargetBox() {
       return this.predictedTargetBox;
    }
 }

@@ -6,7 +6,7 @@ import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class KarhuVelocityMode extends VelocityMode implements UpdateListener {
    private int strafeCounter = 0;
@@ -35,16 +35,16 @@ public class KarhuVelocityMode extends VelocityMode implements UpdateListener {
    @Override
    public void onPreUpdate() {
       if (this.canApplyVelocity()) {
-         if (mc.f_28396371.f_51635995 > 0
-            && mc.f_28396371.f_35148123 <= 0.0
+         if (mc.player.damagedTimer > 0
+            && mc.player.velocityY <= 0.0
             && (
-               BlockUtil.hasCollisionBox(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941))
-                  || BlockUtil.hasCollisionBox(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 2.0, mc.f_28396371.f_97691941))
+               BlockUtil.hasCollisionBox(new BlockPos(mc.player.x, mc.player.y - 1.0, mc.player.z))
+                  || BlockUtil.hasCollisionBox(new BlockPos(mc.player.x, mc.player.y - 2.0, mc.player.z))
             )) {
-            mc.f_28396371.f_35148123 = -10.0;
+            mc.player.velocityY = -10.0;
          }
 
-         if (mc.f_28396371.f_51635995 == 5 && this.strafeCounter++ % 2 == 0) {
+         if (mc.player.damagedTimer == 5 && this.strafeCounter++ % 2 == 0) {
             MoveUtil.setSpeed(0.15F);
          }
       }

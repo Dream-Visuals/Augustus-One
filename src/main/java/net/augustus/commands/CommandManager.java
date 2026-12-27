@@ -71,7 +71,7 @@ public class CommandManager implements ChatListener {
    public void onChat(EventChat event) {
       String message = event.getMessage();
 
-      for (Command command : this.getCommands()) {
+      for (Command command : (Iterable<Command>)(Iterable)this.getCommands()) {
          String[] args = message.split(" ");
          if (args.length > 0 && args[0].equalsIgnoreCase(command.getCommand())) {
             command.commandAction(args, message);
@@ -85,7 +85,7 @@ public class CommandManager implements ChatListener {
       }
    }
 
-   public List<Command> getCommands() {
+   public List getCommands() {
       return this.commands;
    }
 }

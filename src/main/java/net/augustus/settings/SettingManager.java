@@ -8,7 +8,7 @@ import net.augustus.modules.misc.Dummy;
 public class SettingManager {
    private final CopyOnWriteArrayList settings = new CopyOnWriteArrayList();
 
-   public List<Setting> getSettings() {
+   public List getSettings() {
       return this.settings;
    }
 

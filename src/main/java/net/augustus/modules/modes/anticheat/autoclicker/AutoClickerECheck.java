@@ -6,12 +6,12 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 public class AutoClickerECheck extends ModuleMode {
    private int ticksSinceDigStart = 0;
@@ -26,22 +26,22 @@ public class AutoClickerECheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_20099658) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerMoveC2SPacket) {
          this.ticksSinceDigStart++;
       }
 
-      if (packet instanceof C_98608386) {
-         C_98608386 packet2 = (C_98608386)packet;
-         if (packet2.m_94032130() == C_61305662.f_00180718) {
+      if (packet instanceof PlayerHandActionC2SPacket) {
+         PlayerHandActionC2SPacket packet2 = (PlayerHandActionC2SPacket)packet;
+         if (packet2.getAction() == Action.START_DESTROY_BLOCK) {
             this.ticksSinceDigStart = 0;
             return;
          }
 
-         if (packet2.m_94032130() == C_61305662.f_77610326) {
-            C_32594356 position = packet2.m_92482729();
-            C_28786548 facing = packet2.m_91614300();
-            if (mc.f_81460813 != null && position.equals(mc.f_81460813.m_76126067()) && !facing.equals(mc.f_81460813.f_72698539)) {
+         if (packet2.getAction() == Action.ABORT_DESTROY_BLOCK) {
+            BlockPos position = packet2.getPos();
+            Direction facing = packet2.getFace();
+            if (mc.crosshairTarget != null && position.equals(mc.crosshairTarget.getPos()) && !facing.equals(mc.crosshairTarget.face)) {
                this.digDurationSamples.add(this.ticksSinceDigStart);
                if (this.digDurationSamples.size() > 40) {
                   double d = MathStatisticsUtil.stdDevInt(this.digDurationSamples);

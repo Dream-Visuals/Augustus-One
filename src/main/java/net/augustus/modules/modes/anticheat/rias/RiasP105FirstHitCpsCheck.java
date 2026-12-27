@@ -5,12 +5,12 @@ import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.math.StatisticalSampleBuffer;
 import net.augustus.viaversion.packet.C0APacketSwingHand;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
 
 public class RiasP105FirstHitCpsCheck extends ModuleMode {
    private double violationLevel;
@@ -22,7 +22,7 @@ public class RiasP105FirstHitCpsCheck extends ModuleMode {
    private int combatTicks;
    private boolean inCombat;
    private int ticksSinceLastHit;
-   private C_74425583 targetEntity;
+   private LivingEntity targetEntity;
    private static final String c = "Rias P105: FirstHitCps!";
 
    private void alertFirstHitCps() {
@@ -35,19 +35,19 @@ public class RiasP105FirstHitCpsCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_94816707) {
-         C_94816707 packet2 = (C_94816707)packet;
-         if (packet2.m_62746061() == C_11587539.f_13181237) {
-            C_42232651 entityFromWorld = packet2.m_22189017(mc.f_26407825);
-            if (entityFromWorld instanceof C_74425583) {
-               this.targetEntity = (C_74425583)entityFromWorld;
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerInteractEntityC2SPacket) {
+         PlayerInteractEntityC2SPacket packet2 = (PlayerInteractEntityC2SPacket)packet;
+         if (packet2.getAction() == Action.ATTACK) {
+            Entity entityFromWorld = packet2.getInteractTarget(mc.world);
+            if (entityFromWorld instanceof LivingEntity) {
+               this.targetEntity = (LivingEntity)entityFromWorld;
                this.attackedThisTick = true;
             }
          }
       }
 
-      if (packet instanceof C_48895263 || packet instanceof C0APacketSwingHand) {
+      if (packet instanceof ArmSwingC2SPacket || packet instanceof C0APacketSwingHand) {
          this.swungThisTick = true;
       }
    }

@@ -1,7 +1,7 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_34399650;
+import net.minecraft.client.world.ClientWorld;
 
 public interface IWorldLoadListener extends IWDLMod {
-   void onWorldLoad(C_34399650 value, boolean flag);
+   void onWorldLoad(ClientWorld var1, boolean var2);
 }

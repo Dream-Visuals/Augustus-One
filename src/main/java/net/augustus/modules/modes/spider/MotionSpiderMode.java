@@ -35,8 +35,8 @@ public class MotionSpiderMode extends AbstractSpiderMode implements TickListener
 
    @Override
    public void onTick() {
-      if (this.canClimbWall() && mc.f_28396371.f_41909716 % (this.tickDelay.getValue() + 1.0) == 0.0) {
-         mc.f_28396371.f_35148123 = (float)this.customMotion.getValue();
+      if (this.canClimbWall() && mc.player.ticks % (this.tickDelay.getValue() + 1.0) == 0.0) {
+         mc.player.velocityY = (float)this.customMotion.getValue();
       }
    }
 }

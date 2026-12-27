@@ -10,12 +10,12 @@ import java.util.ArrayList;
 public class CosmeticTextureAlphaMask {
    private int width;
    private int height;
-   private ArrayList<int[]> transparentPixels;
+   private ArrayList transparentPixels;
    private BufferedImage maskImage;
 
    public BufferedImage applyMask(BufferedImage image) {
       if (this.transparentPixels != null) {
-         for (int[] ints : this.transparentPixels) {
+         for (int[] ints : (Iterable<int[]>)(Iterable)this.transparentPixels) {
             image.setRGB(ints[0], ints[1], 0);
          }
 

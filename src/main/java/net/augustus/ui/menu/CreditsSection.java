@@ -6,10 +6,10 @@ import net.minecraft.client.Minecraft;
 public abstract class CreditsSection {
    private final String sectionTitle;
 
-   public abstract List<String> getSocialLinks();
+   public abstract List getSocialLinks();
 
    public int calculateHeight() {
-      int n = Minecraft.m_20213497().f_21497584.f_30706543 + 1;
+      int n = Minecraft.getInstance().textRenderer.fontHeight + 1;
       int n2 = 0;
       n2 += n * 2;
       n2 += n;
@@ -23,7 +23,7 @@ public abstract class CreditsSection {
       this.sectionTitle = str;
    }
 
-   public abstract List<String> getMemberLines();
+   public abstract List getMemberLines();
 
    public String getSectionTitle() {
       return this.sectionTitle;

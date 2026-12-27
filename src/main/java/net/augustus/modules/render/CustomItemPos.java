@@ -7,8 +7,8 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
-import net.minecraft.unmapped.C_32510114;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.NetworkSyncedItem;
 
 public class CustomItemPos extends Module implements ItemPosListener {
    public final DoubleValue x = new DoubleValue(this, "X", 0.13, -1.0, 1.0, 2);
@@ -39,8 +39,8 @@ public class CustomItemPos extends Module implements ItemPosListener {
 
    @Override
    public void onItemPos(EventItemPos event) {
-      C_88708284 currentItem = mc.f_28396371.f_29439708.m_27760697();
-      if (currentItem == null || !(currentItem.m_23235460() instanceof C_32510114)) {
+      ItemStack currentItem = mc.player.inventory.getSelectedItem();
+      if (currentItem == null || !(currentItem.getItem() instanceof NetworkSyncedItem)) {
          event.setPosX(this.x.getValue());
          event.setPosY(this.y.getValue());
          event.setPosZ(this.z.getValue());

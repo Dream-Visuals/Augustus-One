@@ -7,7 +7,7 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 import org.lwjgl.opengl.GL11;
 
 public class BoxTargetEspMode extends AbstractColoredTargetEspMode {
@@ -41,7 +41,7 @@ public class BoxTargetEspMode extends AbstractColoredTargetEspMode {
    }
 
    @Override
-   public void renderTargetEsp(C_74425583 entity) {
+   public void renderTargetEsp(LivingEntity entity) {
       float interpolatedRenderX = this.getInterpolatedRenderX(entity);
       float interpolatedRenderY = this.getInterpolatedRenderY(entity);
       float interpolatedRenderZ = this.getInterpolatedRenderZ(entity);
@@ -54,28 +54,18 @@ public class BoxTargetEspMode extends AbstractColoredTargetEspMode {
       );
    }
 
-   private void renderBoxPass(int n, C_74425583 entity, float f, float f2, float f3, ShaderRenderPass shaderRenderPass) {
+   private void renderBoxPass(int n, LivingEntity entity, float f, float f2, float f3, ShaderRenderPass shaderRenderPass) {
       RenderUtil.setGlColor(
          ((TargetESP)this.parentModule).blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n))
       );
       RenderUtil.drawRotatedEntityBox(
-         entity,
-         f,
-         f2 + entity.f_80245663 + (float)this.boxAdjustYPos.getValue(),
-         f3,
-         entity.f_89295741 + this.boxAdjustWidth.getValue(),
-         this.boxHeight.getValue()
+         entity, f, f2 + entity.height + (float)this.boxAdjustYPos.getValue(), f3, entity.width + this.boxAdjustWidth.getValue(), this.boxHeight.getValue()
       );
       if (this.boxLineWidth.getValue() > 0.0) {
          GL11.glLineWidth((float)(this.boxLineWidth.getValue() / 2.0));
          RenderUtil.setGlColorWithAlpha(n, 1.0F);
          RenderUtil.drawRotatedEntityBoxOutline(
-            entity,
-            f,
-            f2 + entity.f_80245663 + (float)this.boxAdjustYPos.getValue(),
-            f3,
-            entity.f_89295741 + this.boxAdjustWidth.getValue(),
-            this.boxHeight.getValue()
+            entity, f, f2 + entity.height + (float)this.boxAdjustYPos.getValue(), f3, entity.width + this.boxAdjustWidth.getValue(), this.boxHeight.getValue()
          );
       }
    }

@@ -21,11 +21,11 @@ import net.augustus.settings.StringValue;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.player.PlayerUtil;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.block.Block;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 
 public class Step extends Module implements TickListener, MoveEntityListener, UpdateListener, MotionListener, StepListener, MoveInputListener {
    public StringValue modes = new StringValue(
@@ -56,11 +56,11 @@ public class Step extends Module implements TickListener, MoveEntityListener, Up
 
    @Override
    public void onDisable() {
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.f_02077150 = 0.6F;
+      if (mc.player != null) {
+         mc.player.stepHeight = 0.6F;
       }
 
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override
@@ -79,25 +79,25 @@ public class Step extends Module implements TickListener, MoveEntityListener, Up
 
    @Override
    public void onPreMoveEntity(EventMoveEntity event) {
-      this.preMovePosX = mc.f_28396371.f_78826675;
-      this.preMovePosZ = mc.f_28396371.f_97691941;
+      this.preMovePosX = mc.player.x;
+      this.preMovePosZ = mc.player.z;
    }
 
    @Override
    public void onPostMoveEntity(EventMoveEntity event) {
-      this.onGroundTicks = mc.f_28396371.f_47825615 ? this.onGroundTicks + 1 : 0;
+      this.onGroundTicks = mc.player.onGround ? this.onGroundTicks + 1 : 0;
       if (this.modes.getSelectedValue().equals("Legit")) {
          AutoWalk autoWalk = Augustus.getInstance().getModuleManager().autoWalk;
-         float rotationYaw = mc.f_28396371.f_80130373;
+         float rotationYaw = mc.player.yaw;
          if (autoWalk.isToggled()
             && autoWalk.pathFinding.getValue()
             && autoWalk.movementmode.getSelectedValue().equalsIgnoreCase("silent")
             && System.currentTimeMillis() - autoWalk.lastSilentMoveTime < 100L) {
-            mc.f_28396371.f_80130373 = autoWalk.silentMoveYaw;
+            mc.player.yaw = autoWalk.silentMoveYaw;
          }
 
-         mc.f_28396371.updateAutoJump((float)(mc.f_28396371.f_78826675 - this.preMovePosX) * 1.6F, (float)(mc.f_28396371.f_97691941 - this.preMovePosZ) * 1.6F);
-         mc.f_28396371.f_80130373 = rotationYaw;
+         mc.player.updateAutoJump((float)(mc.player.x - this.preMovePosX) * 1.6F, (float)(mc.player.z - this.preMovePosZ) * 1.6F);
+         mc.player.yaw = rotationYaw;
       }
    }
 
@@ -105,21 +105,21 @@ public class Step extends Module implements TickListener, MoveEntityListener, Up
    public void onPreUpdate() {
       this.setSuffix(this.modes.getSelectedValue());
       if (this.modes.getSelectedValue().equals("Hypixel")) {
-         if (mc.f_28396371.f_47825615 && this.canStepUpHeight(1.0) && MoveUtil.isMoving()) {
-            mc.f_28396371.m_47773948();
+         if (mc.player.onGround && this.canStepUpHeight(1.0) && MoveUtil.isMoving()) {
+            mc.player.jump();
             this.hypixelStepping = true;
             return;
          }
 
-         if (mc.f_28396371.airTicks == 3 && this.hypixelStepping) {
-            mc.f_28396371.f_35148123 = 0.0;
-         } else if (mc.f_28396371.airTicks == 4 && this.hypixelStepping) {
-            mc.f_28396371.f_35148123 = 0.0;
+         if (mc.player.airTicks == 3 && this.hypixelStepping) {
+            mc.player.velocityY = 0.0;
+         } else if (mc.player.airTicks == 4 && this.hypixelStepping) {
+            mc.player.velocityY = 0.0;
             MoveUtil.setSpeed(0.4F, false);
             if (!this.slowDown.getValue()) {
                this.hypixelStepping = false;
             }
-         } else if (mc.f_28396371.f_47825615 && this.hypixelStepping && this.slowDown.getValue()) {
+         } else if (mc.player.onGround && this.hypixelStepping && this.slowDown.getValue()) {
             MoveUtil.setSpeed(0.2F, false);
             this.hypixelStepping = false;
          }
@@ -129,13 +129,12 @@ public class Step extends Module implements TickListener, MoveEntityListener, Up
    @Override
    public void onPreMotion(EventMotion event) {
       this.ticksSinceVulcanStep++;
-      String str = this.modes.getSelectedValue();
-      switch (str) {
+      switch (this.modes.getSelectedValue()) {
          case "Intave":
-            if (this.canStepUpHeight(this.height.getValue()) && this.stepDelayTimer.reached(6000L) && !mc.f_58088711.f_94470987.m_70603120()) {
+            if (this.canStepUpHeight(this.height.getValue()) && this.stepDelayTimer.reached(6000L) && !mc.options.jumpKey.isPressed()) {
                this.canStep = false;
-               mc.f_28396371.m_47773948();
-               mc.f_28396371.f_35148123 = Math.min(mc.f_28396371.f_35148123, 0.6);
+               mc.player.jump();
+               mc.player.velocityY = Math.min(mc.player.velocityY, 0.6);
             }
 
             if (!this.canStep && !this.canStepUpHeight(this.height.getValue())) {
@@ -145,28 +144,28 @@ public class Step extends Module implements TickListener, MoveEntityListener, Up
             break;
          case "IntaveTest":
             if (this.canStepUpHeight(this.height.getValue())) {
-               if (mc.f_28396371.f_47825615) {
-                  mc.f_28396371.f_35148123 = 0.429;
+               if (mc.player.onGround) {
+                  mc.player.velocityY = 0.429;
                   PlayerUtil.triggerJumpStat();
                }
 
-               if (mc.f_28396371.f_31030949 % 1.0 > 0.7) {
+               if (mc.player.y % 1.0 > 0.7) {
                   MoveUtil.addMotion(0.11, false);
                }
             }
             break;
          case "Verus":
-            if (mc.f_28396371.ticksSinceJump > 11) {
-               mc.f_28396371.f_02077150 = 1.0F;
+            if (mc.player.ticksSinceJump > 11) {
+               mc.player.stepHeight = 1.0F;
             } else {
-               mc.f_28396371.f_02077150 = 0.6F;
+               mc.player.stepHeight = 0.6F;
             }
             break;
          case "Vulcan":
-            if (mc.f_28396371.ticksSinceJump > 40 && mc.f_28396371.f_35148123 <= 0.0 && this.onGroundTicks > 4) {
-               mc.f_28396371.f_02077150 = 1.0F;
+            if (mc.player.ticksSinceJump > 40 && mc.player.velocityY <= 0.0 && this.onGroundTicks > 4) {
+               mc.player.stepHeight = 1.0F;
             } else {
-               mc.f_28396371.f_02077150 = 0.6F;
+               mc.player.stepHeight = 0.6F;
             }
       }
    }
@@ -174,13 +173,12 @@ public class Step extends Module implements TickListener, MoveEntityListener, Up
    @Override
    public void onPreStep(EventStep event) {
       if (this.timerModified) {
-         mc.getTimer().f_18308006 = 1.0F;
+         mc.getTimer().tpsScale = 1.0F;
          this.postStepTimer.reset();
          this.timerModified = false;
       }
 
-      String str = this.modes.getSelectedValue();
-      switch (str) {
+      switch (this.modes.getSelectedValue()) {
          case "Vanilla":
          case "NCPPacket":
             event.setStepHeight((float)this.height.getValue());
@@ -196,139 +194,134 @@ public class Step extends Module implements TickListener, MoveEntityListener, Up
 
    @Override
    public void onPostStep() {
-      C_94584382 vec = new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941);
-      String str = this.modes.getSelectedValue();
-      switch (str) {
+      Vec3d vec = new Vec3d(mc.player.x, mc.player.y, mc.player.z);
+      switch (this.modes.getSelectedValue()) {
          case "Vanilla":
-            if (mc.f_28396371.m_41837471().f_80314167 - vec.f_95060918 > 0.6 && this.canStep && this.timer.getValue() != 1.0) {
-               mc.getTimer().f_18308006 = (float)this.timer.getValue();
+            if (mc.player.getShape().minY - vec.y > 0.6 && this.canStep && this.timer.getValue() != 1.0) {
+               mc.getTimer().tpsScale = (float)this.timer.getValue();
                this.timerModified = true;
             }
             break;
          case "NCPPacket":
-            if (mc.f_28396371.m_41837471().f_80314167 - vec.f_95060918 > 0.6 && this.canStep) {
-               double d = mc.f_28396371.m_41837471().f_80314167 - vec.f_95060918;
+            if (mc.player.getShape().minY - vec.y > 0.6 && this.canStep) {
+               double d = mc.player.getShape().minY - vec.y;
                byte b = 2;
                if (d == 1.0) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.42, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.75, vec.f_88390642, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.42, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.75, vec.z, false));
                   b = 3;
                } else if (d < 0.65) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.35, vec.f_88390642, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.35, vec.z, false));
                } else if (d < 0.76) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.42, vec.f_88390642, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.42, vec.z, false));
                } else if (d < 0.878) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.42, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.73, vec.f_88390642, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.42, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.73, vec.z, false));
                   b = 3;
                } else if (d < 1.26) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.425, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.779, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.06, vec.f_88390642, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.425, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.779, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.06, vec.z, false));
                   b = 4;
                } else if (d < 1.6) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.425, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.779, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.0538, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.265, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.3, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.25, vec.f_88390642, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.425, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.779, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.0538, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.265, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.3, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.25, vec.z, false));
                   b = 7;
                } else if (d < 2.1) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.425, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.82, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.7, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 0.595, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.01, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.37, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.657, vec.f_88390642, false));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(vec.f_96140729, vec.f_95060918 + 1.87, vec.f_88390642, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.425, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.82, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.7, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 0.595, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.01, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.37, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.657, vec.z, false));
+                  mc.player.networkHandler.sendPacket(new Position(vec.x, vec.y + 1.87, vec.z, false));
                   b = 10;
                }
 
                if (this.timer.getValue() != 1.0) {
-                  mc.getTimer().f_18308006 = (float)Math.max(d == 1.0 ? this.timer.getValue() : this.timer.getValue() * 3.43333 / b, 0.1);
+                  mc.getTimer().tpsScale = (float)Math.max(d == 1.0 ? this.timer.getValue() : this.timer.getValue() * 3.43333 / b, 0.1);
                   this.timerModified = true;
                }
             }
             break;
          case "Verus":
-            if (mc.f_28396371.f_02077150 <= 0.6 || mc.f_28396371.m_41837471().f_80314167 - vec.f_95060918 <= 0.6) {
+            if (mc.player.stepHeight <= 0.6 || mc.player.getShape().minY - vec.y <= 0.6) {
                return;
             }
 
-            mc.getTimer().f_18308006 = 0.5F;
-            mc.f_28396371
-               .f_92520382
-               .addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 0.5, mc.f_28396371.f_97691941, true));
+            mc.getTimer().tpsScale = 0.5F;
+            mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y + 0.5, mc.player.z, true));
             this.timerModified = true;
             break;
          case "Vulcan":
-            if (mc.f_28396371.f_02077150 <= 0.6 || mc.f_28396371.m_41837471().f_80314167 - vec.f_95060918 <= 0.6) {
+            if (mc.player.stepHeight <= 0.6 || mc.player.getShape().minY - vec.y <= 0.6) {
                return;
             }
 
-            mc.getTimer().f_18308006 = 0.5F;
-            mc.f_28396371
-               .f_92520382
-               .addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 0.5, mc.f_28396371.f_97691941, true));
+            mc.getTimer().tpsScale = 0.5F;
+            mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y + 0.5, mc.player.z, true));
             this.timerModified = true;
             this.ticksSinceVulcanStep = 0;
       }
    }
 
    private boolean canStepUpHeight(double d) {
-      if (!mc.f_28396371.f_76585361) {
+      if (!mc.player.collidingHorizontally) {
          return false;
-      } else {
-         C_32594356 pos = null;
+      }
 
-         for (int i = 0; i < 6; i++) {
-            if (StepBlockCollisionUtil.isSolidBlock(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - i, mc.f_28396371.f_97691941))) {
-               pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - i + 1.0, mc.f_28396371.f_97691941);
-               break;
-            }
-         }
+      BlockPos pos = null;
 
-         if (pos == null) {
-            return false;
-         } else {
-            float f = (float)Math.toDegrees(MoveUtil.getDirection());
-            C_28786548 horizontalFacing = mc.f_28396371.getHorizontalFacing(f);
-            C_32594356 pos2 = pos.m_39481470(horizontalFacing);
-            double d2 = 0.0;
-
-            for (int j = 0; j <= d + 3.0; j++) {
-               if (StepBlockCollisionUtil.isSolidBlock(pos2)) {
-                  C_81592558 block = mc.f_26407825.m_77852500(pos2).m_41958956();
-                  d2 += block.m_34246495();
-                  if (d2 > d) {
-                     return false;
-                  }
-
-                  if (j > 0 && !StepBlockCollisionUtil.isSolidBlock(pos2.m_23145905())) {
-                     return false;
-                  }
-               } else {
-                  if (!StepBlockCollisionUtil.isSolidBlock(pos2.m_23145905())
-                     && (pos2.m_23145905().m_62825721() >= mc.f_28396371.f_31030949 || !mc.f_28396371.f_47825615)
-                     && !StepBlockCollisionUtil.isSolidBlock(pos2)) {
-                     C_32594356 pos3 = pos.m_39481470(horizontalFacing);
-                     C_81592558 block2 = mc.f_26407825.m_77852500(pos3).m_41958956();
-                     if (block2.m_80741346()) {
-                        return mc.f_28396371.f_31030949 + d > pos3.m_62825721() + block2.m_34246495() - 1.0;
-                     }
-                  }
-
-                  d2++;
-               }
-
-               pos2 = pos2.m_61542932();
-            }
-
-            return true;
+      for (int i = 0; i < 6; i++) {
+         if (StepBlockCollisionUtil.isSolidBlock(new BlockPos(mc.player.x, mc.player.y - i, mc.player.z))) {
+            pos = new BlockPos(mc.player.x, mc.player.y - i + 1.0, mc.player.z);
+            break;
          }
       }
+
+      if (pos == null) {
+         return false;
+      }
+
+      float f = (float)Math.toDegrees(MoveUtil.getDirection());
+      Direction horizontalFacing = mc.player.getHorizontalFacing(f);
+      BlockPos pos2 = pos.offset(horizontalFacing);
+      double d2 = 0.0;
+
+      for (int j = 0; j <= d + 3.0; j++) {
+         if (StepBlockCollisionUtil.isSolidBlock(pos2)) {
+            Block block = mc.world.getBlockState(pos2).getBlock();
+            d2 += block.getMaxY();
+            if (d2 > d) {
+               return false;
+            }
+
+            if (j > 0 && !StepBlockCollisionUtil.isSolidBlock(pos2.down())) {
+               return false;
+            }
+         } else {
+            if (!StepBlockCollisionUtil.isSolidBlock(pos2.down())
+               && (pos2.down().getY() >= mc.player.y || !mc.player.onGround)
+               && !StepBlockCollisionUtil.isSolidBlock(pos2)) {
+               BlockPos pos3 = pos.offset(horizontalFacing);
+               Block block2 = mc.world.getBlockState(pos3).getBlock();
+               if (block2.isOpaque()) {
+                  return mc.player.y + d > pos3.getY() + block2.getMaxY() - 1.0;
+               }
+            }
+
+            d2++;
+         }
+
+         pos2 = pos2.up();
+      }
+
+      return true;
    }
 
    @Override

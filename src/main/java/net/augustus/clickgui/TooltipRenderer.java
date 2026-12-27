@@ -24,11 +24,11 @@ public class TooltipRenderer implements MC {
       if (!Augustus.getInstance().getClickGui().getMainWindow().isHoveringModuleContextMenu() && str != null && !str.isEmpty()) {
          int width = Display.getWidth();
          int height = Display.getHeight();
-         List<String> list = TextWrapper.wrapText(str, n3, customFontUtil);
+         List list = TextWrapper.wrapText(str, n3, customFontUtil);
          if (!list.isEmpty()) {
             int n4 = 0;
 
-            for (String str2 : list) {
+            for (String str2 : (Iterable<String>)(Iterable)list) {
                int stringWidth = (int)customFontUtil.getStringWidth(str2);
                if (stringWidth > n4) {
                   n4 = stringWidth;
@@ -58,7 +58,7 @@ public class TooltipRenderer implements MC {
             RenderUtil.drawRectOutline(n7, n8, n7 + n5, n8 + n6, 1.0F, BORDER_COLOR);
             int n9 = n8 + 5;
 
-            for (String str3 : list) {
+            for (String str3 : (Iterable<String>)(Iterable)list) {
                customFontUtil.drawString(str3, n7 + 5, n9, Color.WHITE.getRGB());
                n9 += fontHeight + 2;
             }

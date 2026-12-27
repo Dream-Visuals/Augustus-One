@@ -21,10 +21,10 @@ import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.rotation.MouseDeltaInterpolator;
 import net.augustus.utils.rotation.Rotation;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_89604096;
+import net.minecraft.block.material.Material;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 
 public class MoonWalkAutoEagleMode extends AutoEagleMode implements MoveInputListener, BlockPlaceListener, MouseMoveListener, TickListener, ClickListener {
    private final RandomizedRangeSettings moonWalkWideness = (RandomizedRangeSettings)new RandomizedRangeSettings(
@@ -161,8 +161,7 @@ public class MoonWalkAutoEagleMode extends AutoEagleMode implements MoveInputLis
       if (this.isInMoonWalkPitchRange() && MoveUtil.isMoving() && this.minimalMouseMovement.getValue()) {
          long nextMicroMoveDelayMs2 = this.nextMicroMoveDelayMs;
          if (this.timeHelper.reached(nextMicroMoveDelayMs2)
-            && mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941).m_41958956().m_80029306()
-               != C_89604096.f_74758574) {
+            && mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().getMaterial() != Material.AIR) {
             this.tickCounter.increment();
             int microMoveDurationTicks2 = this.microMoveDurationTicks;
             if (this.tickCounter.hasReached(microMoveDurationTicks2)) {
@@ -178,23 +177,23 @@ public class MoonWalkAutoEagleMode extends AutoEagleMode implements MoveInputLis
             double d3 = 0.2;
             double d4 = -0.2;
             float f2 = DefaultRandomGenerator.instance.nextFloat(d4, d3);
-            float f3 = mc.f_28396371.f_80130373 + f;
-            float f4 = mc.f_28396371.f_03549461 + f2;
+            float f3 = mc.player.yaw + f;
+            float f4 = mc.player.pitch + f2;
             if (f4 >= 80.4) {
-               f4 = mc.f_28396371.f_03549461 - f2;
+               f4 = mc.player.pitch - f2;
             } else if (f4 <= 80.0) {
-               f4 = mc.f_28396371.f_03549461 - f2;
+               f4 = mc.player.pitch - f2;
             }
 
             this.mouseDeltaInterpolator
-               .setTargetRotationBounded(f3, f4, new Rotation(mc.f_28396371.f_80130373 - 10.0F, 80.0F), new Rotation(mc.f_28396371.f_80130373 + 10.0F, 80.4F));
+               .setTargetRotationBounded(f3, f4, new Rotation(mc.player.yaw - 10.0F, 80.0F), new Rotation(mc.player.yaw + 10.0F, 80.4F));
          }
       }
    }
 
    @Override
    public void onMouseMove(EventMouseMove event) {
-      if (this.isInMoonWalkPitchRange() && MoveUtil.isMoving() && mc.f_58088711.f_49149367.m_70603120() && this.lockMouse.getValue()) {
+      if (this.isInMoonWalkPitchRange() && MoveUtil.isMoving() && mc.options.useKey.isPressed() && this.lockMouse.getValue()) {
          event.setDeltaY(0);
          event.setDeltaX(0);
       }
@@ -242,7 +241,7 @@ public class MoonWalkAutoEagleMode extends AutoEagleMode implements MoveInputLis
 
    private void updateMoonWalkMovement(EventMoveInput event) {
       if (this.isInMoonWalkPitchRange() && MoveUtil.isMoving()) {
-         if (mc.f_58088711.f_49149367.m_70603120()) {
+         if (mc.options.useKey.isPressed()) {
             event.setSneak(false);
          }
 
@@ -256,8 +255,8 @@ public class MoonWalkAutoEagleMode extends AutoEagleMode implements MoveInputLis
             return;
          }
 
-         C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941).m_23145905();
-         boolean isFullBlock = mc.f_26407825.m_77852500(pos).m_41958956().m_80741346();
+         BlockPos pos = new BlockPos(mc.player.x, mc.player.y, mc.player.z).down();
+         boolean isFullBlock = mc.world.getBlockState(pos).getBlock().isOpaque();
          if (this.wasOverFullBlock != isFullBlock) {
             this.startDistToBlock.nextValue();
             this.moonWalkWideness.nextValue();
@@ -266,18 +265,18 @@ public class MoonWalkAutoEagleMode extends AutoEagleMode implements MoveInputLis
          this.wasOverFullBlock = isFullBlock;
          boolean flag2 = false;
 
-         for (C_82690114 box : mc.f_26407825.getCollidingBoundingBoxesCapped(mc.f_28396371, mc.f_28396371.m_41837471().m_64578311(0.0, -1.0, 0.0))) {
-            if (mc.f_28396371
-               .m_41837471()
-               .m_76425512(-0.3, 0.0, -0.3)
-               .m_64578311(0.0, -1.0, 0.0)
-               .m_39770760(
-                  box.m_76425512(
-                     mc.f_28396371.m_84238342() != C_28786548.f_13837784 && mc.f_28396371.m_84238342() != C_28786548.f_22873477
+         for (Box box : (Iterable<Box>)(Iterable)mc.world.getCollidingBoundingBoxesCapped(mc.player, mc.player.getShape().moved(0.0, -1.0, 0.0))) {
+            if (mc.player
+               .getShape()
+               .grown(-0.3, 0.0, -0.3)
+               .moved(0.0, -1.0, 0.0)
+               .intersects(
+                  box.grown(
+                     mc.player.getHorizontalFacing() != Direction.EAST && mc.player.getHorizontalFacing() != Direction.WEST
                         ? 0.0
                         : -this.startDistToBlock.getLastValue(),
                      0.0,
-                     mc.f_28396371.m_84238342() != C_28786548.f_85894169 && mc.f_28396371.m_84238342() != C_28786548.f_69435489
+                     mc.player.getHorizontalFacing() != Direction.NORTH && mc.player.getHorizontalFacing() != Direction.SOUTH
                         ? 0.0
                         : -this.startDistToBlock.getLastValue()
                   )
@@ -331,56 +330,56 @@ public class MoonWalkAutoEagleMode extends AutoEagleMode implements MoveInputLis
       }
    }
 
-   private void updateStrafeForFacing(EventMoveInput event, C_32594356 pos) {
-      switch (mc.f_28396371.m_84238342()) {
-         case f_13837784:
-            this.computeStrafeAlongZ(event, pos, mc.f_28396371.f_97691941, true);
+   private void updateStrafeForFacing(EventMoveInput event, BlockPos pos) {
+      switch (mc.player.getHorizontalFacing()) {
+         case EAST:
+            this.computeStrafeAlongZ(event, pos, mc.player.z, true);
             break;
-         case f_22873477:
-            this.computeStrafeAlongZ(event, pos, mc.f_28396371.f_97691941, false);
+         case WEST:
+            this.computeStrafeAlongZ(event, pos, mc.player.z, false);
             break;
-         case f_85894169:
-            this.computeStrafeAlongX(event, pos, mc.f_28396371.f_78826675, true);
+         case NORTH:
+            this.computeStrafeAlongX(event, pos, mc.player.x, true);
             break;
-         case f_69435489:
-            this.computeStrafeAlongX(event, pos, mc.f_28396371.f_78826675, false);
+         case SOUTH:
+            this.computeStrafeAlongX(event, pos, mc.player.x, false);
       }
    }
 
    private boolean isInMoonWalkPitchRange() {
-      return mc.f_28396371.f_03549461 < 80.5 && mc.f_28396371.f_03549461 > 79.8;
+      return mc.player.pitch < 80.5 && mc.player.pitch > 79.8;
    }
 
-   private void computeStrafeAlongX(EventMoveInput event, C_32594356 pos, double d, boolean flag) {
+   private void computeStrafeAlongX(EventMoveInput event, BlockPos pos, double d, boolean flag) {
       double lastValue = this.moonWalkWideness.getLastValue();
       byte b = 0;
       if (flag) {
-         if (pos.m_32364273() + 0.5 - lastValue > d) {
+         if (pos.getX() + 0.5 - lastValue > d) {
             b = -1;
-         } else if (pos.m_32364273() + 0.5 + lastValue < d) {
+         } else if (pos.getX() + 0.5 + lastValue < d) {
             b = 1;
          }
-      } else if (pos.m_32364273() + 0.5 + lastValue < d) {
+      } else if (pos.getX() + 0.5 + lastValue < d) {
          b = -1;
-      } else if (pos.m_32364273() + 0.5 - lastValue > d) {
+      } else if (pos.getX() + 0.5 - lastValue > d) {
          b = 1;
       }
 
       this.applyDelayedStrafeDirection(event, b);
    }
 
-   private void computeStrafeAlongZ(EventMoveInput event, C_32594356 pos, double d, boolean flag) {
+   private void computeStrafeAlongZ(EventMoveInput event, BlockPos pos, double d, boolean flag) {
       double lastValue = this.moonWalkWideness.getLastValue();
       byte b = 0;
       if (flag) {
-         if (pos.m_23514936() + 0.5 - lastValue > d) {
+         if (pos.getZ() + 0.5 - lastValue > d) {
             b = -1;
-         } else if (pos.m_23514936() + 0.5 + lastValue < d) {
+         } else if (pos.getZ() + 0.5 + lastValue < d) {
             b = 1;
          }
-      } else if (pos.m_23514936() + 0.5 + lastValue < d) {
+      } else if (pos.getZ() + 0.5 + lastValue < d) {
          b = -1;
-      } else if (pos.m_23514936() + 0.5 - lastValue > d) {
+      } else if (pos.getZ() + 0.5 - lastValue > d) {
          b = 1;
       }
 
@@ -393,10 +392,7 @@ public class MoonWalkAutoEagleMode extends AutoEagleMode implements MoveInputLis
          this.ticksSinceDirectionChange = 0;
          int n2 = this.directionChangeDelay.nextInt();
          this.strafeDirection = 0;
-         if (n2 > 0
-            && mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941).m_41958956().m_80029306()
-               == C_89604096.f_74758574
-            && mc.f_28396371.f_47825615) {
+         if (n2 > 0 && mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().getMaterial() == Material.AIR && mc.player.onGround) {
             this.ticksSinceDirectionChange = 100;
          }
       }

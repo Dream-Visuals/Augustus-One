@@ -4,145 +4,130 @@ import baritone.api.BaritoneAPI;
 import baritone.api.event.events.WorldEvent;
 import baritone.api.event.events.type.EventState;
 import fr.augustusfabric.AugustusMod;
-import java.lang.reflect.Field;
 import net.augustus.Augustus;
-import net.augustus.ClientManagers;
 import net.augustus.events.listeners.LoadWorldListener;
 import net.augustus.utils.WorldLoadWarmup;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_23708450;
-import net.minecraft.unmapped.C_34399650;
+import net.minecraft.client.world.ClientWorld;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Minecraft.setWorld patché par Augustus, en injections : la méthode vanilla reste en place
+ * (une vingtaine de mods de OneClient s'y accrochent : OSL, OneConfig, CrashPatch, Sarcio…).
+ * Ajouts d'Augustus : événements Baritone PRE/POST, carte vidée au changement de monde,
+ * événement LoadWorld, préchauffage après la création du joueur.
+ */
 @Mixin(Minecraft.class)
 public abstract class MinecraftWorldHookMixin {
-   @Unique
-   private static boolean augustus$argentumChecked;
-   @Unique
-   private int augustus$diagTicks;
+	@Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("HEAD"))
+	private void augustus$setWorldHead(ClientWorld world, String message, CallbackInfo ci) {
+		Minecraft mc = (Minecraft) (Object) this;
+		if (augustus$baritone() && (mc.world != null || world != null)) {
+			try {
+				BaritoneAPI.getProvider().getPrimaryBaritone().getGameEventHandler().onWorldEvent(new WorldEvent(world, EventState.PRE));
+			} catch (Throwable t) {
+				AugustusMod.LOGGER.warn("Baritone (monde PRE)", t);
+			}
+		}
+		try {
+			if (world != mc.world && mc.gameRenderer != null) mc.gameRenderer.getMapRenderer().clearStateTextures();
+		} catch (Throwable ignored) {
+		}
+		try {
+			if (Augustus.getInstance().getModuleManager() != null) LoadWorldListener.postLoadWorld(world);
+		} catch (Throwable t) {
+			AugustusMod.LOGGER.warn("Événement LoadWorld", t);
+		}
+	}
 
-   @Inject(method = "m_49232044(Lnet/minecraft/unmapped/C_34399650;Ljava/lang/String;)V", at = @At("HEAD"))
-   private void augustus$setWorldHead(C_34399650 world, String message, CallbackInfo ci) {
-      Minecraft mc = (Minecraft)(Object)this;
-      if (augustus$baritone() && (mc.f_26407825 != null || world != null)) {
-         try {
-            BaritoneAPI.getProvider().getPrimaryBaritone().getGameEventHandler().onWorldEvent(new WorldEvent(world, EventState.PRE));
-         } catch (Throwable e) {
-            AugustusMod.LOGGER.warn("Baritone (monde PRE)", e);
-         }
-      }
+	@Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/ClientPlayerInteractionManager;adjustPlayer(Lnet/minecraft/entity/living/player/PlayerEntity;)V", shift = At.Shift.AFTER))
+	private void augustus$setWorldWarmup(ClientWorld world, String message, CallbackInfo ci) {
+		try {
+			WorldLoadWarmup.warmup();
+		} catch (Throwable t) {
+			AugustusMod.LOGGER.warn("Préchauffage du monde", t);
+		}
+	}
 
-      try {
-         if (world != mc.f_26407825 && mc.f_19113424 != null) {
-            mc.f_19113424.m_95341307().m_36228149();
-         }
-      } catch (Throwable e) {
-      }
+	@Inject(method = "setWorld(Lnet/minecraft/client/world/ClientWorld;Ljava/lang/String;)V", at = @At("TAIL"))
+	private void augustus$setWorldTail(ClientWorld world, String message, CallbackInfo ci) {
+		if (!augustus$baritone()) return;
+		try {
+			BaritoneAPI.getProvider().getPrimaryBaritone().getGameEventHandler().onWorldEvent(new WorldEvent(world, EventState.POST));
+		} catch (Throwable t) {
+			AugustusMod.LOGGER.warn("Baritone (monde POST)", t);
+		}
+	}
 
-      try {
-         if (Augustus.getInstance().getModuleManager() != null) {
-            LoadWorldListener.postLoadWorld(world);
-         }
-      } catch (Throwable e) {
-         AugustusMod.LOGGER.warn("Événement LoadWorld", e);
-      }
-   }
+	/**
+	 * Argentum (OneClient) regroupe le texte vanilla et le dessine plus tard : dans la composition du HUD
+	 * d'Augustus (flou / ombre), ce texte différé tombait dans les mauvais tampons, d'où un écran blanc ou
+	 * noir-rouge. On coupe ce regroupement pendant la session (le fichier de config d'Argentum n'est pas modifié).
+	 */
+	@org.spongepowered.asm.mixin.Unique private static boolean augustus$argentumChecked;
 
-   @Inject(
-      method = "m_49232044(Lnet/minecraft/unmapped/C_34399650;Ljava/lang/String;)V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_34267874;m_49694997(Lnet/minecraft/unmapped/C_40996800;)V", shift = Shift.AFTER)
-   )
-   private void augustus$setWorldWarmup(C_34399650 world, String message, CallbackInfo ci) {
-      try {
-         WorldLoadWarmup.warmup();
-      } catch (Throwable e) {
-         AugustusMod.LOGGER.warn("Préchauffage du monde", e);
-      }
-   }
+	@Inject(method = "tick", at = @At("HEAD"))
+	private void augustus$argentumFontBatching(CallbackInfo ci) {
+		if (augustus$argentumChecked) return;
+		augustus$argentumChecked = true;
+		try {
+			Object config = Class.forName("dev.rdh.argentum.impl.Argentum").getField("CONFIG").get(null);
+			java.lang.reflect.Field f = config.getClass().getField("fontBatching");
+			if (f.getBoolean(config)) {
+				f.setBoolean(config, false);
+				AugustusMod.LOGGER.info("Argentum : regroupement du texte désactivé (incompatible avec le HUD d'Augustus)");
+			}
+		} catch (ClassNotFoundException ignored) {
+		} catch (Throwable t) {
+			AugustusMod.LOGGER.warn("Argentum : impossible de couper le regroupement du texte", t);
+		}
+	}
 
-   @Inject(method = "m_49232044(Lnet/minecraft/unmapped/C_34399650;Ljava/lang/String;)V", at = @At("TAIL"))
-   private void augustus$setWorldTail(C_34399650 world, String message, CallbackInfo ci) {
-      if (augustus$baritone()) {
-         try {
-            BaritoneAPI.getProvider().getPrimaryBaritone().getGameEventHandler().onWorldEvent(new WorldEvent(world, EventState.POST));
-         } catch (Throwable e) {
-            AugustusMod.LOGGER.warn("Baritone (monde POST)", e);
-         }
-      }
-   }
+	/** Diagnostic : toutes les 10 s en jeu, chunks reçus (cache) et chunks dessinés, dans le log. */
+	@org.spongepowered.asm.mixin.Unique private int augustus$diagTicks;
 
-   @Inject(method = "m_67975642", at = @At("HEAD"))
-   private void augustus$argentumFontBatching(CallbackInfo ci) {
-      if (!augustus$argentumChecked) {
-         augustus$argentumChecked = true;
+	@Inject(method = "tick", at = @At("TAIL"))
+	private void augustus$chunkDiag(CallbackInfo ci) {
+		Minecraft mc = (Minecraft) (Object) this;
+		if (!Boolean.getBoolean("augustus.tracepackets")) return; // client de dev uniquement
+		if (mc.world == null || mc.worldRenderer == null) { augustus$diagTicks = 0; return; }
+		if (++augustus$diagTicks % 200 != 1) return;
+		try {
+			AugustusMod.LOGGER.info("[diag] {} | {} | joueur {} {} {}", mc.world.getChunkSourceDebugInfo(), mc.worldRenderer.getChunkDebugInfo(),
+				(int) mc.player.x, (int) mc.player.y, (int) mc.player.z);
+		} catch (Throwable t) {
+			AugustusMod.LOGGER.info("[diag] indisponible : {}", t.toString());
+		}
+	}
 
-         try {
-            Object config = Class.forName("dev.rdh.argentum.impl.Argentum").getField("CONFIG").get(null);
-            Field f = config.getClass().getField("fontBatching");
-            if (f.getBoolean(config)) {
-               f.setBoolean(config, false);
-               AugustusMod.LOGGER.info("Argentum : regroupement du texte désactivé (incompatible avec le HUD d'Augustus)");
-            }
-         } catch (ClassNotFoundException e) {
-         } catch (Throwable e) {
-            AugustusMod.LOGGER.warn("Argentum : impossible de couper le regroupement du texte", e);
-         }
-      }
-   }
+	private static boolean augustus$baritone() {
+		try {
+			return Augustus.getInstance().getModuleManager() != null && Augustus.getInstance().getModuleManager().baritone.isToggled();
+		} catch (Throwable t) {
+			return false;
+		}
+	}
 
-   @Inject(method = "m_67975642", at = @At("TAIL"))
-   private void augustus$chunkDiag(CallbackInfo ci) {
-      Minecraft mc = (Minecraft)(Object)this;
-      if (Boolean.getBoolean("augustus.tracepackets")) {
-         if (mc.f_26407825 != null && mc.f_48619021 != null) {
-            if (++this.augustus$diagTicks % 200 == 1) {
-               try {
-                  AugustusMod.LOGGER
-                     .info(
-                        "[diag] {} | {} | joueur {} {} {}",
-                        mc.f_26407825.m_92045859(),
-                        mc.f_48619021.m_38481617(),
-                        (int)mc.f_28396371.f_78826675,
-                        (int)mc.f_28396371.f_31030949,
-                        (int)mc.f_28396371.f_97691941
-                     );
-               } catch (Throwable e) {
-                  AugustusMod.LOGGER.info("[diag] indisponible : {}", e.toString());
-               }
-            }
-         } else {
-            this.augustus$diagTicks = 0;
-         }
-      }
-   }
-
-   private static boolean augustus$baritone() {
-      try {
-         return Augustus.getInstance().getModuleManager() != null && Augustus.getInstance().getModuleManager().baritone.isToggled();
-      } catch (Throwable e) {
-         return false;
-      }
-   }
-
-   @Inject(method = "m_67975642", at = @At("HEAD"), require = 0)
-   private void augustus$zoomKey(CallbackInfo ci) {
-      try {
-         C_23708450 kb = ((Minecraft)(Object)this).f_58088711.ofKeyBindZoom;
-         if (kb == null) {
-            return;
-         }
-
-         int wanted = ClientManagers.moduleManager.customZoom.isToggled() ? kb.m_34830082() : 0;
-         if (kb.m_31350030() != wanted) {
-            kb.m_05281935(wanted);
-            C_23708450.m_95396469();
-         }
-      } catch (Throwable e) {
-      }
-   }
+	/**
+	 * Zoom « OptiFine » d'Augustus (touche C, x4 + caméra lissée) : OneClient a déjà PolyZoom/Zoomify sur C.
+	 * Les deux s'empilaient, et la touche d'Augustus volait C dans la table des touches. On ne la lie que si
+	 * le module CustomZoom est activé ; sinon elle est déliée et C revient aux mods de zoom de OneClient.
+	 */
+	@Inject(method = "tick", at = @At("HEAD"), require = 0)
+	private void augustus$zoomKey(CallbackInfo ci) {
+		try {
+			net.minecraft.client.options.KeyBinding kb = ((Minecraft) (Object) this).options.ofKeyBindZoom;
+			if (kb == null) return;
+			int wanted = net.augustus.ClientManagers.moduleManager.customZoom.isToggled() ? kb.getDefaultKeyCode() : 0;
+			if (kb.getKeyCode() != wanted) {
+				kb.setKeyCode(wanted);
+				net.minecraft.client.options.KeyBinding.resetMapping();
+			}
+		} catch (Throwable ignored) {
+		}
+	}
 }

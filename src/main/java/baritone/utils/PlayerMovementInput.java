@@ -1,34 +1,33 @@
 package baritone.utils;
 
-import baritone.api.utils.input.Input;
-import net.minecraft.unmapped.C_54206210;
+import net.minecraft.client.entity.living.player.Input;
 
-public class PlayerMovementInput extends C_54206210 {
+public class PlayerMovementInput extends Input {
    private final InputOverrideHandler handler;
 
    public void updatePlayerMoveState(float f, float f2) {
-      this.f_54482307 = 0.0F;
-      this.f_81168741 = 0.0F;
-      this.f_92317429 = this.handler.isInputForcedDown(Input.JUMP);
-      if (this.handler.isInputForcedDown(Input.MOVE_FORWARD)) {
-         this.f_81168741++;
+      this.movementSideways = 0.0F;
+      this.movementForward = 0.0F;
+      this.jumping = this.handler.isInputForcedDown(baritone.api.utils.input.Input.JUMP);
+      if (this.handler.isInputForcedDown(baritone.api.utils.input.Input.MOVE_FORWARD)) {
+         this.movementForward++;
       }
 
-      if (this.handler.isInputForcedDown(Input.MOVE_BACK)) {
-         this.f_81168741--;
+      if (this.handler.isInputForcedDown(baritone.api.utils.input.Input.MOVE_BACK)) {
+         this.movementForward--;
       }
 
-      if (this.handler.isInputForcedDown(Input.MOVE_LEFT)) {
-         this.f_54482307++;
+      if (this.handler.isInputForcedDown(baritone.api.utils.input.Input.MOVE_LEFT)) {
+         this.movementSideways++;
       }
 
-      if (this.handler.isInputForcedDown(Input.MOVE_RIGHT)) {
-         this.f_54482307--;
+      if (this.handler.isInputForcedDown(baritone.api.utils.input.Input.MOVE_RIGHT)) {
+         this.movementSideways--;
       }
 
-      if (this.f_28813338 = this.handler.isInputForcedDown(Input.SNEAK)) {
-         this.f_54482307 = (float)(this.f_54482307 * 0.3);
-         this.f_81168741 = (float)(this.f_81168741 * 0.3);
+      if (this.sneaking = this.handler.isInputForcedDown(baritone.api.utils.input.Input.SNEAK)) {
+         this.movementSideways = (float)(this.movementSideways * 0.3);
+         this.movementForward = (float)(this.movementForward * 0.3);
       }
    }
 

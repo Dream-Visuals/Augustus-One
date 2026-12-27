@@ -15,8 +15,8 @@ import net.augustus.settings.options.AutoUsePotionTriggerOption;
 import net.augustus.utils.TickCounter;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.player.SilentSlotManager;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
 public class AutoUse extends Module implements SilentSlotListener, ClickListener {
    private final RandomizedRangeSettings minimumDelayBetweenUsages = new RandomizedRangeSettings(
@@ -58,7 +58,7 @@ public class AutoUse extends Module implements SilentSlotListener, ClickListener
    public void onClick(EventClick event) {
       this.ticksAfterSwitch.increment();
       this.totalUsageTicks.increment();
-      if (mc.f_70816363 != null) {
+      if (mc.screen != null) {
          this.ticksAfterSwitch.reset();
          this.totalUsageTicks.reset();
       }
@@ -99,13 +99,13 @@ public class AutoUse extends Module implements SilentSlotListener, ClickListener
       for (AutoUsePotionTriggerOption option : AutoUsePotionTriggerOption.values()) {
          if (option.isSelected()) {
             flag2 = true;
-            int id = AutoUsePotionTriggerOption.getPotion(option).m_09929622();
-            if (!mc.f_28396371.m_29643372(id)) {
+            int id = AutoUsePotionTriggerOption.getPotion(option).getId();
+            if (!mc.player.hasStatusEffect(id)) {
                flag = true;
                break;
             }
 
-            if (mc.f_28396371.m_71815087(AutoUsePotionTriggerOption.getPotion(option)).m_58936292() / 20
+            if (mc.player.getEffectInstance(AutoUsePotionTriggerOption.getPotion(option)).getDuration() / 20
                < AutoUsePotionTriggerOption.getMinDurationSetting(option).getValue()) {
                flag = true;
                break;
@@ -121,11 +121,11 @@ public class AutoUse extends Module implements SilentSlotListener, ClickListener
    }
 
    private int findTargetItemHotbarSlot() {
-      C_98888256 itemById = C_98888256.m_06629599((int)this.itemId.getValue());
+      Item itemById = Item.byId((int)this.itemId.getValue());
       if (itemById != null) {
          for (int i = 0; i < 9; i++) {
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i + 36).m_96527510();
-            if (stack != null && stack.m_23235460().equals(itemById)) {
+            ItemStack stack = mc.player.playerMenu.getSlot(i + 36).getItem();
+            if (stack != null && stack.getItem().equals(itemById)) {
                return i;
             }
          }

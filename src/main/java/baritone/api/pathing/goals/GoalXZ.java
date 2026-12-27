@@ -3,8 +3,8 @@ package baritone.api.pathing.goals;
 import baritone.api.BaritoneAPI;
 import baritone.api.utils.BetterBlockPos;
 import baritone.api.utils.SettingsUtil;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class GoalXZ implements Goal {
    private static final double SQRT_2 = Math.sqrt(2.0);
@@ -21,11 +21,11 @@ public class GoalXZ implements Goal {
       return calculate(n - this.x, n3 - this.z);
    }
 
-   public static GoalXZ fromDirection(C_94584382 vec, float f, double d) {
+   public static GoalXZ fromDirection(Vec3d vec, float f, double d) {
       float f2 = (float)Math.toRadians(f);
-      double d2 = vec.f_96140729 - C_45510667.m_61414107(f2) * d;
-      double d3 = vec.f_88390642 + C_45510667.m_64246150(f2) * d;
-      return new GoalXZ(C_45510667.m_80489169(d2), C_45510667.m_80489169(d3));
+      double d2 = vec.x - MathHelper.sin(f2) * d;
+      double d3 = vec.z + MathHelper.cos(f2) * d;
+      return new GoalXZ(MathHelper.floor(d2), MathHelper.floor(d3));
    }
 
    public int getZ() {

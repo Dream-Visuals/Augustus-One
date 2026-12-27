@@ -1,38 +1,38 @@
 package baritone.api.utils;
 
 import baritone.api.BaritoneAPI;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_34399650;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_64041439;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_06007608.C_36868821;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldSettings.GameMode;
 
 public interface IPlayerController {
-   boolean processRightClick(C_40996800 value, C_64041439 value2, C_88708284 value3);
+   boolean processRightClick(PlayerEntity var1, World var2, ItemStack var3);
 
    void syncHeldItem();
 
-   boolean clickBlock(C_32594356 value, C_28786548 value2);
+   boolean clickBlock(BlockPos var1, Direction var2);
 
-   C_88708284 windowClick(int n, int n2, int n3, int n4, C_40996800 value);
+   ItemStack windowClick(int var1, int var2, int var3, int var4, PlayerEntity var5);
 
    boolean hasBrokenBlock();
 
-   C_36868821 getGameType();
+   GameMode getGameType();
 
-   void setHittingBlock(boolean flag);
+   void setHittingBlock(boolean var1);
 
    default double getBlockReachDistance() {
-      return this.getGameType().m_86131637() ? 5.0 : ((Float)BaritoneAPI.getSettings().blockReachDistance.value).floatValue();
+      return this.getGameType().isCreative() ? 5.0 : ((Float)BaritoneAPI.getSettings().blockReachDistance.value).floatValue();
    }
 
-   boolean processRightClickBlock(C_57778754 value, C_34399650 value2, C_88708284 value3, C_32594356 value4, C_28786548 value5, C_94584382 value6);
+   boolean processRightClickBlock(LocalClientPlayerEntity var1, ClientWorld var2, ItemStack var3, BlockPos var4, Direction var5, Vec3d var6);
 
-   boolean onPlayerDamageBlock(C_32594356 value, C_28786548 value2);
+   boolean onPlayerDamageBlock(BlockPos var1, Direction var2);
 
    void resetBlockRemoving();
 }

@@ -5,9 +5,9 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.item.ItemStack;
 
 public class BlockOptionalMetaLookup {
    private final ImmutableSet blockSet;
@@ -15,20 +15,20 @@ public class BlockOptionalMetaLookup {
    private final ImmutableSet stackHashes;
    private final BlockOptionalMeta[] boms;
 
-   public boolean has3(C_15815210 state) {
+   public boolean has3(BlockState state) {
       return this.blockStateSet.contains(state);
    }
 
    @Override
    public String toString() {
-      return String.format("BlockOptionalMetaLookup{%s}", Arrays.toString((Object[])this.boms));
+      return String.format("BlockOptionalMetaLookup{%s}", Arrays.toString(this.boms));
    }
 
-   public BlockOptionalMetaLookup(List<C_81592558> list) {
-      this((BlockOptionalMeta[])list.stream().map(obj -> new BlockOptionalMeta(obj)).toArray(size -> new BlockOptionalMeta[size]));
+   public BlockOptionalMetaLookup(List list) {
+      this((BlockOptionalMeta[])list.stream().map(obj -> new BlockOptionalMeta((Block)obj)).toArray(x$0 -> new BlockOptionalMeta[x$0]));
    }
 
-   public BlockOptionalMetaLookup(C_81592558[] blocks) {
+   public BlockOptionalMetaLookup(Block[] blocks) {
       this(Stream.of(blocks).map(BlockOptionalMeta::new).toArray(BlockOptionalMeta[]::new));
    }
 
@@ -40,7 +40,7 @@ public class BlockOptionalMetaLookup {
 
       for (BlockOptionalMeta blockOptionalMeta : blockOptionalMetas) {
          set.add(blockOptionalMeta.getBlock());
-         set2.add(blockOptionalMeta.getBlock().m_52891069());
+         set2.add(blockOptionalMeta.getBlock().defaultState());
       }
 
       this.blockSet = ImmutableSet.copyOf(set);
@@ -52,16 +52,16 @@ public class BlockOptionalMetaLookup {
       this(Stream.of(strings).map(BlockOptionalMeta::new).toArray(BlockOptionalMeta[]::new));
    }
 
-   public boolean has(C_88708284 stack) {
+   public boolean has(ItemStack stack) {
       int cachedItemHash = stack.getCachedItemHash();
-      return this.stackHashes.contains(cachedItemHash) || this.stackHashes.contains(cachedItemHash - stack.m_30227787());
+      return this.stackHashes.contains(cachedItemHash) || this.stackHashes.contains(cachedItemHash - stack.getDamage());
    }
 
-   public boolean has2(C_81592558 block) {
+   public boolean has2(Block block) {
       return this.blockSet.contains(block);
    }
 
-   public List<BlockOptionalMeta> blocks() {
+   public List blocks() {
       return Arrays.asList(this.boms);
    }
 }

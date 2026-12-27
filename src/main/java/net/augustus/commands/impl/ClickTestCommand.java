@@ -68,8 +68,8 @@ public class ClickTestCommand extends Command {
          }
 
          short s = 400;
-         DataPoint2D[] dataPoint2Ds = MathStatisticsUtil.computeKernelDensityEstimate(list, s).toArray(new DataPoint2D[0]);
-         DataPoint2D[] dataPoint2Ds2 = MathStatisticsUtil.computeKernelDensityEstimate(list2, s).toArray(new DataPoint2D[0]);
+         DataPoint2D[] dataPoint2Ds = (DataPoint2D[])MathStatisticsUtil.computeKernelDensityEstimate(list, s).toArray(new DataPoint2D[0]);
+         DataPoint2D[] dataPoint2Ds2 = (DataPoint2D[])MathStatisticsUtil.computeKernelDensityEstimate(list2, s).toArray(new DataPoint2D[0]);
          AutoClicker autoClicker = new AutoClicker(false);
          String str2 = "Density";
          DensityClickPatternMode subMode = (DensityClickPatternMode)autoClicker.mode.getSubMode(str2);

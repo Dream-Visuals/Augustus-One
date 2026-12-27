@@ -1,7 +1,6 @@
 package net.augustus.settings.property.serializer;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonElement;
 import java.util.List;
 import net.augustus.settings.property.codec.JsonListPropertyCodec;
@@ -13,7 +12,7 @@ public final class StringListPropertySerializer implements JsonListPropertyCodec
    }
 
    public void writeStringElement(JsonArray array, String str) {
-      array.add(new JsonPrimitive(str));
+      array.add(str);
    }
 
    @Override

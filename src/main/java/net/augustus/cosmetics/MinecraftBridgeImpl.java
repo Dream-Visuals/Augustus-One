@@ -10,10 +10,10 @@ import net.augustus.cosmetics.render.GlMatrixTransformBridge;
 import net.augustus.cosmetics.render.MatrixTransformBridge;
 import net.augustus.cosmetics.render.PlayerCosmeticRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_87604186;
+import net.minecraft.client.Session;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.living.player.PlayerEntity;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
@@ -24,53 +24,53 @@ public class MinecraftBridgeImpl implements MinecraftBridge {
    }
 
    public UUID[] getLoadedPlayerUuids() {
-      if (Minecraft.m_20213497().f_26407825 == null) {
+      if (Minecraft.getInstance().world == null) {
          return new UUID[0];
-      } else {
-         List playerEntities = Minecraft.m_20213497().f_26407825.f_51003174;
-         UUID[] uuids = new UUID[playerEntities.size()];
-
-         for (int i = 0; i < uuids.length; i++) {
-            uuids[i] = ((C_40996800)playerEntities.get(i)).m_90846921();
-         }
-
-         return uuids;
       }
+
+      List playerEntities = Minecraft.getInstance().world.players;
+      UUID[] uuids = new UUID[playerEntities.size()];
+
+      for (int i = 0; i < uuids.length; i++) {
+         uuids[i] = ((PlayerEntity)playerEntities.get(i)).getUuid();
+      }
+
+      return uuids;
    }
 
    @Override
    public boolean joinServer(String str) {
-      Minecraft minecraft = Minecraft.m_20213497();
-      C_87604186 session = minecraft.m_69521290();
+      Minecraft minecraft = Minecraft.getInstance();
+      Session session = minecraft.getSession();
       if (session == null) {
          return false;
-      } else {
-         try {
-            minecraft.m_00670264().joinServer(session.m_57854410(), session.m_50076801(), str);
-            return true;
-         } catch (Exception e) {
-            return false;
-         }
+      }
+
+      try {
+         minecraft.getSessionService().joinServer(session.getProfile(), session.getAccessToken(), str);
+         return true;
+      } catch (Exception e) {
+         return false;
       }
    }
 
    @Override
    public String getUsername() {
-      C_87604186 session = Minecraft.m_20213497().m_69521290();
-      return session != null ? session.m_46001946() : "";
+      Session session = Minecraft.getInstance().getSession();
+      return session != null ? session.getUsername() : "";
    }
 
    @Override
    public void bindTexture(int n) {
-      C_37925375.m_20466433(n);
+      GlStateManager.bindTexture(n);
    }
 
    public boolean isInWorld() {
-      return Minecraft.m_20213497().f_26407825 != null;
+      return Minecraft.getInstance().world != null;
    }
 
    public boolean isScreenOpen(String str) {
-      C_85740840 currentScreen = Minecraft.m_20213497().f_70816363;
+      Screen currentScreen = Minecraft.getInstance().screen;
       return currentScreen != null && currentScreen.getClass().getSimpleName().equals(str);
    }
 
@@ -79,7 +79,7 @@ public class MinecraftBridgeImpl implements MinecraftBridge {
    }
 
    public boolean isNoScreenOpen() {
-      return Minecraft.m_20213497().f_70816363 == null;
+      return Minecraft.getInstance().screen == null;
    }
 
    public boolean isMouseButtonDown(int n) {
@@ -93,11 +93,11 @@ public class MinecraftBridgeImpl implements MinecraftBridge {
    @Override
    public UUID getPlayerUuid(boolean flag) {
       UUID uuid = null;
-      Minecraft minecraft = Minecraft.m_20213497();
-      if (flag && minecraft.m_67314413() != null) {
-         uuid = minecraft.m_67314413().m_90846921();
-      } else if (minecraft.m_69521290() != null && minecraft.m_69521290().m_57854410() != null) {
-         uuid = minecraft.m_69521290().m_57854410().getId();
+      Minecraft minecraft = Minecraft.getInstance();
+      if (flag && minecraft.getCamera() != null) {
+         uuid = minecraft.getCamera().getUuid();
+      } else if (minecraft.getSession() != null && minecraft.getSession().getProfile() != null) {
+         uuid = minecraft.getSession().getProfile().getId();
       }
 
       return uuid != null ? uuid : UUID.fromString("00000000-0000-0000-0000-000000000000");

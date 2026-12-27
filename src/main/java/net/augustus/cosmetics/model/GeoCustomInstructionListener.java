@@ -2,5 +2,5 @@ package net.augustus.cosmetics.model;
 
 @FunctionalInterface
 public interface GeoCustomInstructionListener {
-   void executeInstruction(CustomInstructionKeyframeEvent customInstructionKeyframeEvent);
+   void executeInstruction(CustomInstructionKeyframeEvent var1);
 }

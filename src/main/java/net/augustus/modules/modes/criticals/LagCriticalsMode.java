@@ -14,8 +14,8 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.combat.CombatTargetUtil;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.HitResult.Type;
 
 public class LagCriticalsMode extends CriticalsMode implements PacketDelayListener, RayCastListener, LoadWorldListener, ClickListener {
    private final DoubleValue lagDuration = new DoubleValue(this.parentModule, "LagDuration", 200.0, 0.0, 400.0, 0, this.modeSetting)
@@ -25,7 +25,7 @@ public class LagCriticalsMode extends CriticalsMode implements PacketDelayListen
    private static boolean delayingPackets = true;
    private final TimeHelper lagDurationTimer = new TimeHelper();
    private final TimeHelper targetTimeoutTimer = new TimeHelper();
-   private C_74425583 currentTarget = null;
+   private LivingEntity currentTarget = null;
    private int queuedClickCount = 0;
    private boolean forceLagActive = false;
 
@@ -62,11 +62,11 @@ public class LagCriticalsMode extends CriticalsMode implements PacketDelayListen
 
    @Override
    public void onRayCast() {
-      if (mc.f_81460813 == null) {
+      if (mc.crosshairTarget == null) {
          this.stopLagging();
       } else {
-         C_74425583 activeTargetOrDefault = CombatTargetUtil.getActiveTargetOrDefault(
-            mc.f_81460813.f_38514196 instanceof C_74425583 ? (C_74425583)mc.f_81460813.f_38514196 : null
+         LivingEntity activeTargetOrDefault = CombatTargetUtil.getActiveTargetOrDefault(
+            mc.crosshairTarget.entity instanceof LivingEntity ? (LivingEntity)mc.crosshairTarget.entity : null
          );
          if (activeTargetOrDefault != null) {
             this.currentTarget = activeTargetOrDefault;
@@ -80,10 +80,10 @@ public class LagCriticalsMode extends CriticalsMode implements PacketDelayListen
          if (this.currentTarget == null) {
             this.stopLagging();
          } else {
-            if ((this.currentTarget.f_51635995 > 2 || this.forceLagActive)
-               && mc.f_81460813.f_92820457 == C_25850426.f_19478796
-               && mc.f_81460813.f_38514196 != null
-               && mc.f_81460813.f_38514196.m_27036738() == this.currentTarget.m_27036738()
+            if ((this.currentTarget.damagedTimer > 2 || this.forceLagActive)
+               && mc.crosshairTarget.type == Type.ENTITY
+               && mc.crosshairTarget.entity != null
+               && mc.crosshairTarget.entity.getNetworkId() == this.currentTarget.getNetworkId()
                && this.shouldCrit()) {
                if (!delayingPackets) {
                   this.lagDurationTimer.reset();
@@ -92,7 +92,7 @@ public class LagCriticalsMode extends CriticalsMode implements PacketDelayListen
                delayingPackets = true;
             }
 
-            if ((this.currentTarget.f_51635995 == 0 || this.currentTarget.f_51635995 == 10) && !this.forceLagActive) {
+            if ((this.currentTarget.damagedTimer == 0 || this.currentTarget.damagedTimer == 10) && !this.forceLagActive) {
                this.stopLagging();
             }
 
@@ -115,8 +115,8 @@ public class LagCriticalsMode extends CriticalsMode implements PacketDelayListen
    @Override
    public void onClick(EventClick event) {
       if (this.currentTarget != null) {
-         int n = event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.f_58088711.f_16700522.getPressTime());
-         if (n > 0 && this.currentTarget.f_51635995 < 2 && !delayingPackets) {
+         int n = event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.options.attackKey.getPressTime());
+         if (n > 0 && this.currentTarget.damagedTimer < 2 && !delayingPackets) {
          }
 
          if (delayingPackets) {

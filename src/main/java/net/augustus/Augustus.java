@@ -141,8 +141,8 @@ public class Augustus {
          CompletableFuture.runAsync(() -> {
             try {
                ViaAugustus.initialize();
-            } catch (Throwable e) {
-               e.printStackTrace();
+            } catch (Throwable e2) {
+               e2.printStackTrace();
             }
          });
       }
@@ -171,9 +171,9 @@ public class Augustus {
          }
 
          Files.write(marker.toPath(), "migrated=true\n".getBytes(StandardCharsets.UTF_8));
-      } catch (Throwable e) {
+      } catch (Throwable t) {
          System.err.println("[OpenAugustus] Failed during one-time Render LoadFromConfig migration:");
-         e.printStackTrace();
+         t.printStackTrace();
       }
    }
 
@@ -185,22 +185,22 @@ public class Augustus {
             if (this.moduleManager != null && this.moduleManager.clickGui != null && this.moduleManager.clickGui.isToggled()) {
                this.moduleManager.clickGui.setToggled(false, false);
             }
-         } catch (Throwable e) {
+         } catch (Throwable var4) {
          }
 
          try {
-            if (Minecraft.m_20213497() != null && Minecraft.m_20213497().m_69521290() != null) {
-               Minecraft.m_20213497().m_69521290().updatePlayTime(false);
+            if (Minecraft.getInstance() != null && Minecraft.getInstance().getSession() != null) {
+               Minecraft.getInstance().getSession().updatePlayTime(false);
             }
-         } catch (Throwable e) {
+         } catch (Throwable var3) {
          }
 
          try {
             if (this.configManager != null) {
                this.configManager.saveAllForShutdown();
             }
-         } catch (Throwable e) {
-            e.printStackTrace();
+         } catch (Throwable t) {
+            t.printStackTrace();
          }
       }
    }
@@ -325,8 +325,8 @@ public class Augustus {
    }
 
    public String getUsername() {
-      Minecraft mc = Minecraft.m_20213497();
-      return mc != null && mc.m_69521290() != null ? mc.m_69521290().m_46001946() : "Player";
+      Minecraft mc = Minecraft.getInstance();
+      return mc != null && mc.getSession() != null ? mc.getSession().getUsername() : "Player";
    }
 
    public ProxyEntry getProxy() {

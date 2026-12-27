@@ -17,7 +17,7 @@ public interface GraphViewport {
 
    double getMaxX();
 
-   int toScreenY(double d);
+   int toScreenY(double var1);
 
-   int toScreenX(double d);
+   int toScreenX(double var1);
 }

@@ -9,9 +9,9 @@ import net.augustus.settings.BlurShadowSettings;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.SettingVisibilityCondition;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_51094326;
+import net.minecraft.client.gui.chat.ChatGui;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
 
 public class Chat extends Module implements RenderListener {
    public final BooleanValue remove = new BooleanValue(this, "Remove", false);
@@ -52,13 +52,13 @@ public class Chat extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.isChatVisible()) {
-         C_37925375.m_55305366();
-         C_37925375.m_36201038(0.0F, sr.m_16103615() - 48, 0.0F);
-         C_37925375.m_72824863();
-         C_51094326 chatGUI = mc.ingameGUI.m_20387035();
-         int updateCounter = mc.ingameGUI.m_76131799();
+         GlStateManager.pushMatrix();
+         GlStateManager.translatef(0.0F, sr.getHeight() - 48, 0.0F);
+         GlStateManager.disableBlend();
+         ChatGui chatGUI = mc.ingameGUI.getChat();
+         int updateCounter = mc.ingameGUI.getTicks();
          boolean value = this.fontShadow.getValue();
          boolean value2 = this.backGround.getValue();
          int n;
@@ -69,7 +69,7 @@ public class Chat extends Module implements RenderListener {
          }
 
          chatGUI.drawChatCustom(updateCounter, value, value2, n);
-         C_37925375.m_23590488();
+         GlStateManager.popMatrix();
       }
 
       RenderUtil.resetGlColorState();

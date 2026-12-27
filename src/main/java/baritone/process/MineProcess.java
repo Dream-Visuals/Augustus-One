@@ -31,23 +31,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
-import net.minecraft.unmapped.C_06774341;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_77418302;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_93816630;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.FallingBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3i;
 
 public final class MineProcess extends BaritoneProcessHelper implements IMineProcess {
    private static final int ORE_LOCATIONS_COUNT = 64;
    private BlockOptionalMetaLookup filter;
-   private List<C_32594356> knownOreLocations;
+   private List<BlockPos> knownOreLocations;
    private List blacklist;
-   private Map<C_32594356, Object> anticipatedDrops;
-   private C_32594356 branchPoint;
+   private Map anticipatedDrops;
+   private BlockPos branchPoint;
    private GoalRunAway branchPointRunaway;
    private int desiredQuantity;
    private int tickCount;
@@ -55,13 +55,15 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
    private BlockOptionalMetaLookup selectedFilter() {
       if (this.filter == null) {
          return null;
-      } else if (!(Boolean)Baritone.settings().allowBreak.value) {
+      }
+
+      if (!(Boolean)Baritone.settings().allowBreak.value) {
          BlockOptionalMetaLookup blockOptionalMetaLookup = new BlockOptionalMetaLookup(
             (BlockOptionalMeta[])this.filter
                .blocks()
                .stream()
-               .filter(obj -> ((List)Baritone.settings().allowBreakAnyway.value).contains(obj.getBlock()))
-               .toArray(size -> new BlockOptionalMeta[size])
+               .filter(obj -> ((List)Baritone.settings().allowBreakAnyway.value).contains(((BlockOptionalMeta)obj).getBlock()))
+               .toArray(x$0 -> new BlockOptionalMeta[x$0])
          );
          if (blockOptionalMetaLookup.blocks().isEmpty()) {
             this.logDirect2("Unable to mine when allowBreak is false and target block is not in allowBreakAnyway!");
@@ -82,7 +84,7 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
    @Override
    public PathingCommand onTick(boolean flag, boolean flag2) {
       if (this.desiredQuantity > 0) {
-         int n = Arrays.stream(this.ctx.player().f_29439708.f_35249023).filter(stack -> this.filter.has(stack)).mapToInt(stack2 -> stack2.f_60602012).sum();
+         int n = Arrays.stream(this.ctx.player().inventory.items).filter(stack -> this.filter.has(stack)).mapToInt(stack2 -> stack2.size).sum();
          System.out.println("Currently have " + n + " valid items");
          if (n >= this.desiredQuantity) {
             this.logDirect2("Have " + n + " valid items");
@@ -107,13 +109,13 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
             this.logNotification("Unable to find any path to " + this.filter + ", blacklisting presumably unreachable closest instance...", true);
          }
 
-         this.knownOreLocations.stream().min(Comparator.comparingDouble(this.ctx.player()::m_46150961)).ifPresent(this.blacklist::add);
+         this.knownOreLocations.stream().min(Comparator.comparingDouble(this.ctx.player()::getSquaredDistanceTo)).ifPresent(this.blacklist::add);
          this.knownOreLocations.removeIf(this.blacklist::contains);
       }
 
       this.updateLoucaSystem();
       int value = (Integer)Baritone.settings().mineGoalUpdateInterval.value;
-      ArrayList<C_32594356> list = new ArrayList<>(this.knownOreLocations);
+      ArrayList list = new ArrayList<>(this.knownOreLocations);
       if (value != 0 && this.tickCount++ % value == 0) {
          CalculationContext calculationContext = new CalculationContext(this.baritone, true);
          Baritone.getThreadPool().execute(() -> this.rescan(list, calculationContext));
@@ -122,54 +124,54 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
       if ((Boolean)Baritone.settings().legitMine.value && !this.addNearby()) {
          this.cancel();
          return null;
-      } else {
-         Optional optional = list.stream()
-            .filter(pos -> pos.m_32364273() == this.ctx.playerFeet().m_32364273() && pos.m_23514936() == this.ctx.playerFeet().m_23514936())
-            .filter(pos2 -> pos2.m_62825721() >= this.ctx.playerFeet().m_62825721())
-            .filter(pos3 -> !(BlockStateInterface.get(this.ctx, pos3).m_41958956() instanceof C_63816781))
-            .min(Comparator.comparingDouble(this.ctx.player()::m_46150961));
-         this.baritone.getInputOverrideHandler2().clearAllKeys();
-         if (optional.isPresent() && this.ctx.player().f_47825615) {
-            C_32594356 pos4 = (C_32594356)optional.get();
-            C_15815210 state = this.baritone.bsi.get0(pos4);
-            if (!MovementHelper.avoidBreaking(this.baritone.bsi, pos4.m_32364273(), pos4.m_62825721(), pos4.m_23514936(), state)) {
-               Optional optional2 = RotationUtils.reachable(this.ctx, pos4);
-               if (optional2.isPresent() && flag2) {
-                  this.baritone.getLookBehavior2().updateTarget((Rotation)optional2.get(), true);
-                  MovementHelper.switchToBestToolFor(this.ctx, this.ctx.world().m_77852500(pos4));
-                  if (this.ctx.isLookingAt(pos4) || this.ctx.playerRotations().isReallyCloseTo((Rotation)optional2.get())) {
-                     this.baritone.getInputOverrideHandler2().setInputForceState(Input.CLICK_LEFT, true);
-                  }
+      }
 
-                  return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
+      Optional optional = ((java.util.List<BlockPos>)list).stream()
+         .filter(pos -> pos.getX() == this.ctx.playerFeet().getX() && pos.getZ() == this.ctx.playerFeet().getZ())
+         .filter(pos2 -> pos2.getY() >= this.ctx.playerFeet().getY())
+         .filter(pos3 -> !(BlockStateInterface.get(this.ctx, (BlockPos)pos3).getBlock() instanceof AirBlock))
+         .min(Comparator.comparingDouble(this.ctx.player()::getSquaredDistanceTo));
+      this.baritone.getInputOverrideHandler2().clearAllKeys();
+      if (optional.isPresent() && this.ctx.player().onGround) {
+         BlockPos pos4 = (BlockPos)optional.get();
+         BlockState state = this.baritone.bsi.get0(pos4);
+         if (!MovementHelper.avoidBreaking(this.baritone.bsi, pos4.getX(), pos4.getY(), pos4.getZ(), state)) {
+            Optional optional2 = RotationUtils.reachable(this.ctx, pos4);
+            if (optional2.isPresent() && flag2) {
+               this.baritone.getLookBehavior2().updateTarget((Rotation)optional2.get(), true);
+               MovementHelper.switchToBestToolFor(this.ctx, this.ctx.world().getBlockState(pos4));
+               if (this.ctx.isLookingAt(pos4) || this.ctx.playerRotations().isReallyCloseTo((Rotation)optional2.get())) {
+                  this.baritone.getInputOverrideHandler2().setInputForceState(Input.CLICK_LEFT, true);
                }
+
+               return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
             }
          }
+      }
 
-         PathingCommand pathingCommand = this.updateGoal();
-         if (pathingCommand == null) {
-            this.cancel();
-            return null;
-         } else {
-            return pathingCommand;
-         }
+      PathingCommand pathingCommand = this.updateGoal();
+      if (pathingCommand == null) {
+         this.cancel();
+         return null;
+      } else {
+         return pathingCommand;
       }
    }
 
-   private Goal coalesce(C_32594356 pos, List list, CalculationContext calculationContext) {
-      boolean flag = !(this.baritone.bsi.get0(pos.m_61542932()).m_41958956() instanceof C_77418302);
+   private Goal coalesce(BlockPos pos, List list, CalculationContext calculationContext) {
+      boolean flag = !(this.baritone.bsi.get0(pos.up()).getBlock() instanceof FallingBlock);
       if (!(Boolean)Baritone.settings().forceInternalMining.value) {
-         return (Goal)(flag ? new GoalThreeBlocks(pos) : new GoalTwoBlocks(pos));
+         return flag ? new GoalThreeBlocks(pos) : new GoalTwoBlocks(pos);
       } else {
-         boolean flag2 = this.internalMiningGoal(pos.m_61542932(), calculationContext, list);
-         boolean flag3 = this.internalMiningGoal(pos.m_23145905(), calculationContext, list);
-         boolean flag4 = this.internalMiningGoal(pos.m_95494876(2), calculationContext, list);
+         boolean flag2 = this.internalMiningGoal(pos.up(), calculationContext, list);
+         boolean flag3 = this.internalMiningGoal(pos.down(), calculationContext, list);
+         boolean flag4 = this.internalMiningGoal(pos.down(2), calculationContext, list);
          if (flag2 == flag3) {
-            return (Goal)(flag4 && flag ? new GoalThreeBlocks(pos) : new GoalTwoBlocks(pos));
+            return flag4 && flag ? new GoalThreeBlocks(pos) : new GoalTwoBlocks(pos);
          } else if (flag2) {
             return new GoalBlock(pos);
          } else {
-            return (Goal)(flag4 && flag ? new GoalTwoBlocks(pos.m_23145905()) : new GoalBlock(pos.m_23145905()));
+            return flag4 && flag ? new GoalTwoBlocks(pos.down()) : new GoalBlock(pos.down());
          }
       }
    }
@@ -182,39 +184,39 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
       BlockOptionalMetaLookup blockOptionalMetaLookup = this.selectedFilter();
       if (blockOptionalMetaLookup == null) {
          return false;
-      } else {
-         byte b = 10;
-         double d = 20.0;
+      }
 
-         for (int j = betterBlockPos.m_32364273() - b; j <= betterBlockPos.m_32364273() + b; j++) {
-            for (int k = betterBlockPos.m_62825721() - b; k <= betterBlockPos.m_62825721() + b; k++) {
-               for (int m = betterBlockPos.m_23514936() - b; m <= betterBlockPos.m_23514936() + b; m++) {
-                  if (blockOptionalMetaLookup.has3(blockStateInterface.get0(j, k, m))) {
-                     C_32594356 pos = new C_32594356(j, k, m);
-                     if ((Boolean)Baritone.settings().legitMineIncludeDiagonals.value
-                           && this.knownOreLocations.stream().anyMatch(pos2 -> pos2.m_62636919(pos) <= 2.0)
-                        || RotationUtils.reachable3(this.ctx, pos, d).isPresent()) {
-                        this.knownOreLocations.add(pos);
-                     }
+      byte b = 10;
+      double d = 20.0;
+
+      for (int j = betterBlockPos.getX() - b; j <= betterBlockPos.getX() + b; j++) {
+         for (int k = betterBlockPos.getY() - b; k <= betterBlockPos.getY() + b; k++) {
+            for (int m = betterBlockPos.getZ() - b; m <= betterBlockPos.getZ() + b; m++) {
+               if (blockOptionalMetaLookup.has3(blockStateInterface.get0(j, k, m))) {
+                  BlockPos pos = new BlockPos(j, k, m);
+                  if ((Boolean)Baritone.settings().legitMineIncludeDiagonals.value
+                        && this.knownOreLocations.stream().anyMatch(pos2 -> pos2.squaredDistanceTo(pos) <= 2.0)
+                     || RotationUtils.reachable3(this.ctx, pos, d).isPresent()) {
+                     this.knownOreLocations.add(pos);
                   }
                }
             }
          }
-
-         this.knownOreLocations = prune(new CalculationContext(this.baritone), this.knownOreLocations, blockOptionalMetaLookup, 64, this.blacklist, list);
-         return true;
       }
+
+      this.knownOreLocations = prune(new CalculationContext(this.baritone), this.knownOreLocations, blockOptionalMetaLookup, 64, this.blacklist, list);
+      return true;
    }
 
-   private boolean internalMiningGoal(C_32594356 pos, CalculationContext calculationContext, List list) {
+   private boolean internalMiningGoal(BlockPos pos, CalculationContext calculationContext, List list) {
       if (list.contains(pos)) {
          return true;
-      } else {
-         C_15815210 state = calculationContext.bsi.get0(pos);
-         return (Boolean)Baritone.settings().internalMiningAirException.value && state.m_41958956() instanceof C_63816781
-            ? true
-            : this.filter.has3(state) && plausibleToBreak(calculationContext, pos);
       }
+
+      BlockState state = calculationContext.bsi.get0(pos);
+      return (Boolean)Baritone.settings().internalMiningAirException.value && state.getBlock() instanceof AirBlock
+         ? true
+         : this.filter.has3(state) && plausibleToBreak(calculationContext, pos);
    }
 
    private void updateLoucaSystem() {
@@ -225,7 +227,7 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
          }
       });
 
-      for (C_32594356 pos : this.anticipatedDrops.keySet()) {
+      for (BlockPos pos : (Iterable<BlockPos>)(Iterable)this.anticipatedDrops.keySet()) {
          if ((Long)map.get(pos) < System.currentTimeMillis()) {
             map.remove(pos);
          }
@@ -234,14 +236,14 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
       this.anticipatedDrops = map;
    }
 
-   public static boolean isExposed(CalculationContext calculationContext, C_32594356 pos) {
+   public static boolean isExposed(CalculationContext calculationContext, BlockPos pos) {
       int value = (Integer)Baritone.settings().allowOnlyExposedOresDistance.value;
 
       for (int j = -value; j <= value; j++) {
          for (int k = -value; k <= value; k++) {
             for (int m = -value; m <= value; m++) {
                if (Math.abs(j) + Math.abs(k) + Math.abs(m) <= value
-                  && MovementHelper.isTransparent(calculationContext.getBlock(pos.m_32364273() + j, pos.m_62825721() + k, pos.m_23514936() + m))) {
+                  && MovementHelper.isTransparent(calculationContext.getBlock(pos.getX() + j, pos.getY() + k, pos.getZ() + m))) {
                   return true;
                }
             }
@@ -251,14 +253,10 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
       return false;
    }
 
-   public static boolean plausibleToBreak(CalculationContext calculationContext, C_32594356 pos) {
-      return MovementHelper.getMiningDurationTicks(
-               calculationContext, pos.m_32364273(), pos.m_62825721(), pos.m_23514936(), calculationContext.bsi.get0(pos), true
-            )
-            >= 1000000.0
+   public static boolean plausibleToBreak(CalculationContext calculationContext, BlockPos pos) {
+      return MovementHelper.getMiningDurationTicks(calculationContext, pos.getX(), pos.getY(), pos.getZ(), calculationContext.bsi.get0(pos), true) >= 1000000.0
          ? false
-         : calculationContext.bsi.get0(pos.m_61542932()).m_41958956() != C_53524147.f_00815087
-            || calculationContext.bsi.get0(pos.m_23145905()).m_41958956() != C_53524147.f_00815087;
+         : calculationContext.bsi.get0(pos.up()).getBlock() != Blocks.BEDROCK || calculationContext.bsi.get0(pos.down()).getBlock() != Blocks.BEDROCK;
    }
 
    public MineProcess(Baritone baritone2) {
@@ -294,12 +292,12 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
       this.mine(0, (BlockOptionalMetaLookup)null);
    }
 
-   private static List<C_32594356> prune(CalculationContext calculationContext, List<C_32594356> list, BlockOptionalMetaLookup blockOptionalMetaLookup, int n, List list2, List list3) {
+   private static List prune(CalculationContext calculationContext, List list, BlockOptionalMetaLookup blockOptionalMetaLookup, int n, List list2, List list3) {
       list3.removeIf(
          obj -> {
-            for (C_32594356 pos : list) {
-               if (pos.m_62636919((C_93816630)obj) <= 9.0
-                  && blockOptionalMetaLookup.has3(calculationContext.get(pos.m_32364273(), pos.m_62825721(), pos.m_23514936()))
+            for (BlockPos pos : (Iterable<BlockPos>)(Iterable)list) {
+               if (pos.squaredDistanceTo((Vec3i)obj) <= 9.0
+                  && blockOptionalMetaLookup.has3(calculationContext.get(pos.getX(), pos.getY(), pos.getZ()))
                   && plausibleToBreak(calculationContext, pos)) {
                   return true;
                }
@@ -308,21 +306,19 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
             return false;
          }
       );
-      List<C_32594356> list4 = list.stream()
+      List list4 = (List)list.stream()
          .distinct()
          .filter(
-            obj2 -> !calculationContext.bsi.worldContainsLoadedChunk(((C_32594356)obj2).m_32364273(), ((C_32594356)obj2).m_23514936())
-               || blockOptionalMetaLookup.has3(
-                  calculationContext.get(((C_32594356)obj2).m_32364273(), ((C_32594356)obj2).m_62825721(), ((C_32594356)obj2).m_23514936())
-               )
+            obj2 -> !calculationContext.bsi.worldContainsLoadedChunk(((BlockPos)obj2).getX(), ((BlockPos)obj2).getZ())
+               || blockOptionalMetaLookup.has3(calculationContext.get(((BlockPos)obj2).getX(), ((BlockPos)obj2).getY(), ((BlockPos)obj2).getZ()))
                || list3.contains(obj2)
          )
-         .filter(obj3 -> plausibleToBreak(calculationContext, (C_32594356)obj3))
-         .filter(obj4 -> (Boolean)Baritone.settings().allowOnlyExposedOres.value ? isExposed(calculationContext, (C_32594356)obj4) : true)
-         .filter(obj5 -> ((C_32594356)obj5).m_62825721() >= (Integer)Baritone.settings().minYLevelWhileMining.value)
-         .filter(obj6 -> ((C_32594356)obj6).m_62825721() <= (Integer)Baritone.settings().maxYLevelWhileMining.value)
+         .filter(obj3 -> plausibleToBreak(calculationContext, (BlockPos)obj3))
+         .filter(obj4 -> (Boolean)Baritone.settings().allowOnlyExposedOres.value ? isExposed(calculationContext, (BlockPos)obj4) : true)
+         .filter(obj5 -> ((BlockPos)obj5).getY() >= (Integer)Baritone.settings().minYLevelWhileMining.value)
+         .filter(obj6 -> ((BlockPos)obj6).getY() <= (Integer)Baritone.settings().maxYLevelWhileMining.value)
          .filter(obj7 -> !list2.contains(obj7))
-         .sorted(Comparator.comparingDouble(obj8 -> calculationContext.getBaritone().getPlayerContext().player().m_46150961((C_32594356)obj8)))
+         .sorted(Comparator.comparingDouble(obj8 -> calculationContext.getBaritone().getPlayerContext().player().getSquaredDistanceTo((BlockPos)obj8)))
          .collect(Collectors.toList());
       return list4.size() > n ? list4.subList(0, n) : list4;
    }
@@ -333,8 +329,8 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
       ArrayList list4 = new ArrayList();
       ArrayList list5 = new ArrayList();
 
-      for (BlockOptionalMeta blockOptionalMeta : blockOptionalMetaLookup.blocks()) {
-         C_81592558 block = blockOptionalMeta.getBlock();
+      for (BlockOptionalMeta blockOptionalMeta : (Iterable<BlockOptionalMeta>)(Iterable)blockOptionalMetaLookup.blocks()) {
+         Block block = blockOptionalMeta.getBlock();
          if (CachedChunk.BLOCKS_TO_KEEP_TRACK_OF.contains(block)) {
             BetterBlockPos betterBlockPos = calculationContext.baritone.getPlayerContext().playerFeet();
             list4.addAll(
@@ -364,32 +360,34 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
       BlockOptionalMetaLookup blockOptionalMetaLookup = this.selectedFilter();
       if (blockOptionalMetaLookup == null) {
          return null;
-      } else {
-         boolean value = (Boolean)Baritone.settings().legitMine.value;
-         List knownOreLocations2 = this.knownOreLocations;
-         if (!knownOreLocations2.isEmpty()) {
-            CalculationContext calculationContext = new CalculationContext(this.baritone);
-            List<C_32594356> list = prune(calculationContext, new ArrayList(knownOreLocations2), blockOptionalMetaLookup, 64, this.blacklist, this.droppedItemsScan());
-            GoalComposite goalComposite = new GoalComposite(
-               list.stream().map(obj -> this.coalesce((C_32594356)obj, list, calculationContext)).toArray(size -> new Goal[size])
-            );
-            this.knownOreLocations = list;
-            return new PathingCommand(goalComposite, value ? PathingCommandType.FORCE_REVALIDATE_GOAL_AND_PATH : PathingCommandType.REVALIDATE_GOAL_AND_PATH);
-         } else if (!value && !(Boolean)Baritone.settings().exploreForBlocks.value) {
-            return null;
-         } else {
-            int value2 = (Integer)Baritone.settings().legitMineYLevel.value;
-            if (this.branchPoint == null) {
-               this.branchPoint = this.ctx.playerFeet();
-            }
-
-            if (this.branchPointRunaway == null) {
-               this.branchPointRunaway = new MineProcess.DefaultGoalRunAway(this, 1.0, value2, new C_32594356[]{this.branchPoint});
-            }
-
-            return new PathingCommand(this.branchPointRunaway, PathingCommandType.REVALIDATE_GOAL_AND_PATH);
-         }
       }
+
+      boolean value = (Boolean)Baritone.settings().legitMine.value;
+      List knownOreLocations2 = this.knownOreLocations;
+      if (!knownOreLocations2.isEmpty()) {
+         CalculationContext calculationContext = new CalculationContext(this.baritone);
+         List list = prune(calculationContext, new ArrayList(knownOreLocations2), blockOptionalMetaLookup, 64, this.blacklist, this.droppedItemsScan());
+         GoalComposite goalComposite = new GoalComposite(
+            (Goal[])list.stream().map(obj -> this.coalesce((BlockPos)obj, list, calculationContext)).toArray(x$0 -> new Goal[x$0])
+         );
+         this.knownOreLocations = list;
+         return new PathingCommand(goalComposite, value ? PathingCommandType.FORCE_REVALIDATE_GOAL_AND_PATH : PathingCommandType.REVALIDATE_GOAL_AND_PATH);
+      }
+
+      if (!value && !(Boolean)Baritone.settings().exploreForBlocks.value) {
+         return null;
+      }
+
+      int value2 = (Integer)Baritone.settings().legitMineYLevel.value;
+      if (this.branchPoint == null) {
+         this.branchPoint = this.ctx.playerFeet();
+      }
+
+      if (this.branchPointRunaway == null) {
+         this.branchPointRunaway = new MineProcess.DefaultGoalRunAway(this, 1.0, value2, new BlockPos[]{this.branchPoint});
+      }
+
+      return new PathingCommand(this.branchPointRunaway, PathingCommandType.REVALIDATE_GOAL_AND_PATH);
    }
 
    @Override
@@ -418,21 +416,21 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
    public List droppedItemsScan() {
       if (!(Boolean)Baritone.settings().mineScanDroppedItems.value) {
          return Collections.emptyList();
-      } else {
-         ArrayList list = new ArrayList();
+      }
 
-         for (C_42232651 entity : this.ctx.world().f_97717459) {
-            if (entity instanceof C_06774341) {
-               C_06774341 entityItem = (C_06774341)entity;
-               if (this.filter.has(entityItem.m_93160078())) {
-                  list.add(new C_32594356(entity));
-               }
+      ArrayList list = new ArrayList();
+
+      for (Entity entity : (Iterable<Entity>)(Iterable)this.ctx.world().entities) {
+         if (entity instanceof ItemEntity) {
+            ItemEntity entityItem = (ItemEntity)entity;
+            if (this.filter.has(entityItem.getItem())) {
+               list.add(new BlockPos(entity));
             }
          }
-
-         list.addAll(this.anticipatedDrops.keySet());
-         return list;
       }
+
+      list.addAll(this.anticipatedDrops.keySet());
+      return list;
    }
 
    public static class DefaultGoalRunAway extends GoalRunAway {
@@ -448,7 +446,7 @@ public final class MineProcess extends BaritoneProcessHelper implements IMinePro
          return false;
       }
 
-      public DefaultGoalRunAway(MineProcess mineProcess2, double d, Integer num, C_32594356[] posArr) {
+      public DefaultGoalRunAway(MineProcess mineProcess2, double d, Integer num, BlockPos[] posArr) {
          super(d, num, posArr);
          this.mineProcess = mineProcess2;
       }

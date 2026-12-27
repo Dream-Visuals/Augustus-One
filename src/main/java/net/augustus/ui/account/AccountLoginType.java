@@ -14,7 +14,7 @@ public enum AccountLoginType {
       return this.displayName;
    }
 
-   private AccountLoginType(String str) {
+   AccountLoginType(String str) {
       this.displayName = str;
    }
 }

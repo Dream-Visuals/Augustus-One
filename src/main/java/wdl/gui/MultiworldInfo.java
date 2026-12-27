@@ -19,7 +19,7 @@ public class MultiworldInfo {
       if (this.description == null) {
          this.description = new ArrayList();
          this.description.add("Defined dimensions:");
-         File file = new File(WDL.mc.f_25803373, "saves");
+         File file = new File(WDL.mc.gameDir, "saves");
          File[] files = new File(file, WDL.getWorldFolderName(this.folderName)).listFiles();
          if (files != null) {
             for (File file3 : files) {

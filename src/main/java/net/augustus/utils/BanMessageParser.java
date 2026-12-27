@@ -22,8 +22,7 @@ public class BanMessageParser {
          Matcher matcher = Pattern.compile(str2, 2).matcher(str);
          if (matcher.find()) {
             int n = Integer.parseInt(matcher.group(1));
-            String str3 = matcher.group(2).toLowerCase();
-            switch (str3) {
+            switch (matcher.group(2).toLowerCase()) {
                case "day":
                case "days":
                case "dag":

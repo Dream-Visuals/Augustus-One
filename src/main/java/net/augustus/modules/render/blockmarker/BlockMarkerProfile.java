@@ -7,11 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 import net.augustus.modules.render.BlockMarker;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
 
 public class BlockMarkerProfile {
    private final String name;
-   private final List<MarkedBlockGroup> blockGroups;
+   private final List blockGroups;
    public final BlockMarker blockMarker;
 
    public BlockMarkerProfile(BlockMarker blockMarker2, String str) {
@@ -24,7 +24,7 @@ public class BlockMarkerProfile {
       json.addProperty("Name", this.name);
       JsonObject json2 = new JsonObject();
 
-      for (MarkedBlockGroup markedBlockGroup : this.blockGroups) {
+      for (MarkedBlockGroup markedBlockGroup : (Iterable<MarkedBlockGroup>)(Iterable)this.blockGroups) {
          markedBlockGroup.serializeToJson(json2);
       }
 
@@ -35,7 +35,7 @@ public class BlockMarkerProfile {
       for (Entry entry : json.entrySet()) {
          String key = (String)entry.getKey();
          JsonElement value = (JsonElement)entry.getValue();
-         C_81592558 blockFromName = C_81592558.m_58693857(key);
+         Block blockFromName = Block.byKey(key);
          if (blockFromName != null) {
             MarkedBlockGroup markedBlockGroup = new MarkedBlockGroup(this.blockMarker, key, blockFromName);
             markedBlockGroup.deserializeFromJson((JsonArray)value);
@@ -47,7 +47,7 @@ public class BlockMarkerProfile {
       }
    }
 
-   public static List<MarkedBlockGroup> getBlockGroups(BlockMarkerProfile blockMarkerProfile) {
+   public static List getBlockGroups(BlockMarkerProfile blockMarkerProfile) {
       return blockMarkerProfile.blockGroups;
    }
 

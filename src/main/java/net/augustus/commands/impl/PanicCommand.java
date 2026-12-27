@@ -14,7 +14,7 @@ public class PanicCommand extends Command {
    public void commandAction(String[] args, String rawMessage) {
       boolean flag = args.length == 2 && args[1].equalsIgnoreCase("norender");
 
-      for (Module module : ClientManagers.moduleManager.getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
          if (module.isToggled() && (module.getCategorys() != Categorys.RENDER || !flag)) {
             module.setToggled(false, false);
          }

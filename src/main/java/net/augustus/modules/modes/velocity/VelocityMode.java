@@ -10,9 +10,9 @@ public abstract class VelocityMode extends AbstractSubMode {
    }
 
    public boolean canApplyVelocity() {
-      return mc.f_28396371 == null
+      return mc.player == null
          ? false
          : (!((Velocity)this.parentModule).notWhileSPressed.getValue() || !((Velocity)this.parentModule).movingBackward)
-            && (!mc.f_28396371.m_52552341() || !((Velocity)this.parentModule).ignoreFire.getValue());
+            && (!mc.player.isOnFire() || !((Velocity)this.parentModule).ignoreFire.getValue());
    }
 }

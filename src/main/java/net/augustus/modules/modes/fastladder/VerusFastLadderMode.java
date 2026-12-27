@@ -30,7 +30,7 @@ public class VerusFastLadderMode extends FastLadderMode implements LadderListene
 
    @Override
    public void onLadder(EventLadder event) {
-      if (((FastLadder)this.parentModule).isOnClimbable() && mc.f_28396371.f_41909716 % 3 != 0) {
+      if (((FastLadder)this.parentModule).isOnClimbable() && mc.player.ticks % 3 != 0) {
          event.setMotionY(this.verusMotionY.getValue());
       }
    }

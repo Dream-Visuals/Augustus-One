@@ -10,7 +10,7 @@ import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.math.Vec2d;
 import net.augustus.utils.rotation.HitboxAngleUtil;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public abstract class UNoise3AimMode implements MC {
    private BooleanValue restrictToHittableSurface;
@@ -95,22 +95,18 @@ public abstract class UNoise3AimMode implements MC {
    public double clampToUnoccludedBounds(UNoise3AimContext uNoise3AimContext, double d) {
       double[] unoccludedAngleBounds = uNoise3AimContext.unoccludedAngleBounds;
       if (uNoise3AimContext.vertical) {
-         return C_45510667.m_07556073(d, unoccludedAngleBounds[0], unoccludedAngleBounds[1]);
-      } else {
-         double normalizedYawPosition = HitboxAngleUtil.getNormalizedYawPosition(
-            uNoise3AimContext.expandedAngleBounds[0], uNoise3AimContext.expandedAngleBounds[1], d
-         );
-         normalizedYawPosition = C_45510667.m_07556073(
-            normalizedYawPosition,
-            HitboxAngleUtil.getNormalizedYawPosition(
-               uNoise3AimContext.expandedAngleBounds[0], uNoise3AimContext.expandedAngleBounds[1], unoccludedAngleBounds[0]
-            ),
-            HitboxAngleUtil.getNormalizedYawPosition(
-               uNoise3AimContext.expandedAngleBounds[0], uNoise3AimContext.expandedAngleBounds[1], unoccludedAngleBounds[1]
-            )
-         );
-         return C_45510667.m_26112402(HitboxAngleUtil.lerpRange(uNoise3AimContext.expandedAngleBounds, normalizedYawPosition));
+         return MathHelper.clamp(d, unoccludedAngleBounds[0], unoccludedAngleBounds[1]);
       }
+
+      double normalizedYawPosition = HitboxAngleUtil.getNormalizedYawPosition(
+         uNoise3AimContext.expandedAngleBounds[0], uNoise3AimContext.expandedAngleBounds[1], d
+      );
+      normalizedYawPosition = MathHelper.clamp(
+         normalizedYawPosition,
+         HitboxAngleUtil.getNormalizedYawPosition(uNoise3AimContext.expandedAngleBounds[0], uNoise3AimContext.expandedAngleBounds[1], unoccludedAngleBounds[0]),
+         HitboxAngleUtil.getNormalizedYawPosition(uNoise3AimContext.expandedAngleBounds[0], uNoise3AimContext.expandedAngleBounds[1], unoccludedAngleBounds[1])
+      );
+      return MathHelper.wrapDegrees(HitboxAngleUtil.lerpRange(uNoise3AimContext.expandedAngleBounds, normalizedYawPosition));
    }
 
    public UNoise3AimMode(UNoise3SettingContext uNoise3SettingContext2, String str, boolean flag) {
@@ -134,7 +130,7 @@ public abstract class UNoise3AimMode implements MC {
       } else {
          double[] doubles4 = new double[]{RotationUtil.lerpYaw(doubles2[0], doubles[0], d2), RotationUtil.lerpYaw(doubles2[1], doubles[1], d2)};
          doubles4 = HitboxAngleUtil.normalizeYawInterval(doubles4[0], doubles4[1]);
-         if (HitboxAngleUtil.getShortestAngularDistance(C_45510667.m_26112402(doubles4[0]), C_45510667.m_26112402(doubles4[1])) < d) {
+         if (HitboxAngleUtil.getShortestAngularDistance(MathHelper.wrapDegrees(doubles4[0]), MathHelper.wrapDegrees(doubles4[1])) < d) {
             double d7 = HitboxAngleUtil.lerpRange(doubles4, 0.5);
             doubles4[0] = d7 - d;
             doubles4[1] = d7 + d;
@@ -155,39 +151,39 @@ public abstract class UNoise3AimMode implements MC {
             && this.restrictionStrength.getValue(true) == 0.0
             && this.restrictionStrengthBlocksOnly.getValue(true) == 0.0) {
             return doubles;
-         } else {
-            double[] hittableAngleBounds = uNoise3AimContext.hittableAngleBounds;
-            double value = this.minSurfaceSize.getValue();
-            double d = this.restrictionStrength.getValue(true) / 100.0;
-            double[] doubles3 = this.blendRestrictedBounds(hittableAngleBounds, doubles, value, d, uNoise3AimContext.vertical);
-            hittableAngleBounds = uNoise3AimContext.unoccludedAngleBounds;
-            value = this.minSurfaceSizeBlocksOnly.getValue();
-            d = this.restrictionStrengthBlocksOnly.getValue(true) / 100.0;
-            double[] doubles5 = this.blendRestrictedBounds(hittableAngleBounds, doubles, value, d, uNoise3AimContext.vertical);
-            ArrayList list = new ArrayList();
-            double d6 = doubles[0];
-            list.add(new Vec2d(d6, this.unrestrictedRotationStrength.getValue(true) / 100.0));
-            d6 = doubles3[0];
-            list.add(new Vec2d(d6, this.restrictionStrength.getValue(true) / 100.0));
-            d6 = doubles5[0];
-            list.add(new Vec2d(d6, this.restrictionStrengthBlocksOnly.getValue(true) / 100.0));
-            double d7 = UNoise3PointSelector.computeWeightedAngleAverage(list, !uNoise3AimContext.vertical);
-            list = new ArrayList();
-            d6 = doubles[1];
-            list.add(new Vec2d(d6, this.unrestrictedRotationStrength.getValue(true) / 100.0));
-            d6 = doubles3[1];
-            list.add(new Vec2d(d6, this.restrictionStrength.getValue(true) / 100.0));
-            d6 = doubles5[1];
-            list.add(new Vec2d(d6, this.restrictionStrengthBlocksOnly.getValue(true) / 100.0));
-            double d8 = UNoise3PointSelector.computeWeightedAngleAverage(list, !uNoise3AimContext.vertical);
-            return uNoise3AimContext.vertical ? HitboxAngleUtil.findMinMaxWithIndices(new double[]{d7, d8}) : HitboxAngleUtil.normalizeYawInterval(d7, d8);
          }
+
+         double[] hittableAngleBounds = uNoise3AimContext.hittableAngleBounds;
+         double value = this.minSurfaceSize.getValue();
+         double d = this.restrictionStrength.getValue(true) / 100.0;
+         double[] doubles3 = this.blendRestrictedBounds(hittableAngleBounds, doubles, value, d, uNoise3AimContext.vertical);
+         hittableAngleBounds = uNoise3AimContext.unoccludedAngleBounds;
+         value = this.minSurfaceSizeBlocksOnly.getValue();
+         d = this.restrictionStrengthBlocksOnly.getValue(true) / 100.0;
+         double[] doubles5 = this.blendRestrictedBounds(hittableAngleBounds, doubles, value, d, uNoise3AimContext.vertical);
+         ArrayList list = new ArrayList();
+         double d6 = doubles[0];
+         list.add(new Vec2d(d6, this.unrestrictedRotationStrength.getValue(true) / 100.0));
+         d6 = doubles3[0];
+         list.add(new Vec2d(d6, this.restrictionStrength.getValue(true) / 100.0));
+         d6 = doubles5[0];
+         list.add(new Vec2d(d6, this.restrictionStrengthBlocksOnly.getValue(true) / 100.0));
+         double d7 = UNoise3PointSelector.computeWeightedAngleAverage(list, !uNoise3AimContext.vertical);
+         list = new ArrayList();
+         d6 = doubles[1];
+         list.add(new Vec2d(d6, this.unrestrictedRotationStrength.getValue(true) / 100.0));
+         d6 = doubles3[1];
+         list.add(new Vec2d(d6, this.restrictionStrength.getValue(true) / 100.0));
+         d6 = doubles5[1];
+         list.add(new Vec2d(d6, this.restrictionStrengthBlocksOnly.getValue(true) / 100.0));
+         double d8 = UNoise3PointSelector.computeWeightedAngleAverage(list, !uNoise3AimContext.vertical);
+         return uNoise3AimContext.vertical ? HitboxAngleUtil.findMinMaxWithIndices(new double[]{d7, d8}) : HitboxAngleUtil.normalizeYawInterval(d7, d8);
       } else {
          return doubles;
       }
    }
 
-   public abstract double computeTargetAngle(UNoise3AimContext uNoise3AimContext);
+   public abstract double computeTargetAngle(UNoise3AimContext var1);
 
    public double sampleWeight(UNoise3AimContext uNoise3AimContext) {
       this.strengthNoise.stepLayers();

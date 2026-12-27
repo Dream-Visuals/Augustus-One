@@ -3,8 +3,8 @@ package net.augustus.modules.modes.anticheat.intave14.autoclicker;
 import java.util.ArrayList;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_90405103;
+import net.minecraft.item.FishingRodItem;
+import net.minecraft.network.packet.Packet;
 
 public class Intave14AutoClickerInvariantCheck extends ModuleMode {
    private long lastClickTime;
@@ -41,24 +41,24 @@ public class Intave14AutoClickerInvariantCheck extends ModuleMode {
 
       if (n == 0) {
          return 0.0;
-      } else {
-         list2.sort(Double::compare);
-         double d3 = d / n;
-         double d4 = list2.get(((n & 1) == 0 ? n - 1 : n) / 2);
-         return (d3 - d4) * 3.0 / this.calculateStdDev(list2);
       }
+
+      list2.sort(Double::compare);
+      double d3 = d / n;
+      double d4 = list2.get(((n & 1) == 0 ? n - 1 : n) / 2);
+      return (d3 - d4) * 3.0 / this.calculateStdDev(list2);
    }
 
    private boolean shouldIgnoreClick(long l) {
       return l > 4000L
          || this.isDigging
          || System.currentTimeMillis() - this.lastInteractTime < 3000L
-            && mc.f_28396371.m_01577449() != null
-            && mc.f_28396371.m_01577449().m_23235460() instanceof C_90405103;
+            && mc.player.getItemInHand() != null
+            && mc.player.getItemInHand().getItem() instanceof FishingRodItem;
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    private double calculateStdDev(ArrayList list) {

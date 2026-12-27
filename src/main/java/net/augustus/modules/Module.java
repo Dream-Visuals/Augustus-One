@@ -1,6 +1,5 @@
 package net.augustus.modules;
 
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.awt.Color;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -29,7 +28,7 @@ import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.ColorUtil;
 import net.minecraft.client.Minecraft;
-import net.augustus.settings.Setting;
+import net.minecraft.network.PacketUtils;
 
 public abstract class Module extends AbstractFeature implements MC, Comparable {
    public final BooleanProperty toggledProperty;
@@ -278,31 +277,27 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
 
             if (this.isToggled()) {
                this.toggledProperty.setValue(false);
-               if (mc.f_26407825 != null
-                  && Augustus.getInstance().getModuleManager().clientSettings.moduleToggleSound.getValue()
-                  && this.isToggleSoundEnabled()) {
-                  PacketUtilsStatics.runOnMainThread(() -> ClientSettings.playModuleDisableSound());
+               if (mc.world != null && Augustus.getInstance().getModuleManager().clientSettings.moduleToggleSound.getValue() && this.isToggleSoundEnabled()) {
+                  PacketUtils.runOnMainThread(() -> ClientSettings.playModuleDisableSound());
                }
 
                this.onDisable();
                this.toggleAnimation.start(n, easeInOutBack, 0, false);
             } else {
                this.toggledProperty.setValue(true);
-               if (mc.f_26407825 != null
-                  && Augustus.getInstance().getModuleManager().clientSettings.moduleToggleSound.getValue()
-                  && this.isToggleSoundEnabled()) {
-                  PacketUtilsStatics.runOnMainThread(() -> ClientSettings.playModuleEnableSound());
+               if (mc.world != null && Augustus.getInstance().getModuleManager().clientSettings.moduleToggleSound.getValue() && this.isToggleSoundEnabled()) {
+                  PacketUtils.runOnMainThread(() -> ClientSettings.playModuleEnableSound());
                }
 
                this.onEnable();
                this.toggleAnimation.start(n, easeInOutBack, 1, false);
             }
 
-            if (mc.f_28396371 != null && Augustus.getInstance().getModuleManager().oldNotification.isToggled()) {
+            if (mc.player != null && Augustus.getInstance().getModuleManager().oldNotification.isToggled()) {
                Augustus.getInstance().getModuleManager().oldNotification.pushModuleToggleNotification(this);
             }
 
-            if (mc.f_28396371 != null
+            if (mc.player != null
                && !(this instanceof ClickGui)
                && Augustus.getInstance().getModuleManager().notifications != null
                && Augustus.getInstance().getModuleManager().notifications.isToggled()
@@ -367,8 +362,7 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
 
    public void updateDisplayName() {
       String str = this.formatSpacedName(this.name);
-      String str2 = ClientManagers.moduleManager.arrayList.casing.getSelectedValue();
-      switch (str2) {
+      switch (ClientManagers.moduleManager.arrayList.casing.getSelectedValue()) {
          case "Default":
             this.displayName = str;
             break;
@@ -385,8 +379,8 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
 
       if (ClientManagers.moduleManager.arrayList.font.getSelectedValue().equals("Minecraft")) {
          this.nameWidth = ClientManagers.moduleManager.arrayList.bold.getValue()
-            ? mc.f_21497584.getStringWidthFloat("§l" + this.displayName)
-            : mc.f_21497584.getStringWidthFloat(this.displayName);
+            ? mc.textRenderer.getStringWidthFloat("§l" + this.displayName)
+            : mc.textRenderer.getStringWidthFloat(this.displayName);
       } else {
          this.nameWidth = ClientManagers.moduleManager.arrayList.getCustomFont().getStringWidth(this.displayName);
       }
@@ -395,20 +389,20 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
    private String formatSpacedName(String str) {
       if (!ClientManagers.moduleManager.arrayList.spacing.getValue()) {
          return str;
-      } else {
-         StringBuilder sb = new StringBuilder();
+      }
 
-         for (int i = 0; i < str.length(); i++) {
-            char ch = str.charAt(i);
-            if (i != 0 && Character.isUpperCase(ch) && i + 1 < str.length() && Character.isLowerCase(str.charAt(i + 1))) {
-               sb.append(" ");
-            }
+      StringBuilder sb = new StringBuilder();
 
-            sb.append(ch);
+      for (int i = 0; i < str.length(); i++) {
+         char ch = str.charAt(i);
+         if (i != 0 && Character.isUpperCase(ch) && i + 1 < str.length() && Character.isLowerCase(str.charAt(i + 1))) {
+            sb.append(" ");
          }
 
-         return sb.toString();
+         sb.append(ch);
       }
+
+      return sb.toString();
    }
 
    public double getNameWidth() {
@@ -416,8 +410,8 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
    }
 
    public void setSuffix(String suffix) {
-      if (!Minecraft.m_20213497().m_33616981()) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.applySuffix(suffix));
+      if (!Minecraft.getInstance().isOnSameThread()) {
+         PacketUtils.runOnMainThreadImmediate(() -> this.applySuffix(suffix));
       } else {
          this.applySuffix(suffix);
       }
@@ -425,8 +419,7 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
 
    private void applySuffix(String str) {
       this.rawSuffix = str;
-      String formattedSuffix2 = ClientManagers.moduleManager.arrayList.suffixCasing.getSelectedValue();
-      switch (formattedSuffix2) {
+      switch (ClientManagers.moduleManager.arrayList.suffixCasing.getSelectedValue()) {
          case "UpperCase":
             str = str.toUpperCase(Locale.ROOT);
             break;
@@ -434,10 +427,9 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
             str = str.toLowerCase(Locale.ROOT);
       }
 
-      formattedSuffix2 = this.formattedSuffix;
-      if (mc.f_28396371 != null) {
-         String str2 = ClientManagers.moduleManager.arrayList.suffix.getSelectedValue();
-         switch (str2) {
+      String formattedSuffix2 = this.formattedSuffix;
+      if (mc.player != null) {
+         switch (ClientManagers.moduleManager.arrayList.suffix.getSelectedValue()) {
             case "None":
                this.formattedSuffix = "";
                break;
@@ -529,14 +521,14 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
    public void updateDisplayDimensions() {
       if (Augustus.getInstance().getModuleManager().arrayList.font.getSelectedValue().equals("Minecraft")) {
          this.fullDisplayWidth = Augustus.getInstance().getModuleManager().arrayList.bold.getValue()
-            ? mc.f_21497584.getStringWidthFloat("§l" + this.getFullDisplayName())
-            : mc.f_21497584.getStringWidthFloat(this.getFullDisplayName());
+            ? mc.textRenderer.getStringWidthFloat("§l" + this.getFullDisplayName())
+            : mc.textRenderer.getStringWidthFloat(this.getFullDisplayName());
       } else {
          this.fullDisplayWidth = (int)Augustus.getInstance().getModuleManager().arrayList.getCustomFont().getStringWidth(this.getFullDisplayName());
       }
 
       if (Augustus.getInstance().getModuleManager().arrayList.font.getSelectedValue().equals("Minecraft")) {
-         this.displayHeight = mc.f_21497584.f_30706543;
+         this.displayHeight = mc.textRenderer.fontHeight;
       } else {
          this.displayHeight = (int)Augustus.getInstance().getModuleManager().arrayList.getCustomFont().getFontHeight();
       }
@@ -606,7 +598,7 @@ public abstract class Module extends AbstractFeature implements MC, Comparable {
       return this.guiHeight;
    }
 
-   public ArrayList<Setting> getSettings() {
+   public ArrayList getSettings() {
       return this.settings;
    }
 

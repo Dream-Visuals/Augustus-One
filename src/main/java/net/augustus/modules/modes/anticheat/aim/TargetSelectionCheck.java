@@ -13,9 +13,9 @@ import net.augustus.utils.combat.TargetSortMode;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.math.DoubleSampleWindow;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_94816707;
+import net.minecraft.entity.Entity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
 
 public class TargetSelectionCheck extends ModuleMode implements MC {
    private ArrayList matchRateWindows = new ArrayList();
@@ -26,8 +26,8 @@ public class TargetSelectionCheck extends ModuleMode implements MC {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_94816707) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerInteractEntityC2SPacket) {
          if (this.sortModes.isEmpty()) {
             for (TargetSortMode targetSortMode : TargetSortMode.values()) {
                this.matchRateWindows.add(new DoubleSampleWindow(100));
@@ -35,9 +35,9 @@ public class TargetSelectionCheck extends ModuleMode implements MC {
             }
          }
 
-         int entityId = ((C_94816707)packet).getEntityId();
+         int entityId = ((PlayerInteractEntityC2SPacket)packet).getEntityId();
          List sortedTargets = ClientManagers.moduleManager.killAura.getSortedTargets();
-         if (sortedTargets.size() == 1 && ((C_42232651)sortedTargets.get(0)).m_27036738() == entityId) {
+         if (sortedTargets.size() == 1 && ((Entity)sortedTargets.get(0)).getNetworkId() == entityId) {
             return;
          }
 
@@ -51,7 +51,7 @@ public class TargetSelectionCheck extends ModuleMode implements MC {
                );
             Optional optional = EntityTargetSelector.of(sortedTargets).sortBy(toDoubleFunction).findBest();
             if (optional.isPresent()) {
-               if (((C_42232651)optional.get()).m_27036738() == entityId) {
+               if (((Entity)optional.get()).getNetworkId() == entityId) {
                   ((DoubleSampleWindow)this.matchRateWindows.get(i)).add(1.0);
                } else {
                   ((DoubleSampleWindow)this.matchRateWindows.get(i)).add(0.0);

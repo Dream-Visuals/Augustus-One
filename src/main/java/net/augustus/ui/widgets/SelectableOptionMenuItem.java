@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.augustus.ui.menu.ContextMenuItem;
-import net.minecraft.unmapped.C_49122968;
+import net.minecraft.text.Formatting;
 
 public class SelectableOptionMenuItem implements ContextMenuItem {
    private final Function labelToValueMapper;
@@ -27,7 +27,7 @@ public class SelectableOptionMenuItem implements ContextMenuItem {
 
    @Override
    public void onClick(String str) {
-      this.selectionConsumer.accept(this.labelToValueMapper.apply(C_49122968.m_43649046(str)));
+      this.selectionConsumer.accept(this.labelToValueMapper.apply(Formatting.strip(str)));
    }
 
    @Override

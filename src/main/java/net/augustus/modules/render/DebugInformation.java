@@ -24,14 +24,14 @@ import net.augustus.utils.network.NetworkStatsTrafficHandler;
 import net.augustus.utils.network.ServerPingUtil;
 import net.augustus.viaversion.packet.C0APacketSwingHand;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_20099658.C_12465969;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.client.render.Window;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.util.math.MathHelper;
 import org.lwjgl.opengl.GL11;
 
 public class DebugInformation extends Module implements RenderListener, PacketListener, TickListener {
@@ -43,8 +43,8 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
    private final ColorSetting leftColor = new ColorSetting(this, "LeftColor", Color.white);
    private final ColorSetting rightColor = new ColorSetting(this, "RightColor", Color.lightGray);
    private final GregorianCalendar calendar = new GregorianCalendar();
-   private final java.util.ArrayList<Integer> clicksPerTickHistory = new java.util.ArrayList();
-   private final java.util.ArrayList<Float> speedHistory = new java.util.ArrayList();
+   private final java.util.ArrayList clicksPerTickHistory = new java.util.ArrayList();
+   private final java.util.ArrayList speedHistory = new java.util.ArrayList();
    private int clicksThisTick = 0;
    public int cps = 0;
    private double lastPosX;
@@ -80,7 +80,7 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
 
       this.cps = 0;
 
-      for (int n : this.clicksPerTickHistory) {
+      for (int n : (Iterable<Integer>)(Iterable)this.clicksPerTickHistory) {
          this.cps += n;
       }
 
@@ -89,31 +89,31 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if ((packet instanceof C_48895263 || packet instanceof C0APacketSwingHand || packet instanceof C_18902094)
-         && !mc.f_17639899.isHittingBlock()
-         && (!(packet instanceof C_18902094) || ((C_18902094)packet).m_16292275() == 255)) {
+      Packet packet = event.getPacket();
+      if ((packet instanceof ArmSwingC2SPacket || packet instanceof C0APacketSwingHand || packet instanceof PlayerUseC2SPacket)
+         && !mc.interactionManager.isHittingBlock()
+         && (!(packet instanceof PlayerUseC2SPacket) || ((PlayerUseC2SPacket)packet).getFace() == 255)) {
          this.clicksThisTick++;
       }
 
-      if (packet instanceof C_20099658) {
-         if (!(packet instanceof C_80598010) && !(packet instanceof C_12465969)) {
+      if (packet instanceof PlayerMoveC2SPacket) {
+         if (!(packet instanceof Position) && !(packet instanceof PositionAndAngles)) {
             this.updateBlocksPerSecond(0.0F);
          } else {
-            C_20099658 packet2 = (C_20099658)packet;
-            double d = Math.abs(packet2.m_45198588() - this.lastPosX);
-            this.updateBlocksPerSecond((float)(Math.hypot(Math.abs(packet2.m_66475275() - this.lastPosZ), d) * 20.0));
-            this.lastPosX = packet2.m_45198588();
-            this.lastPosZ = packet2.m_66475275();
+            PlayerMoveC2SPacket packet2 = (PlayerMoveC2SPacket)packet;
+            double d = Math.abs(packet2.getX() - this.lastPosX);
+            this.updateBlocksPerSecond((float)(Math.hypot(Math.abs(packet2.getZ() - this.lastPosZ), d) * 20.0));
+            this.lastPosX = packet2.getX();
+            this.lastPosZ = packet2.getZ();
          }
       }
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       GL11.glPushMatrix();
-      GL11.glScaled(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0);
-      GL11.glTranslated(this.posX.getValue() / 100.0 * mc.f_31800787, this.posY.getValue() / 100.0 * mc.f_74192110, 0.0);
+      GL11.glScaled(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0);
+      GL11.glTranslated(this.posX.getValue() / 100.0 * mc.width, this.posY.getValue() / 100.0 * mc.height, 0.0);
       GL11.glScaled(this.scale.getValue(), this.scale.getValue(), 1.0);
       this.renderDebugLines();
       GL11.glPopMatrix();
@@ -129,7 +129,7 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
 
       float f2 = 0.0F;
 
-      for (float f3 : this.speedHistory) {
+      for (float f3 : (Iterable<Float>)(Iterable)this.speedHistory) {
          f2 += f3;
       }
 
@@ -140,7 +140,7 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
       java.util.ArrayList list = new java.util.ArrayList();
       if (DebugInfoElementOption.isOptionSelected(DebugInfoElementOption.FPS)) {
          String str = "FPS";
-         list.add(new TuplePair(this.formatLabelWithWidth(str), Minecraft.m_10005242()));
+         list.add(new TuplePair(this.formatLabelWithWidth(str), Minecraft.getCurrentFps()));
       }
 
       if (DebugInfoElementOption.isOptionSelected(DebugInfoElementOption.PING)) {
@@ -151,8 +151,8 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
                ClientManagers.moduleManager.hotbar.otherPingCalculation.getValue()
                   ? ServerPingUtil.getPing()
                   : (
-                     mc.m_55181026() != null && mc.m_55181026().m_00890679(mc.f_28396371.m_90846921()) != null
-                        ? mc.m_55181026().m_00890679(mc.f_28396371.m_90846921()).m_77971615()
+                     mc.getNetworkHandler() != null && mc.getNetworkHandler().getOnlinePlayer(mc.player.getUuid()) != null
+                        ? mc.getNetworkHandler().getOnlinePlayer(mc.player.getUuid()).getPing()
                         : 0
                   )
             )
@@ -170,15 +170,15 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
             new TuplePair(
                this.formatLabelWithWidth(str4),
                ClientManagers.moduleManager.protector.isToggled()
-                  ? C_45510667.m_80489169(mc.f_28396371.f_78826675) + ClientManagers.moduleManager.protector.getRandomXOffset()
-                  : C_45510667.m_80489169(mc.f_28396371.f_78826675)
+                  ? MathHelper.floor(mc.player.x) + ClientManagers.moduleManager.protector.getRandomXOffset()
+                  : MathHelper.floor(mc.player.x)
             )
          );
       }
 
       if (DebugInfoElementOption.isOptionSelected(DebugInfoElementOption.POS_Y)) {
          String str5 = "Y";
-         list.add(new TuplePair(this.formatLabelWithWidth(str5), C_45510667.m_80489169(mc.f_28396371.f_31030949)));
+         list.add(new TuplePair(this.formatLabelWithWidth(str5), MathHelper.floor(mc.player.y)));
       }
 
       if (DebugInfoElementOption.isOptionSelected(DebugInfoElementOption.POS_Z)) {
@@ -187,8 +187,8 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
             new TuplePair(
                this.formatLabelWithWidth(str6),
                ClientManagers.moduleManager.protector.isToggled()
-                  ? C_45510667.m_80489169(mc.f_28396371.f_97691941) + ClientManagers.moduleManager.protector.getRandomZOffset()
-                  : C_45510667.m_80489169(mc.f_28396371.f_97691941)
+                  ? MathHelper.floor(mc.player.z) + ClientManagers.moduleManager.protector.getRandomZOffset()
+                  : MathHelper.floor(mc.player.z)
             )
          );
       }
@@ -198,7 +198,7 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
          list.add(new TuplePair(this.formatLabelWithWidth(str7), this.blocksPerSecond));
       }
 
-      ChannelHandler channelHandler = mc.m_55181026().m_35397109().f_32499547.pipeline().get(NetworkStatsTrafficHandler.class);
+      ChannelHandler channelHandler = mc.getNetworkHandler().getConnection().channel.pipeline().get(NetworkStatsTrafficHandler.class);
       if (channelHandler instanceof NetworkStatsTrafficHandler) {
          NetworkStatsTrafficHandler handler = (NetworkStatsTrafficHandler)channelHandler;
          if (DebugInfoElementOption.isOptionSelected(DebugInfoElementOption.RX)) {
@@ -236,7 +236,7 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
       for (int i = 0; i < list.size(); i++) {
          TuplePair tuplePair = (TuplePair)list.get(i);
          TuplePair first = (TuplePair)tuplePair.getFirst();
-         int n = i * mc.f_21497584.f_30706543;
+         int n = i * mc.textRenderer.fontHeight;
          String first2 = (String)first.getFirst();
          this.drawStyledString(first2, 0, n, this.leftColor.getColorInt(0));
          first2 = tuplePair.getSecond() + "";
@@ -247,14 +247,14 @@ public class DebugInformation extends Module implements RenderListener, PacketLi
 
    private TuplePair formatLabelWithWidth(String str) {
       str = str + ": ";
-      return new TuplePair(str, mc.f_21497584.m_09235706(str));
+      return new TuplePair(str, mc.textRenderer.getWidth(str));
    }
 
    private void drawStyledString(String str, int n, int n2, int n3) {
       if (this.fontShadow.getValue()) {
-         mc.f_21497584.m_27673420(str, n, n2, n3);
+         mc.textRenderer.drawWithShadow(str, n, n2, n3);
       } else {
-         mc.f_21497584.m_72964882(str, n, n2, n3);
+         mc.textRenderer.draw(str, n, n2, n3);
       }
    }
 }

@@ -1,7 +1,7 @@
 package net.augustus.render;
 
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_06196994;
+import net.minecraft.client.render.pipeline.RenderTarget;
 import org.lwjgl.opengl.EXTFramebufferObject;
 import org.lwjgl.opengl.GL11;
 
@@ -12,11 +12,11 @@ public final class StencilUtil implements MC {
       GL11.glStencilOp(7680, 7680, 7680);
    }
 
-   public static void setupFBO(C_06196994 framebuffer) {
-      EXTFramebufferObject.glDeleteRenderbuffersEXT(framebuffer.f_51232769);
+   public static void setupFBO(RenderTarget framebuffer) {
+      EXTFramebufferObject.glDeleteRenderbuffersEXT(framebuffer.depthBufferId);
       int n = EXTFramebufferObject.glGenRenderbuffersEXT();
       EXTFramebufferObject.glBindRenderbufferEXT(36161, n);
-      EXTFramebufferObject.glRenderbufferStorageEXT(36161, 34041, mc.f_31800787, mc.f_74192110);
+      EXTFramebufferObject.glRenderbufferStorageEXT(36161, 34041, mc.width, mc.height);
       EXTFramebufferObject.glFramebufferRenderbufferEXT(36160, 36128, 36161, n);
       EXTFramebufferObject.glFramebufferRenderbufferEXT(36160, 36096, 36161, n);
    }
@@ -27,22 +27,22 @@ public final class StencilUtil implements MC {
       GL11.glColorMask(false, false, false, false);
    }
 
-   public static void initStencilToWrite(C_06196994 framebuffer) {
-      framebuffer.m_33031986(false);
+   public static void initStencilToWrite(RenderTarget framebuffer) {
+      framebuffer.bindWrite(false);
       checkSetupFBO(framebuffer);
       GL11.glClear(1024);
       GL11.glEnable(2960);
    }
 
-   public static void checkSetupFBO(C_06196994 framebuffer) {
-      if (framebuffer != null && framebuffer.f_51232769 > -1) {
+   public static void checkSetupFBO(RenderTarget framebuffer) {
+      if (framebuffer != null && framebuffer.depthBufferId > -1) {
          setupFBO(framebuffer);
-         framebuffer.f_51232769 = -1;
+         framebuffer.depthBufferId = -1;
       }
    }
 
    public static void initStencilToWrite() {
-      initStencilToWrite(mc.m_17688331());
+      initStencilToWrite(mc.getRenderTarget());
    }
 
    public static void uninitStencilBuffer() {

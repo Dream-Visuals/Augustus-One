@@ -30,8 +30,8 @@ public class IntaveLowHopCriticalsMode extends CriticalsMode implements AttackEn
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (this.shouldCrit() && mc.f_28396371.f_47825615 && !mc.f_28396371.m_52552341() && mc.f_28396371.f_51635995 != 10 && mc.f_28396371.f_51635995 != 9) {
-         mc.f_28396371.f_35148123 = 0.085;
+      if (this.shouldCrit() && mc.player.onGround && !mc.player.isOnFire() && mc.player.damagedTimer != 10 && mc.player.damagedTimer != 9) {
+         mc.player.velocityY = 0.085;
       }
    }
 }

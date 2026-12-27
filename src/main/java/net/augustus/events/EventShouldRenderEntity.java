@@ -2,18 +2,18 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.ShouldRenderEntityListener;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class EventShouldRenderEntity extends AbstractEvent<ShouldRenderEntityListener> {
    public static final int ID = 58;
    private boolean shouldRender;
-   private C_42232651 entity;
+   private Entity entity;
 
    public static boolean isShouldRender(EventShouldRenderEntity event) {
       return event.shouldRender;
    }
 
-   private void reset(C_42232651 entity2) {
+   private void reset(Entity entity2) {
       this.entity = entity2;
       this.shouldRender = false;
    }
@@ -26,7 +26,7 @@ public class EventShouldRenderEntity extends AbstractEvent<ShouldRenderEntityLis
       return this.shouldRender;
    }
 
-   public static void reset(EventShouldRenderEntity event, C_42232651 entity2) {
+   public static void reset(EventShouldRenderEntity event, Entity entity2) {
       event.reset(entity2);
    }
 
@@ -34,7 +34,7 @@ public class EventShouldRenderEntity extends AbstractEvent<ShouldRenderEntityLis
       this.shouldRender = flag;
    }
 
-   public C_42232651 getEntity() {
+   public Entity getEntity() {
       return this.entity;
    }
 }

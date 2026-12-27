@@ -1,61 +1,61 @@
 package net.augustus.render;
 
-import net.minecraft.unmapped.C_11961040;
-import net.minecraft.unmapped.C_36076665;
-import net.minecraft.unmapped.C_94760802;
+import net.minecraft.client.render.model.Model;
+import net.minecraft.client.render.model.ModelPart;
+import net.minecraft.client.render.model.entity.IronGolemModel;
 
 public class IronGolemSkeletonRenderer extends AbstractSkeletonRenderer {
-   public C_94760802 getHead2(C_11961040 modelIronGolem) {
-      return modelIronGolem.f_93753543;
+   public ModelPart getHead2(IronGolemModel modelIronGolem) {
+      return modelIronGolem.head;
    }
 
-   public C_94760802 getBody2(C_11961040 modelIronGolem) {
-      return modelIronGolem.f_66103749;
+   public ModelPart getBody2(IronGolemModel modelIronGolem) {
+      return modelIronGolem.body;
    }
 
-   public C_94760802 getRightLeg2(C_11961040 modelIronGolem) {
-      return modelIronGolem.f_56045802;
+   public ModelPart getRightLeg2(IronGolemModel modelIronGolem) {
+      return modelIronGolem.leftLeg;
    }
 
-   public C_94760802 getLeftLeg2(C_11961040 modelIronGolem) {
-      return modelIronGolem.f_41319694;
+   public ModelPart getLeftLeg2(IronGolemModel modelIronGolem) {
+      return modelIronGolem.rightLeg;
    }
 
-   public C_94760802 getRightArm2(C_11961040 modelIronGolem) {
-      return modelIronGolem.f_22887591;
+   public ModelPart getRightArm2(IronGolemModel modelIronGolem) {
+      return modelIronGolem.rightArm;
    }
 
-   public C_94760802 getLeftArm2(C_11961040 modelIronGolem) {
-      return modelIronGolem.f_55787605;
-   }
-
-   @Override
-   public C_94760802 getLeftArm(C_36076665 modelBase) {
-      return this.getLeftArm2((C_11961040)modelBase);
+   public ModelPart getLeftArm2(IronGolemModel modelIronGolem) {
+      return modelIronGolem.leftArm;
    }
 
    @Override
-   public C_94760802 getRightArm(C_36076665 modelBase) {
-      return this.getRightArm2((C_11961040)modelBase);
+   public ModelPart getLeftArm(Model modelBase) {
+      return this.getLeftArm2((IronGolemModel)modelBase);
    }
 
    @Override
-   public C_94760802 getLeftLeg(C_36076665 modelBase) {
-      return this.getLeftLeg2((C_11961040)modelBase);
+   public ModelPart getRightArm(Model modelBase) {
+      return this.getRightArm2((IronGolemModel)modelBase);
    }
 
    @Override
-   public C_94760802 getRightLeg(C_36076665 modelBase) {
-      return this.getRightLeg2((C_11961040)modelBase);
+   public ModelPart getLeftLeg(Model modelBase) {
+      return this.getLeftLeg2((IronGolemModel)modelBase);
    }
 
    @Override
-   public C_94760802 getBody(C_36076665 modelBase) {
-      return this.getBody2((C_11961040)modelBase);
+   public ModelPart getRightLeg(Model modelBase) {
+      return this.getRightLeg2((IronGolemModel)modelBase);
    }
 
    @Override
-   public C_94760802 getHead(C_36076665 modelBase) {
-      return this.getHead2((C_11961040)modelBase);
+   public ModelPart getBody(Model modelBase) {
+      return this.getBody2((IronGolemModel)modelBase);
+   }
+
+   @Override
+   public ModelPart getHead(Model modelBase) {
+      return this.getHead2((IronGolemModel)modelBase);
    }
 }

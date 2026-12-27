@@ -22,24 +22,24 @@ import net.augustus.ui.widgets.ScrollBar;
 import net.augustus.utils.TuplePair;
 import net.augustus.utils.network.ProxyEntry;
 import net.augustus.utils.render.ColorUtil;
-import net.minecraft.unmapped.C_16178213;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.render.Window;
 
 public class ProxyManagerScreen extends ClientMenuTab {
    private boolean reinitPending;
    private CompletableFuture activePingTask;
    private static ProxyEntry pendingProxy = null;
    public static final ScrollBar scrollBar = new ScrollBar(32);
-   public static final CopyOnWriteArrayList<ProxyEntry> proxies = new CopyOnWriteArrayList();
+   public static final CopyOnWriteArrayList proxies = new CopyOnWriteArrayList();
    private boolean mcServerCheckEnabled;
-   private C_16178213 usernameField;
+   private TextFieldWidget usernameField;
    private GuiPasswordField passwordField;
    private ProxyEntry selectedProxy;
    private ProxyEntry previousProxy;
    public static final ConcurrentHashMap proxyListEntries = new ConcurrentHashMap();
-   private C_16178213 addressField;
+   private TextFieldWidget addressField;
    private ProxyProtocolType selectedProtocolType = ProxyProtocolType.SOCKS5;
 
    public static synchronized void setPendingProxy(ProxyEntry proxyEntry) {
@@ -47,10 +47,10 @@ public class ProxyManagerScreen extends ClientMenuTab {
    }
 
    @Override
-   public void m_29116903(char typedChar, int keyCode) {
-      super.m_29116903(typedChar, keyCode);
+   public void keyPressed(char typedChar, int keyCode) throws IOException {
+      super.keyPressed(typedChar, keyCode);
       if (this.selectedProxy != null
-         && (keyCode == 211 || keyCode == 14 && !this.addressField.m_88884748() && !this.usernameField.m_88884748() && !this.passwordField.isFocused())) {
+         && (keyCode == 211 || keyCode == 14 && !this.addressField.isFocused() && !this.usernameField.isFocused() && !this.passwordField.isFocused())) {
          proxies.remove(this.selectedProxy);
          proxyListEntries.remove(this.selectedProxy);
          this.selectedProxy = null;
@@ -67,8 +67,8 @@ public class ProxyManagerScreen extends ClientMenuTab {
             String[] strings2 = new String[4];
             System.arraycopy(parts, 0, strings2, 0, parts.length);
             if (!flag) {
-               if (!this.usernameField.m_79292215().isEmpty()) {
-                  strings2[2] = this.usernameField.m_79292215();
+               if (!this.usernameField.getText().isEmpty()) {
+                  strings2[2] = this.usernameField.getText();
                }
 
                if (!this.passwordField.getText().isEmpty()) {
@@ -108,8 +108,9 @@ public class ProxyManagerScreen extends ClientMenuTab {
       }
    }
 
-   public void m_52921597(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-      super.m_52921597(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+   @Override
+   public void mouseDragged(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
+      super.mouseDragged(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       double d = mouseY;
       scrollBar.handleMouseDrag(d);
    }
@@ -118,12 +119,13 @@ public class ProxyManagerScreen extends ClientMenuTab {
       return pendingProxy;
    }
 
-   public void m_29921564() {
-      super.m_29921564();
+   @Override
+   public void handleMouse() throws IOException {
+      super.handleMouse();
       scrollBar.handleMouseWheel();
    }
 
-   private void onDisconnectClick(C_85125467 button) {
+   private void onDisconnectClick(ButtonWidget button) {
       this.disconnectProxy();
    }
 
@@ -149,78 +151,64 @@ public class ProxyManagerScreen extends ClientMenuTab {
       if (jFileChooser.showOpenDialog(null) == 0) {
          File selectedFile = jFileChooser.getSelectedFile();
 
-         try {
-            BufferedReader reader = new BufferedReader(new FileReader(selectedFile));
+         try (BufferedReader reader = new BufferedReader(new FileReader(selectedFile))) {
+            String str;
+            while ((str = reader.readLine()) != null) {
+               try {
+                  if (!str.trim().isEmpty()) {
+                     ProxyProtocolType selectedProtocolType2 = this.selectedProtocolType;
+                     String str2 = str.trim();
+                     if (str2.toLowerCase().startsWith("socks4://")) {
+                        selectedProtocolType2 = ProxyProtocolType.SOCKS4;
+                        str2 = str2.substring(9);
+                     } else if (str2.toLowerCase().startsWith("socks5://")) {
+                        selectedProtocolType2 = ProxyProtocolType.SOCKS5;
+                        str2 = str2.substring(9);
+                     }
 
-            try {
-               String str;
-               while ((str = reader.readLine()) != null) {
-                  try {
-                     if (!str.trim().isEmpty()) {
-                        ProxyProtocolType selectedProtocolType2 = this.selectedProtocolType;
-                        String str2 = str.trim();
-                        if (str2.toLowerCase().startsWith("socks4://")) {
-                           selectedProtocolType2 = ProxyProtocolType.SOCKS4;
-                           str2 = str2.substring(9);
-                        } else if (str2.toLowerCase().startsWith("socks5://")) {
-                           selectedProtocolType2 = ProxyProtocolType.SOCKS5;
-                           str2 = str2.substring(9);
-                        }
-
-                        String[] parts = str2.split(":");
-                        if (parts.length >= 2) {
-                           String str3 = parts[0];
-                           int n2 = parsePortOrDefault(parts[1]);
-                           if (n2 != -1) {
-                              String str4 = parts.length > 2 ? parts[2] : "";
-                              String str5 = parts.length > 3 ? parts[3] : "";
-                              ProxyEntry proxyEntry = new ProxyEntry(str3, n2, str4, str5, selectedProtocolType2);
-                              if (!proxies.contains(proxyEntry)) {
-                                 proxies.add(proxyEntry);
-                                 proxyListEntries.put(proxyEntry, new ProxyListEntry(proxyEntry));
-                              }
+                     String[] parts = str2.split(":");
+                     if (parts.length >= 2) {
+                        String str3 = parts[0];
+                        int n2 = parsePortOrDefault(parts[1]);
+                        if (n2 != -1) {
+                           String str4 = parts.length > 2 ? parts[2] : "";
+                           String str5 = parts.length > 3 ? parts[3] : "";
+                           ProxyEntry proxyEntry = new ProxyEntry(str3, n2, str4, str5, selectedProtocolType2);
+                           if (!proxies.contains(proxyEntry)) {
+                              proxies.add(proxyEntry);
+                              proxyListEntries.put(proxyEntry, new ProxyListEntry(proxyEntry));
                            }
                         }
                      }
-                  } catch (Exception e) {
-                     System.err.println("Failed to parse proxy line: " + str);
                   }
+               } catch (Exception e) {
+                  System.err.println("Failed to parse proxy line: " + str);
                }
-
-               scrollBar.setItemCount(proxies.size());
-            } catch (Throwable e) {
-               try {
-                  reader.close();
-               } catch (Throwable e2) {
-                  e2.addSuppressed(e2);
-               }
-
-               throw e;
             }
 
-            reader.close();
-         } catch (Exception e) {
-            e.printStackTrace();
+            scrollBar.setItemCount(proxies.size());
+         } catch (Exception e2) {
+            e2.printStackTrace();
          }
       }
    }
 
-   private void onImportProxiesClick(C_85125467 button) {
+   private void onImportProxiesClick(ButtonWidget button) {
       this.importProxiesAsync();
    }
 
    @Override
    public void drawContent(int n, int n2, float f) {
-      C_43718703 sr = new C_43718703(this.f_78495264);
-      int n3 = (int)Math.max(100.0F, Math.min(sr.m_39119333() / 2.0F - 100.0F - 20.0F, 150.0F));
-      if (this.addressField.m_79292215().isEmpty() && !this.addressField.m_88884748()) {
+      Window sr = new Window(this.minecraft);
+      int n3 = (int)Math.max(100.0F, Math.min(sr.getWidth() / 2.0F - 100.0F - 20.0F, 150.0F));
+      if (this.addressField.getText().isEmpty() && !this.addressField.isFocused()) {
          int rgb = Color.gray.getRGB();
          float f2 = 60.0F;
          float f3 = 109.0F;
          this.drawString("IP-Adress:Port", f3, f2, rgb);
       }
 
-      if (this.usernameField.m_79292215().isEmpty() && !this.usernameField.m_88884748()) {
+      if (this.usernameField.getText().isEmpty() && !this.usernameField.isFocused()) {
          int rgb2 = Color.gray.getRGB();
          float f4 = 110.0F;
          float f5 = 109.0F;
@@ -234,11 +222,11 @@ public class ProxyManagerScreen extends ClientMenuTab {
          this.drawString("Password", f7, f6, rgb3);
       }
 
-      int n5 = Math.min(sr.m_39119333() - 102 - n3 - 20, 300);
-      int n6 = sr.m_39119333() - 10 - n5;
+      int n5 = Math.min(sr.getWidth() - 102 - n3 - 20, 300);
+      int n6 = sr.getWidth() - 10 - n5;
       int clampedScrollOffset = (int)scrollBar.getClampedScrollOffset();
 
-      for (ProxyEntry proxyEntry : proxies) {
+      for (ProxyEntry proxyEntry : (Iterable<ProxyEntry>)(Iterable)proxies) {
          ProxyListEntry proxyListEntry = (ProxyListEntry)proxyListEntries.get(proxyEntry);
          if (proxyListEntry != null && proxyListEntry.isFavorite()) {
             proxyListEntry.drawEntry(n, n2, n6, 57 + clampedScrollOffset, n5, 30, proxyEntry == this.selectedProxy);
@@ -246,7 +234,7 @@ public class ProxyManagerScreen extends ClientMenuTab {
          }
       }
 
-      for (ProxyEntry proxyEntry2 : proxies) {
+      for (ProxyEntry proxyEntry2 : (Iterable<ProxyEntry>)(Iterable)proxies) {
          ProxyListEntry proxyListEntry2 = (ProxyListEntry)proxyListEntries.get(proxyEntry2);
          if (proxyListEntry2 != null && !proxyListEntry2.isFavorite()) {
             proxyListEntry2.drawEntry(n, n2, n6, 57 + clampedScrollOffset, n5, 30, proxyEntry2 == this.selectedProxy);
@@ -266,13 +254,13 @@ public class ProxyManagerScreen extends ClientMenuTab {
             this.activePingTask = null;
             ProxyEntry proxy = Augustus.getInstance().getProxy();
             if (proxy != null && getPendingProxy() != null && proxy.matches(getPendingProxy())) {
-               this.addressField.m_31911570(proxy.getHost() + ":" + proxy.getPort());
-               this.usernameField.m_31911570(proxy.getUsername());
+               this.addressField.setText(proxy.getHost() + ":" + proxy.getPort());
+               this.usernameField.setText(proxy.getUsername());
                if (this.passwordField != null) {
                   this.passwordField.setText(proxy.getPassword());
                }
             }
-         } catch (InterruptedException | ExecutionException e) {
+         } catch (ExecutionException | InterruptedException e) {
             throw new RuntimeException(e);
          }
       }
@@ -284,15 +272,15 @@ public class ProxyManagerScreen extends ClientMenuTab {
       this.setStatus("Waiting...", green);
    }
 
-   private void onClearFieldsClick(C_85125467 button) {
+   private void onClearFieldsClick(ButtonWidget button) {
       this.clearInputFields();
    }
 
    private void connectFromClipboard() {
-      this.connectToProxy(C_85740840.m_38845775().replace(" ", ""), true);
+      this.connectToProxy(Screen.getClipboard().replace(" ", ""), true);
    }
 
-   private void onDeleteSelectedProxyClick(C_85125467 button) {
+   private void onDeleteSelectedProxyClick(ButtonWidget button) {
       if (this.selectedProxy != null) {
          proxies.remove(this.selectedProxy);
          proxyListEntries.remove(this.selectedProxy);
@@ -305,13 +293,13 @@ public class ProxyManagerScreen extends ClientMenuTab {
    }
 
    @Override
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
       if (this.reinitPending) {
-         this.m_41805697();
+         this.init();
       }
 
-      for (ProxyEntry proxyEntry : proxies) {
+      for (ProxyEntry proxyEntry : (Iterable<ProxyEntry>)(Iterable)proxies) {
          ProxyListEntry proxyListEntry = (ProxyListEntry)proxyListEntries.get(proxyEntry);
          proxyListEntry.mouseClicked(mouseX, mouseY, mouseButton, this);
          if ((mouseButton == 1 || mouseButton == 0)
@@ -335,7 +323,7 @@ public class ProxyManagerScreen extends ClientMenuTab {
       }
    }
 
-   private void onToggleProtocolTypeClick(C_85125467 button) {
+   private void onToggleProtocolTypeClick(ButtonWidget button) {
       switch (this.selectedProtocolType) {
          case SOCKS4:
             this.selectedProtocolType = ProxyProtocolType.SOCKS5;
@@ -345,13 +333,13 @@ public class ProxyManagerScreen extends ClientMenuTab {
       }
 
       this.reinitPending = true;
-      button.f_35112386 = "Type: " + this.selectedProtocolType.getDisplayName();
+      button.message = "Type: " + this.selectedProtocolType.getDisplayName();
    }
 
    private void populateFieldsFromPendingProxy() {
       if (pendingProxy != null) {
-         this.addressField.m_31911570(pendingProxy.getHost() + ":" + pendingProxy.getPort());
-         this.usernameField.m_31911570(pendingProxy.getUsername());
+         this.addressField.setText(pendingProxy.getHost() + ":" + pendingProxy.getPort());
+         this.usernameField.setText(pendingProxy.getUsername());
          if (this.passwordField != null) {
             this.passwordField.setText(pendingProxy.getPassword());
          }
@@ -362,11 +350,11 @@ public class ProxyManagerScreen extends ClientMenuTab {
    public void initContent() {
       this.reinitPending = false;
       super.initContent();
-      C_43718703 sr = new C_43718703(this.f_78495264);
+      Window sr = new Window(this.minecraft);
       byte b = 104;
       byte b2 = 54;
       byte b3 = 25;
-      int n = (int)Math.max(100.0F, Math.min(sr.m_39119333() / 2.0F - 100.0F - 20.0F, 150.0F));
+      int n = (int)Math.max(100.0F, Math.min(sr.getWidth() / 2.0F - 100.0F - 20.0F, 150.0F));
       int n2 = 1;
       this.addressField = this.addTextField(b, b2, n, 20);
       int n3 = b2 + b3 * n2;
@@ -387,7 +375,7 @@ public class ProxyManagerScreen extends ClientMenuTab {
 
       this.populateFieldsFromPendingProxy();
       n3 = b2 + b3 * n2;
-      GuiButtonClickHandler guiButtonClickHandler2 = button2 -> this.connectToProxy(this.addressField.m_79292215(), false);
+      GuiButtonClickHandler guiButtonClickHandler2 = button2 -> this.connectToProxy(this.addressField.getText(), false);
       this.addButton(b, n3, n, 20, "Connect", guiButtonClickHandler2);
       n3 = b2 + b3 * ++n2;
       GuiButtonClickHandler guiButtonClickHandler3 = button3 -> this.onClearFieldsClick(button3);
@@ -422,24 +410,25 @@ public class ProxyManagerScreen extends ClientMenuTab {
             str10 = "False";
          }
 
-         button7.f_35112386 = sb3.append(str10).toString();
+         button7.message = sb3.append(str10).toString();
       };
       this.addButton(b, n3, n, 20, str, guiButtonClickHandler7);
       n3 = b2 + b3 * ++n2;
       GuiButtonClickHandler guiButtonClickHandler8 = button8 -> this.onDeleteSelectedProxyClick(button8);
       this.addButton(b, n3, n, 20, "Delete selected Proxy", guiButtonClickHandler8);
-      n3 = this.f_05230747 - 5;
-      int height2 = this.f_07021018;
-      int width2 = this.f_05230747;
-      scrollBar.setBounds(n3, 52, width2, height2);
+      n3 = this.width - 5;
+      int height2 = this.height;
+      int width2 = this.width;
+      int n15 = n3;
+      scrollBar.setBounds(n15, 52, width2, height2);
       scrollBar.setItemCount(proxies.size());
    }
 
    private void clearInputFields() {
-      this.addressField.m_31911570("");
+      this.addressField.setText("");
       String str = "";
       this.passwordField.setText(str);
-      this.usernameField.m_31911570("");
+      this.usernameField.setText("");
       pendingProxy = null;
    }
 }

@@ -12,7 +12,7 @@ public enum TargetEspModuleOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private TargetEspModuleOption(String str) {
+   TargetEspModuleOption(String str) {
       this.name = str;
    }
 

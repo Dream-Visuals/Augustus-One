@@ -17,12 +17,12 @@ import net.augustus.utils.math.Vec2d;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.simulation.EntityMovementPredictor;
 import net.augustus.utils.simulation.PositionHistoryProvider;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class BezierRotationEngine implements MC {
    public boolean applyRecordedMouseJitter;
@@ -69,7 +69,7 @@ public class BezierRotationEngine implements MC {
    public int maxReactionTime;
    private double clampedOverlapPitch;
    public int minReactionTime;
-   private C_74425583 lastTarget;
+   private LivingEntity lastTarget;
    public int maxLookaheadTicks;
    public double minYawOffset;
    public double additionalInaccuracy;
@@ -91,28 +91,28 @@ public class BezierRotationEngine implements MC {
       this.trajectoryPredictor.positionHistoryProvider = positionHistoryProvider;
    }
 
-   public Rotation computeRotation(C_74425583 entity, C_57778754 player, float f, float f2, double d, double d2, C_94584382 vec, C_94584382 vec2) {
+   public Rotation computeRotation(LivingEntity entity, LocalClientPlayerEntity player, float f, float f2, double d, double d2, Vec3d vec, Vec3d vec2) {
       this.curveStepper.adaptCurveIfNeeded = this.adaptCurveIfNeeded;
       this.curveStepper.debugEnabled = true;
       this.curveStepper.aimSpeed = this.aimSpeed;
       this.curveStepper.preDecelerationFactor = this.preDecelerationFactor;
       this.curveStepper.postDecelerationFactor = this.postDecelerationFactor;
-      if (this.kinematicState == null || this.kinematicState.getCreatedTick() + 1 != player.f_41909716) {
+      if (this.kinematicState == null || this.kinematicState.getCreatedTick() + 1 != player.ticks) {
          this.kinematicState = new RotationKinematicState(
             new Vec2d(
                EntityBoundsUtil.getShortestSignedAngleDelta(
-                     C_45510667.m_26112402(mc.f_28396371.prevReportedYaw), C_45510667.m_26112402(mc.f_28396371.f_65100635)
+                     MathHelper.wrapDegrees((double)mc.player.prevReportedYaw), MathHelper.wrapDegrees((double)mc.player.sentYaw)
                   )
                   / 0.15
                   / 3.0,
-               (mc.f_28396371.f_61765645 - mc.f_28396371.prevReportedPitch) / 0.15 / 3.0
+               (mc.player.sentPitch - mc.player.prevReportedPitch) / 0.15 / 3.0
             ),
             f,
             f2
          );
          this.activeCurve = null;
-         this.reactionTick = player.f_41909716;
-         this.lastReactionResetTick = player.f_41909716;
+         this.reactionTick = player.ticks;
+         this.lastReactionResetTick = player.ticks;
          this.smoothedAimOffset = null;
          this.aimRadiusNoisePhase = (float)ThreadLocalRandom.current().nextDouble(-100.0, 100.0);
       }
@@ -127,9 +127,9 @@ public class BezierRotationEngine implements MC {
       }
 
       this.lastTarget = entity;
-      if (player.f_41909716 - this.reactionTick > this.maxReactionTime
-         || this.additionalAccuracy && player.f_41909716 - this.lastReactionResetTick > this.maxReactionTime) {
-         this.lastReactionResetTick = this.reactionTick = player.f_41909716
+      if (player.ticks - this.reactionTick > this.maxReactionTime
+         || this.additionalAccuracy && player.ticks - this.lastReactionResetTick > this.maxReactionTime) {
+         this.lastReactionResetTick = this.reactionTick = player.ticks
             - (
                this.minReactionTime < this.maxReactionTime
                   ? ThreadLocalRandom.current().nextInt(this.minReactionTime, this.maxReactionTime)
@@ -137,7 +137,7 @@ public class BezierRotationEngine implements MC {
             );
       }
 
-      if (this.reactionTick < player.f_41909716 && Math.random() <= this.superCorrectionProbability) {
+      if (this.reactionTick < player.ticks && Math.random() <= this.superCorrectionProbability) {
          this.trySuperCorrection(player, entity);
       }
 
@@ -155,21 +155,23 @@ public class BezierRotationEngine implements MC {
    }
 
    private AnglePredictionSample[] predictTargetAngles(
-      RotationKinematicState rotationKinematicState, C_57778754 player, C_74425583 entity, double d, double d2, double d3
+      RotationKinematicState rotationKinematicState, LocalClientPlayerEntity player, LivingEntity entity, double d, double d2, double d3
    ) {
       int n = this.maxLookaheadTicks > this.minLookaheadTicks ? this.random.nextInt(this.maxLookaheadTicks - this.minLookaheadTicks + 1) : 0;
       this.trajectoryPredictor.inaccuracyNoiseStep = this.predictionInaccuracySmoothness;
-      int n2 = player.f_41909716 + this.minLookaheadTicks + n;
+      int n2 = player.ticks + this.minLookaheadTicks + n;
       int attentionWindow2 = this.attentionWindow;
+      int n3 = n2;
       int reactionTick2 = this.reactionTick;
       AnglePredictionSample[] anglePredictionSamples = this.trajectoryPredictor
-         .predictYawBounds(player, entity, reactionTick2, n2, attentionWindow2, d, d2, d3);
+         .predictYawBounds(player, entity, reactionTick2, n3, attentionWindow2, d, d2, d3);
       if (n > 0
          && anglePredictionSamples != null
          && Math.abs(anglePredictionSamples[0].angularSlope + anglePredictionSamples[1].angularSlope) / 2.0 > this.maxLookaheadSlopeThreshold / n) {
-         n2 = player.f_41909716 + this.minLookaheadTicks;
+         n2 = player.ticks + this.minLookaheadTicks;
+         int n4 = n2;
          int reactionTick3 = this.reactionTick;
-         anglePredictionSamples = this.trajectoryPredictor.predictYawBounds(player, entity, reactionTick3, n2, 3, d, d2, d3);
+         anglePredictionSamples = this.trajectoryPredictor.predictYawBounds(player, entity, reactionTick3, n4, 3, d, d2, d3);
       }
 
       return anglePredictionSamples;
@@ -183,8 +185,8 @@ public class BezierRotationEngine implements MC {
          if (flag) {
             RotationKinematicState kinematicState2 = this.kinematicState;
             Vec2d vec2d = new Vec2d(
-               EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_26112402(mc.f_28396371.f_65100635), C_45510667.m_26112402(f)) / 0.15,
-               (f2 - mc.f_28396371.f_61765645) / 0.15
+               EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees((double)mc.player.sentYaw), MathHelper.wrapDegrees((double)f)) / 0.15,
+               (f2 - mc.player.sentPitch) / 0.15
             );
             kinematicState2.setAngularVelocity(vec2d);
          }
@@ -200,8 +202,8 @@ public class BezierRotationEngine implements MC {
 
    private void buildBezierCurve(
       RotationKinematicState rotationKinematicState,
-      C_57778754 player,
-      C_74425583 entity,
+      LocalClientPlayerEntity player,
+      LivingEntity entity,
       double d,
       double[] doubles,
       double[] doubles2,
@@ -221,7 +223,7 @@ public class BezierRotationEngine implements MC {
          Vec2d vec2d3 = vec2d.subtract(activeCurve2.evaluate(this.activeCurve.getPreviousProgress()));
          d4 = vec2d3.x;
          d5 = vec2d3.y;
-         yaw = C_45510667.m_26112402(vec2d.x);
+         yaw = MathHelper.wrapDegrees(vec2d.x);
          pitch = vec2d.y;
          d3 = Math.atan2(vec2d3.y, vec2d3.x);
          if (!Double.isFinite(d3)) {
@@ -231,13 +233,13 @@ public class BezierRotationEngine implements MC {
          if (!this.activeCurve.stationary) {
             double d7 = 0.5;
             double shortestAngularDistance = HitboxAngleUtil.getShortestAngularDistance(
-               this.activeCurve.targetCenterYaw, C_45510667.m_26112402(HitboxAngleUtil.lerpRange(doubles, d7))
+               this.activeCurve.targetCenterYaw, MathHelper.wrapDegrees(HitboxAngleUtil.lerpRange(doubles, d7))
             );
-            C_94584382 positionEyes = player.m_53162711(1.0F);
+            Vec3d positionEyes = player.getEyePosition(1.0F);
             if (flag
                && shortestAngularDistance < this.outOfReachYawTolerance
                && RotationUtil.clampPointToBox(positionEyes, EntityBoundsUtil.getEntityBoundingBoxAt(entity, entity.getInterpolatedPos(1.0F), true))
-                     .m_74339345(positionEyes)
+                     .distanceTo(positionEyes)
                   > 3.0) {
                if (this.skipYawOutOfReach) {
                   doubles = this.activeCurve.targetYawRange;
@@ -253,11 +255,12 @@ public class BezierRotationEngine implements MC {
       Vec2d vec2d4 = new Vec2d(yaw, pitch);
       double d9 = this.random.nextDouble() * this.maxAimpointAngleDiff * (this.random.nextBoolean() ? -1 : 1);
       double d12 = Math.min(
-         HitboxAngleUtil.getShortestAngularDistance(C_45510667.m_26112402(doubles[0]), C_45510667.m_26112402(doubles[1])), Math.abs(doubles2[0] - doubles2[1])
+         HitboxAngleUtil.getShortestAngularDistance(MathHelper.wrapDegrees(doubles[0]), MathHelper.wrapDegrees(doubles[1])),
+         Math.abs(doubles2[0] - doubles2[1])
       );
       float f = 0.0F;
       float aimRadiusNoisePhase2 = this.aimRadiusNoisePhase;
-      double d13 = d12 * MathStatisticsUtil.lerp(0.3, 0.8, (double)Math.abs(this.simplexNoise.sample(aimRadiusNoisePhase2, f))) / 2.0;
+      double d13 = d12 * MathStatisticsUtil.lerp(0.3, 0.8, Math.abs(this.simplexNoise.sample(aimRadiusNoisePhase2, f))) / 2.0;
       this.aimRadiusNoisePhase += 0.025F;
       Vec2d vec2d5 = new Vec2d(Math.cos(d3 + d9 / 180.0 * Math.PI) * d13, Math.sin(d3 + d9 / 180.0 * Math.PI) * d13);
       if (this.smoothedAimOffset != null) {
@@ -272,9 +275,9 @@ public class BezierRotationEngine implements MC {
       double d17 = 0.5;
       Vec2d vec2d7 = vec2d5.add(new Vec2d(d16, HitboxAngleUtil.lerpRange(doubles2, d17)));
       this.angularVelocityWindow.add(Math.abs(d));
-      double normalizedYawPosition = HitboxAngleUtil.getNormalizedYawPosition(doubles[0], doubles[1], C_45510667.m_26112402(vec2d7.x));
+      double normalizedYawPosition = HitboxAngleUtil.getNormalizedYawPosition(doubles[0], doubles[1], MathHelper.wrapDegrees(vec2d7.x));
       double d20 = MathStatisticsUtil.lerp(
-         HitboxAngleUtil.inverseLerpRange(doubles2, vec2d7.y), C_45510667.m_07556073(HitboxAngleUtil.inverseLerpRange(doubles2, pitch), 0.0, 1.0), 0.2
+         HitboxAngleUtil.inverseLerpRange(doubles2, vec2d7.y), MathHelper.clamp(HitboxAngleUtil.inverseLerpRange(doubles2, pitch), 0.0, 1.0), 0.2
       );
       if (Double.isNaN(d20)) {
       }
@@ -287,17 +290,17 @@ public class BezierRotationEngine implements MC {
       this.lastYawFactor = normalizedYawPosition;
       this.lastPitchFactor = d20;
       double d22 = Math.abs(SimplexNoise.noise(this.yawOffsetPhase, 3.23F));
-      vec2d7.x = C_45510667.m_26112402(HitboxAngleUtil.lerpRange(doubles, normalizedYawPosition))
+      vec2d7.x = MathHelper.wrapDegrees(HitboxAngleUtil.lerpRange(doubles, normalizedYawPosition))
          + MathStatisticsUtil.lerp(this.minYawOffset, this.maxYawOffset, d22);
       vec2d7.y = HitboxAngleUtil.lerpRange(doubles2, d21)
-         + MathStatisticsUtil.lerp(this.minPitchOffset, this.maxPitchOffset, (double)Math.abs(SimplexNoise.noise(this.pitchOffsetPhase, -5.34F)));
+         + MathStatisticsUtil.lerp(this.minPitchOffset, this.maxPitchOffset, Math.abs(SimplexNoise.noise(this.pitchOffsetPhase, -5.34F)));
       vec2d7.y = MathStatisticsUtil.lerp(vec2d7.y, d2, this.bestVecPitchInterpolation);
       if (Double.isFinite(this.forcedTargetPitch)) {
          vec2d7.y = this.forcedTargetPitch;
          this.forcedTargetPitch = Double.NaN;
       }
 
-      vec2d7.x = EntityBoundsUtil.getShortestSignedAngleDelta(vec2d4.x, C_45510667.m_26112402(vec2d7.x));
+      vec2d7.x = EntityBoundsUtil.getShortestSignedAngleDelta(vec2d4.x, MathHelper.wrapDegrees(vec2d7.x));
       vec2d7.y = vec2d7.y - vec2d4.y;
       Vec2d vec2d8 = vec2d7.perpendicular();
       if (vec2d7.length() == 0.0) {
@@ -310,7 +313,7 @@ public class BezierRotationEngine implements MC {
       }
 
       double d23 = this.random.nextDouble() * 0.2 + 0.4;
-      double d24 = C_45510667.m_07556073(
+      double d24 = MathHelper.clamp(
          MathStatisticsUtil.lerp(this.minOrthogonalScale, this.maxOrthogonalScale, Math.random())
             * vec2d7.length()
             * (ThreadLocalRandom.current().nextBoolean() ? -1 : 1),
@@ -339,7 +342,7 @@ public class BezierRotationEngine implements MC {
       }
 
       bezierCurve2D.setProgress(1.0 / (this.minLookaheadTicks + 1));
-      bezierCurve2D.targetCenterYaw = C_45510667.m_26112402(HitboxAngleUtil.lerpRange(doubles, 0.5));
+      bezierCurve2D.targetCenterYaw = MathHelper.wrapDegrees(HitboxAngleUtil.lerpRange(doubles, 0.5));
       bezierCurve2D.speedScale = d6;
       bezierCurve2D.targetYawRange = doubles;
       bezierCurve2D.targetPitchRange = doubles2;
@@ -351,20 +354,20 @@ public class BezierRotationEngine implements MC {
       this.simplexNoise.cache = map;
    }
 
-   private void computeOverlapPitchRange(C_57778754 player, C_74425583 entity, double d) {
+   private void computeOverlapPitchRange(LocalClientPlayerEntity player, LivingEntity entity, double d) {
       ArrayList list;
       ArrayList list2;
       if (this.trajectoryPredictor.positionHistoryProvider != null) {
-         int ticksExisted = player.f_41909716;
+         int ticksExisted = player.ticks;
          list = this.trajectoryPredictor.positionHistoryProvider.getPlayerTrajectory(ticksExisted);
-         int ticksExisted2 = player.f_41909716;
+         int ticksExisted2 = player.ticks;
          list2 = this.trajectoryPredictor.positionHistoryProvider.getTargetTrajectory(ticksExisted2);
       } else {
-         double posX = player.f_78826675;
-         double posY = player.f_31030949;
-         double posZ = player.f_97691941;
+         double posX = player.x;
+         double posY = player.y;
+         double posZ = player.z;
          EventMoveInput event = new EventMoveInput(
-            player.f_92990329.f_54482307, player.f_92990329.f_81168741, player.f_92990329.f_92317429, player.f_92990329.f_28813338, MoveInputStage.PRE
+            player.input.movementSideways, player.input.movementForward, player.input.jumping, player.input.sneaking, MoveInputStage.PRE
          );
          list = PlayerUtil.predictPlayerTrajectory(5, player, posX, posY, posZ, event);
          list2 = EntityMovementPredictor.predictTrajectoryFromServerPos(entity, list.size());
@@ -377,8 +380,8 @@ public class BezierRotationEngine implements MC {
       ArrayList list3 = new ArrayList();
 
       for (int i = 0; i < n; i++) {
-         C_82690114 entityBoundingBoxAt = EntityBoundsUtil.getEntityBoundingBoxAt(entity, (C_94584382)list2.get(i), false);
-         double[] pitchRange = HitboxAngleUtil.getPitchRange(((C_94584382)list.get(i)).m_88858529(0.0, player.m_75246573(), 0.0), entityBoundingBoxAt);
+         Box entityBoundingBoxAt = EntityBoundsUtil.getEntityBoundingBoxAt(entity, (Vec3d)list2.get(i), false);
+         double[] pitchRange = HitboxAngleUtil.getPitchRange(((Vec3d)list.get(i)).add(0.0, player.getEyeHeight(), 0.0), entityBoundingBoxAt);
          doublesArr[i] = pitchRange;
          list3.add(pitchRange[0]);
          list3.add(pitchRange[1]);
@@ -434,15 +437,13 @@ public class BezierRotationEngine implements MC {
       }
 
       this.overlapPitchRange = new double[]{Math.min(d5, d6), Math.max(d5, d6)};
-      this.clampedOverlapPitch = C_45510667.m_07556073(d, this.overlapPitchRange[0], this.overlapPitchRange[1]);
+      this.clampedOverlapPitch = MathHelper.clamp(d, this.overlapPitchRange[0], this.overlapPitchRange[1]);
    }
 
-   public static boolean enforceMinimumYawSpan(C_42232651 entity, double[] doubles) {
-      double[] yawRange = HitboxAngleUtil.getYawRange(
-         new C_94584382(0.0, 0.0, 0.0), EntityBoundsUtil.getEntityBoundingBoxAt(entity, new C_94584382(3.4, 0.0, 0.0), true)
-      );
-      double shortestAngularDistance = HitboxAngleUtil.getShortestAngularDistance(C_45510667.m_26112402(yawRange[0]), C_45510667.m_26112402(yawRange[1]));
-      if (HitboxAngleUtil.getShortestAngularDistance(C_45510667.m_26112402(doubles[0]), C_45510667.m_26112402(doubles[1])) < shortestAngularDistance) {
+   public static boolean enforceMinimumYawSpan(Entity entity, double[] doubles) {
+      double[] yawRange = HitboxAngleUtil.getYawRange(new Vec3d(0.0, 0.0, 0.0), EntityBoundsUtil.getEntityBoundingBoxAt(entity, new Vec3d(3.4, 0.0, 0.0), true));
+      double shortestAngularDistance = HitboxAngleUtil.getShortestAngularDistance(MathHelper.wrapDegrees(yawRange[0]), MathHelper.wrapDegrees(yawRange[1]));
+      if (HitboxAngleUtil.getShortestAngularDistance(MathHelper.wrapDegrees(doubles[0]), MathHelper.wrapDegrees(doubles[1])) < shortestAngularDistance) {
          double d2 = (doubles[0] + doubles[1]) / 2.0;
          doubles[0] = d2 - shortestAngularDistance / 2.0;
          doubles[1] = d2 + shortestAngularDistance / 2.0;
@@ -511,7 +512,9 @@ public class BezierRotationEngine implements MC {
       this.aimRadiusNoisePhase = 0.0F;
    }
 
-   private RotationKinematicState stepKinematicState(RotationKinematicState rotationKinematicState, C_57778754 player, C_74425583 entity, double d) {
+   private RotationKinematicState stepKinematicState(
+      RotationKinematicState rotationKinematicState, LocalClientPlayerEntity player, LivingEntity entity, double d
+   ) {
       double additionalInaccuracy2 = this.additionalInaccuracy;
       double d2 = this.maxPredictionInaccuracy;
       AnglePredictionSample[] anglePredictionSamples = this.predictTargetAngles(
@@ -565,8 +568,8 @@ public class BezierRotationEngine implements MC {
    }
 
    private void truncateAtDistanceInflection(ArrayList list, ArrayList list2) {
-      C_94584382 vec = (C_94584382)list.get(0);
-      double distance = ((C_94584382)list2.get(0)).m_74339345(vec);
+      Vec3d vec = (Vec3d)list.get(0);
+      double distance = ((Vec3d)list2.get(0)).distanceTo(vec);
       double d2 = 0.0;
       double d3 = 0.0;
       int n = Math.min(list.size(), list2.size());
@@ -574,14 +577,14 @@ public class BezierRotationEngine implements MC {
 
       for (int i = 1; i < n; i++) {
          if (i == 1) {
-            d2 = ((C_94584382)list.get(i)).m_74339345((C_94584382)list2.get(i));
+            d2 = ((Vec3d)list.get(i)).distanceTo((Vec3d)list2.get(i));
             if (distance == d2) {
                return;
             }
 
             d3 = d2;
          } else {
-            double d4 = ((C_94584382)list.get(i)).m_74339345((C_94584382)list2.get(i));
+            double d4 = ((Vec3d)list.get(i)).distanceTo((Vec3d)list2.get(i));
             if (d2 > distance) {
                if (d4 < d3) {
                   n2 = i;
@@ -605,21 +608,21 @@ public class BezierRotationEngine implements MC {
       }
    }
 
-   private void trySuperCorrection(C_57778754 player, C_74425583 entity) {
-      int ticksExisted = player.f_41909716;
+   private void trySuperCorrection(LocalClientPlayerEntity player, LivingEntity entity) {
+      int ticksExisted = player.ticks;
       int reactionTick2 = this.reactionTick;
-      C_94584382 vec = this.trajectoryPredictor.predictPlayerPosition(player, reactionTick2, ticksExisted);
-      int ticksExisted2 = player.f_41909716;
+      Vec3d vec = this.trajectoryPredictor.predictPlayerPosition(player, reactionTick2, ticksExisted);
+      int ticksExisted2 = player.ticks;
       int reactionTick3 = this.reactionTick;
-      C_94584382 vec2 = this.trajectoryPredictor.predictTargetPosition(entity, reactionTick3, ticksExisted2);
-      C_94584382 interpolatedPos = player.getInterpolatedPos(1.0F);
-      C_94584382 interpolatedPos2 = entity.getInterpolatedPos(1.0F);
-      C_94584382 vec3 = vec2.m_70240096(vec);
-      C_94584382 vec4 = interpolatedPos2.m_70240096(interpolatedPos);
-      double d = C_45510667.m_26112402(Math.atan2(vec3.f_88390642, vec3.f_96140729) / Math.PI * 180.0);
-      double d2 = C_45510667.m_26112402(Math.atan2(vec4.f_88390642, vec4.f_96140729) / Math.PI * 180.0);
-      if (vec3.m_70240096(vec4).horizontalLength() < 0.2 && HitboxAngleUtil.getShortestAngularDistance(d, d2) < 2.0) {
-         this.reactionTick = Math.max(player.f_41909716 - this.superCorrectionDelay, 0);
+      Vec3d vec2 = this.trajectoryPredictor.predictTargetPosition(entity, reactionTick3, ticksExisted2);
+      Vec3d interpolatedPos = player.getInterpolatedPos(1.0F);
+      Vec3d interpolatedPos2 = entity.getInterpolatedPos(1.0F);
+      Vec3d vec3 = vec2.subtract(vec);
+      Vec3d vec4 = interpolatedPos2.subtract(interpolatedPos);
+      double d = MathHelper.wrapDegrees(Math.atan2(vec3.z, vec3.x) / Math.PI * 180.0);
+      double d2 = MathHelper.wrapDegrees(Math.atan2(vec4.z, vec4.x) / Math.PI * 180.0);
+      if (vec3.subtract(vec4).horizontalLength() < 0.2 && HitboxAngleUtil.getShortestAngularDistance(d, d2) < 2.0) {
+         this.reactionTick = Math.max(player.ticks - this.superCorrectionDelay, 0);
       }
    }
 

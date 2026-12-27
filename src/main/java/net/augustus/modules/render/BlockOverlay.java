@@ -1,7 +1,5 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.compat.optifine.Config;
-import fr.augustusfabric.compat.optifine.Shaders;
 import java.awt.Color;
 import net.augustus.events.EventBlockOverlay;
 import net.augustus.events.listeners.BlockOverlayListener;
@@ -15,14 +13,16 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_24384787;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.world.WorldRenderer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.HitResult.Type;
+import fr.augustusfabric.compat.optifine.Config;
+import fr.augustusfabric.compat.optifine.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class BlockOverlay extends Module implements BlockOverlayListener {
@@ -54,69 +54,69 @@ public class BlockOverlay extends Module implements BlockOverlayListener {
 
    @Override
    public void onBlockOverlay(EventBlockOverlay event) {
-      if (mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
-         C_37925375.m_94088189();
-         C_37925375.m_55656894(770, 771, 1, 0);
-         C_37925375.m_64365553(0.0F, 0.0F, 0.0F, 0.4F);
+      if (mc.crosshairTarget.type == Type.BLOCK) {
+         GlStateManager.enableBlend();
+         GlStateManager.blendFuncSeparate(770, 771, 1, 0);
+         GlStateManager.color4f(0.0F, 0.0F, 0.0F, 0.4F);
          GL11.glLineWidth(2.0F);
-         C_37925375.m_52015173();
+         GlStateManager.disableTexture();
          if (Config.isShaderPackLoaded()) {
             Shaders.disableTexture2D();
          }
 
-         C_37925375.m_94091499(false);
+         GlStateManager.depthMask(false);
          float f = 0.002F;
-         C_32594356 blockPos = mc.f_81460813.m_76126067();
-         C_81592558 block = mc.f_26407825.m_77852500(blockPos).m_41958956();
-         if (block.m_80029306() != C_89604096.f_74758574 && mc.f_26407825.m_03846112().m_17500029(blockPos)) {
-            block.setBlockBoundsBasedOnState(mc.f_26407825, blockPos.m_32364273(), blockPos.m_62825721(), blockPos.m_23514936());
+         BlockPos blockPos = mc.crosshairTarget.getPos();
+         Block block = mc.world.getBlockState(blockPos).getBlock();
+         if (block.getMaterial() != Material.AIR && mc.world.getWorldBorder().contains(blockPos)) {
+            block.setBlockBoundsBasedOnState(mc.world, blockPos.getX(), blockPos.getY(), blockPos.getZ());
             int colorInt = this.color2.getColorInt(0);
-            block.setBlockBoundsBasedOnState(mc.f_26407825, blockPos.m_32364273(), blockPos.m_62825721(), blockPos.m_23514936());
-            double d = mc.f_28396371.f_09368719 + (mc.f_28396371.f_78826675 - mc.f_28396371.f_09368719) * mc.getTimer().f_09102819;
-            double d2 = mc.f_28396371.f_93723721 + (mc.f_28396371.f_31030949 - mc.f_28396371.f_93723721) * mc.getTimer().f_09102819;
-            double d3 = mc.f_28396371.f_84066837 + (mc.f_28396371.f_97691941 - mc.f_28396371.f_84066837) * mc.getTimer().f_09102819;
+            block.setBlockBoundsBasedOnState(mc.world, blockPos.getX(), blockPos.getY(), blockPos.getZ());
+            double d = mc.player.prevX + (mc.player.x - mc.player.prevX) * mc.getTimer().partialTick;
+            double d2 = mc.player.prevY + (mc.player.y - mc.player.prevY) * mc.getTimer().partialTick;
+            double d3 = mc.player.prevZ + (mc.player.z - mc.player.prevZ) * mc.getTimer().partialTick;
             double d4 = this.blockExpand.getValue() / 1000.0;
-            C_82690114 box = block.m_25332652(mc.f_26407825, blockPos).m_76425512(d4, d4, d4).m_64578311(-d, -d2, -d3);
+            Box box = block.getOutlineShape(mc.world, blockPos).grown(d4, d4, d4).moved(-d, -d2, -d3);
             if (this.onlyBlockFace.getValue()) {
-               box = getFaceBoundingBox(box, mc.f_81460813.f_72698539);
+               box = getFaceBoundingBox(box, mc.crosshairTarget.face);
             }
 
             BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
-            C_82690114 box2 = box;
+            Box box2 = box;
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderOverlayPass(box2, colorInt, shaderRenderPass));
             event.cancel();
          }
 
-         C_37925375.m_94091499(true);
-         C_37925375.m_33736929();
+         GlStateManager.depthMask(true);
+         GlStateManager.enableTexture();
          if (Config.isShaderPackLoaded()) {
             Shaders.enableTexture2D();
          }
 
-         C_37925375.m_72824863();
+         GlStateManager.disableBlend();
       }
    }
 
-   public static C_82690114 getFaceBoundingBox(C_82690114 box, C_28786548 facing) {
+   public static Box getFaceBoundingBox(Box box, Direction facing) {
       switch (facing) {
-         case f_69435489:
-            return new C_82690114(box.f_87518512, box.f_80314167, box.f_24562106, box.f_89130367, box.f_98553650, box.f_24562106);
-         case f_85894169:
-            return new C_82690114(box.f_87518512, box.f_80314167, box.f_85940458, box.f_89130367, box.f_98553650, box.f_85940458);
-         case f_13837784:
-            return new C_82690114(box.f_89130367, box.f_80314167, box.f_85940458, box.f_89130367, box.f_98553650, box.f_24562106);
-         case f_22873477:
-            return new C_82690114(box.f_87518512, box.f_80314167, box.f_85940458, box.f_87518512, box.f_98553650, box.f_24562106);
-         case f_59813843:
-            return new C_82690114(box.f_87518512, box.f_98553650, box.f_85940458, box.f_89130367, box.f_98553650, box.f_24562106);
-         case f_49145803:
-            return new C_82690114(box.f_87518512, box.f_80314167, box.f_85940458, box.f_89130367, box.f_80314167, box.f_24562106);
+         case SOUTH:
+            return new Box(box.minX, box.minY, box.maxZ, box.maxX, box.maxY, box.maxZ);
+         case NORTH:
+            return new Box(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.minZ);
+         case EAST:
+            return new Box(box.maxX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+         case WEST:
+            return new Box(box.minX, box.minY, box.minZ, box.minX, box.maxY, box.maxZ);
+         case UP:
+            return new Box(box.minX, box.maxY, box.minZ, box.maxX, box.maxY, box.maxZ);
+         case DOWN:
+            return new Box(box.minX, box.minY, box.minZ, box.maxX, box.minY, box.maxZ);
          default:
             return null;
       }
    }
 
-   public void renderBoundingBoxOverlay(C_82690114 box, int n) {
+   public void renderBoundingBoxOverlay(Box box, int n) {
       if (this.blockFill.getValue()) {
          RenderUtil.setGlColor(n);
          RenderUtil.drawFilledBox(box);
@@ -124,22 +124,22 @@ public class BlockOverlay extends Module implements BlockOverlayListener {
 
       if (this.lineWidth.getValue() > 0.0) {
          if (this.blackLine.getValue()) {
-            C_37925375.m_64365553(0.0F, 0.0F, 0.0F, 1.0F);
+            GlStateManager.color4f(0.0F, 0.0F, 0.0F, 1.0F);
          } else {
             RenderUtil.setGlColorWithAlpha(n, 1.0F);
          }
 
          GL11.glLineWidth((float)this.lineWidth.getValue() / 2.0F);
          GL11.glEnable(2848);
-         C_24384787.m_15065293(box);
+         WorldRenderer.renderOutlineShape(box);
          GL11.glDisable(2848);
          GL11.glLineWidth(1.0F);
       }
 
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
    }
 
-   private void renderOverlayPass(C_82690114 box, int n, ShaderRenderPass shaderRenderPass) {
+   private void renderOverlayPass(Box box, int n, ShaderRenderPass shaderRenderPass) {
       this.renderBoundingBoxOverlay(box, this.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n)));
    }
 }

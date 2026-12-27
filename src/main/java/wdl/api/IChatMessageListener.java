@@ -1,7 +1,7 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_34399650;
+import net.minecraft.client.world.ClientWorld;
 
 public interface IChatMessageListener extends IWDLMod {
-   void onChat(C_34399650 value, String str);
+   void onChat(ClientWorld var1, String var2);
 }

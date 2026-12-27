@@ -18,8 +18,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.unmapped.C_14917579;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.chunk.WorldChunk;
 
 public final class CachedWorld implements ICachedWorld, Helper {
    private static final int MAX_REGION_COORD = 58594;
@@ -30,8 +30,8 @@ public final class CachedWorld implements ICachedWorld, Helper {
    private final int dimension;
 
    @Override
-   public final ArrayList<C_32594356> getLocationsOf(String str, int n, int n2, int n3, int n4) {
-      ArrayList<C_32594356> list = new ArrayList();
+   public final ArrayList getLocationsOf(String str, int n, int n2, int n3, int n4) {
+      ArrayList list = new ArrayList();
       int n5 = n2 >> 9;
       int n6 = n3 >> 9;
 
@@ -83,12 +83,12 @@ public final class CachedWorld implements ICachedWorld, Helper {
 
    private synchronized void pruneRegions() {
       if ((Boolean)Baritone.settings().pruneRegionsFromRAM.value) {
-         C_32594356 referencePos = this.getReferencePos();
+         BlockPos referencePos = this.getReferencePos();
 
-         for (CachedRegion cachedRegion : this.getLoadedRegions()) {
+         for (CachedRegion cachedRegion : (Iterable<CachedRegion>)(Iterable)this.getLoadedRegions()) {
             if (cachedRegion != null) {
-               int n = (cachedRegion.getX() << 9) + 256 - referencePos.m_32364273();
-               int n2 = (cachedRegion.getZ() << 9) + 256 - referencePos.m_23514936();
+               int n = (cachedRegion.getX() << 9) + 256 - referencePos.getX();
+               int n2 = (cachedRegion.getZ() << 9) + 256 - referencePos.getZ();
                if (Math.sqrt(n * n + n2 * n2) > 1024.0) {
                   if (!(Boolean)Baritone.settings().censorCoordinates.value) {
                      this.logDebug("Deleting cached region " + cachedRegion.getX() + "," + cachedRegion.getZ() + " from ram");
@@ -110,8 +110,8 @@ public final class CachedWorld implements ICachedWorld, Helper {
    }
 
    @Override
-   public final void queueForPacking(C_14917579 chunk) {
-      ChunkPos chunkPos = new ChunkPos(chunk.f_61945954, chunk.f_46577147);
+   public final void queueForPacking(WorldChunk chunk) {
+      ChunkPos chunkPos = new ChunkPos(chunk.chunkX, chunk.chunkZ);
       if (this.chunkMap.put(chunkPos, chunk) == null) {
          this.toPack.add(chunkPos);
       }
@@ -153,8 +153,8 @@ public final class CachedWorld implements ICachedWorld, Helper {
       });
    }
 
-   private C_32594356 getReferencePos() {
-      for (IBaritone baritone : BaritoneAPI.getProvider().getAllBaritones()) {
+   private BlockPos getReferencePos() {
+      for (IBaritone baritone : (Iterable<IBaritone>)(Iterable)BaritoneAPI.getProvider().getAllBaritones()) {
          IWorldData currentWorld = baritone.getWorldProvider().getCurrentWorld();
          if (currentWorld != null && currentWorld.getCachedWorld() == this && baritone.getPlayerContext().player() != null) {
             return baritone.getPlayerContext().playerFeet();
@@ -163,7 +163,7 @@ public final class CachedWorld implements ICachedWorld, Helper {
 
       CachedChunk cachedChunk = null;
 
-      for (CachedRegion cachedRegion : this.getLoadedRegions()) {
+      for (CachedRegion cachedRegion : (Iterable<CachedRegion>)(Iterable)this.getLoadedRegions()) {
          if (cachedRegion != null) {
             CachedChunk cachedChunk2 = cachedRegion.getMostRecentlyCachedChunk();
             if (cachedChunk2 != null && (cachedChunk == null || cachedChunk.timestamp < cachedChunk2.timestamp)) {
@@ -172,7 +172,7 @@ public final class CachedWorld implements ICachedWorld, Helper {
          }
       }
 
-      return cachedChunk == null ? new C_32594356(0, 0, 0) : new C_32594356((cachedChunk.x << 4) + 8, 0, (cachedChunk.z << 4) + 8);
+      return cachedChunk == null ? new BlockPos(0, 0, 0) : new BlockPos((cachedChunk.x << 4) + 8, 0, (cachedChunk.z << 4) + 8);
    }
 
    public final synchronized CachedRegion getRegion2(int n, int n2) {
@@ -191,7 +191,7 @@ public final class CachedWorld implements ICachedWorld, Helper {
       if (!Files.exists(path)) {
          try {
             Files.createDirectories(path);
-         } catch (IOException e) {
+         } catch (IOException var4) {
          }
       }
 
@@ -207,8 +207,8 @@ public final class CachedWorld implements ICachedWorld, Helper {
                this.save();
                Thread.sleep(600000L);
             }
-         } catch (InterruptedException e) {
-            e.printStackTrace();
+         } catch (InterruptedException e2) {
+            e2.printStackTrace();
          }
       });
    }
@@ -221,7 +221,7 @@ public final class CachedWorld implements ICachedWorld, Helper {
       this.getRegionOrLoad(cachedChunk.x >> 5, cachedChunk.z >> 5).putChunk(cachedChunk.x & 31, cachedChunk.z & 31, cachedChunk);
    }
 
-   private synchronized List<CachedRegion> getLoadedRegions() {
+   private synchronized List getLoadedRegions() {
       return new ArrayList(this.regions.values());
    }
 

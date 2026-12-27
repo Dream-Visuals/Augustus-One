@@ -34,18 +34,18 @@ public class OldMinemoraSpeedMode extends SpeedMode {
 
    @Override
    public void onMotion(EventMotion event) {
-      if (mc.f_28396371.f_76585361) {
+      if (mc.player.collidingHorizontally) {
          this.jumpCount = 0;
-      } else if (!mc.f_28396371.f_47825615) {
-         mc.f_28396371.f_35148123 -= 0.02;
+      } else if (!mc.player.onGround) {
+         mc.player.velocityY -= 0.02;
       }
    }
 
    @Override
    public void onMoveEntity(EventMoveEntity event) {
-      if (mc.f_28396371.f_92990329.f_54482307 == 0.0F && this.jumpCount > 1 && KeyboardInputUtil.isKeyDown(mc.f_58088711.f_94470987.m_31350030())) {
-         mc.f_28396371.f_24826402 *= 1.02;
-         mc.f_28396371.f_21201587 *= 1.02;
+      if (mc.player.input.movementSideways == 0.0F && this.jumpCount > 1 && KeyboardInputUtil.isKeyDown(mc.options.jumpKey.getKeyCode())) {
+         mc.player.velocityX *= 1.02;
+         mc.player.velocityZ *= 1.02;
       }
 
       event.setY(event.getY() - 0.01);

@@ -25,7 +25,7 @@ public class DescriptionYamlManager {
    public void saveToFile(String str) {
       LinkedHashMap map = new LinkedHashMap();
 
-      for (Module module : ClientManagers.moduleManager.getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
          String str2 = module.getCategorys().name().toLowerCase(Locale.ROOT);
          String str3 = module.getName().toLowerCase(Locale.ROOT);
          if (!map.containsKey(str2)) {
@@ -37,7 +37,7 @@ public class DescriptionYamlManager {
          map3.put("description", module.getDescription() != null && !module.getDescription().isEmpty() ? module.getDescription() : "");
          LinkedHashMap map4 = new LinkedHashMap();
          if (!module.equals(ClientManagers.moduleManager.motionModifier) && !module.equals(ClientManagers.moduleManager.clientAntiCheat)) {
-            for (ConfigProperty configProperty : module.getProperties()) {
+            for (ConfigProperty configProperty : (Iterable<ConfigProperty>)(Iterable)module.getProperties()) {
                if (configProperty instanceof Setting
                   && !(configProperty instanceof RandomizedRangeSettings)
                   && !(configProperty instanceof BlurShadowSettings)
@@ -55,22 +55,8 @@ public class DescriptionYamlManager {
          map2.put(str3, map3);
       }
 
-      try {
-         FileWriter fileWriter = new FileWriter(str);
-
-         try {
-            this.yaml.dump(map, fileWriter);
-         } catch (Throwable e) {
-            try {
-               fileWriter.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-
-            throw e;
-         }
-
-         fileWriter.close();
+      try (FileWriter fileWriter = new FileWriter(str)) {
+         this.yaml.dump(map, fileWriter);
       } catch (IOException e) {
          System.err.println("Failed to save descriptions to YAML: " + e.getMessage());
          e.printStackTrace();
@@ -89,52 +75,36 @@ public class DescriptionYamlManager {
    }
 
    public Map loadFromFile(String str) {
-      try {
-         FileInputStream fileInputStream = new FileInputStream(str);
+      try (FileInputStream fileInputStream = new FileInputStream(str)) {
+         Map map = this.yaml.load(fileInputStream);
+         HashMap map2 = new HashMap();
 
-         HashMap hashMap;
-         try {
-            Map map = (Map)this.yaml.load(fileInputStream);
-            HashMap map2 = new HashMap();
+         for (Entry entry : (Iterable<Entry>)(Iterable)map.entrySet()) {
+            String key = (String)entry.getKey();
 
-            for (Entry entry : (Iterable<Entry>)map.entrySet()) {
-               String key = (String)entry.getKey();
-
-               for (Entry entry2 : (Iterable<Entry>)((Map)entry.getValue()).entrySet()) {
-                  String key2 = (String)entry2.getKey();
-                  Map value2 = (Map)entry2.getValue();
-                  if (value2.containsKey("description")) {
-                     String str2 = String.valueOf(value2.get("description")).trim();
-                     if (!str2.isEmpty()) {
-                        map2.put((key + "." + key2).toLowerCase(Locale.ROOT), str2);
-                     }
+            for (Entry entry2 : (Iterable<Entry>)(Iterable)((Map)entry.getValue()).entrySet()) {
+               String key2 = (String)entry2.getKey();
+               Map value2 = (Map)entry2.getValue();
+               if (value2.containsKey("description")) {
+                  String str2 = String.valueOf(value2.get("description")).trim();
+                  if (!str2.isEmpty()) {
+                     map2.put((key + "." + key2).toLowerCase(Locale.ROOT), str2);
                   }
+               }
 
-                  if (value2.containsKey("settings")) {
-                     for (Entry entry3 : (Iterable<Entry>)((Map)value2.get("settings")).entrySet()) {
-                        String key3 = (String)entry3.getKey();
-                        String str4 = ((String)entry3.getValue()).trim();
-                        if (!str4.isEmpty()) {
-                           map2.put((key + "." + key2 + "." + key3).toLowerCase(Locale.ROOT), str4);
-                        }
+               if (value2.containsKey("settings")) {
+                  for (Entry entry3 : (Iterable<Entry>)(Iterable)((Map)value2.get("settings")).entrySet()) {
+                     String key3 = (String)entry3.getKey();
+                     String str4 = ((String)entry3.getValue()).trim();
+                     if (!str4.isEmpty()) {
+                        map2.put((key + "." + key2 + "." + key3).toLowerCase(Locale.ROOT), str4);
                      }
                   }
                }
             }
-
-            hashMap = map2;
-         } catch (Throwable e) {
-            try {
-               fileInputStream.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-
-            throw e;
          }
 
-         fileInputStream.close();
-         return hashMap;
+         return map2;
       } catch (IOException e) {
          System.err.println("Failed to load descriptions from YAML: " + e.getMessage());
          e.printStackTrace();
@@ -143,13 +113,13 @@ public class DescriptionYamlManager {
    }
 
    public void applyDescriptions(Map map) {
-      for (Module module : ClientManagers.moduleManager.getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
          String str = module.getCategorys().name().toLowerCase(Locale.ROOT) + "." + module.getName().toLowerCase(Locale.ROOT);
          if (map.containsKey(str)) {
             module.setDescription((String)map.get(str));
          }
 
-         for (ConfigProperty configProperty : module.getProperties()) {
+         for (ConfigProperty configProperty : (Iterable<ConfigProperty>)(Iterable)module.getProperties()) {
             if (configProperty instanceof Setting) {
                Setting setting = (Setting)configProperty;
                String str3 = str + "." + setting.getName().toLowerCase(Locale.ROOT);

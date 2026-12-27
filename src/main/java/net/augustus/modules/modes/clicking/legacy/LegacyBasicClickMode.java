@@ -5,7 +5,7 @@ import net.augustus.modules.Module;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 
 public class LegacyBasicClickMode extends AbstractLegacyClickMode {
    private final RandomizedRangeSettings basicDelay = (RandomizedRangeSettings)new RandomizedRangeSettings(
@@ -19,8 +19,8 @@ public class LegacyBasicClickMode extends AbstractLegacyClickMode {
    }
 
    @Override
-   public int computeClicks(C_74425583 entity) {
-      boolean flag = this.timeHelper.reached((long)this.basicDelay.getLastIntValue());
+   public int computeClicks(LivingEntity entity) {
+      boolean flag = this.timeHelper.reached(this.basicDelay.getLastIntValue());
       if (flag) {
          this.timeHelper.reset();
       }
@@ -29,7 +29,7 @@ public class LegacyBasicClickMode extends AbstractLegacyClickMode {
    }
 
    @Override
-   public void onClickPerformed(C_74425583 entity) {
+   public void onClickPerformed(LivingEntity entity) {
       this.basicDelay.nextValue();
    }
 

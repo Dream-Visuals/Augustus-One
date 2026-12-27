@@ -6,7 +6,7 @@ import net.augustus.events.EventZoom;
 public interface ZoomListener {
    EventZoom ZOOM_EVENT = new EventZoom();
 
-   void onZoom(EventZoom eventZoom);
+   void onZoom(EventZoom var1);
 
    static EventZoom postZoom(float f) {
       EventZoom.reset(ZOOM_EVENT, f);

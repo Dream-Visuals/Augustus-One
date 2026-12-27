@@ -2,18 +2,18 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.CancellableEvent;
 import net.augustus.events.listeners.PacketListener;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_10918870;
-import net.minecraft.unmapped.C_35369014;
+import net.minecraft.network.PacketFlow;
+import net.minecraft.network.handler.PacketHandler;
+import net.minecraft.network.packet.Packet;
 
 public class EventPacket extends CancellableEvent<PacketListener> {
-   private final C_10918870 netHandler;
-   private final C_35369014 direction;
-   private C_03562565 packet;
+   private final PacketHandler netHandler;
+   private final PacketFlow direction;
+   private Packet packet;
    private final PacketStage stage;
    public static final int ID = 26;
 
-   public void setPacket(C_03562565 packet2) {
+   public void setPacket(Packet packet2) {
       this.packet = packet2;
    }
 
@@ -36,19 +36,19 @@ public class EventPacket extends CancellableEvent<PacketListener> {
       }
    }
 
-   public C_10918870 getNetHandler() {
+   public PacketHandler getNetHandler() {
       return this.netHandler;
    }
 
-   public C_03562565 getPacket() {
+   public Packet getPacket() {
       return this.packet;
    }
 
-   public C_35369014 getDirection() {
+   public PacketFlow getDirection() {
       return this.direction;
    }
 
-   public EventPacket(C_03562565 packet2, PacketStage packetStage) {
+   public EventPacket(Packet packet2, PacketStage packetStage) {
       this.packet = packet2;
       this.stage = packetStage;
       this.netHandler = null;

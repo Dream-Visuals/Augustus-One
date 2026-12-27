@@ -1,19 +1,18 @@
 package baritone.api.cache;
 
 import java.util.ArrayList;
-import net.minecraft.unmapped.C_14917579;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.world.chunk.WorldChunk;
 
 public interface ICachedWorld {
    void save();
 
-   boolean isCached(int n, int n2);
+   boolean isCached(int var1, int var2);
 
-   ArrayList<C_32594356> getLocationsOf(String str, int n, int n2, int n3, int n4);
+   ArrayList getLocationsOf(String var1, int var2, int var3, int var4, int var5);
 
    void reloadAllFromDisk();
 
-   void queueForPacking(C_14917579 value);
+   void queueForPacking(WorldChunk var1);
 
-   ICachedRegion getRegion(int n, int n2);
+   ICachedRegion getRegion(int var1, int var2);
 }

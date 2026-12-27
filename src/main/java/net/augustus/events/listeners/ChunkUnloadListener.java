@@ -11,5 +11,5 @@ public interface ChunkUnloadListener {
       EventManager.getEventBus().post(64, CHUNK_UNLOAD_EVENT);
    }
 
-   void onChunkUnload(long value);
+   void onChunkUnload(long var1);
 }

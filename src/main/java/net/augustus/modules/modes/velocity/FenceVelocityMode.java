@@ -16,17 +16,17 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.block.material.Material;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class FenceVelocityMode extends VelocityMode implements BlockBoundingBoxListener, PacketListener, RenderListener {
-   private List<C_32594356> virtualFencePositions = new ArrayList();
-   private Map<Object, C_82690114> virtualFenceBoxes = new HashMap();
+   private List virtualFencePositions = new ArrayList();
+   private Map virtualFenceBoxes = new HashMap();
    private final DoubleValue fenceExtraStrength = new DoubleValue(this.parentModule, "FenceExtraStrength", 0.075, 0.0, 0.075, 3, this.modeSetting)
       .named("Extra Strength")
       .visibleWhen(() -> this.isSelected());
@@ -63,44 +63,44 @@ public class FenceVelocityMode extends VelocityMode implements BlockBoundingBoxL
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (this.canApplyVelocity() && !event.isCancelled() && mc.f_28396371 != null && mc.f_26407825 != null) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_27971442) {
-            C_27971442 packet2 = (C_27971442)packet;
-            if (packet2.m_74342766() == mc.f_28396371.m_27036738() && (!this.fenceOnlyWhileMoving.getValue() || MoveUtil.isMoving())) {
-               C_94584382 vec = new C_94584382(packet2.m_07745354(), packet2.m_20197962(), packet2.m_21923455());
+      if (this.canApplyVelocity() && !event.isCancelled() && mc.player != null && mc.world != null) {
+         Packet packet = event.getPacket();
+         if (packet instanceof EntityVelocityS2CPacket) {
+            EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+            if (packet2.getId() == mc.player.getNetworkId() && (!this.fenceOnlyWhileMoving.getValue() || MoveUtil.isMoving())) {
+               Vec3d vec = new Vec3d(packet2.getVelocityX(), packet2.getVelocityY(), packet2.getVelocityZ());
                double value = this.fenceExtraStrength.getValue(true);
-               C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.lastGroundY, mc.f_28396371.f_97691941);
-               double d = mc.f_28396371.f_78826675 % 1.0;
-               double d2 = mc.f_28396371.f_97691941 % 1.0;
-               if (vec.f_96140729 > 0.0) {
+               BlockPos pos = new BlockPos(mc.player.x, mc.player.lastGroundY, mc.player.z);
+               double d = mc.player.x % 1.0;
+               double d2 = mc.player.z % 1.0;
+               if (vec.x > 0.0) {
                   if (d < 0.0 && Math.abs(d) > 1.0 - value) {
-                     pos = pos.m_27527718();
+                     pos = pos.west();
                   } else if (d > 0.0 && Math.abs(d) < value) {
-                     pos = pos.m_27527718();
+                     pos = pos.west();
                   }
                } else if (d < 0.0 && Math.abs(d) < value) {
-                  pos = pos.m_15177183();
+                  pos = pos.east();
                } else if (d > 0.0 && Math.abs(d) > 1.0 - value) {
-                  pos = pos.m_15177183();
+                  pos = pos.east();
                }
 
-               if (vec.f_88390642 > 0.0) {
+               if (vec.z > 0.0) {
                   if (d2 < 0.0 && Math.abs(d2) > 1.0 - value) {
-                     pos = pos.m_10876766();
+                     pos = pos.north();
                   } else if (d2 > 0.0 && Math.abs(d2) < value) {
-                     pos = pos.m_10876766();
+                     pos = pos.north();
                   }
                } else if (d2 < 0.0 && Math.abs(d2) < value) {
-                  pos = pos.m_76976825();
+                  pos = pos.south();
                } else if (d2 > 0.0 && Math.abs(d2) > 1.0 - value) {
-                  pos = pos.m_76976825();
+                  pos = pos.south();
                }
 
                this.virtualFencePositions = this.computeFencePositions(pos, vec);
                this.virtualFenceBoxes.clear();
 
-               for (C_32594356 pos2 : this.virtualFencePositions) {
+               for (BlockPos pos2 : (Iterable<BlockPos>)(Iterable)this.virtualFencePositions) {
                   this.buildFenceBoundingBox(pos2);
                }
             }
@@ -110,10 +110,10 @@ public class FenceVelocityMode extends VelocityMode implements BlockBoundingBoxL
 
    @Override
    public void onBlockBoundingBox(EventBlockBoundingBox event) {
-      if (mc.f_28396371 != null) {
-         if (mc.f_28396371.f_51635995 != 0) {
-            C_82690114 box;
-            if ((box = (C_82690114)this.virtualFenceBoxes.get(event.getBlockPos())) != null) {
+      if (mc.player != null) {
+         if (mc.player.damagedTimer != 0) {
+            Box box;
+            if ((box = (Box)this.virtualFenceBoxes.get(event.getBlockPos())) != null) {
                event.setBoundingBox(box);
             }
          } else {
@@ -125,30 +125,34 @@ public class FenceVelocityMode extends VelocityMode implements BlockBoundingBoxL
    @Override
    public void onRender3D(float partialTicks) {
       RenderUtil.begin3DRender();
-      C_37925375.m_89474766(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
+      GlStateManager.translated(
+         -mc.getEntityRenderDispatcher().getRenderPosX(), -mc.getEntityRenderDispatcher().getRenderPosY(), -mc.getEntityRenderDispatcher().getRenderPosZ()
+      );
 
-      for (C_82690114 box : this.virtualFenceBoxes.values()) {
+      for (Box box : (Iterable<Box>)(Iterable)this.virtualFenceBoxes.values()) {
          RenderUtil.setGlColorRgba(255, 0, 0, 200);
          RenderUtil.drawFilledBox(box);
       }
 
-      C_37925375.m_89474766(mc.m_64046137().getRenderPosX(), mc.m_64046137().getRenderPosY(), mc.m_64046137().getRenderPosZ());
+      GlStateManager.translated(
+         mc.getEntityRenderDispatcher().getRenderPosX(), mc.getEntityRenderDispatcher().getRenderPosY(), mc.getEntityRenderDispatcher().getRenderPosZ()
+      );
       RenderUtil.end3DRender();
    }
 
-   public void buildFenceBoundingBox(C_32594356 pos) {
-      int x = pos.m_32364273();
-      int n = pos.m_23514936() - 1;
-      boolean hasFenceAt = this.hasFenceAt(x, pos.m_62825721(), n);
-      x = pos.m_32364273();
-      int n3 = pos.m_23514936() + 1;
-      boolean flag2 = this.hasFenceAt(x, pos.m_62825721(), n3);
-      int n5 = pos.m_32364273() - 1;
-      int z = pos.m_23514936();
-      boolean flag3 = this.hasFenceAt(n5, pos.m_62825721(), z);
-      n5 = pos.m_32364273() + 1;
-      int z2 = pos.m_23514936();
-      boolean flag4 = this.hasFenceAt(n5, pos.m_62825721(), z2);
+   public void buildFenceBoundingBox(BlockPos pos) {
+      int x = pos.getX();
+      int n = pos.getZ() - 1;
+      boolean hasFenceAt = this.hasFenceAt(x, pos.getY(), n);
+      x = pos.getX();
+      int n3 = pos.getZ() + 1;
+      boolean flag2 = this.hasFenceAt(x, pos.getY(), n3);
+      int n5 = pos.getX() - 1;
+      int z = pos.getZ();
+      boolean flag3 = this.hasFenceAt(n5, pos.getY(), z);
+      n5 = pos.getX() + 1;
+      int z2 = pos.getZ();
+      boolean flag4 = this.hasFenceAt(n5, pos.getY(), z2);
       float f = 0.375F;
       float f2 = 0.625F;
       float f3 = 0.375F;
@@ -199,72 +203,66 @@ public class FenceVelocityMode extends VelocityMode implements BlockBoundingBoxL
    }
 
    public boolean hasFenceAt(int n, int n2, int n3) {
-      return this.virtualFencePositions.contains(new C_32594356(n, n2, n3));
+      return this.virtualFencePositions.contains(new BlockPos(n, n2, n3));
    }
 
-   private C_82690114 putFenceBoundingBox(C_32594356 pos, double d, double d2, double d3, double d4, double d5, double d6) {
-      return this.virtualFenceBoxes
-         .put(
-            pos,
-            new C_82690114(
-               pos.m_32364273() + d, pos.m_62825721() + d2, pos.m_23514936() + d3, pos.m_32364273() + d4, pos.m_62825721() + d5, pos.m_23514936() + d6
-            )
-         );
+   private Box putFenceBoundingBox(BlockPos pos, double d, double d2, double d3, double d4, double d5, double d6) {
+      return (Box)this.virtualFenceBoxes.put(pos, new Box(pos.getX() + d, pos.getY() + d2, pos.getZ() + d3, pos.getX() + d4, pos.getY() + d5, pos.getZ() + d6));
    }
 
-   private boolean isAirBlock(C_32594356 pos) {
-      return mc.f_26407825.m_77852500(pos).m_41958956().m_80029306() == C_89604096.f_74758574;
+   private boolean isAirBlock(BlockPos pos) {
+      return mc.world.getBlockState(pos).getBlock().getMaterial() == Material.AIR;
    }
 
-   public List computeFencePositions(C_32594356 pos, C_94584382 vec) {
+   public List computeFencePositions(BlockPos pos, Vec3d vec) {
       ArrayList list = new ArrayList();
-      C_94584382 vec2 = vec.m_46481716();
+      Vec3d vec2 = vec.normalize();
       double d = 0.0;
       byte b = 0;
       byte b2 = 0;
-      if (vec2.f_96140729 > d) {
+      if (vec2.x > d) {
          b = 1;
-      } else if (vec2.f_96140729 < -d) {
+      } else if (vec2.x < -d) {
          b = -1;
       }
 
-      if (vec2.f_88390642 > d) {
+      if (vec2.z > d) {
          b2 = 1;
-      } else if (vec2.f_88390642 < -d) {
+      } else if (vec2.z < -d) {
          b2 = -1;
       }
 
       if (b == 0 && b2 == 0) {
          return list;
-      } else {
-         boolean flag = b != 0;
-         boolean flag2 = b2 != 0;
-         if (flag && flag2) {
-            this.addAirColumn(b, b2, pos, list);
-         }
-
-         if (flag) {
-            this.addAirColumn(b, 0, pos, list);
-         }
-
-         if (flag2) {
-            this.addAirColumn(0, b2, pos, list);
-         }
-
-         if (this.fenceVertical.getValue()) {
-            C_32594356 pos2 = new C_32594356(pos.m_32364273(), mc.f_28396371.f_31030949 + 2.0, pos.m_23514936());
-            if (this.isAirBlock(pos2)) {
-               list.add(pos2);
-            }
-         }
-
-         return list;
       }
+
+      boolean flag = b != 0;
+      boolean flag2 = b2 != 0;
+      if (flag && flag2) {
+         this.addAirColumn(b, b2, pos, list);
+      }
+
+      if (flag) {
+         this.addAirColumn(b, 0, pos, list);
+      }
+
+      if (flag2) {
+         this.addAirColumn(0, b2, pos, list);
+      }
+
+      if (this.fenceVertical.getValue()) {
+         BlockPos pos2 = new BlockPos(pos.getX(), mc.player.y + 2.0, pos.getZ());
+         if (this.isAirBlock(pos2)) {
+            list.add(pos2);
+         }
+      }
+
+      return list;
    }
 
-   private void addAirColumn(int n, int n2, C_32594356 pos, List list) {
+   private void addAirColumn(int n, int n2, BlockPos pos, List list) {
       for (int i = 0; i < 3; i++) {
-         C_32594356 pos2 = pos.m_78204897(n, i, n2);
+         BlockPos pos2 = pos.add(n, i, n2);
          if (this.isAirBlock(pos2)) {
             list.add(pos2);
          }

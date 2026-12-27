@@ -10,7 +10,7 @@ public class GeoAnimationData {
    public boolean shouldPlayWhilePaused;
    public Double startTick;
    private double resetTickLength;
-   private HashMap<Object, GeoAnimationController> animationControllers = new HashMap();
+   private HashMap animationControllers = new HashMap();
 
    public HashMap getBoneSnapshotCollection() {
       return this.boneSnapshotCollection;
@@ -21,10 +21,10 @@ public class GeoAnimationData {
    }
 
    public GeoAnimationController addAnimationController(GeoAnimationController geoAnimationController) {
-      return this.animationControllers.put(geoAnimationController.getName(), geoAnimationController);
+      return (GeoAnimationController)this.animationControllers.put(geoAnimationController.getName(), geoAnimationController);
    }
 
-   public HashMap<Object, GeoAnimationController> getAnimationControllers() {
+   public HashMap getAnimationControllers() {
       return this.animationControllers;
    }
 

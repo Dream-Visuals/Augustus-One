@@ -26,11 +26,11 @@ import java.util.stream.Collectors;
 public class WaypointCollection implements IWaypointCollection {
    private static final long MAGIC = 121977993584L;
    private final Path directory;
-   private final Map<WaypointTag, Set<IWaypoint>> byTag;
+   private final Map byTag;
 
    @Override
    public IWaypoint getMostRecentByTag(WaypointTag waypointTag) {
-      return this.byTag.get(waypointTag).stream().min(Comparator.comparingLong(obj -> -obj.getCreationTimestamp())).orElse(null);
+      return (IWaypoint)((Set)this.byTag.get(waypointTag)).stream().min(Comparator.comparingLong(obj -> -((IWaypoint)obj).getCreationTimestamp())).orElse(null);
    }
 
    private void loadAll() {
@@ -44,7 +44,7 @@ public class WaypointCollection implements IWaypointCollection {
       if (!Files.exists(path)) {
          try {
             Files.createDirectories(path);
-         } catch (IOException e) {
+         } catch (IOException var3) {
          }
       }
 
@@ -55,7 +55,7 @@ public class WaypointCollection implements IWaypointCollection {
 
    @Override
    public void addWaypoint(IWaypoint waypoint) {
-      if (this.byTag.get(waypoint.getTag()).add(waypoint)) {
+      if (((Set)this.byTag.get(waypoint.getTag())).add(waypoint)) {
          this.save(waypoint.getTag());
       }
    }
@@ -64,135 +64,59 @@ public class WaypointCollection implements IWaypointCollection {
       this.byTag.put(waypointTag, new HashSet());
       Path path = this.directory.resolve(waypointTag.name().toLowerCase() + ".mp4");
       if (Files.exists(path)) {
-         try {
+         try (
             FileInputStream fileInputStream = new FileInputStream(path.toFile());
-
-            try {
-               BufferedInputStream bufferedInputStream = new BufferedInputStream(fileInputStream);
-
-               try {
-                  DataInputStream in = new DataInputStream(bufferedInputStream);
-
-                  try {
-                     long l = in.readLong();
-                     if (l != 121977993584L) {
-                        throw new IOException("Bad magic value " + l);
-                     }
-
-                     long l2 = in.readLong();
-
-                     while (l2-- > 0L) {
-                        String str = in.readUTF();
-                        long l3 = in.readLong();
-                        int n = in.readInt();
-                        int n2 = in.readInt();
-                        int n3 = in.readInt();
-                        this.byTag.get(waypointTag).add(new Waypoint(str, waypointTag, new BetterBlockPos(n, n2, n3), l3));
-                     }
-                  } catch (Throwable e) {
-                     try {
-                        in.close();
-                     } catch (Throwable e2) {
-                        e2.addSuppressed(e2);
-                     }
-
-                     throw e;
-                  }
-
-                  in.close();
-               } catch (Throwable e) {
-                  try {
-                     bufferedInputStream.close();
-                  } catch (Throwable e3) {
-                     e3.addSuppressed(e3);
-                  }
-
-                  throw e;
-               }
-
-               bufferedInputStream.close();
-            } catch (Throwable e) {
-               try {
-                  fileInputStream.close();
-               } catch (Throwable e4) {
-                  e4.addSuppressed(e4);
-               }
-
-               throw e;
+            BufferedInputStream bufferedInputStream = new BufferedInputStream(fileInputStream);
+            DataInputStream in = new DataInputStream(bufferedInputStream);
+         ) {
+            long l = in.readLong();
+            if (l != 121977993584L) {
+               throw new IOException("Bad magic value " + l);
             }
 
-            fileInputStream.close();
-         } catch (IOException e) {
+            long l2 = in.readLong();
+
+            while (l2-- > 0L) {
+               String str = in.readUTF();
+               long l3 = in.readLong();
+               int n = in.readInt();
+               int n2 = in.readInt();
+               int n3 = in.readInt();
+               ((Set)this.byTag.get(waypointTag)).add(new Waypoint(str, waypointTag, new BetterBlockPos(n, n2, n3), l3));
+            }
+         } catch (IOException var70) {
          }
       }
    }
 
    @Override
-   public Set<IWaypoint> getByTag(WaypointTag waypointTag) {
-      return Collections.unmodifiableSet(this.byTag.get(waypointTag));
+   public Set getByTag(WaypointTag waypointTag) {
+      return Collections.unmodifiableSet((Set)this.byTag.get(waypointTag));
    }
 
    @Override
-   public Set<IWaypoint> getAllWaypoints() {
-      return this.byTag.values().stream().flatMap(obj -> obj.stream()).collect(Collectors.toSet());
+   public Set getAllWaypoints() {
+      return (Set)this.byTag.values().stream().flatMap(obj -> ((Collection)obj).stream()).collect(Collectors.toSet());
    }
 
    private synchronized void save(WaypointTag waypointTag) {
       Path path = this.directory.resolve(waypointTag.name().toLowerCase() + ".mp4");
 
-      try {
+      try (
          FileOutputStream fileOutputStream = new FileOutputStream(path.toFile());
+         BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(fileOutputStream);
+         DataOutputStream out = new DataOutputStream(bufferedOutputStream);
+      ) {
+         out.writeLong(121977993584L);
+         out.writeLong(((Set)this.byTag.get(waypointTag)).size());
 
-         try {
-            BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(fileOutputStream);
-
-            try {
-               DataOutputStream out = new DataOutputStream(bufferedOutputStream);
-
-               try {
-                  out.writeLong(121977993584L);
-                  out.writeLong(this.byTag.get(waypointTag).size());
-
-                  for (IWaypoint waypoint : (Iterable<IWaypoint>)this.byTag.get(waypointTag)) {
-                     out.writeUTF(waypoint.getName());
-                     out.writeLong(waypoint.getCreationTimestamp());
-                     out.writeInt(waypoint.getLocation().m_32364273());
-                     out.writeInt(waypoint.getLocation().m_62825721());
-                     out.writeInt(waypoint.getLocation().m_23514936());
-                  }
-               } catch (Throwable e) {
-                  try {
-                     out.close();
-                  } catch (Throwable e2) {
-                     e2.addSuppressed(e2);
-                  }
-
-                  throw e;
-               }
-
-               out.close();
-            } catch (Throwable e) {
-               try {
-                  bufferedOutputStream.close();
-               } catch (Throwable e3) {
-                  e3.addSuppressed(e3);
-               }
-
-               throw e;
-            }
-
-            bufferedOutputStream.close();
-         } catch (Throwable e) {
-            try {
-               fileOutputStream.close();
-            } catch (Throwable e4) {
-               e4.addSuppressed(e4);
-            }
-
-            throw e;
+         for (IWaypoint waypoint : (Iterable<IWaypoint>)(Iterable)(Set)this.byTag.get(waypointTag)) {
+            out.writeUTF(waypoint.getName());
+            out.writeLong(waypoint.getCreationTimestamp());
+            out.writeInt(waypoint.getLocation().getX());
+            out.writeInt(waypoint.getLocation().getY());
+            out.writeInt(waypoint.getLocation().getZ());
          }
-
-         fileOutputStream.close();
       } catch (IOException e) {
          e.printStackTrace();
       }
@@ -200,7 +124,7 @@ public class WaypointCollection implements IWaypointCollection {
 
    @Override
    public void removeWaypoint(IWaypoint waypoint) {
-      if (this.byTag.get(waypoint.getTag()).remove(waypoint)) {
+      if (((Set)this.byTag.get(waypoint.getTag())).remove(waypoint)) {
          this.save(waypoint.getTag());
       }
    }

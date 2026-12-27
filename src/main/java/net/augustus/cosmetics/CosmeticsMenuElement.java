@@ -10,7 +10,7 @@ public abstract class CosmeticsMenuElement {
    public int index;
    public int height;
    public CosmeticsMenuGui parentGui;
-   public ArrayList<CosmeticsMenuEntry> children = new ArrayList();
+   public ArrayList children = new ArrayList();
    public int posX;
    public boolean interactable;
 
@@ -68,7 +68,7 @@ public abstract class CosmeticsMenuElement {
    public void mouseReleased(int n, int n2) {
    }
 
-   public ArrayList<CosmeticsMenuEntry> getChildren() {
+   public ArrayList getChildren() {
       return this.children;
    }
 

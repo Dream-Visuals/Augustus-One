@@ -4,20 +4,20 @@ import baritone.api.BaritoneAPI;
 import baritone.api.Settings;
 import java.awt.Color;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_32232284;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_82920792;
-import net.minecraft.unmapped.C_90362304;
-import net.minecraft.unmapped.C_93396801;
-import net.minecraft.unmapped.C_96603444;
+import net.minecraft.client.render.entity.EntityRenderDispatcher;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.texture.TextureManager;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.Tesselator;
+import net.minecraft.util.math.Box;
 import org.lwjgl.opengl.GL11;
 
 public interface IRenderer {
-   C_96603444 tessellator = C_96603444.m_23865043();
-   C_93396801 buffer = tessellator.m_74061400();
-   C_32232284 renderManager = Minecraft.m_20213497().m_64046137();
-   C_82920792 textureManager = Minecraft.m_20213497().m_65924382();
+   Tesselator tessellator = Tesselator.getInstance();
+   BufferBuilder buffer = tessellator.getBuffer();
+   EntityRenderDispatcher renderManager = Minecraft.getInstance().getEntityRenderDispatcher();
+   TextureManager textureManager = Minecraft.getInstance().getTextureManager();
    Settings settings = BaritoneAPI.getSettings();
    float[] color = new float[]{1.0F, 1.0F, 1.0F, 255.0F};
 
@@ -26,15 +26,15 @@ public interface IRenderer {
    }
 
    static void endLines(boolean flag) {
-      tessellator.m_70070273();
+      tessellator.end();
       if (flag) {
-         C_37925375.m_62426402();
+         GlStateManager.enableDepthTest();
       }
 
-      C_37925375.m_94091499(true);
-      C_37925375.m_33736929();
-      C_37925375.m_72824863();
-      C_37925375.m_58735801();
+      GlStateManager.depthMask(true);
+      GlStateManager.enableTexture();
+      GlStateManager.disableBlend();
+      GlStateManager.enableLighting();
    }
 
    static void glColor(Color color2, float f) {
@@ -45,56 +45,56 @@ public interface IRenderer {
       color[3] = f;
    }
 
-   static void drawAABB(C_82690114 box) {
-      buffer.m_90389466(1, C_90362304.f_58409821);
+   static void drawAABB(Box box) {
+      buffer.begin(1, DefaultVertexFormat.POSITION_COLOR);
       emitAABB(box);
-      tessellator.m_70070273();
+      tessellator.end();
    }
 
-   static void emitAABB(C_82690114 box, double d) {
-      emitAABB(box.m_76425512(d, d, d));
+   static void emitAABB(Box box, double d) {
+      emitAABB(box.grown(d, d, d));
    }
 
-   static void emitAABB(C_82690114 box) {
-      C_82690114 box2 = box.m_64578311(-renderManager.f_38088493, -renderManager.f_85335818, -renderManager.f_51446732);
-      buffer.m_07150154(box2.f_87518512, box2.f_80314167, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_80314167, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_80314167, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_80314167, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_80314167, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_80314167, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_80314167, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_80314167, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_98553650, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_98553650, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_98553650, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_98553650, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_98553650, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_98553650, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_98553650, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_98553650, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_80314167, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_98553650, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_80314167, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_98553650, box2.f_85940458).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_80314167, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_89130367, box2.f_98553650, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_80314167, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(box2.f_87518512, box2.f_98553650, box2.f_24562106).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
+   static void emitAABB(Box box) {
+      Box box2 = box.moved(-renderManager.cameraX, -renderManager.cameraY, -renderManager.cameraZ);
+      buffer.vertex(box2.minX, box2.minY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.minY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.minY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.minY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.minY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.minY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.minY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.minY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.maxY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.maxY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.maxY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.maxY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.maxY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.maxY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.maxY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.maxY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.minY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.maxY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.minY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.maxY, box2.minZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.minY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.maxX, box2.maxY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.minY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(box2.minX, box2.maxY, box2.maxZ).color(color[0], color[1], color[2], color[3]).nextVertex();
    }
 
    static void startLines(Color color2, float f, float f2, boolean flag) {
-      C_37925375.m_94088189();
-      C_37925375.m_55656894(770, 771, 1, 0);
+      GlStateManager.enableBlend();
+      GlStateManager.blendFuncSeparate(770, 771, 1, 0);
       glColor(color2, f);
       GL11.glLineWidth(f2);
-      C_37925375.m_52015173();
-      C_37925375.m_94091499(false);
-      C_37925375.m_04437956();
+      GlStateManager.disableTexture();
+      GlStateManager.depthMask(false);
+      GlStateManager.disableLighting();
       if (flag) {
-         C_37925375.m_21251773();
+         GlStateManager.disableDepthTest();
       }
 
-      buffer.m_90389466(1, C_90362304.f_58409821);
+      buffer.begin(1, DefaultVertexFormat.POSITION_COLOR);
    }
 }

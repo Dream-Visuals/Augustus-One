@@ -51,69 +51,68 @@ import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.math.NumberFormatUtil;
 import net.augustus.utils.math.StatisticalSampleBuffer;
 import net.augustus.utils.network.PacketFlushMarker;
-import net.augustus.utils.player.InventoryUtil;
 import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.utils.simulation.EntityMovementPredictor;
-import net.minecraft.unmapped.C_01827895;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04411667;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_05062620;
-import net.minecraft.unmapped.C_10010951;
-import net.minecraft.unmapped.C_10931475;
-import net.minecraft.unmapped.C_11134548;
-import net.minecraft.unmapped.C_13860305;
-import net.minecraft.unmapped.C_14614014;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_21829382;
-import net.minecraft.unmapped.C_23459903;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_24720596;
-import net.minecraft.unmapped.C_24802826;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_26036426;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_28545193;
-import net.minecraft.unmapped.C_31847740;
-import net.minecraft.unmapped.C_35876374;
-import net.minecraft.unmapped.C_37334942;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_42699272;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_44929569;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_48216712;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_52280265;
-import net.minecraft.unmapped.C_53672520;
-import net.minecraft.unmapped.C_53729405;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_62858513;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_64282894;
-import net.minecraft.unmapped.C_65195890;
-import net.minecraft.unmapped.C_70759607;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_75191757;
-import net.minecraft.unmapped.C_78726810;
-import net.minecraft.unmapped.C_79370641;
-import net.minecraft.unmapped.C_81132206;
-import net.minecraft.unmapped.C_83334639;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_89996999;
-import net.minecraft.unmapped.C_92666871;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_97598839;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_39385348.C_47412649;
-import net.minecraft.unmapped.C_61027059.C_95179189;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.Window;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.SyncedData.Entry;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.entity.vehicle.BoatEntity;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ToolItem;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
+import net.minecraft.network.packet.s2c.play.AttachEntityS2CPacket;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.network.packet.s2c.play.CommandSuggestionsS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityAnimationS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityAttributesS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityDataS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityEquipmentS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityEventS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityHeadAnglesS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityTeleportS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
+import net.minecraft.network.packet.s2c.play.GameEventS2CPacket;
+import net.minecraft.network.packet.s2c.play.InventoryMenuConfirmS2CPacket;
+import net.minecraft.network.packet.s2c.play.InventoryMenuContentS2CPacket;
+import net.minecraft.network.packet.s2c.play.InventoryMenuSlotContentS2CPacket;
+import net.minecraft.network.packet.s2c.play.KeepAliveS2CPacket;
+import net.minecraft.network.packet.s2c.play.ParticleS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerHealthS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.network.packet.s2c.play.RemoveEntitiesS2CPacket;
+import net.minecraft.network.packet.s2c.play.ResourcePackS2CPacket;
+import net.minecraft.network.packet.s2c.play.SignUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.SoundEventS2CPacket;
+import net.minecraft.network.packet.s2c.play.TeamS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitlesS2CPacket;
+import net.minecraft.network.packet.s2c.play.WorldChunkS2CPacket;
+import net.minecraft.network.packet.s2c.play.WorldTimeS2CPacket;
+import net.minecraft.network.packet.s2c.query.ServerStatusS2CPacket;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class Debug
    extends Module
@@ -170,7 +169,7 @@ public class Debug
    public BooleanValue devToggleJ;
    private double lastMotionY;
    private final TimeHelper hitBugTimer;
-   private final CopyOnWriteArrayList<String> pendingPacketLogs;
+   private final CopyOnWriteArrayList pendingPacketLogs;
    private final ArrayList actualDamageHistory;
    private final ArrayList expectedDamageHistory;
    private int reducedDamageViolations;
@@ -183,8 +182,8 @@ public class Debug
    private final ArrayList clicksPerTickHistory;
    private float unusedDamageAccumulatorA;
    private float unusedDamageAccumulatorB;
-   private C_40996800 inputLogTarget;
-   private C_40996800 lastAttackedPlayer;
+   private PlayerEntity inputLogTarget;
+   private PlayerEntity lastAttackedPlayer;
    private final TimeHelper lastAttackedPlayerTimer;
    private final ArrayList unusedDebugListA;
    private final ArrayList unusedDebugListB;
@@ -192,7 +191,7 @@ public class Debug
    private final TickCounter tickCounter;
    private int transactionsThisSecond;
    private int transactionsPerSecond;
-   private C_74425583 sprintResetTarget;
+   private LivingEntity sprintResetTarget;
    private final TimeHelper sprintResetTargetTimer;
    private int sprintResetDurationTicks;
    private int ticksSinceHurtReset;
@@ -200,9 +199,9 @@ public class Debug
    private final LinkedList sprintResetDurations;
    private long lastTransactionTimeMs;
    private final ArrayList transactionIntervals;
-   private C_74425583 lastAttackedEntity;
+   private LivingEntity lastAttackedEntity;
    private final TimeHelper lastAttackedEntityTimer;
-   private C_40996800 nearestPlayer;
+   private PlayerEntity nearestPlayer;
    private int ticksSinceLastPlace;
    private int placesThisTick;
    private final StatisticalSampleBuffer placeRateBuffer;
@@ -249,8 +248,9 @@ public class Debug
       BooleanValue booleanValue3 = rangeDebug2;
       this.minRange = (DoubleValue)minRangeSetting.visibleWhen(() -> booleanValue3.getValue()).markVisualOnly();
       DoubleValue decimalPlacesSetting = new DoubleValue(this, "DecimalPlaces", 4.0, 1.0, 10.0, 0);
-      final BooleanValue rangeDebug3 = this.rangeDebug;
-      this.decimalPlaces = (DoubleValue)decimalPlacesSetting.visibleWhen(() -> rangeDebug3.getValue()).markVisualOnly();
+      rangeDebug2 = this.rangeDebug;
+      BooleanValue booleanValue4 = rangeDebug2;
+      this.decimalPlaces = (DoubleValue)decimalPlacesSetting.visibleWhen(() -> booleanValue4.getValue()).markVisualOnly();
       this.timerRangeDebug = (BooleanValue)new BooleanValue(this, "TimerRangeDebug", false).markVisualOnly();
       this.lagRangeDebug = (BooleanValue)new BooleanValue(this, "LagRangeDebug", false).markVisualOnly();
       this.timeManipulation = (BooleanValue)new BooleanValue(this, "TimeManipulation", false).markVisualOnly();
@@ -269,8 +269,9 @@ public class Debug
       this.combatDebug = new SettingGroup(this, "Combat Debug");
       this.combatDebugEnabled = (BooleanValue)new BooleanValue(this, "CombatDebug", false, this.combatDebug).markVisualOnly();
       BooleanValue booleanValue5 = new BooleanValue(this, "Combat debug only when killaura", false, this.combatDebug);
-      final BooleanValue combatDebugEnabled2 = this.combatDebugEnabled;
-      this.combatDebugOnlyWhenKillaura = (BooleanValue)((BooleanValue)booleanValue5.withVisibility(() -> combatDebugEnabled2.getValue())).markVisualOnly();
+      rangeDebug2 = this.combatDebugEnabled;
+      BooleanValue booleanValue6 = rangeDebug2;
+      this.combatDebugOnlyWhenKillaura = (BooleanValue)((BooleanValue)booleanValue5.withVisibility(() -> booleanValue6.getValue())).markVisualOnly();
       this.devToggleA = null;
       this.devToggleB = null;
       this.devToggleC = null;
@@ -394,14 +395,14 @@ public class Debug
 
       if (this.motionDebug.getValue()
          && (
-            mc.f_28396371.f_24826402 != 0.0
-               || mc.f_28396371.f_21201587 != 0.0
-               || mc.f_28396371.f_35148123 != this.lastMotionY
+            mc.player.velocityX != 0.0
+               || mc.player.velocityZ != 0.0
+               || mc.player.velocityY != this.lastMotionY
                || this.lastMotionY != -0.0784000015258789
-               || mc.f_28396371.f_41909716 % 20 == 0
+               || mc.player.ticks % 20 == 0
          )) {
-         this.sendChatMessage("motion=(x=" + mc.f_28396371.f_24826402 + ", y=" + mc.f_28396371.f_35148123 + ", z=" + mc.f_28396371.f_21201587 + ")");
-         this.lastMotionY = mc.f_28396371.f_35148123;
+         this.sendChatMessage("motion=(x=" + mc.player.velocityX + ", y=" + mc.player.velocityY + ", z=" + mc.player.velocityZ + ")");
+         this.lastMotionY = mc.player.velocityY;
       }
 
       this.nearestPlayer = this.findNearestPlayer();
@@ -416,7 +417,7 @@ public class Debug
             this.sprintResetDurationTicks++;
          }
 
-         if (this.sprintResetTarget.f_51635995 == 9) {
+         if (this.sprintResetTarget.damagedTimer == 9) {
             if (this.sprintResetTimestamps.isEmpty()) {
                this.sendChatMessage("No Sprint Reset");
             } else {
@@ -444,62 +445,65 @@ public class Debug
    }
 
    private void checkMissedCombatHits() {
-      C_57778754 thePlayer = mc.f_28396371;
+      LocalClientPlayerEntity thePlayer = mc.player;
       KillAura killAura = Augustus.getInstance().getModuleManager().killAura;
 
-      for (C_40996800 player : mc.f_26407825.f_51003174) {
+      for (PlayerEntity player : (Iterable<PlayerEntity>)(Iterable)mc.world.players) {
          double d2;
-         if (player != thePlayer && player.f_51635995 == 0 && thePlayer.m_10588239(player) <= 36.0 && (d2 = thePlayer.getDistanceToEntityBox(player)) <= 3.0) {
-            if (mc.f_81460813.f_92820457 != C_25850426.f_19478796) {
-               C_24654288 hit = RayTraceUtil.rayTrace(1.0F, mc.f_28396371.f_80130373, mc.f_28396371.f_03549461, 15.0, 15.0, 0.0);
-               if (hit.f_38514196 == player) {
-                  String str = player.m_98997855()
+         if (player != thePlayer
+            && player.damagedTimer == 0
+            && thePlayer.squaredDistanceTo(player) <= 36.0
+            && (d2 = thePlayer.getDistanceToEntityBox(player)) <= 3.0) {
+            if (mc.crosshairTarget.type != Type.ENTITY) {
+               HitResult hit = RayTraceUtil.rayTrace(1.0F, mc.player.yaw, mc.player.pitch, 15.0, 15.0, 0.0);
+               if (hit.entity == player) {
+                  String str = player.getName()
                      + " in reach ("
                      + MathStatisticsUtil.roundToDecimalPlaces(d2, 3)
                      + ") but not in raytrace (tE="
-                     + thePlayer.f_41909716
+                     + thePlayer.ticks
                      + ", raydist="
-                     + MathStatisticsUtil.roundToDecimalPlaces(hit.f_94083482.m_74339345(mc.f_28396371.m_53162711(1.0F)), 3)
+                     + MathStatisticsUtil.roundToDecimalPlaces(hit.facePos.distanceTo(mc.player.getEyePosition(1.0F)), 3)
                      + ") "
-                     + mc.f_81460813.f_38514196;
+                     + mc.crosshairTarget.entity;
                   this.sendChatMessage(str);
                } else {
-                  String str2 = player.m_98997855()
+                  String str2 = player.getName()
                      + " in reach ("
                      + MathStatisticsUtil.roundToDecimalPlaces(d2, 3)
                      + ") but not in raytrace (tE="
-                     + thePlayer.f_41909716
+                     + thePlayer.ticks
                      + ") "
-                     + mc.f_81460813.f_38514196;
+                     + mc.crosshairTarget.entity;
                   this.sendChatMessage(str2);
                }
 
                return;
             }
 
-            if (mc.f_81460813.f_38514196 != null && mc.f_81460813.f_38514196 != player) {
-               this.sendChatMessage("Other entity (" + mc.f_81460813.f_38514196.m_98997855() + ") in raytrace (tE=" + thePlayer.f_41909716 + ")");
+            if (mc.crosshairTarget.entity != null && mc.crosshairTarget.entity != player) {
+               this.sendChatMessage("Other entity (" + mc.crosshairTarget.entity.getName() + ") in raytrace (tE=" + thePlayer.ticks + ")");
             }
 
             if (killAura.isToggled() && killAura.target == null) {
                this.sendChatMessage(
-                  player.m_98997855()
+                  player.getName()
                      + " in reach ("
                      + MathStatisticsUtil.roundToDecimalPlaces(d2, 3)
                      + ") but isn't a killaura target (tE="
-                     + thePlayer.f_41909716
+                     + thePlayer.ticks
                      + ")"
                );
                return;
             }
 
-            if (thePlayer.f_41909716 != this.lastAttackTick) {
+            if (thePlayer.ticks != this.lastAttackTick) {
                String str5 = "No attack this tick but "
-                  + player.m_98997855()
+                  + player.getName()
                   + " is hittable (tE="
-                  + thePlayer.f_41909716
+                  + thePlayer.ticks
                   + ", lastAttack="
-                  + (thePlayer.f_41909716 - this.lastAttackTick)
+                  + (thePlayer.ticks - this.lastAttackTick)
                   + ")";
                this.sendChatMessage(str5);
                return;
@@ -516,12 +520,12 @@ public class Debug
       }
 
       if (this.entityPredictionDebug != null && this.entityPredictionDebug.getValue()) {
-         C_40996800 player = null;
+         PlayerEntity player = null;
          double d2 = 10000.0;
 
-         for (C_40996800 player2 : mc.f_26407825.f_51003174) {
-            if (player2 != mc.f_28396371) {
-               double distanceSqToEntityFloat = player2.getDistanceSqToEntityFloat(mc.f_28396371);
+         for (PlayerEntity player2 : (Iterable<PlayerEntity>)(Iterable)mc.world.players) {
+            if (player2 != mc.player) {
+               double distanceSqToEntityFloat = player2.getDistanceSqToEntityFloat(mc.player);
                if (distanceSqToEntityFloat < d2) {
                   player = player2;
                   d2 = distanceSqToEntityFloat;
@@ -530,7 +534,7 @@ public class Debug
          }
 
          if (player != null && !EntityMovementPredictor.hasInvalidPositionHistory(player)) {
-            this.sendChatMessage(player.m_98997855() + " " + Arrays.toString(EntityMovementPredictor.estimateStrafeForwardFromServerPos(player)));
+            this.sendChatMessage(player.getName() + " " + Arrays.toString(EntityMovementPredictor.estimateStrafeForwardFromServerPos(player)));
          }
       }
 
@@ -578,7 +582,7 @@ public class Debug
          if (mixer.isLineSupported(info2) && info.getName().equals(str)) {
             try {
                return clazz.cast(mixer.getLine(info2));
-            } catch (Exception e) {
+            } catch (Exception var10) {
             }
          }
       }
@@ -603,8 +607,8 @@ public class Debug
       }
 
       if (this.inputLogEnabled != null && this.inputLogEnabled.getValue()) {
-         if (mc.f_81460813 != null && mc.f_81460813.f_38514196 instanceof C_40996800) {
-            this.inputLogTarget = (C_40996800)mc.f_81460813.f_38514196;
+         if (mc.crosshairTarget != null && mc.crosshairTarget.entity instanceof PlayerEntity) {
+            this.inputLogTarget = (PlayerEntity)mc.crosshairTarget.entity;
          }
 
          if (this.inputLogTarget == null) {
@@ -615,15 +619,15 @@ public class Debug
          if (!Files.exists(file.getParentFile().toPath())) {
             try {
                Files.createDirectories(file.getParentFile().toPath());
-            } catch (IOException e) {
+            } catch (IOException var6) {
             }
          }
 
          if (!file.exists()) {
             try {
                file.createNewFile();
-            } catch (IOException e) {
-               throw new RuntimeException(e);
+            } catch (IOException e2) {
+               throw new RuntimeException(e2);
             }
          }
 
@@ -635,15 +639,15 @@ public class Debug
                      + "; Strafe: "
                      + event.getMoveStrafe()
                      + "; TargetHurttime: "
-                     + this.inputLogTarget.f_51635995
+                     + this.inputLogTarget.damagedTimer
                      + "; TargetDistance: "
-                     + this.inputLogTarget.getDistanceToEntityBox(mc.f_28396371)
+                     + this.inputLogTarget.getDistanceToEntityBox(mc.player)
                      + "\r")
                   .getBytes(StandardCharsets.UTF_8),
                StandardOpenOption.APPEND
             );
-         } catch (IOException e) {
-            throw new RuntimeException(e);
+         } catch (IOException e3) {
+            throw new RuntimeException(e3);
          }
       }
    }
@@ -651,16 +655,16 @@ public class Debug
    @Override
    public void onSound(EventSound event) {
       if (this.hitCritCounterHud != null && this.hitCritCounterHud.getValue() && event.getSoundName().equals("game.player.hurt")) {
-         C_40996800 player = this.findNearestPlayer();
+         PlayerEntity player = this.findNearestPlayer();
          double x = event.getX();
          double d2 = 0.01;
-         if (this.isWithinEpsilon(x, mc.f_28396371.f_78826675, d2)) {
+         if (this.isWithinEpsilon(x, mc.player.x, d2)) {
             double y = event.getY();
             double d4 = 0.01;
-            if (this.isWithinEpsilon(y, mc.f_28396371.f_31030949, d4)) {
+            if (this.isWithinEpsilon(y, mc.player.y, d4)) {
                double z = event.getZ();
                double d6 = 0.01;
-               if (this.isWithinEpsilon(z, mc.f_28396371.f_97691941, d6)) {
+               if (this.isWithinEpsilon(z, mc.player.z, d6)) {
                   this.opponentHitCount++;
                   return;
                }
@@ -674,14 +678,14 @@ public class Debug
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.hitCritCounterHud != null && this.hitCritCounterHud.getValue()) {
          int n = this.ownHitCount - this.opponentHitCount;
          int n2 = this.opponentHitCount - this.ownHitCount;
          int n3 = this.ownCritCount - this.opponentCritCount;
          int n4 = this.opponentCritCount - this.ownCritCount;
-         mc.f_21497584
-            .m_72964882(
+         mc.textRenderer
+            .draw(
                "MeHits: §7"
                   + this.ownHitCount
                   + "§f "
@@ -695,8 +699,8 @@ public class Debug
                100,
                -1
             );
-         mc.f_21497584
-            .m_72964882(
+         mc.textRenderer
+            .draw(
                "OpponentHits: §7"
                   + this.opponentHitCount
                   + "§f "
@@ -721,27 +725,27 @@ public class Debug
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (event.getTarget() instanceof C_74425583) {
+      if (event.getTarget() instanceof LivingEntity) {
          if (this.sprintResetTarget != event.getTarget()) {
             this.lastAttackedEntityHurtTime = -1;
          }
 
-         this.sprintResetTarget = (C_74425583)event.getTarget();
+         this.sprintResetTarget = (LivingEntity)event.getTarget();
          this.sprintResetTargetTimer.reset();
       }
 
-      if (event.getTarget() instanceof C_74425583) {
-         this.lastAttackedEntity = (C_74425583)event.getTarget();
+      if (event.getTarget() instanceof LivingEntity) {
+         this.lastAttackedEntity = (LivingEntity)event.getTarget();
          this.lastAttackedEntityTimer.reset();
       }
 
       if (this.rangeDebug.getValue()) {
          double d2;
          if (this.ignoreBackTrack.getValue()) {
-            d2 = mc.f_28396371.m_53162711(1.0F).m_74339345(mc.f_81460813.f_94083482);
+            d2 = mc.player.getEyePosition(1.0F).distanceTo(mc.crosshairTarget.facePos);
          } else {
-            C_24654288 hit = RayTraceUtil.rayTraceServerPositions();
-            d2 = mc.f_28396371.m_53162711(1.0F).m_74339345(hit.f_94083482);
+            HitResult hit = RayTraceUtil.rayTraceServerPositions();
+            d2 = mc.player.getEyePosition(1.0F).distanceTo(hit.facePos);
          }
 
          if (d2 >= this.minRange.getValue()) {
@@ -749,8 +753,8 @@ public class Debug
          }
       }
 
-      if (mc.f_81460813 != null && mc.f_81460813.f_38514196 instanceof C_40996800) {
-         this.lastAttackedPlayer = (C_40996800)mc.f_81460813.f_38514196;
+      if (mc.crosshairTarget != null && mc.crosshairTarget.entity instanceof PlayerEntity) {
+         this.lastAttackedPlayer = (PlayerEntity)mc.crosshairTarget.entity;
          this.lastAttackedPlayerTimer.reset();
       }
    }
@@ -764,7 +768,7 @@ public class Debug
 
    @Override
    public void onOutgoingPacketDelay(EventPacketDelay event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
    }
 
    @Override
@@ -773,26 +777,26 @@ public class Debug
 
    @Override
    public void onPacketSendNetty(EventPacket event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
       if (this.packetLoggerMode != null
          && (this.packetLoggerMode.getSelectedValue().equals("Outgoing") || this.packetLoggerMode.getSelectedValue().equals("All"))) {
          this.logPacketToFile(packet, "Outgoing: ");
       }
 
-      if (packet instanceof C_94816707) {
-         this.lastAttackTick = mc.f_28396371.f_41909716;
+      if (packet instanceof PlayerInteractEntityC2SPacket) {
+         this.lastAttackTick = mc.player.ticks;
       }
    }
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
       if (this.autoClickerDebug.getValue()) {
          if (this.clickSampleTimer.reached(500L)) {
             this.clicksPerTickHistory.clear();
          }
 
-         if (packet instanceof C_20099658 && !this.clickSampleTimer.reached(250L)) {
+         if (packet instanceof PlayerMoveC2SPacket && !this.clickSampleTimer.reached(250L)) {
             this.clicksPerTickHistory.add(this.clicksThisTick);
 
             while (this.clicksPerTickHistory.size() > 20) {
@@ -811,27 +815,30 @@ public class Debug
             }
 
             this.clicksThisTick = 0;
-         } else if (packet instanceof C_48895263 && !mc.f_17639899.f_02920086) {
+         } else if (packet instanceof ArmSwingC2SPacket && !mc.interactionManager.isMiningBlock) {
             this.clickSampleTimer.reset();
             this.clicksThisTick++;
          }
       }
 
-      if (packet instanceof C_39385348 && this.sprintResetDebug != null && this.sprintResetDebug.getValue() && this.sprintResetTarget != null) {
-         C_47412649 action = ((C_39385348)packet).m_16305494();
-         if (action == C_47412649.f_67198469 && this.sprintResetDurationTicks >= 0) {
+      if (packet instanceof PlayerMovementActionC2SPacket
+         && this.sprintResetDebug != null
+         && this.sprintResetDebug.getValue()
+         && this.sprintResetTarget != null) {
+         Action action = ((PlayerMovementActionC2SPacket)packet).getAction();
+         if (action == Action.START_SPRINTING && this.sprintResetDurationTicks >= 0) {
             this.sprintResetTimestamps.add(this.ticksSinceHurtReset);
             this.sprintResetDurations.add(this.sprintResetDurationTicks);
             this.sprintResetDurationTicks = -1;
          }
 
-         if (action == C_47412649.f_88255035 && !mc.f_28396371.f_76585361) {
+         if (action == Action.STOP_SPRINTING && !mc.player.collidingHorizontally) {
             this.sprintResetDurationTicks = 0;
          }
       }
 
-      if (packet instanceof C_18902094 && this.placeDebug.getValue()) {
-         C_18902094 packet2 = (C_18902094)packet;
+      if (packet instanceof PlayerUseC2SPacket && this.placeDebug.getValue()) {
+         PlayerUseC2SPacket packet2 = (PlayerUseC2SPacket)packet;
          if (this.placeRateBuffer.isFull()) {
             this.sendChatMessage("Delay: " + this.ticksSinceLastPlace + "  AVG: " + this.placeRateBuffer.mean() * 20.0);
          } else {
@@ -845,9 +852,9 @@ public class Debug
 
    @Override
    public void onPacketReceiveNetty(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (this.healthRoundingDebug != null && this.healthRoundingDebug.getValue() && mc.f_28396371 != null && packet instanceof C_65195890) {
-         float health = ((C_65195890)packet).m_42302586();
+      Packet packet = event.getPacket();
+      if (this.healthRoundingDebug != null && this.healthRoundingDebug.getValue() && mc.player != null && packet instanceof PlayerHealthS2CPacket) {
+         float health = ((PlayerHealthS2CPacket)packet).getHealth();
          float f = this.lastHealthValue - health;
          this.lastHealthValue = health;
          if (f > 0.0F) {
@@ -859,39 +866,48 @@ public class Debug
          }
       }
 
-      if (this.legitDamageCheck != null && this.legitDamageCheck.getValue() && mc.f_28396371 != null) {
-         if (packet instanceof C_27971442 && ((C_27971442)packet).m_74342766() == mc.f_28396371.m_27036738() && this.nearestPlayer != null) {
-            C_40996800 nearestPlayer2 = this.nearestPlayer;
-            C_88708284 heldItem = nearestPlayer2.m_68650840();
+      if (this.legitDamageCheck != null && this.legitDamageCheck.getValue() && mc.player != null) {
+         if (packet instanceof EntityVelocityS2CPacket && ((EntityVelocityS2CPacket)packet).getId() == mc.player.getNetworkId() && this.nearestPlayer != null) {
+            PlayerEntity nearestPlayer2 = this.nearestPlayer;
+            ItemStack heldItem = nearestPlayer2.getDisplayItemInHand();
             float f2 = 1.0F;
             float f3 = 0.0F;
             if (heldItem != null) {
-               C_98888256 item = heldItem.m_23235460();
-               if (item instanceof C_64104387) {
-                  C_64104387 itemSword = (C_64104387)item;
-                  double enchantmentLevel = C_47465897.m_17657909(C_24720596.f_73649798.f_24269289, heldItem);
-                  f2 += InventoryUtil.swordDamage(itemSword);
+               Item item = heldItem.getItem();
+               if (item instanceof SwordItem) {
+                  SwordItem itemSword = (SwordItem)item;
+                  double enchantmentLevel = EnchantmentHelper.getLevel(Enchantment.SHARPNESS.id, heldItem);
+                  f2 += net.augustus.utils.player.InventoryUtil.swordDamage(itemSword);
                   f3 = (float)(enchantmentLevel * 1.25);
-                  if (item.m_36762243(heldItem) && enchantmentLevel == 0.0 && mc.m_73689431() != null && mc.m_73689431().f_01631523.equals("gommehd.net")) {
+                  if (item.hasEnchantmentGlint(heldItem)
+                     && enchantmentLevel == 0.0
+                     && mc.getCurrentServerEntry() != null
+                     && mc.getCurrentServerEntry().ip.equals("gommehd.net")) {
                      f3 = this.getGommeCustomSharpnessBonus(heldItem);
                   }
-               } else if (item instanceof C_53672520) {
-                  C_53672520 itemTool = (C_53672520)item;
-                  double enchantmentLevel2 = C_47465897.m_17657909(C_24720596.f_73649798.f_24269289, heldItem);
+               } else if (item instanceof ToolItem) {
+                  ToolItem itemTool = (ToolItem)item;
+                  double enchantmentLevel2 = EnchantmentHelper.getLevel(Enchantment.SHARPNESS.id, heldItem);
                   f2 += itemTool.getDamageVsEntity();
                   f3 = (float)(enchantmentLevel2 * 1.25);
-                  if (item.m_36762243(heldItem) && enchantmentLevel2 == 0.0 && mc.m_73689431() != null && mc.m_73689431().f_01631523.equals("gommehd.net")) {
+                  if (item.hasEnchantmentGlint(heldItem)
+                     && enchantmentLevel2 == 0.0
+                     && mc.getCurrentServerEntry() != null
+                     && mc.getCurrentServerEntry().ip.equals("gommehd.net")) {
                      f3 = this.getGommeCustomSharpnessBonus(heldItem);
                   }
                }
             }
 
             float f4 = f2 + f3;
-            float f6 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f4, nearestPlayer2, true, false);
+            float f5 = f4;
+            float f6 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f5, nearestPlayer2, true, false);
             f4 = f2 * 1.5F + f3;
-            float f8 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f4, nearestPlayer2, true, false);
+            float f7 = f4;
+            float f8 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f7, nearestPlayer2, true, false);
             f4 = f2 * 0.5F;
-            float f10 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f4, nearestPlayer2, true, false);
+            float f9 = f4;
+            float f10 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f9, nearestPlayer2, true, false);
             if (this.pendingDamageAmount > 0.0) {
                double d4 = f8;
                double d5 = 0.01F;
@@ -911,13 +927,13 @@ public class Debug
             }
          }
 
-         if (packet instanceof C_27971442 && ((C_27971442)packet).m_74342766() == mc.f_28396371.m_27036738()) {
+         if (packet instanceof EntityVelocityS2CPacket && ((EntityVelocityS2CPacket)packet).getId() == mc.player.getNetworkId()) {
             this.pendingDamageAmount = -1.0;
          }
 
-         if (packet instanceof C_65195890) {
-            C_65195890 packet3 = (C_65195890)packet;
-            float f11 = this.lastHealthValue - packet3.m_42302586();
+         if (packet instanceof PlayerHealthS2CPacket) {
+            PlayerHealthS2CPacket packet3 = (PlayerHealthS2CPacket)packet;
+            float f11 = this.lastHealthValue - packet3.getHealth();
             if (f11 > 0.0F) {
                if (this.pendingDamageAmount < 0.0) {
                   this.pendingDamageAmount = 0.0;
@@ -927,61 +943,61 @@ public class Debug
                this.pendingDamageAmount += f11;
             }
 
-            this.lastHealthValue = packet3.m_42302586();
+            this.lastHealthValue = packet3.getHealth();
          }
       }
 
       if (this.velocityPacketDebug != null && this.velocityPacketDebug.getValue()) {
-         if (packet instanceof C_27971442 && mc.f_28396371 != null) {
-            C_27971442 packet4 = (C_27971442)packet;
-            if (packet4.m_74342766() == mc.f_28396371.m_27036738()) {
+         if (packet instanceof EntityVelocityS2CPacket && mc.player != null) {
+            EntityVelocityS2CPacket packet4 = (EntityVelocityS2CPacket)packet;
+            if (packet4.getId() == mc.player.getNetworkId()) {
                this.sendChatMessage(
-                  "Velocity " + 1.25E-4 * Math.sqrt(packet4.m_07745354() * packet4.m_07745354() + packet4.m_21923455() * packet4.m_21923455())
+                  "Velocity " + 1.25E-4 * Math.sqrt(packet4.getVelocityX() * packet4.getVelocityX() + packet4.getVelocityZ() * packet4.getVelocityZ())
                );
             }
          }
 
-         if (packet instanceof C_04411667 && mc.f_28396371 != null) {
-            C_04411667 packet5 = (C_04411667)packet;
+         if (packet instanceof ExplosionS2CPacket && mc.player != null) {
+            ExplosionS2CPacket packet5 = (ExplosionS2CPacket)packet;
             if (Math.abs(packet5.getMotionX()) > 0.0F || Math.abs(packet5.getMotionY()) > 0.0F || Math.abs(packet5.getMotionZ()) > 0.0F) {
                this.sendChatMessage("Velocity (S27) " + Math.sqrt(packet5.getMotionX() * packet5.getMotionX() + packet5.getMotionZ() * packet5.getMotionZ()));
             }
          }
       }
 
-      if (packet instanceof C_97598839 && mc.f_26407825 != null) {
-         for (int n : ((C_97598839)packet).m_86074015()) {
-            if (mc.f_26407825.m_99124674(n) instanceof C_13860305) {
+      if (packet instanceof RemoveEntitiesS2CPacket && mc.world != null) {
+         for (int n : ((RemoveEntitiesS2CPacket)packet).getIds()) {
+            if (mc.world.getEntity(n) instanceof BoatEntity) {
                this.boatDestroyDelayTimer.reset();
             }
          }
       }
 
-      if (packet instanceof C_44929569 && mc.f_26407825 != null) {
-         C_44929569 packet7 = (C_44929569)packet;
-         if (packet7.m_87015290() == 1) {
-            C_42232651 entityByID = mc.f_26407825.m_99124674(packet7.m_18157545());
-            if (entityByID instanceof C_74425583) {
-               C_74425583 entity = (C_74425583)entityByID;
+      if (packet instanceof EntityAnimationS2CPacket && mc.world != null) {
+         EntityAnimationS2CPacket packet7 = (EntityAnimationS2CPacket)packet;
+         if (packet7.getAction() == 1) {
+            Entity entityByID = mc.world.getEntity(packet7.getId());
+            if (entityByID instanceof LivingEntity) {
+               LivingEntity entity = (LivingEntity)entityByID;
                entity.hurtAnimationCount++;
             }
          }
       }
 
-      if (packet instanceof C_11134548 && mc.f_26407825 != null) {
-         C_11134548 packet8 = (C_11134548)packet;
-         if (packet8.m_59227312() == 2) {
-            C_42232651 entityByID2 = mc.f_26407825.m_99124674(packet8.getEntityId());
-            if (entityByID2 instanceof C_74425583) {
-               C_74425583 entity2 = (C_74425583)entityByID2;
+      if (packet instanceof EntityEventS2CPacket && mc.world != null) {
+         EntityEventS2CPacket packet8 = (EntityEventS2CPacket)packet;
+         if (packet8.getEvent() == 2) {
+            Entity entityByID2 = mc.world.getEntity(packet8.getEntityId());
+            if (entityByID2 instanceof LivingEntity) {
+               LivingEntity entity2 = (LivingEntity)entityByID2;
                entity2.hurtStatusCount++;
                entity2.totalHurtEvents++;
-               entity2.lastHurtStatusTick = entity2.f_41909716;
+               entity2.lastHurtStatusTick = entity2.ticks;
             }
          }
       }
 
-      if (packet instanceof C_31847740 && mc.f_26407825 != null) {
+      if (packet instanceof InventoryMenuConfirmS2CPacket && mc.world != null) {
          long l = System.currentTimeMillis() - this.lastTransactionTimeMs;
          this.lastTransactionTimeMs = System.currentTimeMillis();
          this.transactionIntervals.add(l);
@@ -991,43 +1007,43 @@ public class Debug
          }
       }
 
-      if (packet instanceof C_11134548 && mc.f_26407825 != null) {
-         C_11134548 packet9 = (C_11134548)packet;
-         if (packet9.m_59227312() == 2) {
-            C_42232651 entityByID3 = mc.f_26407825.m_99124674(packet9.getEntityId());
+      if (packet instanceof EntityEventS2CPacket && mc.world != null) {
+         EntityEventS2CPacket packet9 = (EntityEventS2CPacket)packet;
+         if (packet9.getEvent() == 2) {
+            Entity entityByID3 = mc.world.getEntity(packet9.getEntityId());
             if (entityByID3 != null
                && this.lastAttackedEntity != null
-               && entityByID3.m_27036738() == this.lastAttackedEntity.m_27036738()
-               && this.lastAttackedEntity.f_51635995 == 0
+               && entityByID3.getNetworkId() == this.lastAttackedEntity.getNetworkId()
+               && this.lastAttackedEntity.damagedTimer == 0
                && System.currentTimeMillis() - this.lastAttackedEntity.lastDamageAttackTime < 400L
                && !this.transactionIntervals.isEmpty()) {
-               long value = MathStatisticsUtil.maxLong(this.transactionIntervals);
+               long var55 = MathStatisticsUtil.maxLong(this.transactionIntervals);
             }
          }
       }
 
-      if (packet instanceof C_44929569 && mc.f_26407825 != null) {
-         C_44929569 packet10 = (C_44929569)packet;
-         if (packet10.m_87015290() == 1) {
-            C_42232651 entityByID4 = mc.f_26407825.m_99124674(packet10.m_18157545());
+      if (packet instanceof EntityAnimationS2CPacket && mc.world != null) {
+         EntityAnimationS2CPacket packet10 = (EntityAnimationS2CPacket)packet;
+         if (packet10.getAction() == 1) {
+            Entity entityByID4 = mc.world.getEntity(packet10.getId());
             if (entityByID4 != null
                && this.lastAttackedEntity != null
-               && entityByID4.m_27036738() == this.lastAttackedEntity.m_27036738()
-               && this.lastAttackedEntity.f_51635995 == 0
+               && entityByID4.getNetworkId() == this.lastAttackedEntity.getNetworkId()
+               && this.lastAttackedEntity.damagedTimer == 0
                && System.currentTimeMillis() - this.lastAttackedEntity.lastDamageAttackTime < 400L
                && !this.transactionIntervals.isEmpty()) {
-               long value2 = MathStatisticsUtil.maxLong(this.transactionIntervals);
+               long var56 = MathStatisticsUtil.maxLong(this.transactionIntervals);
             }
          }
       }
 
-      if (this.transaction.getValue() && packet instanceof C_31847740) {
-         C_31847740 packet11 = (C_31847740)packet;
+      if (this.transaction.getValue() && packet instanceof InventoryMenuConfirmS2CPacket) {
+         InventoryMenuConfirmS2CPacket packet11 = (InventoryMenuConfirmS2CPacket)packet;
          this.transactionsThisSecond++;
          String str7 = "Transaction debug; WindowID: "
-            + packet11.m_04582617()
+            + packet11.getMenuId()
             + "; ActionNumber: "
-            + packet11.m_95274561()
+            + packet11.getActionId()
             + "; Accepted: "
             + packet11.isAccepted()
             + "; TransPerSec: "
@@ -1035,7 +1051,7 @@ public class Debug
          this.sendChatMessage(str7);
       }
 
-      if (packet instanceof C_04694721) {
+      if (packet instanceof PlayerRespawnS2CPacket) {
          this.expectedDamageHistory.clear();
          this.actualDamageHistory.clear();
          this.reducedDamageViolations = 0;
@@ -1076,27 +1092,27 @@ public class Debug
          }
       }
 
-      if (packet instanceof C_44929569) {
-         C_44929569 packet12 = (C_44929569)packet;
-         if (packet12.m_87015290() == 4 && mc.f_28396371 != null && packet12.m_18157545() == mc.f_28396371.m_27036738()) {
+      if (packet instanceof EntityAnimationS2CPacket) {
+         EntityAnimationS2CPacket packet12 = (EntityAnimationS2CPacket)packet;
+         if (packet12.getAction() == 4 && mc.player != null && packet12.getId() == mc.player.getNetworkId()) {
             this.opponentCritCount++;
          }
 
-         if (packet12.m_87015290() == 4 && this.nearestPlayer != null && this.nearestPlayer.m_27036738() == packet12.m_18157545()) {
+         if (packet12.getAction() == 4 && this.nearestPlayer != null && this.nearestPlayer.getNetworkId() == packet12.getId()) {
             this.ownCritCount++;
          }
       }
 
-      if (packet instanceof C_65195890 && this.reducedDamageCheck != null && this.reducedDamageCheck.getValue()) {
-         this.analyzeIncomingDamage(((C_65195890)packet).m_42302586(), this.lastRecordedAbsorption);
+      if (packet instanceof PlayerHealthS2CPacket && this.reducedDamageCheck != null && this.reducedDamageCheck.getValue()) {
+         this.analyzeIncomingDamage(((PlayerHealthS2CPacket)packet).getHealth(), this.lastRecordedAbsorption);
       }
 
-      if (packet instanceof C_42699272 && this.reducedDamageCheck != null && this.reducedDamageCheck.getValue() && mc.f_28396371 != null) {
-         C_42699272 packet13 = (C_42699272)packet;
-         if (packet13.m_15683224() == mc.f_28396371.m_27036738()) {
-            for (C_95179189 watchableObject : packet13.getDataManagerEntries()) {
-               if (watchableObject.m_34487317() == 17) {
-                  this.analyzeIncomingDamage(this.lastRecordedHealth, ((Float)watchableObject.m_25249027()).floatValue());
+      if (packet instanceof EntityDataS2CPacket && this.reducedDamageCheck != null && this.reducedDamageCheck.getValue() && mc.player != null) {
+         EntityDataS2CPacket packet13 = (EntityDataS2CPacket)packet;
+         if (packet13.getId() == mc.player.getNetworkId()) {
+            for (Entry watchableObject : (Iterable<Entry>)(Iterable)packet13.getDataManagerEntries()) {
+               if (watchableObject.getId() == 17) {
+                  this.analyzeIncomingDamage(this.lastRecordedHealth, ((Float)watchableObject.getValue()).floatValue());
                }
             }
          }
@@ -1107,58 +1123,63 @@ public class Debug
          this.logPacketToFile(packet, "Incoming: ");
       }
 
-      if (!(packet instanceof C_31847740)
-         && !(packet instanceof C_48216712)
-         && !(packet instanceof C_47185453)
-         && !(packet instanceof C_10010951)
-         && !(packet instanceof C_14614014)
-         && !(packet instanceof C_70759607)
-         && !(packet instanceof C_24802826)
-         && !(packet instanceof C_65195890)
-         && !(packet instanceof C_05062620)
-         && !(packet instanceof C_23459903)
-         && !(packet instanceof C_75191757)
-         && !(packet instanceof C_21829382)
-         && !(packet instanceof C_44929569)
-         && !(packet instanceof C_28545193)
-         && !(packet instanceof C_37334942)
-         && !(packet instanceof C_42699272)
-         && !(packet instanceof C_92666871)
-         && !(packet instanceof C_24866764)
-         && !(packet instanceof C_04694721)
-         && !(packet instanceof C_62858513)
-         && !(packet instanceof C_64282894)
-         && !(packet instanceof C_26036426)
-         && !(packet instanceof C_97598839)
-         && !(packet instanceof C_35876374)
-         && !(packet instanceof C_01827895)
-         && !(packet instanceof C_78726810)
-         && !(packet instanceof C_10931475)
-         && !(packet instanceof C_89996999)) {
+      if (!(packet instanceof InventoryMenuConfirmS2CPacket)
+         && !(packet instanceof EntityMoveS2CPacket)
+         && !(packet instanceof ChatMessageS2CPacket)
+         && !(packet instanceof EntityHeadAnglesS2CPacket)
+         && !(packet instanceof EntityTeleportS2CPacket)
+         && !(packet instanceof PlayerInfoS2CPacket)
+         && !(packet instanceof CommandSuggestionsS2CPacket)
+         && !(packet instanceof PlayerHealthS2CPacket)
+         && !(packet instanceof TeamS2CPacket)
+         && !(packet instanceof WorldTimeS2CPacket)
+         && !(packet instanceof InventoryMenuSlotContentS2CPacket)
+         && !(packet instanceof EntityEquipmentS2CPacket)
+         && !(packet instanceof EntityAnimationS2CPacket)
+         && !(packet instanceof EntityAttributesS2CPacket)
+         && !(packet instanceof AttachEntityS2CPacket)
+         && !(packet instanceof EntityDataS2CPacket)
+         && !(packet instanceof BlockUpdateS2CPacket)
+         && !(packet instanceof PlayerMoveS2CPacket)
+         && !(packet instanceof PlayerRespawnS2CPacket)
+         && !(packet instanceof WorldChunkS2CPacket)
+         && !(packet instanceof SignUpdateS2CPacket)
+         && !(packet instanceof KeepAliveS2CPacket)
+         && !(packet instanceof RemoveEntitiesS2CPacket)
+         && !(packet instanceof GameEventS2CPacket)
+         && !(packet instanceof BlockEntityUpdateS2CPacket)
+         && !(packet instanceof InventoryMenuContentS2CPacket)
+         && !(packet instanceof TitlesS2CPacket)
+         && !(packet instanceof ResourcePackS2CPacket)) {
       }
 
-      if (!(packet instanceof C_31847740) && !(packet instanceof C_89996999) && !(packet instanceof C_70759607) && !(packet instanceof C_65195890)) {
+      if (!(packet instanceof InventoryMenuConfirmS2CPacket)
+         && !(packet instanceof ResourcePackS2CPacket)
+         && !(packet instanceof PlayerInfoS2CPacket)
+         && !(packet instanceof PlayerHealthS2CPacket)) {
       }
 
-      if (this.kit1V1Damage.getValue() && packet instanceof C_65195890 && mc.f_28396371 != null) {
-         float f12 = ((C_65195890)packet).m_42302586() - mc.f_28396371.getCurrentHealth();
+      if (this.kit1V1Damage.getValue() && packet instanceof PlayerHealthS2CPacket && mc.player != null) {
+         float f12 = ((PlayerHealthS2CPacket)packet).getHealth() - mc.player.getCurrentHealth();
          if (f12 > -2.58 && f12 < 0.0F) {
             this.outputDebugMessage("HealthDiff: " + NumberFormatUtil.formatDecimal(f12, 2));
          }
       }
 
-      if (packet instanceof C_81132206 && this.soundName.getValue()) {
-         C_81132206 packet15 = (C_81132206)packet;
-         this.outputDebugMessage("SoundName: " + packet15.m_80028015());
+      if (packet instanceof SoundEventS2CPacket && this.soundName.getValue()) {
+         SoundEventS2CPacket packet15 = (SoundEventS2CPacket)packet;
+         this.outputDebugMessage("SoundName: " + packet15.getSound());
       }
 
-      if (packet instanceof C_47185453 && this.onlyDebugChat.getValue() && !((C_47185453)packet).m_02570234().m_30058393().contains("Augustus")) {
+      if (packet instanceof ChatMessageS2CPacket
+         && this.onlyDebugChat.getValue()
+         && !((ChatMessageS2CPacket)packet).getMessage().getString().contains("Augustus")) {
          event.cancel();
       }
 
-      if (packet instanceof C_11134548 && this.hitBug.getValue() && mc.f_28396371 != null) {
-         C_11134548 packet17 = (C_11134548)packet;
-         if (packet17.getEntityId() == mc.f_28396371.m_27036738() && packet17.m_59227312() == 2) {
+      if (packet instanceof EntityEventS2CPacket && this.hitBug.getValue() && mc.player != null) {
+         EntityEventS2CPacket packet17 = (EntityEventS2CPacket)packet;
+         if (packet17.getEntityId() == mc.player.getNetworkId() && packet17.getEvent() == 2) {
             if (!this.hitBugTimer.reached(450L)) {
                this.outputDebugMessage("Hitbug! " + this.hitBugTimer.getTime());
             }
@@ -1172,42 +1193,54 @@ public class Debug
       double d4 = this.lastRecordedHealth + this.lastRecordedAbsorption - d2 - d3;
       float f = 1.0F;
       float f2 = 0.0F;
-      C_40996800 nearestPlayer2 = this.nearestPlayer;
+      PlayerEntity nearestPlayer2 = this.nearestPlayer;
       if (nearestPlayer2 != null && d4 > 0.0) {
-         C_88708284 heldItem = nearestPlayer2.m_68650840();
+         ItemStack heldItem = nearestPlayer2.getDisplayItemInHand();
          if (heldItem != null) {
-            C_98888256 item = heldItem.m_23235460();
-            if (item instanceof C_64104387) {
-               C_64104387 itemSword = (C_64104387)item;
-               double enchantmentLevel = C_47465897.m_17657909(C_24720596.f_73649798.f_24269289, heldItem);
-               f += InventoryUtil.swordDamage(itemSword);
+            Item item = heldItem.getItem();
+            if (item instanceof SwordItem) {
+               SwordItem itemSword = (SwordItem)item;
+               double enchantmentLevel = EnchantmentHelper.getLevel(Enchantment.SHARPNESS.id, heldItem);
+               f += net.augustus.utils.player.InventoryUtil.swordDamage(itemSword);
                f2 = (float)(enchantmentLevel * 1.25);
-               if (item.m_36762243(heldItem) && enchantmentLevel == 0.0 && mc.m_73689431() != null && mc.m_73689431().f_01631523.equals("gommehd.net")) {
+               if (item.hasEnchantmentGlint(heldItem)
+                  && enchantmentLevel == 0.0
+                  && mc.getCurrentServerEntry() != null
+                  && mc.getCurrentServerEntry().ip.equals("gommehd.net")) {
                   f2 = this.getGommeCustomSharpnessBonus(heldItem);
                }
-            } else if (item instanceof C_53672520) {
-               C_53672520 itemTool = (C_53672520)item;
-               double enchantmentLevel2 = C_47465897.m_17657909(C_24720596.f_73649798.f_24269289, heldItem);
+            } else if (item instanceof ToolItem) {
+               ToolItem itemTool = (ToolItem)item;
+               double enchantmentLevel2 = EnchantmentHelper.getLevel(Enchantment.SHARPNESS.id, heldItem);
                f += itemTool.getDamageVsEntity();
                f2 = (float)(enchantmentLevel2 * 1.25);
-               if (item.m_36762243(heldItem) && enchantmentLevel2 == 0.0 && mc.m_73689431() != null && mc.m_73689431().f_01631523.equals("gommehd.net")) {
+               if (item.hasEnchantmentGlint(heldItem)
+                  && enchantmentLevel2 == 0.0
+                  && mc.getCurrentServerEntry() != null
+                  && mc.getCurrentServerEntry().ip.equals("gommehd.net")) {
                   f2 = this.getGommeCustomSharpnessBonus(heldItem);
                }
             }
          }
 
          float f3 = f + f2;
-         float f5 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f3, nearestPlayer2, true, false);
+         float f4 = f3;
+         float f5 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f4, nearestPlayer2, true, false);
          f3 = f * 1.5F + f2;
-         float f7 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f3, nearestPlayer2, true, false);
+         float f6 = f3;
+         float f7 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f6, nearestPlayer2, true, false);
          f3 = f * 0.5F;
-         float f9 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f3, nearestPlayer2, true, false);
+         float f8 = f3;
+         float f9 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f8, nearestPlayer2, true, false);
          f3 = f + f2;
-         float f11 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f3, nearestPlayer2, false, false);
+         float f10 = f3;
+         float f11 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f10, nearestPlayer2, false, false);
          f3 = f * 1.5F + f2;
-         float f13 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f3, nearestPlayer2, false, false);
+         float f12 = f3;
+         float f13 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f12, nearestPlayer2, false, false);
          f3 = f * 0.5F;
-         float f15 = this.calculatePostDefenseDamage(C_83334639.f_19037000, f3, nearestPlayer2, false, false);
+         float f14 = f3;
+         float f15 = this.calculatePostDefenseDamage(DamageSource.ANVIL, f14, nearestPlayer2, false, false);
          if (this.printRawDamageValues != null && this.printRawDamageValues.getValue()) {
             this.outputDebugMessage(d4 + " " + f11 + " " + f13);
          }
@@ -1235,7 +1268,8 @@ public class Debug
          this.reducedDamageViolations--;
          f3 = (float)d4;
          float[] floats4 = new float[]{f11, f13, f15};
-         this.expectedDamageHistory.add(this.findClosestExpectedDamage(f3, floats4));
+         float f19 = f3;
+         this.expectedDamageHistory.add(this.findClosestExpectedDamage(f19, floats4));
          this.actualDamageHistory.add((float)d4);
 
          while (this.expectedDamageHistory.size() > 10) {
@@ -1260,7 +1294,7 @@ public class Debug
    }
 
    private double getEffectiveHealth() {
-      return mc.f_28396371.getCurrentHealth() + mc.f_28396371.m_25185826();
+      return mc.player.getCurrentHealth() + mc.player.getAbsorption();
    }
 
    private String getClickCountColorCode(int n) {
@@ -1274,8 +1308,8 @@ public class Debug
    }
 
    private boolean hasProtectionArmor() {
-      for (C_88708284 stack : mc.f_28396371.f_29439708.f_52412003) {
-         if (stack != null && stack.m_23235460() instanceof C_97645581 && C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack) > 0) {
+      for (ItemStack stack : mc.player.inventory.armor) {
+         if (stack != null && stack.getItem() instanceof ArmorItem && EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack) > 0) {
             return true;
          }
       }
@@ -1298,12 +1332,12 @@ public class Debug
       return floats[n];
    }
 
-   private float getGommeCustomSharpnessBonus(C_88708284 stack) {
-      C_79370641 enchantmentTagList = stack.m_89329324();
+   private float getGommeCustomSharpnessBonus(ItemStack stack) {
+      NbtList enchantmentTagList = stack.getEnchantments();
       if (enchantmentTagList != null) {
-         for (int i = 0; i < enchantmentTagList.m_89439680(); i++) {
-            short s = enchantmentTagList.m_41419071(i).m_03599456("id");
-            short s2 = enchantmentTagList.m_41419071(i).m_03599456("lvl");
+         for (int i = 0; i < enchantmentTagList.size(); i++) {
+            short s = enchantmentTagList.getCompound(i).getShort("id");
+            short s2 = enchantmentTagList.getCompound(i).getShort("lvl");
             if (s == 62) {
                return s2 * 1.25F;
             }
@@ -1313,60 +1347,60 @@ public class Debug
       return 0.0F;
    }
 
-   public float calculatePostDefenseDamage(C_83334639 damageSource, float f, C_40996800 player, boolean flag, boolean flag2) {
-      if (!damageSource.m_80167528() && mc.f_28396371.m_12809585() && f > 0.0F) {
+   public float calculatePostDefenseDamage(DamageSource damageSource, float f, PlayerEntity player, boolean flag, boolean flag2) {
+      if (!damageSource.bypassesArmor() && mc.player.isSwordBlocking() && f > 0.0F) {
          f = (1.0F + f) * 0.5F;
       }
 
       f = this.applyArmorReduction(damageSource, f, player);
       f = this.applyPotionAndEnchantReduction(damageSource, f, flag, flag2);
-      return Math.max(f - mc.f_28396371.m_25185826(), 0.0F);
+      return Math.max(f - mc.player.getAbsorption(), 0.0F);
    }
 
-   public float applyPotionAndEnchantReduction(C_83334639 damageSource, float f, boolean flag, boolean flag2) {
-      if (damageSource.m_44717397()) {
+   public float applyPotionAndEnchantReduction(DamageSource damageSource, float f, boolean flag, boolean flag2) {
+      if (damageSource.isUnblockable()) {
          return f;
-      } else {
-         if (mc.f_28396371.m_27258118(C_26934808.f_65877322) && damageSource != C_83334639.f_30131824) {
-            f = f * (25 - (mc.f_28396371.m_71815087(C_26934808.f_65877322).m_93377630() + 1) * 5) / 25.0F;
-         }
+      }
 
-         if (f <= 0.0F) {
-            return 0.0F;
-         } else {
-            int n3 = 0;
-            C_47465897.f_26133761.f_84291259 = damageSource;
-            if (!flag2) {
-               for (int i = 0; i < mc.f_28396371.f_29439708.f_52412003.length; i++) {
-                  C_88708284 stack = mc.f_28396371.f_29439708.f_52412003[i];
-                  if (stack != null && stack.m_23235460() instanceof C_97645581) {
-                     float f3 = 0.0F;
-                     if (C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack) > 0) {
-                        int damageModifier = C_47465897.f_26133761
-                           .getDamageModifier(C_24720596.f_88357557, C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack));
-                        f3 = (damageModifier + 1 >> 1) + ((damageModifier >> 1) + 1) / (flag ? 1.0F : 2.0F);
-                     }
+      if (mc.player.hasStatusEffect(StatusEffect.RESISTANCE) && damageSource != DamageSource.OUT_OF_WORLD) {
+         f = f * (25 - (mc.player.getEffectInstance(StatusEffect.RESISTANCE).getAmplifier() + 1) * 5) / 25.0F;
+      }
 
-                     n3 = (int)(n3 + f3);
-                  }
+      if (f <= 0.0F) {
+         return 0.0F;
+      }
+
+      int n3 = 0;
+      EnchantmentHelper.PROTECTION_MODIFIER.source = damageSource;
+      if (!flag2) {
+         for (int i = 0; i < mc.player.inventory.armor.length; i++) {
+            ItemStack stack = mc.player.inventory.armor[i];
+            if (stack != null && stack.getItem() instanceof ArmorItem) {
+               float f3 = 0.0F;
+               if (EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack) > 0) {
+                  int damageModifier = EnchantmentHelper.PROTECTION_MODIFIER
+                     .getDamageModifier(Enchantment.PROTECTION, EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack));
+                  f3 = (damageModifier + 1 >> 1) + ((damageModifier >> 1) + 1) / (flag ? 1.0F : 2.0F);
                }
-            }
 
-            if (n3 > 20) {
-               n3 = 20;
+               n3 = (int)(n3 + f3);
             }
-
-            if (n3 > 0) {
-               f = f * (25 - n3) / 25.0F;
-            }
-
-            return f;
          }
       }
+
+      if (n3 > 20) {
+         n3 = 20;
+      }
+
+      if (n3 > 0) {
+         f = f * (25 - n3) / 25.0F;
+      }
+
+      return f;
    }
 
-   private float applyArmorReduction(C_83334639 damageSource, float f, C_40996800 player) {
-      if (!damageSource.m_80167528()) {
+   private float applyArmorReduction(DamageSource damageSource, float f, PlayerEntity player) {
+      if (!damageSource.bypassesArmor()) {
          f = f * (25.0F - this.getTotalArmorPoints()) / 25.0F;
       }
 
@@ -1376,10 +1410,10 @@ public class Debug
    public float getTotalArmorPoints() {
       float f = 0.0F;
 
-      for (int i = 0; i < mc.f_28396371.f_29439708.f_52412003.length; i++) {
-         C_88708284 stack = mc.f_28396371.f_29439708.f_52412003[i];
-         if (stack != null && stack.m_23235460() instanceof C_97645581) {
-            float damageReduceAmount = ((C_97645581)stack.m_23235460()).f_40879031;
+      for (int i = 0; i < mc.player.inventory.armor.length; i++) {
+         ItemStack stack = mc.player.inventory.armor[i];
+         if (stack != null && stack.getItem() instanceof ArmorItem) {
+            float damageReduceAmount = ((ArmorItem)stack.getItem()).protection;
             f += damageReduceAmount;
          }
       }
@@ -1387,35 +1421,35 @@ public class Debug
       return f;
    }
 
-   private C_40996800 findNearestPlayer() {
+   private PlayerEntity findNearestPlayer() {
       double d2 = 1000000.0;
-      C_40996800 player = null;
-      if (mc.f_26407825 == null) {
+      PlayerEntity player = null;
+      if (mc.world == null) {
          return null;
-      } else {
-         for (C_42232651 entity : mc.f_26407825.f_97717459) {
-            if (entity instanceof C_40996800 && entity.m_27036738() != mc.f_28396371.m_27036738()) {
-               double distanceToEntityBox = mc.f_28396371.getDistanceToEntityBox(entity);
-               if (distanceToEntityBox < d2 && distanceToEntityBox < 6.0) {
-                  d2 = distanceToEntityBox;
-                  player = (C_40996800)entity;
-               }
+      }
+
+      for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+         if (entity instanceof PlayerEntity && entity.getNetworkId() != mc.player.getNetworkId()) {
+            double distanceToEntityBox = mc.player.getDistanceToEntityBox(entity);
+            if (distanceToEntityBox < d2 && distanceToEntityBox < 6.0) {
+               d2 = distanceToEntityBox;
+               player = (PlayerEntity)entity;
             }
          }
-
-         return player;
       }
+
+      return player;
    }
 
    private boolean isWithinEpsilon(double d2, double d3, double d4) {
       return Math.abs(d2 - d3) <= d4;
    }
 
-   private void logPacketToFile(C_03562565 packet, String str) {
+   private void logPacketToFile(Packet packet, String str) {
       if (this.pendingPacketLogs.size() > 0) {
          StringBuilder sb = new StringBuilder();
 
-         for (String str2 : this.pendingPacketLogs) {
+         for (String str2 : (Iterable<String>)(Iterable)this.pendingPacketLogs) {
             if (str2 != null) {
                sb.append(str2);
             }
@@ -1428,7 +1462,7 @@ public class Debug
             if (!Files.exists(file.getParentFile().toPath())) {
                try {
                   Files.createDirectories(file.getParentFile().toPath());
-               } catch (IOException e) {
+               } catch (IOException var13) {
                }
             }
 
@@ -1437,11 +1471,11 @@ public class Debug
             }
 
             Files.write(file.toPath(), sb.toString().getBytes(StandardCharsets.UTF_8), StandardOpenOption.APPEND);
-         } catch (IOException e) {
+         } catch (IOException var14) {
          }
       }
 
-      if (!(packet instanceof PacketFlushMarker) && !(packet instanceof C_52280265) && !(packet instanceof C_53729405)) {
+      if (!(packet instanceof PacketFlushMarker) && !(packet instanceof ServerStatusS2CPacket) && !(packet instanceof ParticleS2CPacket)) {
          StringBuilder sb2 = new StringBuilder(" " + packet.getClass().getSimpleName() + " ");
          Field[] declaredFields = packet.getClass().getDeclaredFields();
 
@@ -1454,7 +1488,7 @@ public class Debug
 
             try {
                obj = field.get(packet);
-            } catch (IllegalAccessException e) {
+            } catch (IllegalAccessException var12) {
             }
 
             if (obj == null) {
@@ -1478,7 +1512,7 @@ public class Debug
 
                try {
                   obj2 = field2.get(packet);
-               } catch (IllegalAccessException e) {
+               } catch (IllegalAccessException var11) {
                }
 
                if (obj2 == null) {
@@ -1489,7 +1523,7 @@ public class Debug
 
                sb2.append(" ");
             }
-         } catch (Exception e) {
+         } catch (Exception var15) {
          }
 
          sb2.append("\r");
@@ -1499,7 +1533,7 @@ public class Debug
 
    public void outputDebugMessage(String str) {
       if (this.serversideChat.getValue()) {
-         mc.f_28396371.m_83442988(Augustus.getInstance().getName() + ": " + str);
+         mc.player.sendChat(Augustus.getInstance().getName() + ": " + str);
       } else {
          this.sendChatMessage(str);
       }

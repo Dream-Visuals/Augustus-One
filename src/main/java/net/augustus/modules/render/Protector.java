@@ -6,7 +6,7 @@ import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.network.PlayerInfo;
 
 public class Protector extends Module {
    public BooleanValue time = new BooleanValue(this, "Time", true);
@@ -26,20 +26,20 @@ public class Protector extends Module {
       this.randomZOffset = DefaultRandomGenerator.instance.nextInt(-1000, 1000);
       this.fakeMinute = DefaultRandomGenerator.instance.nextInt(10, 60);
       this.fakeHour = DefaultRandomGenerator.instance.nextInt(0, 11);
-      if (mc.f_28396371 != null) {
-         for (C_97147141 networkPlayerInfo : mc.m_55181026().m_14477822()) {
-            networkPlayerInfo.f_91241503 = false;
-            networkPlayerInfo.m_43711914();
+      if (mc.player != null) {
+         for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
+            networkPlayerInfo.waitingForTextures = false;
+            networkPlayerInfo.registerTextures();
          }
       }
    }
 
    @Override
    public void onDisable() {
-      if (mc.f_28396371 != null) {
-         for (C_97147141 networkPlayerInfo : mc.m_55181026().m_14477822()) {
-            networkPlayerInfo.f_91241503 = false;
-            networkPlayerInfo.m_43711914();
+      if (mc.player != null) {
+         for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
+            networkPlayerInfo.waitingForTextures = false;
+            networkPlayerInfo.registerTextures();
          }
       }
    }

@@ -5,18 +5,18 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.RangeSetting;
 import net.augustus.settings.SelectableOption;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action;
 
 public enum DisablerDiggingActionOption implements SelectableOption {
-   START_DESTROY_BLOCK("StartDestroyBlock", C_61305662.f_00180718),
-   ABORT_DESTROY_BLOCK("AbortDestroyBlock", C_61305662.f_77610326),
-   STOP_DESTROY_BLOCK("StopDestroyBlock", C_61305662.f_86491769),
-   DROP_ALL_ITEMS("DropAllItems", C_61305662.f_88494245),
-   DROP_ITEM("DropItem", C_61305662.f_67971457),
-   RELEASE_USE_ITEM("ReleaseUseItem", C_61305662.f_00213045);
+   START_DESTROY_BLOCK("StartDestroyBlock", Action.START_DESTROY_BLOCK),
+   ABORT_DESTROY_BLOCK("AbortDestroyBlock", Action.ABORT_DESTROY_BLOCK),
+   STOP_DESTROY_BLOCK("StopDestroyBlock", Action.STOP_DESTROY_BLOCK),
+   DROP_ALL_ITEMS("DropAllItems", Action.DROP_ALL_ITEMS),
+   DROP_ITEM("DropItem", Action.DROP_ITEM),
+   RELEASE_USE_ITEM("ReleaseUseItem", Action.RELEASE_USE_ITEM);
 
    private String name;
-   private C_61305662 action;
+   private Action action;
    private boolean selected;
    private DoubleValue intervalSetting;
    private BooleanValue invertIntervalSetting;
@@ -25,7 +25,7 @@ public enum DisablerDiggingActionOption implements SelectableOption {
    private RangeSetting tickRangeSetting;
    private int packetCount = 0;
 
-   private DisablerDiggingActionOption(String str, C_61305662 action2) {
+   DisablerDiggingActionOption(String str, Action action2) {
       this.name = str;
       this.action = action2;
    }
@@ -69,7 +69,7 @@ public enum DisablerDiggingActionOption implements SelectableOption {
       return option.cancelConditionSetting = booleansSetting;
    }
 
-   public static C_61305662 getAction(DisablerDiggingActionOption option) {
+   public static Action getAction(DisablerDiggingActionOption option) {
       return option.action;
    }
 

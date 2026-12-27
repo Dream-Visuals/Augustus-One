@@ -4,30 +4,30 @@ import de.florianmichael.dietrichevents2.AbstractEvent;
 import java.util.Queue;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import net.augustus.events.listeners.PacketDelayListener;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_10918870;
-import net.minecraft.unmapped.C_35369014;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.PacketFlow;
+import net.minecraft.network.handler.PacketHandler;
+import net.minecraft.network.packet.Packet;
 
 public class EventPacketDelay extends AbstractEvent<PacketDelayListener> {
    private double maxTargetDistance;
-   private C_03562565 packet;
-   private C_35369014 packetDirection;
+   private Packet packet;
+   private PacketFlow packetDirection;
    public static final int ID = 25;
    private int outgoingDelayMs;
-   private C_74425583 targetEntity;
+   private LivingEntity targetEntity;
    private ReentrantReadWriteLock queueLock;
    private Queue outboundQueue;
    private boolean delayed = false;
    private int incomingDelayMs;
-   private C_10918870 netHandler;
+   private PacketHandler netHandler;
    private final PacketDelayDirection direction;
 
    public int getIncomingDelayMs() {
       return this.incomingDelayMs;
    }
 
-   public EventPacketDelay(PacketDelayDirection packetDelayDirection, C_03562565 packet2, C_10918870 netHandler2, C_35369014 enumPacketDirection) {
+   public EventPacketDelay(PacketDelayDirection packetDelayDirection, Packet packet2, PacketHandler netHandler2, PacketFlow enumPacketDirection) {
       this.targetEntity = null;
       this.incomingDelayMs = -1;
       this.outgoingDelayMs = -1;
@@ -37,7 +37,7 @@ public class EventPacketDelay extends AbstractEvent<PacketDelayListener> {
       this.packetDirection = enumPacketDirection;
    }
 
-   public void setIncomingDelayWithTarget(int n, C_74425583 entity, double d) {
+   public void setIncomingDelayWithTarget(int n, LivingEntity entity, double d) {
       this.incomingDelayMs = n;
       this.targetEntity = entity;
       this.maxTargetDistance = d;
@@ -53,15 +53,15 @@ public class EventPacketDelay extends AbstractEvent<PacketDelayListener> {
       }
    }
 
-   public void setPacket(C_03562565 packet2) {
+   public void setPacket(Packet packet2) {
       this.packet = packet2;
    }
 
-   public C_03562565 getPacket() {
+   public Packet getPacket() {
       return this.packet;
    }
 
-   public C_74425583 getTargetEntity() {
+   public LivingEntity getTargetEntity() {
       return this.targetEntity;
    }
 
@@ -77,7 +77,7 @@ public class EventPacketDelay extends AbstractEvent<PacketDelayListener> {
       this.queueLock = reentrantReadWriteLock;
    }
 
-   public void setDelayedWithTarget(boolean flag, C_74425583 entity, double d) {
+   public void setDelayedWithTarget(boolean flag, LivingEntity entity, double d) {
       if (flag) {
          this.delayed = true;
          this.targetEntity = entity;
@@ -97,7 +97,7 @@ public class EventPacketDelay extends AbstractEvent<PacketDelayListener> {
       return this.outboundQueue;
    }
 
-   public void setPacketDirection(C_35369014 enumPacketDirection) {
+   public void setPacketDirection(PacketFlow enumPacketDirection) {
       this.packetDirection = enumPacketDirection;
    }
 
@@ -113,11 +113,11 @@ public class EventPacketDelay extends AbstractEvent<PacketDelayListener> {
       return this.outgoingDelayMs;
    }
 
-   public C_10918870 getNetHandler() {
+   public PacketHandler getNetHandler() {
       return this.netHandler;
    }
 
-   public EventPacketDelay(PacketDelayDirection packetDelayDirection, C_03562565 packet2, Queue queue, ReentrantReadWriteLock reentrantReadWriteLock) {
+   public EventPacketDelay(PacketDelayDirection packetDelayDirection, Packet packet2, Queue queue, ReentrantReadWriteLock reentrantReadWriteLock) {
       this.targetEntity = null;
       this.incomingDelayMs = -1;
       this.outgoingDelayMs = -1;
@@ -131,11 +131,11 @@ public class EventPacketDelay extends AbstractEvent<PacketDelayListener> {
       this.outgoingDelayMs = n;
    }
 
-   public void setNetHandler(C_10918870 netHandler2) {
+   public void setNetHandler(PacketHandler netHandler2) {
       this.netHandler = netHandler2;
    }
 
-   public C_35369014 getPacketDirection() {
+   public PacketFlow getPacketDirection() {
       return this.packetDirection;
    }
 

@@ -1,7 +1,6 @@
 package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.DietrichEvents2;
-import fr.augustusfabric.AugustusMod;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -22,12 +21,13 @@ public class EventManager {
             stringWriter.close();
             writer.close();
             if (str != null) {
-               AugustusMod.LOGGER.error("[EventManager] Erreur dans un module :\n" + str.substring(0, Math.min(str.length(), 3000)));
+               // Port Fabric : System.err n'est pas dans le log de OneClient, on passe par le logger.
+               fr.augustusfabric.AugustusMod.LOGGER.error("[EventManager] Erreur dans un module :\n" + str.substring(0, Math.min(str.length(), 3000)));
             }
 
             lastExceptionReportTime = currentTimeMs;
          }
-      } catch (IOException e) {
+      } catch (IOException var6) {
       }
    }
 

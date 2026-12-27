@@ -32,8 +32,8 @@ public class VanillaHighJumpMode extends HighJumpMode implements MotionListener 
 
    @Override
    public void onPreMotion(EventMotion event) {
-      if (this.isActivated() && mc.f_28396371.f_47825615) {
-         mc.f_28396371.f_35148123 = this.vanillaHeight.getValue();
+      if (this.isActivated() && mc.player.onGround) {
+         mc.player.velocityY = this.vanillaHeight.getValue();
       }
    }
 }

@@ -8,10 +8,10 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.math.Vec2d;
 import net.augustus.utils.player.ContainerUtil;
 import net.augustus.utils.player.InventoryUtil;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_46053237;
+import net.minecraft.client.render.Window;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.util.math.MathHelper;
 
 public class StealerCubicMouseMode extends AbstractStealerMouseMode {
    private double cursorX;
@@ -31,45 +31,45 @@ public class StealerCubicMouseMode extends AbstractStealerMouseMode {
    }
 
    @Override
-   public Vec2d computeNextCursorPos(C_46053237 container, List list) {
-      C_12356698 slot = (C_12356698)list.get(0);
+   public Vec2d computeNextCursorPos(InventoryMenu container, List list) {
+      InventorySlot slot = (InventorySlot)list.get(0);
       int slotCenterX = (int)ContainerUtil.getSlotCenterX(slot);
       int slotCenterY = (int)ContainerUtil.getSlotCenterY(container, slot);
       if (this.cubicIgnoreNeighbours.getValue() && InventoryUtil.getLastCursorPos().subtract(new Vec2d(slotCenterX, slotCenterY)).length() < 20.0) {
          this.cursorX = slotCenterX;
          this.cursorY = slotCenterY;
          return new Vec2d(this.cursorX, this.cursorY);
-      } else {
-         double d = slotCenterX - this.cursorX;
-         double d2 = slotCenterY - this.cursorY;
-         if (d == 0.0 && d2 == 0.0) {
-            return new Vec2d(this.cursorX, this.cursorY);
-         } else {
-            Vec2d lastCursorPos2 = InventoryUtil.getLastCursorPos();
-            Vec2d vec2d2 = new Vec2d(slotCenterX, slotCenterY);
-            double d3 = C_45510667.m_07556073(1.0 / (lastCursorPos2.subtract(vec2d2).length() / 25.0), 1.0, 0.5);
-            double d4 = this.cubicSpeed.nextValue() * d3;
-            double d5 = Math.sqrt(d * d + d2 * d2);
-            if (d5 <= 5.0) {
-               this.cursorX = slotCenterX;
-               this.cursorY = slotCenterY;
-            } else {
-               double d6 = d / d5;
-               double d7 = d2 / d5;
-               this.cursorX = this.cursorX + (int)Math.round(d6 * d4);
-               this.cursorY = this.cursorY + (int)Math.round(d7 * d4);
-            }
-
-            return new Vec2d(this.cursorX, this.cursorY);
-         }
       }
+
+      double d = slotCenterX - this.cursorX;
+      double d2 = slotCenterY - this.cursorY;
+      if (d == 0.0 && d2 == 0.0) {
+         return new Vec2d(this.cursorX, this.cursorY);
+      }
+
+      Vec2d lastCursorPos2 = InventoryUtil.getLastCursorPos();
+      Vec2d vec2d2 = new Vec2d(slotCenterX, slotCenterY);
+      double d3 = MathHelper.clamp(1.0 / (lastCursorPos2.subtract(vec2d2).length() / 25.0), 1.0, 0.5);
+      double d4 = this.cubicSpeed.nextValue() * d3;
+      double d5 = Math.sqrt(d * d + d2 * d2);
+      if (d5 <= 5.0) {
+         this.cursorX = slotCenterX;
+         this.cursorY = slotCenterY;
+      } else {
+         double d6 = d / d5;
+         double d7 = d2 / d5;
+         this.cursorX = this.cursorX + (int)Math.round(d6 * d4);
+         this.cursorY = this.cursorY + (int)Math.round(d7 * d4);
+      }
+
+      return new Vec2d(this.cursorX, this.cursorY);
    }
 
    @Override
    public void resetCursorPosition() {
-      C_43718703 sr = new C_43718703(mc);
-      this.cursorX = sr.m_39119333() / 2;
-      this.cursorY = sr.m_16103615() / 2;
+      Window sr = new Window(mc);
+      this.cursorX = sr.getWidth() / 2;
+      this.cursorY = sr.getHeight() / 2;
    }
 
    @Override

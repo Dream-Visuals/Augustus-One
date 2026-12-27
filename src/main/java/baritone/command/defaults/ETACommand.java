@@ -27,12 +27,12 @@ public class ETACommand extends Command {
       argConsumer.requireMax(0);
       if ((IBaritoneProcess)this.baritone.getPathingControlManager().mostRecentInControl().orElse(null) == null) {
          throw new CommandInvalidStateException("No process in control");
-      } else {
-         IPathingBehavior pathingBehavior = this.baritone.getPathingBehavior();
-         double d = pathingBehavior.ticksRemainingInSegment().orElse(Double.NaN);
-         double d2 = pathingBehavior.estimatedTicksToGoal().orElse(Double.NaN);
-         this.logDirect2(String.format("Next segment: %.1fs (%.0f ticks)\nGoal: %.1fs (%.0f ticks)", d / 20.0, d, d2 / 20.0, d2));
       }
+
+      IPathingBehavior pathingBehavior = this.baritone.getPathingBehavior();
+      double d = (Double)pathingBehavior.ticksRemainingInSegment().orElse(Double.NaN);
+      double d2 = (Double)pathingBehavior.estimatedTicksToGoal().orElse(Double.NaN);
+      this.logDirect2(String.format("Next segment: %.1fs (%.0f ticks)\nGoal: %.1fs (%.0f ticks)", d / 20.0, d, d2 / 20.0, d2));
    }
 
    @Override

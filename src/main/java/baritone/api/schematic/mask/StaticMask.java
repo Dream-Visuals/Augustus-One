@@ -3,10 +3,10 @@ package baritone.api.schematic.mask;
 import baritone.api.schematic.mask.operator.MaskBinaryOperator;
 import baritone.api.schematic.mask.operator.StaticBinaryOperatorMask;
 import baritone.api.schematic.mask.operator.StaticNotMask;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public interface StaticMask extends Mask {
-   boolean partOfMask(int n, int n2, int n3);
+   boolean partOfMask(int var1, int var2, int var3);
 
    default StaticMask not2() {
       return new StaticNotMask(this);
@@ -17,7 +17,7 @@ public interface StaticMask extends Mask {
    }
 
    @Override
-   default boolean partOfMask(int n, int n2, int n3, C_15815210 state) {
+   default boolean partOfMask(int n, int n2, int n3, BlockState state) {
       return this.partOfMask(n, n2, n3);
    }
 

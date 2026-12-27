@@ -18,10 +18,11 @@ import net.augustus.utils.TimeHelper;
 import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.Block;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 public class TargetStrafe extends Module implements MoveListener, MoveInputListener {
    private final StringValue conditionsToTargetStrafe = new StringValue(
@@ -34,7 +35,7 @@ public class TargetStrafe extends Module implements MoveListener, MoveInputListe
    private final BooleanValue thirdPersonMode = new BooleanValue(this, "ThirdPersonMode", false);
    private final TimeHelper timeHelper = new TimeHelper();
    public float strafeYaw;
-   public C_74425583 target = null;
+   public LivingEntity target = null;
    private Object[] sortedTargets;
    private boolean strafeLeft;
    private boolean active = false;
@@ -68,102 +69,100 @@ public class TargetStrafe extends Module implements MoveListener, MoveInputListe
       boolean flag3 = this.conditionsToTargetStrafe.getSelectedValue().equals("OnlyWhileSpeedEnabled") && ClientManagers.moduleManager.speed.isToggled();
       boolean flag4 = this.conditionsToTargetStrafe.getSelectedValue().equals("OnlyWhileSpeedOrFlyEnabled")
          && (ClientManagers.moduleManager.speed.isToggled() || ClientManagers.moduleManager.fly.isToggled());
-      if ((mc.f_58088711.f_94470987.m_70603120() || !this.onlyWhileSpace.getValue())
+      if ((mc.options.jumpKey.isPressed() || !this.onlyWhileSpace.getValue())
          && !ClientManagers.moduleManager.scaffold.isToggled()
          && (flag || flag4 || flag3 || flag2)) {
          if (this.killAuraTarget.getValue()) {
             this.target = CombatTargetUtil.getActiveTarget();
          } else {
-            this.sortedTargets = mc.f_26407825
-               .f_97717459
-               .stream()
+            this.sortedTargets = ((java.util.List<net.minecraft.entity.Entity>)(java.util.List)mc.world.entities).stream()
                .filter(
                   entity -> {
-                     if (entity instanceof C_74425583) {
-                        if (!mc.f_28396371.m_52308176(entity)) {
+                     if (entity instanceof LivingEntity) {
+                        if (!mc.player.canSee((Entity)entity)) {
                            return false;
                         }
 
-                        if (entity.m_69151229() || ((C_74425583)entity).f_74213954 > 1) {
+                        if (entity.isInvisible() || ((LivingEntity)entity).deathTicks > 1) {
                            return false;
                         }
 
-                        if (entity.f_41909716 < 1) {
+                        if (entity.ticks < 1) {
                            return false;
                         }
 
-                        if (entity instanceof C_40996800 && ClientManagers.moduleManager.teams.isTeammate(entity)) {
+                        if (entity instanceof PlayerEntity && ClientManagers.moduleManager.teams.isTeammate((Entity)entity)) {
                            return false;
                         }
 
-                        if (entity instanceof C_40996800
-                           && (entity.m_98997855().equals("§aShop") || entity.m_98997855().equals("SHOP") || entity.m_98997855().equals("UPGRADES"))) {
+                        if (entity instanceof PlayerEntity
+                           && (entity.getName().equals("§aShop") || entity.getName().equals("SHOP") || entity.getName().equals("UPGRADES"))) {
                            return false;
                         }
 
-                        if (entity.f_42219270) {
+                        if (entity.removed) {
                            return false;
                         }
 
-                        if (entity instanceof C_40996800 && ClientManagers.moduleManager.antiBot.isBot(entity)) {
+                        if (entity instanceof PlayerEntity && ClientManagers.moduleManager.antiBot.isBot((Entity)entity)) {
                            return false;
                         }
 
-                        if (entity instanceof C_40996800
+                        if (entity instanceof PlayerEntity
                            && !ClientManagers.moduleManager.midClick.autoUnfriendTriggered
                            && ClientManagers.moduleManager.midClick.isFriend(entity)) {
                            return false;
                         }
                      }
 
-                     return entity instanceof C_74425583 && entity != mc.f_28396371 && mc.f_28396371.m_22973163(entity) < 7.0F;
+                     return entity instanceof LivingEntity && entity != mc.player && mc.player.distanceTo((Entity)entity) < 7.0F;
                   }
                )
-               .sorted(Comparator.comparingDouble(entity2 -> mc.f_28396371.m_22973163(entity2)))
+               .sorted(Comparator.comparingDouble(entity2 -> mc.player.distanceTo((Entity)entity2)))
                .toArray();
             if (this.sortedTargets.length > 0) {
-               this.target = (C_74425583)this.sortedTargets[0];
+               this.target = (LivingEntity)this.sortedTargets[0];
             }
          }
 
-         if (this.target != null && !mc.f_28396371.m_05676876()) {
+         if (this.target != null && !mc.player.isClimbing()) {
             if (!this.active) {
-               this.previousThirdPersonView = mc.f_58088711.f_33865429;
+               this.previousThirdPersonView = mc.options.perspective;
             }
 
             this.active = true;
             if (this.thirdPersonMode.getValue()) {
-               mc.f_58088711.f_33865429 = 1;
+               mc.options.perspective = 1;
             }
 
-            if (mc.f_28396371.f_92990329.f_54482307 > 0.0F) {
+            if (mc.player.input.movementSideways > 0.0F) {
                this.strafeLeft = false;
-            } else if (mc.f_28396371.f_92990329.f_54482307 < 0.0F) {
+            } else if (mc.player.input.movementSideways < 0.0F) {
                this.strafeLeft = true;
             }
 
-            C_81592558 block = mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 2.0, mc.f_28396371.f_97691941).m_41958956();
-            if (mc.f_28396371.f_76585361) {
+            Block block = mc.world.getBlockState(mc.player.x, mc.player.y - 2.0, mc.player.z).getBlock();
+            if (mc.player.collidingHorizontally) {
                this.strafeLeft = !this.strafeLeft;
             }
 
-            if (block instanceof C_63816781 && !mc.f_28396371.f_47825615 && this.timeHelper.reached(300L)) {
+            if (block instanceof AirBlock && !mc.player.onGround && this.timeHelper.reached(300L)) {
                this.strafeLeft = !this.strafeLeft;
                this.timeHelper.reset();
             }
 
             double value = this.radius.getValue();
             RotationUtil rotationUtil = new RotationUtil();
-            float rotationPitch = mc.f_28396371.f_03549461;
-            float rotationYaw = mc.f_28396371.f_80130373;
+            float rotationPitch = mc.player.pitch;
+            float rotationYaw = mc.player.yaw;
             double yaw = rotationUtil.faceEntityEyes(this.target, rotationYaw, rotationPitch, false).yaw;
             yaw += (this.strafeLeft ? -1 : 1) * 45;
             double d = Math.toRadians(yaw);
-            double d2 = this.target.f_78826675 + Math.sin(d) * value;
-            double d3 = this.target.f_97691941 - Math.cos(d) * value;
-            float rotationPitch2 = mc.f_28396371.f_03549461;
-            float rotationYaw2 = mc.f_28396371.f_80130373;
-            this.strafeYaw = rotationUtil.faceCoordinates(d2, this.target.f_31030949, d3, rotationYaw2, rotationPitch2, false).yaw;
+            double d2 = this.target.x + Math.sin(d) * value;
+            double d3 = this.target.z - Math.cos(d) * value;
+            float rotationPitch2 = mc.player.pitch;
+            float rotationYaw2 = mc.player.yaw;
+            this.strafeYaw = rotationUtil.faceCoordinates(d2, this.target.y, d3, rotationYaw2, rotationPitch2, false).yaw;
             if (this.autoStrafe.getValue()) {
                MoveUtil.strafe();
             }
@@ -193,7 +192,7 @@ public class TargetStrafe extends Module implements MoveListener, MoveInputListe
    private void restoreThirdPersonView() {
       if (this.active) {
          if (this.thirdPersonMode.getValue()) {
-            mc.f_58088711.f_33865429 = this.previousThirdPersonView;
+            mc.options.perspective = this.previousThirdPersonView;
          }
 
          this.active = false;

@@ -5,21 +5,21 @@ import java.util.HashMap;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.rotation.EntityBoundsUtil;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class CombatOptimizationUtil implements MC {
-   public static C_94584382 getPredictedEntityPosition(C_42232651 entity) {
-      if (entity instanceof C_74425583) {
-         C_74425583 entity2 = (C_74425583)entity;
-         return entity2.f_30673679 > 0
-            ? new C_94584382(
-               entity2.f_78826675 + (entity2.f_50328601 - entity2.f_78826675) / entity2.f_30673679,
-               entity2.f_31030949 + (entity2.f_76898687 - entity2.f_31030949) / entity2.f_30673679,
-               entity2.f_97691941 + (entity2.f_20716028 - entity2.f_97691941) / entity2.f_30673679
+   public static Vec3d getPredictedEntityPosition(Entity entity) {
+      if (entity instanceof LivingEntity) {
+         LivingEntity entity2 = (LivingEntity)entity;
+         return entity2.lerpSteps > 0
+            ? new Vec3d(
+               entity2.x + (entity2.lerpX - entity2.x) / entity2.lerpSteps,
+               entity2.y + (entity2.lerpY - entity2.y) / entity2.lerpSteps,
+               entity2.z + (entity2.lerpZ - entity2.z) / entity2.lerpSteps
             )
             : entity.getInterpolatedPos(1.0F);
       } else {
@@ -38,26 +38,22 @@ public class CombatOptimizationUtil implements MC {
       return (int)Math.ceil(Math.max(d3, d4));
    }
 
-   public static boolean shouldReduceSprintKnockback(C_42232651 entity, float f) {
-      C_94584382 vec = PlayerUtil.predictNextTickWithAttack(true, entity, f).m_88858529(0.0, mc.f_28396371.m_75246573(), 0.0);
-      C_94584382 vec2 = PlayerUtil.predictNextTickWithAttack(false, entity, f).m_88858529(0.0, mc.f_28396371.m_75246573(), 0.0);
-      float collisionBorderSize = entity.m_27118460();
-      C_82690114 box = EntityBoundsUtil.createPlayerBoundingBox(getPredictedEntityPosition(entity), false)
-         .m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-      C_94584382 vec4 = new C_94584382(
-         C_45510667.m_07556073(vec.f_96140729, box.f_87518512, box.f_89130367),
-         C_45510667.m_07556073(vec.f_95060918, box.f_80314167, box.f_98553650),
-         C_45510667.m_07556073(vec.f_88390642, box.f_85940458, box.f_24562106)
+   public static boolean shouldReduceSprintKnockback(Entity entity, float f) {
+      Vec3d vec = PlayerUtil.predictNextTickWithAttack(true, entity, f).add(0.0, mc.player.getEyeHeight(), 0.0);
+      Vec3d vec2 = PlayerUtil.predictNextTickWithAttack(false, entity, f).add(0.0, mc.player.getEyeHeight(), 0.0);
+      float collisionBorderSize = entity.getPickRadius();
+      Box box = EntityBoundsUtil.createPlayerBoundingBox(getPredictedEntityPosition(entity), false)
+         .grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+      Vec3d vec4 = new Vec3d(
+         MathHelper.clamp(vec.x, box.minX, box.maxX), MathHelper.clamp(vec.y, box.minY, box.maxY), MathHelper.clamp(vec.z, box.minZ, box.maxZ)
       );
-      C_94584382 vec5 = new C_94584382(
-         C_45510667.m_07556073(vec2.f_96140729, box.f_87518512, box.f_89130367),
-         C_45510667.m_07556073(vec2.f_95060918, box.f_80314167, box.f_98553650),
-         C_45510667.m_07556073(vec2.f_88390642, box.f_85940458, box.f_24562106)
+      Vec3d vec5 = new Vec3d(
+         MathHelper.clamp(vec2.x, box.minX, box.maxX), MathHelper.clamp(vec2.y, box.minY, box.maxY), MathHelper.clamp(vec2.z, box.minZ, box.maxZ)
       );
-      return vec.m_74339345(vec4) >= vec2.m_74339345(vec5);
+      return vec.distanceTo(vec4) >= vec2.distanceTo(vec5);
    }
 
-   public static int chooseOptimalClickCount(ArrayList<Integer> list, int n, double d, double d2) {
+   public static int chooseOptimalClickCount(ArrayList list, int n, double d, double d2) {
       double d3 = d2 / 20.0;
       int n2 = (Integer)list.get(0);
       int n3 = computeMaxZeroTicks(list.size(), d, d3);
@@ -68,7 +64,7 @@ public class CombatOptimizationUtil implements MC {
       double d4 = 0.0;
       double d5 = 0.0;
 
-      for (int n8 : list) {
+      for (int n8 : (Iterable<Integer>)(Iterable)list) {
          switch (n8) {
             case 0:
                n4++;
@@ -101,14 +97,14 @@ public class CombatOptimizationUtil implements MC {
 
       d4 = (double)n7 / list.size();
 
-      for (int n9 : list) {
+      for (int n9 : (Iterable<Integer>)(Iterable)list) {
          d5 += Math.pow(n9 - d4, 2.0);
       }
 
       d5 = Math.sqrt(d5 / list.size());
       n3++;
-      ArrayList<Integer> list2 = new ArrayList();
-      HashMap<Integer, Object> map = new HashMap();
+      ArrayList list2 = new ArrayList();
+      HashMap map = new HashMap();
 
       for (int i = 0; i < 3; i++) {
          if (i != 0 || n4 < n3) {
@@ -128,7 +124,7 @@ public class CombatOptimizationUtil implements MC {
             double d6 = (double)n7 / list.size();
             double d7 = 0.0;
 
-            for (int n10 : list) {
+            for (int n10 : (Iterable<Integer>)(Iterable)list) {
                d7 += Math.pow(n10 - d6, 2.0);
             }
 
@@ -173,7 +169,7 @@ public class CombatOptimizationUtil implements MC {
          int n11 = 1;
          boolean flag = true;
 
-         for (int n12 : map.keySet()) {
+         for (int n12 : (Iterable<Integer>)(Iterable)map.keySet()) {
             double d11 = (Double)map.get(n12);
             if (d11 > 0.0 && d11 > d10) {
                d10 = d11;
@@ -188,7 +184,7 @@ public class CombatOptimizationUtil implements MC {
 
          return n11;
       } else {
-         ArrayList<Integer> list3 = new ArrayList();
+         ArrayList list3 = new ArrayList();
          if (list2.size() > 1) {
             for (int j = 0; j < list2.size(); j++) {
                int n13 = (Integer)list2.get(j);
@@ -198,14 +194,14 @@ public class CombatOptimizationUtil implements MC {
             }
          }
 
-         for (int n14 : list2) {
+         for (int n14 : (Iterable<Integer>)(Iterable)list2) {
             if (n14 != 0 || list2.size() == 1) {
                list3.add(n14);
             }
          }
 
          if (list3.size() > 1) {
-            for (int n15 : list3) {
+            for (int n15 : (Iterable<Integer>)(Iterable)list3) {
                if (n2 != n15) {
                   return n15;
                }

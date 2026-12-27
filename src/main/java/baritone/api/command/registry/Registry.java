@@ -11,35 +11,35 @@ import java.util.Spliterators;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
-public class Registry<T> {
-   private final Deque<T> entries = new LinkedList();
-   private final Set<T> registered = new HashSet();
-   public final Collection<T> registry = Collections.unmodifiableCollection(this.entries);
+public class Registry {
+   private final Deque entries = new LinkedList();
+   private final Set registered = new HashSet();
+   public final Collection registry = Collections.unmodifiableCollection(this.entries);
 
-   public boolean registered(T obj) {
+   public boolean registered(Object obj) {
       return this.registered.contains(obj);
    }
 
-   public void unregister(T obj) {
+   public void unregister(Object obj) {
       if (this.registered(obj)) {
          this.entries.remove(obj);
          this.registered.remove(obj);
       }
    }
 
-   public Iterator<T> iterator() {
+   public Iterator iterator() {
       return this.entries.iterator();
    }
 
-   public Stream<T> stream() {
+   public Stream stream() {
       return this.entries.stream();
    }
 
-   public Stream<T> descendingStream() {
-      return StreamSupport.stream(Spliterators.spliterator(this.descendingIterator(), (long)this.entries.size(), 16448), false);
+   public Stream descendingStream() {
+      return StreamSupport.stream(Spliterators.spliterator(this.descendingIterator(), this.entries.size(), 16448), false);
    }
 
-   public boolean register(T obj) {
+   public boolean register(Object obj) {
       if (!this.registered(obj)) {
          this.entries.addFirst(obj);
          this.registered.add(obj);
@@ -49,7 +49,7 @@ public class Registry<T> {
       }
    }
 
-   public Iterator<T> descendingIterator() {
+   public Iterator descendingIterator() {
       return this.entries.descendingIterator();
    }
 }

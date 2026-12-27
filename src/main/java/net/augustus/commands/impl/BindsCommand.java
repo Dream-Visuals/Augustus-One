@@ -18,7 +18,7 @@ public class BindsCommand extends Command {
 
    @Override
    public void commandAction(String[] args, String rawMessage) {
-      for (Module module : ClientManagers.moduleManager.getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
          if (module.getKeyCode() > 0) {
             StringBuilder sb = new StringBuilder().append("§c").append(module.getModuleName()).append("§7 bound to §2");
             String str2;

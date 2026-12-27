@@ -11,7 +11,7 @@ import net.augustus.modules.Module;
 import net.augustus.modules.combat.helper.MurderWeaponSlotUtil;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
-import net.minecraft.unmapped.C_21412062;
+import net.minecraft.network.packet.c2s.play.SelectSlotC2SPacket;
 
 public class SilentMurder extends Module implements AttackEntityListener, GameLoopListener, TickListener {
    private final DoubleValue tickDelay = new DoubleValue(this, "TickDelay", 10.0, 0.0, 20.0, 0);
@@ -50,8 +50,8 @@ public class SilentMurder extends Module implements AttackEntityListener, GameLo
 
    @Override
    public void onEarlyTick() {
-      if (mc.f_28396371 != null && this.previousHotbarSlot != -1 && this.timer.getValue()) {
-         mc.f_28396371.f_92520382.m_43500316(new C_21412062(this.previousHotbarSlot));
+      if (mc.player != null && this.previousHotbarSlot != -1 && this.timer.getValue()) {
+         mc.player.networkHandler.sendPacket(new SelectSlotC2SPacket(this.previousHotbarSlot));
          this.previousHotbarSlot = -1;
          if (this.usedTimerBoost) {
             if (this.bypassBalanceChecks.getValue()) {
@@ -68,13 +68,13 @@ public class SilentMurder extends Module implements AttackEntityListener, GameLo
       this.previousHotbarSlot = -1;
       int n = MurderWeaponSlotUtil.findMurderWeaponSlot();
       if (n != -1
-         && n != mc.f_28396371.f_29439708.f_13682807
-         && (this.lastAttackTick > mc.f_28396371.f_41909716 || Math.abs(mc.f_28396371.f_41909716 - this.lastAttackTick) > this.tickDelay.getValue())) {
-         this.lastAttackTick = mc.f_28396371.f_41909716;
-         this.previousHotbarSlot = mc.f_28396371.f_29439708.f_13682807;
-         mc.f_28396371.f_92520382.m_43500316(new C_21412062(n));
-         if (this.timer.getValue() && mc.getTimer().f_92994442 == 1) {
-            mc.getTimer().f_92994442 = 2;
+         && n != mc.player.inventory.selectedSlot
+         && (this.lastAttackTick > mc.player.ticks || Math.abs(mc.player.ticks - this.lastAttackTick) > this.tickDelay.getValue())) {
+         this.lastAttackTick = mc.player.ticks;
+         this.previousHotbarSlot = mc.player.inventory.selectedSlot;
+         mc.player.networkHandler.sendPacket(new SelectSlotC2SPacket(n));
+         if (this.timer.getValue() && mc.getTimer().ticksThisFrame == 1) {
+            mc.getTimer().ticksThisFrame = 2;
             this.usedTimerBoost = true;
          }
       }
@@ -84,7 +84,7 @@ public class SilentMurder extends Module implements AttackEntityListener, GameLo
    public void onPostAttackEntity() {
       if (!this.timer.getValue()) {
          if (MurderWeaponSlotUtil.findMurderWeaponSlot() != -1 && this.previousHotbarSlot != -1) {
-            mc.f_28396371.f_92520382.m_43500316(new C_21412062(this.previousHotbarSlot));
+            mc.player.networkHandler.sendPacket(new SelectSlotC2SPacket(this.previousHotbarSlot));
          }
 
          this.previousHotbarSlot = -1;

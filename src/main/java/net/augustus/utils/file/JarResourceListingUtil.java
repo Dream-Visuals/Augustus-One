@@ -13,7 +13,7 @@ import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 public class JarResourceListingUtil {
-   public static ArrayList<String> listResourceEntries(String str) {
+   public static ArrayList listResourceEntries(String str) {
       ArrayList list = new ArrayList();
 
       try {
@@ -26,68 +26,40 @@ public class JarResourceListingUtil {
          URL loc = JarResourceListingUtil.class.getProtectionDomain().getCodeSource().getLocation();
          if (loc == null) {
             return list;
-         } else {
-            File codeFile = new File(loc.toURI());
-            if (codeFile.isDirectory()) {
-               Path dir = codeFile.toPath().resolve(prefix);
-               if (Files.isDirectory(dir)) {
-                  Stream<Path> stream = Files.list(dir);
+         }
 
-                  try {
-                     stream.forEach(p -> list.add(p.getFileName().toString()));
-                  } catch (Throwable e) {
-                     if (stream != null) {
-                        try {
-                           stream.close();
-                        } catch (Throwable e2) {
-                           e2.addSuppressed(e2);
-                        }
-                     }
-
-                     throw e;
-                  }
-
-                  if (stream != null) {
-                     stream.close();
-                  }
+         File codeFile = new File(loc.toURI());
+         if (codeFile.isDirectory()) {
+            Path dir = codeFile.toPath().resolve(prefix);
+            if (Files.isDirectory(dir)) {
+               try (Stream<Path> stream = Files.list(dir)) {
+                  stream.forEach(p -> list.add(p.getFileName().toString()));
                }
-
-               return list;
-            } else {
-               if (codeFile.isFile()) {
-                  JarFile jarFile = new JarFile(codeFile);
-
-                  try {
-                     String dirPrefix = prefix + "/";
-                     Set<String> seen = new LinkedHashSet<>();
-                     Enumeration<JarEntry> entries = jarFile.entries();
-
-                     while (entries.hasMoreElements()) {
-                        String name = entries.nextElement().getName();
-                        if (name.startsWith(dirPrefix) && name.length() > dirPrefix.length()) {
-                           String rest = name.substring(dirPrefix.length());
-                           int slash = rest.indexOf(47);
-                           String child = slash >= 0 ? rest.substring(0, slash) : rest;
-                           if (!child.isEmpty() && seen.add(child)) {
-                              list.add(child);
-                           }
-                        }
-                     }
-                  } catch (Throwable e) {
-                     try {
-                        jarFile.close();
-                     } catch (Throwable e3) {
-                        e3.addSuppressed(e3);
-                     }
-
-                     throw e;
-                  }
-
-                  jarFile.close();
-               }
-
-               return list;
             }
+
+            return list;
+         } else {
+            if (codeFile.isFile()) {
+               try (JarFile jarFile = new JarFile(codeFile)) {
+                  String dirPrefix = prefix + "/";
+                  Set<String> seen = new LinkedHashSet<>();
+                  Enumeration<JarEntry> entries = jarFile.entries();
+
+                  while (entries.hasMoreElements()) {
+                     String name = entries.nextElement().getName();
+                     if (name.startsWith(dirPrefix) && name.length() > dirPrefix.length()) {
+                        String rest = name.substring(dirPrefix.length());
+                        int slash = rest.indexOf(47);
+                        String child = slash >= 0 ? rest.substring(0, slash) : rest;
+                        if (!child.isEmpty() && seen.add(child)) {
+                           list.add(child);
+                        }
+                     }
+                  }
+               }
+            }
+
+            return list;
          }
       } catch (Exception e) {
          e.printStackTrace();

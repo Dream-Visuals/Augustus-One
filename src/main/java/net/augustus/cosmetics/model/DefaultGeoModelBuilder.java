@@ -48,7 +48,7 @@ public class DefaultGeoModelBuilder implements GeoModelBuilder {
          }
       }
 
-      for (RawBoneGroup rawBoneGroup2 : rawBoneGroup.children.values()) {
+      for (RawBoneGroup rawBoneGroup2 : (Iterable<RawBoneGroup>)(Iterable)rawBoneGroup.children.values()) {
          geoBone2.childBones.add(this.constructBone(rawBoneGroup2, modelProperties, geoBone2));
       }
 
@@ -60,7 +60,7 @@ public class DefaultGeoModelBuilder implements GeoModelBuilder {
       GeoModel geoModel = new GeoModel();
       geoModel.properties = rawGeometryTree.properties;
 
-      for (RawBoneGroup rawBoneGroup : rawGeometryTree.topLevelBones.values()) {
+      for (RawBoneGroup rawBoneGroup : (Iterable<RawBoneGroup>)(Iterable)rawGeometryTree.topLevelBones.values()) {
          GeoBone geoBone = (GeoBone)null;
          ModelProperties properties = rawGeometryTree.properties;
          geoModel.topLevelBones.add(this.constructBone(rawBoneGroup, properties, geoBone));

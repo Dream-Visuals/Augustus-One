@@ -1,108 +1,115 @@
 package wdl.gui;
 
-import fr.augustusfabric.added.GuiElementStatics;
 import java.io.IOException;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.resource.language.I18n;
 import wdl.WDL;
 import wdl.WDLPluginChannels;
 
-public class GuiWDLPermissions extends C_85740840 {
+public class GuiWDLPermissions extends Screen {
    private static final int TOP_MARGIN = 61;
    private static final int BOTTOM_MARGIN = 32;
-   private C_85125467 reloadButton;
+   private ButtonWidget reloadButton;
    private int refreshTicks = -1;
-   private final C_85740840 parent;
+   private final Screen parent;
    private TextList list;
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
       if (this.list != null) {
-         this.list.m_60498464(mouseX, mouseY, partialTicks);
-         GuiElementStatics.drawCenteredString(this.f_11884601, "Permission info", this.f_05230747 / 2, 8, 16777215);
+         this.list.render(mouseX, mouseY, partialTicks);
+         drawCenteredString(this.textRenderer, "Permission info", this.width / 2, 8, 16777215);
          if (!WDLPluginChannels.hasPermissions()) {
-            GuiElementStatics.drawCenteredString(
-               this.f_11884601,
+            drawCenteredString(
+               this.textRenderer,
                "No permissions received; defaulting to everything enabled.",
-               this.f_05230747 / 2,
-               (this.f_07021018 - 32 - 23) / 2 + 23 - this.f_11884601.f_30706543 / 2,
+               this.width / 2,
+               (this.height - 32 - 23) / 2 + 23 - this.textRenderer.fontHeight / 2,
                16777215
             );
          }
 
-         super.m_93956703(mouseX, mouseY, partialTicks);
+         super.render(mouseX, mouseY, partialTicks);
       }
    }
 
-   public void m_47002234() {
+   @Override
+   public void removed() {
       WDL.saveProps();
    }
 
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      this.list.m_29843171(mouseX, mouseY, mouseButton);
-      super.m_23755539(mouseX, mouseY, mouseButton);
+   @Override
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      this.list.mouseClicked(mouseX, mouseY, mouseButton);
+      super.mouseClicked(mouseX, mouseY, mouseButton);
    }
 
-   public void m_47537840(int mouseX, int mouseY, int state) {
-      if (!this.list.m_33824159(mouseX, mouseY, state)) {
-         super.m_47537840(mouseX, mouseY, state);
+   @Override
+   public void mouseReleased(int mouseX, int mouseY, int state) {
+      if (!this.list.mouseReleased(mouseX, mouseY, state)) {
+         super.mouseReleased(mouseX, mouseY, state);
       }
    }
 
-   public void m_30778170(C_85125467 button) {
-      if (button.f_92999450 == 1) {
-         button.f_89460239 = false;
-         button.f_35112386 = "Refershing...";
+   @Override
+   public void buttonClicked(ButtonWidget button) throws IOException {
+      if (button.id == 1) {
+         button.active = false;
+         button.message = "Refershing...";
          this.refreshTicks = 50;
       }
 
-      if (button.f_92999450 == 100) {
-         C_85740840 parent2 = this.parent;
-         this.f_78495264.m_52715402(parent2);
+      if (button.id == 100) {
+         Screen parent2 = this.parent;
+         this.minecraft.openScreen(parent2);
       }
 
-      if (button.f_92999450 == 200) {
+      if (button.id == 200) {
       }
 
-      if (button.f_92999450 == 201) {
-         this.f_78495264.m_52715402(new GuiWDLPermissionRequest(this.parent));
+      if (button.id == 201) {
+         this.minecraft.openScreen(new GuiWDLPermissionRequest(this.parent));
       }
 
-      if (button.f_92999450 == 202) {
-         this.f_78495264.m_52715402(new GuiWDLChunkOverrides(this.parent));
+      if (button.id == 202) {
+         this.minecraft.openScreen(new GuiWDLChunkOverrides(this.parent));
       }
    }
 
-   public void m_53520780() {
+   @Override
+   public void tick() {
       if (this.refreshTicks > 0) {
          this.refreshTicks--;
       } else if (this.refreshTicks == 0) {
-         this.m_41805697();
+         this.init();
          this.refreshTicks = -1;
       }
    }
 
-   public GuiWDLPermissions(C_85740840 screen) {
+   public GuiWDLPermissions(Screen screen) {
       this.parent = screen;
    }
 
-   public void m_29921564() {
-      super.m_29921564();
-      this.list.m_97643239();
+   @Override
+   public void handleMouse() throws IOException {
+      super.handleMouse();
+      this.list.handleMouse();
    }
 
-   public void m_41805697() {
-      this.f_78519977.clear();
-      this.f_78519977.add(new C_85125467(100, this.f_05230747 / 2 - 100, this.f_07021018 - 29, C_38554624.m_54126296("gui.done")));
-      this.f_78519977.add(new C_85125467(200, this.f_05230747 / 2 - 155, 39, 100, 20, C_38554624.m_54126296("wdl.gui.permissions.current")));
+   @Override
+   public void init() {
+      this.buttons.clear();
+      this.buttons.add(new ButtonWidget(100, this.width / 2 - 100, this.height - 29, I18n.translate("gui.done", new Object[0])));
+      this.buttons.add(new ButtonWidget(200, this.width / 2 - 155, 39, 100, 20, I18n.translate("wdl.gui.permissions.current", new Object[0])));
       if (WDLPluginChannels.canRequestPermissions()) {
-         this.f_78519977.add(new C_85125467(201, this.f_05230747 / 2 - 50, 39, 100, 20, C_38554624.m_54126296("wdl.gui.permissions.request")));
-         this.f_78519977.add(new C_85125467(202, this.f_05230747 / 2 + 55, 39, 100, 20, C_38554624.m_54126296("wdl.gui.permissions.overrides")));
+         this.buttons.add(new ButtonWidget(201, this.width / 2 - 50, 39, 100, 20, I18n.translate("wdl.gui.permissions.request", new Object[0])));
+         this.buttons.add(new ButtonWidget(202, this.width / 2 + 55, 39, 100, 20, I18n.translate("wdl.gui.permissions.overrides", new Object[0])));
       }
 
-      this.reloadButton = new C_85125467(1, this.f_05230747 / 2 + 5, 18, 150, 20, "Reload permissions");
-      this.f_78519977.add(this.reloadButton);
-      this.list = new TextList(this.f_78495264, this.f_05230747, this.f_07021018, 61, 32);
+      this.reloadButton = new ButtonWidget(1, this.width / 2 + 5, 18, 150, 20, "Reload permissions");
+      this.buttons.add(this.reloadButton);
+      this.list = new TextList(this.minecraft, this.width, this.height, 61, 32);
       this.list.addLine("§c§lThis is a work in progress.");
       if (WDLPluginChannels.hasPermissions()) {
          this.list.addBlankLine();

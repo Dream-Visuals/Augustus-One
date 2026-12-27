@@ -1,7 +1,5 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.compat.optifine.Config;
-import fr.augustusfabric.compat.optifine.Shaders;
 import java.awt.Color;
 import java.util.List;
 import net.augustus.Augustus;
@@ -30,18 +28,20 @@ import net.augustus.utils.pathfinding.PathBlockPos;
 import net.augustus.utils.pathfinding.PathNode;
 import net.augustus.utils.pathfinding.TimedAStarPathFinder;
 import net.augustus.utils.rotation.RayTraceUtil;
-import net.minecraft.unmapped.C_06774341;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_93816630;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.Vec3i;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
+import fr.augustusfabric.compat.optifine.Config;
+import fr.augustusfabric.compat.optifine.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class Pathfinder extends Module implements RenderListener, TickListener, KeyListener {
@@ -61,16 +61,16 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
    private final KeybindSetting resetPickedTarget;
    private final ColorSetting pathColor;
    private final ColorSetting targetColor;
-   private C_42232651 autoTargetEntity;
+   private Entity autoTargetEntity;
    private java.util.ArrayList currentPath;
    private java.util.ArrayList previousPath;
    private java.util.ArrayList activePathJobs;
-   private C_42232651 pickedTargetEntity;
+   private Entity pickedTargetEntity;
    private PathBlockPos pickedTargetBlock;
-   private C_82690114 pickedBlockFaceBox;
+   private Box pickedBlockFaceBox;
    private int searchCooldownTicks;
    private TopKSelector topKSelector;
-   private C_94584382 searchOriginPos;
+   private Vec3d searchOriginPos;
 
    public Pathfinder() {
       super("Pathfinder", "Pfadfinder", Color.RED, Categorys.RENDER);
@@ -79,8 +79,9 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       BooleanValue booleanValue = autoTarget22;
       this.targetSelectionSettings = targetSelectionSettings2.withVisibility(() -> booleanValue.getValue());
       BooleanValue booleanValue2 = new BooleanValue(this, "Choose Target By Path Length", true, this.autoTarget);
-      final BooleanValue autoTarget23 = this.autoTarget2;
-      this.chooseTargetByPathLength = (BooleanValue)booleanValue2.withVisibility(() -> autoTarget23.getValue());
+      autoTarget22 = this.autoTarget2;
+      BooleanValue booleanValue3 = autoTarget22;
+      this.chooseTargetByPathLength = (BooleanValue)booleanValue2.withVisibility(() -> booleanValue3.getValue());
       DoubleValue maxConsideredTargetsSetting = new DoubleValue(this, "Max considered Targets", 2.0, 2.0, 5.0, 0, this.autoTarget);
       SettingVisibilityCondition condition3 = () -> this.autoTarget2.getValue() && this.chooseTargetByPathLength.getValue();
       this.maxConsideredTargets = maxConsideredTargetsSetting.visibleWhen(condition3);
@@ -98,8 +99,9 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       this.maxFallHeight = new DoubleValue(this, "Max Fall Height", 255.0, 1.0, 255.0, 0);
       this.discourageFalldamage = new BooleanValue(this, "Discourage Falldamage", false);
       DoubleValue discourageFalldamageFactor2 = new DoubleValue(this, "Discourage Falldamage Factor", 90.0, 1.0, 100.0, 0);
-      final BooleanValue discourageFalldamage2 = this.discourageFalldamage;
-      this.discourageFalldamageFactor = discourageFalldamageFactor2.visibleWhen(() -> discourageFalldamage2.getValue());
+      autoTarget22 = this.discourageFalldamage;
+      BooleanValue booleanValue5 = autoTarget22;
+      this.discourageFalldamageFactor = discourageFalldamageFactor2.visibleWhen(() -> booleanValue5.getValue());
       this.autoTargetEntity = null;
       this.currentPath = null;
       this.previousPath = null;
@@ -139,15 +141,15 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
 
    @Override
    public void onPostTick() {
-      if (mc.f_28396371 != null && mc.f_26407825 != null) {
+      if (mc.player != null && mc.world != null) {
          this.previousPath = null;
          if (this.currentPath != null) {
-            C_94584382 vec = (C_94584382)this.currentPath.get(0);
-            double d = (vec.f_96140729 + 0.5 - mc.f_28396371.f_78826675) * (vec.f_96140729 + 0.5 - mc.f_28396371.f_78826675)
-               + (vec.f_95060918 - mc.f_28396371.f_31030949) * (vec.f_95060918 - mc.f_28396371.f_31030949)
-               + (vec.f_88390642 + 0.5 - mc.f_28396371.f_97691941) * (vec.f_88390642 + 0.5 - mc.f_28396371.f_97691941);
+            Vec3d vec = (Vec3d)this.currentPath.get(0);
+            double d = (vec.x + 0.5 - mc.player.x) * (vec.x + 0.5 - mc.player.x)
+               + (vec.y - mc.player.y) * (vec.y - mc.player.y)
+               + (vec.z + 0.5 - mc.player.z) * (vec.z + 0.5 - mc.player.z);
             if (d <= 1.0 && this.pickedTargetBlock != null
-               || this.pickedTargetEntity != null && mc.f_26407825.m_99124674(this.pickedTargetEntity.m_27036738()) == null) {
+               || this.pickedTargetEntity != null && mc.world.getEntity(this.pickedTargetEntity.getNetworkId()) == null) {
                this.currentPath = null;
                this.autoTargetEntity = null;
                this.pickedTargetBlock = null;
@@ -206,7 +208,7 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
          this.autoTargetEntity = null;
       } else if (!list.isEmpty()) {
          java.util.ArrayList list4 = null;
-         C_42232651 entity = null;
+         Entity entity = null;
          double positiveinfinity = Double.POSITIVE_INFINITY;
 
          for (int j = 0; j < list.size(); j++) {
@@ -216,7 +218,7 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
                if (gCost < positiveinfinity) {
                   positiveinfinity = gCost;
                   list4 = list5;
-                  entity = (C_42232651)list2.get(j);
+                  entity = (Entity)list2.get(j);
                }
             }
          }
@@ -228,11 +230,11 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       }
    }
 
-   private java.util.ArrayList convertPathNodesToVec3(java.util.ArrayList<PathNode> list) {
+   private java.util.ArrayList convertPathNodesToVec3(java.util.ArrayList list) {
       java.util.ArrayList list2 = new java.util.ArrayList(list.size());
 
-      for (PathNode pathNode : list) {
-         list2.add(new C_94584382(pathNode.getPos().x + 0.5, pathNode.getPos().y, pathNode.getPos().z + 0.5));
+      for (PathNode pathNode : (Iterable<PathNode>)(Iterable)list) {
+         list2.add(new Vec3d(pathNode.getPos().x + 0.5, pathNode.getPos().y, pathNode.getPos().z + 0.5));
       }
 
       return list2;
@@ -245,18 +247,14 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
 
    private void startPathSearch() {
       this.activePathJobs.clear();
-      C_94584382 interpolatedPos = mc.f_28396371.getInterpolatedPos(1.0F);
-      PathBlockPos pathBlockPos = new PathBlockPos(
-         (int)Math.floor(interpolatedPos.f_96140729), (int)Math.floor(interpolatedPos.f_95060918), (int)Math.floor(interpolatedPos.f_88390642)
-      );
+      Vec3d interpolatedPos = mc.player.getInterpolatedPos(1.0F);
+      PathBlockPos pathBlockPos = new PathBlockPos((int)Math.floor(interpolatedPos.x), (int)Math.floor(interpolatedPos.y), (int)Math.floor(interpolatedPos.z));
       PathBlockPos pathBlockPos2 = null;
-      C_42232651 entity = null;
+      Entity entity = null;
       boolean flag = false;
       if (this.pickedTargetEntity != null) {
-         C_94584382 interpolatedPos2 = this.pickedTargetEntity.getInterpolatedPos(1.0F);
-         pathBlockPos2 = new PathBlockPos(
-            (int)Math.floor(interpolatedPos2.f_96140729), (int)Math.floor(interpolatedPos2.f_95060918), (int)Math.floor(interpolatedPos2.f_88390642)
-         );
+         Vec3d interpolatedPos2 = this.pickedTargetEntity.getInterpolatedPos(1.0F);
+         pathBlockPos2 = new PathBlockPos((int)Math.floor(interpolatedPos2.x), (int)Math.floor(interpolatedPos2.y), (int)Math.floor(interpolatedPos2.z));
       } else if (this.pickedTargetBlock != null) {
          pathBlockPos2 = this.pickedTargetBlock;
       } else if (this.autoTarget2.getValue()) {
@@ -272,11 +270,9 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
 
          entity = this.findNearestTargetEntity();
          if (entity != null) {
-            C_94584382 interpolatedPos3 = entity.getInterpolatedPos(1.0F);
-            pathBlockPos2 = new PathBlockPos(
-               (int)Math.floor(interpolatedPos3.f_96140729), (int)Math.floor(interpolatedPos3.f_95060918), (int)Math.floor(interpolatedPos3.f_88390642)
-            );
-            flag = entity instanceof C_06774341;
+            Vec3d interpolatedPos3 = entity.getInterpolatedPos(1.0F);
+            pathBlockPos2 = new PathBlockPos((int)Math.floor(interpolatedPos3.x), (int)Math.floor(interpolatedPos3.y), (int)Math.floor(interpolatedPos3.z));
+            flag = entity instanceof ItemEntity;
          }
       }
 
@@ -293,40 +289,40 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
 
    private void enqueueTopTargetPathJobs() {
       java.util.ArrayList list = new java.util.ArrayList();
-      List<? extends C_42232651> list2;
+      List list2;
       if (this.murderMystery.getValue()
          && ClientManagers.moduleManager.murdererFinder.isToggled()
          && MurderWeaponSlotUtil.findMurderWeaponSlot() == -1
          && MurderWeaponSlotUtil.findBowSlot() != -1) {
-         list2 = mc.f_26407825.f_51003174;
+         list2 = mc.world.players;
       } else {
-         list2 = mc.f_26407825.f_97717459;
+         list2 = mc.world.entities;
       }
 
       boolean flag = this.murderMystery.getValue()
          && ClientManagers.moduleManager.murdererFinder.isToggled()
          && MurderWeaponSlotUtil.findMurderWeaponSlot() == -1;
 
-      for (C_42232651 entity : list2) {
+      for (Entity entity : (Iterable<Entity>)(Iterable)list2) {
          if (this.isValidTargetEntity(entity, flag)) {
             list.add(entity);
          }
       }
 
-      java.util.ArrayList<ScoredTargetEntity> list3 = this.selectNearestTargets(list, (int)this.maxConsideredTargets.getValue(true));
+      java.util.ArrayList list3 = this.selectNearestTargets(list, (int)this.maxConsideredTargets.getValue(true));
       boolean isToggled = Augustus.getInstance().getModuleManager().jesus.isToggled();
-      C_94584382 vec = this.searchOriginPos = mc.f_28396371.getInterpolatedPos(1.0F);
-      PathBlockPos pathBlockPos = new PathBlockPos((int)Math.floor(vec.f_96140729), (int)Math.floor(vec.f_95060918), (int)Math.floor(vec.f_88390642));
+      Vec3d vec = this.searchOriginPos = mc.player.getInterpolatedPos(1.0F);
+      PathBlockPos pathBlockPos = new PathBlockPos((int)Math.floor(vec.x), (int)Math.floor(vec.y), (int)Math.floor(vec.z));
       this.activePathJobs.clear();
 
-      for (ScoredTargetEntity scoredTargetEntity : list3) {
+      for (ScoredTargetEntity scoredTargetEntity : (Iterable<ScoredTargetEntity>)(Iterable)list3) {
          PathBlockPos pathBlockPos2 = new PathBlockPos(
-            (int)Math.floor(ScoredTargetEntity.getEntity(scoredTargetEntity).f_78826675),
-            (int)Math.floor(ScoredTargetEntity.getEntity(scoredTargetEntity).f_31030949),
-            (int)Math.floor(ScoredTargetEntity.getEntity(scoredTargetEntity).f_97691941)
+            (int)Math.floor(ScoredTargetEntity.getEntity(scoredTargetEntity).x),
+            (int)Math.floor(ScoredTargetEntity.getEntity(scoredTargetEntity).y),
+            (int)Math.floor(ScoredTargetEntity.getEntity(scoredTargetEntity).z)
          );
          TimedAStarPathFinder timedAStarPathFinder = this.createPathFinder(
-            pathBlockPos, pathBlockPos2, isToggled, ScoredTargetEntity.getEntity(scoredTargetEntity) instanceof C_06774341
+            pathBlockPos, pathBlockPos2, isToggled, ScoredTargetEntity.getEntity(scoredTargetEntity) instanceof ItemEntity
          );
          this.activePathJobs.add(new EntityPathJob(this, timedAStarPathFinder, ScoredTargetEntity.getEntity(scoredTargetEntity)));
       }
@@ -345,25 +341,25 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       return timedAStarPathFinder;
    }
 
-   private java.util.ArrayList interpolatePathNodes(java.util.ArrayList<PathNode> list) {
+   private java.util.ArrayList interpolatePathNodes(java.util.ArrayList list) {
       java.util.ArrayList list2 = new java.util.ArrayList(list.size());
-      C_94584382 vec = null;
+      Vec3d vec = null;
 
-      for (PathNode pathNode : list) {
-         C_94584382 vec2 = new C_94584382(pathNode.getPos().x, pathNode.getPos().y, pathNode.getPos().z);
+      for (PathNode pathNode : (Iterable<PathNode>)(Iterable)list) {
+         Vec3d vec2 = new Vec3d(pathNode.getPos().x, pathNode.getPos().y, pathNode.getPos().z);
          double d;
-         if (vec != null && (d = vec.m_07468360(vec2)) > 2.0) {
+         if (vec != null && (d = vec.squaredDistanceTo(vec2)) > 2.0) {
             double d2 = Math.sqrt(d);
-            double d3 = (vec2.f_96140729 - vec.f_96140729) / d2;
-            double d4 = (vec2.f_95060918 - vec.f_95060918) / d2;
-            double d5 = (vec2.f_88390642 - vec.f_88390642) / d2;
+            double d3 = (vec2.x - vec.x) / d2;
+            double d4 = (vec2.y - vec.y) / d2;
+            double d5 = (vec2.z - vec.z) / d2;
 
             for (int i = 0; i < d2 - 1.0; i++) {
-               list2.add((vec = new C_94584382(vec.f_96140729 + d3, vec.f_95060918 + d4, vec.f_88390642 + d5)).m_88858529(0.5, 0.0, 0.5));
+               list2.add((vec = new Vec3d(vec.x + d3, vec.y + d4, vec.z + d5)).add(0.5, 0.0, 0.5));
             }
          }
 
-         list2.add(vec2.m_88858529(0.5, 0.0, 0.5));
+         list2.add(vec2.add(0.5, 0.0, 0.5));
          vec = vec2;
       }
 
@@ -373,53 +369,49 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
    @Override
    public void onRender3D(float partialTicks) {
       GL11.glPushMatrix();
-      C_37925375.m_94088189();
-      C_37925375.m_12614319(770, 771);
+      GlStateManager.enableBlend();
+      GlStateManager.blendFunc(770, 771);
       GL11.glEnable(2848);
-      C_37925375.m_21251773();
-      C_37925375.m_52015173();
-      C_37925375.m_34926523();
+      GlStateManager.disableDepthTest();
+      GlStateManager.disableTexture();
+      GlStateManager.disableAlphaTest();
       if (Config.isShaderPackLoaded()) {
          Shaders.disableTexture2D();
       }
 
-      C_37925375.m_96682108();
-      C_37925375.m_94091499(false);
+      GlStateManager.disableCull();
+      GlStateManager.depthMask(false);
       GL11.glLineWidth(2.0F);
-      GL11.glTranslated(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
+      GL11.glTranslated(
+         -mc.getEntityRenderDispatcher().getRenderPosX(), -mc.getEntityRenderDispatcher().getRenderPosY(), -mc.getEntityRenderDispatcher().getRenderPosZ()
+      );
       this.pathColor.getColorInt(0);
-      C_37925375.m_64365553(
+      GlStateManager.color4f(
          this.pathColor.getRed() / 255.0F, this.pathColor.getGreen() / 255.0F, this.pathColor.getBlue() / 255.0F, this.pathColor.getAlpha() / 255.0F
       );
       if (this.currentPath != null && !this.currentPath.isEmpty()) {
          GL11.glBegin(3);
          if (this.pickedTargetEntity != null) {
             GL11.glVertex3d(
-               MathStatisticsUtil.lerp(this.pickedTargetEntity.f_09368719, this.pickedTargetEntity.f_78826675, (double)partialTicks),
-               MathStatisticsUtil.lerp(this.pickedTargetEntity.f_93723721, this.pickedTargetEntity.f_31030949, (double)partialTicks),
-               MathStatisticsUtil.lerp(this.pickedTargetEntity.f_84066837, this.pickedTargetEntity.f_97691941, (double)partialTicks)
+               MathStatisticsUtil.lerp(this.pickedTargetEntity.prevX, this.pickedTargetEntity.x, partialTicks),
+               MathStatisticsUtil.lerp(this.pickedTargetEntity.prevY, this.pickedTargetEntity.y, partialTicks),
+               MathStatisticsUtil.lerp(this.pickedTargetEntity.prevZ, this.pickedTargetEntity.z, partialTicks)
             );
          } else if (this.autoTargetEntity != null) {
             GL11.glVertex3d(
-               MathStatisticsUtil.lerp(this.autoTargetEntity.f_09368719, this.autoTargetEntity.f_78826675, (double)partialTicks),
-               MathStatisticsUtil.lerp(this.autoTargetEntity.f_93723721, this.autoTargetEntity.f_31030949, (double)partialTicks),
-               MathStatisticsUtil.lerp(this.autoTargetEntity.f_84066837, this.autoTargetEntity.f_97691941, (double)partialTicks)
+               MathStatisticsUtil.lerp(this.autoTargetEntity.prevX, this.autoTargetEntity.x, partialTicks),
+               MathStatisticsUtil.lerp(this.autoTargetEntity.prevY, this.autoTargetEntity.y, partialTicks),
+               MathStatisticsUtil.lerp(this.autoTargetEntity.prevZ, this.autoTargetEntity.z, partialTicks)
             );
          }
 
-         double d = MathStatisticsUtil.lerp(mc.f_28396371.f_09368719, mc.f_28396371.f_78826675, (double)partialTicks);
-         double d2 = MathStatisticsUtil.lerp(mc.f_28396371.f_93723721, mc.f_28396371.f_31030949, (double)partialTicks);
-         double d3 = MathStatisticsUtil.lerp(mc.f_28396371.f_84066837, mc.f_28396371.f_97691941, (double)partialTicks);
+         double d = MathStatisticsUtil.lerp(mc.player.prevX, mc.player.x, partialTicks);
+         double d2 = MathStatisticsUtil.lerp(mc.player.prevY, mc.player.y, partialTicks);
+         double d3 = MathStatisticsUtil.lerp(mc.player.prevZ, mc.player.z, partialTicks);
          if (ClientManagers.moduleManager.freeCam.isToggled()) {
-            d = MathStatisticsUtil.lerp(
-               ClientManagers.moduleManager.freeCam.realLastTickPosX, ClientManagers.moduleManager.freeCam.realPosX, (double)partialTicks
-            );
-            d2 = MathStatisticsUtil.lerp(
-               ClientManagers.moduleManager.freeCam.realLastTickPosY, ClientManagers.moduleManager.freeCam.realPosY, (double)partialTicks
-            );
-            d3 = MathStatisticsUtil.lerp(
-               ClientManagers.moduleManager.freeCam.realLastTickPosZ, ClientManagers.moduleManager.freeCam.realPosZ, (double)partialTicks
-            );
+            d = MathStatisticsUtil.lerp(ClientManagers.moduleManager.freeCam.realLastTickPosX, ClientManagers.moduleManager.freeCam.realPosX, partialTicks);
+            d2 = MathStatisticsUtil.lerp(ClientManagers.moduleManager.freeCam.realLastTickPosY, ClientManagers.moduleManager.freeCam.realPosY, partialTicks);
+            d3 = MathStatisticsUtil.lerp(ClientManagers.moduleManager.freeCam.realLastTickPosZ, ClientManagers.moduleManager.freeCam.realPosZ, partialTicks);
          }
 
          java.util.ArrayList currentPath2 = this.currentPath;
@@ -428,7 +420,7 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
             int n = Math.min(this.currentPath.size(), this.previousPath.size());
 
             for (int i = 0; i < n; i++) {
-               currentPath2.add(((C_94584382)this.previousPath.get(i)).lerp((C_94584382)this.currentPath.get(i), partialTicks));
+               currentPath2.add(((Vec3d)this.previousPath.get(i)).lerp((Vec3d)this.currentPath.get(i), partialTicks));
             }
 
             if (n < this.currentPath.size()) {
@@ -438,26 +430,16 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
             }
          }
 
-         C_94584382 vec = null;
+         Vec3d vec = null;
          int n2 = -1;
          double positiveinfinity = Double.POSITIVE_INFINITY;
 
          for (int k = 0; k < currentPath2.size() - 1; k++) {
-            C_94584382 vec2 = (C_94584382)currentPath2.get(k);
-            C_94584382 vec3 = (C_94584382)currentPath2.get(k + 1);
-            double xCoord = vec2.f_96140729;
-            double zCoord = vec2.f_88390642;
-            C_94584382 vec4 = this.closestPointOnSegment(
-               vec3.f_96140729 - vec2.f_96140729,
-               vec3.f_95060918 - vec2.f_95060918,
-               vec3.f_88390642 - vec2.f_88390642,
-               xCoord,
-               vec2.f_95060918,
-               zCoord,
-               d,
-               d2,
-               d3
-            );
+            Vec3d vec2 = (Vec3d)currentPath2.get(k);
+            Vec3d vec3 = (Vec3d)currentPath2.get(k + 1);
+            double xCoord = vec2.x;
+            double zCoord = vec2.z;
+            Vec3d vec4 = this.closestPointOnSegment(vec3.x - vec2.x, vec3.y - vec2.y, vec3.z - vec2.z, xCoord, vec2.y, zCoord, d, d2, d3);
             double d7 = vec4.squareDistanceTo(d, d2, d3);
             if (d7 < positiveinfinity) {
                positiveinfinity = d7;
@@ -467,10 +449,10 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
          }
 
          for (int m = 0; m < currentPath2.size(); m++) {
-            C_94584382 vec5 = (C_94584382)currentPath2.get(m);
-            GL11.glVertex3d(vec5.f_96140729, vec5.f_95060918 + 0.01, vec5.f_88390642);
+            Vec3d vec5 = (Vec3d)currentPath2.get(m);
+            GL11.glVertex3d(vec5.x, vec5.y + 0.01, vec5.z);
             if (m == n2) {
-               GL11.glVertex3d(vec.f_96140729, vec.f_95060918 + 0.01, vec.f_88390642);
+               GL11.glVertex3d(vec.x, vec.y + 0.01, vec.z);
                break;
             }
          }
@@ -480,7 +462,7 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       }
 
       this.targetColor.getColorInt(0);
-      C_37925375.m_64365553(
+      GlStateManager.color4f(
          this.targetColor.getRed() / 255.0F, this.targetColor.getGreen() / 255.0F, this.targetColor.getBlue() / 255.0F, this.targetColor.getAlpha() / 255.0F
       );
       if (this.pickedTargetBlock != null) {
@@ -488,49 +470,49 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       }
 
       GL11.glPopMatrix();
-      C_37925375.m_94091499(true);
-      C_37925375.m_15324905();
-      C_37925375.m_33736929();
+      GlStateManager.depthMask(true);
+      GlStateManager.enableCull();
+      GlStateManager.enableTexture();
       if (Config.isShaderPackLoaded()) {
          Shaders.enableTexture2D();
       }
 
-      C_37925375.m_62426402();
-      C_37925375.m_72824863();
-      C_37925375.m_12614319(770, 771);
+      GlStateManager.enableDepthTest();
+      GlStateManager.disableBlend();
+      GlStateManager.blendFunc(770, 771);
       GL11.glDisable(2848);
-      C_37925375.m_65692258();
+      GlStateManager.enableAlphaTest();
    }
 
-   private C_94584382 closestPointOnSegment(double d, double d2, double d3, double d4, double d5, double d6, double d7, double d8, double d9) {
-      double d11 = C_45510667.m_07556073((d * d7 + d2 * d8 + d3 * d9 - (d * d4 + d2 * d5 + d3 * d6)) / (d * d + d2 * d2 + d3 * d3), 0.0, 1.0);
+   private Vec3d closestPointOnSegment(double d, double d2, double d3, double d4, double d5, double d6, double d7, double d8, double d9) {
+      double d11 = MathHelper.clamp((d * d7 + d2 * d8 + d3 * d9 - (d * d4 + d2 * d5 + d3 * d6)) / (d * d + d2 * d2 + d3 * d3), 0.0, 1.0);
       double d12 = d4 + d11 * d;
       double d13 = d5 + d11 * d2;
       double d14 = d6 + d11 * d3;
-      return new C_94584382(d12, d13, d14);
+      return new Vec3d(d12, d13, d14);
    }
 
-   private java.util.ArrayList selectNearestTargets(java.util.ArrayList<C_42232651> list, int n) {
+   private java.util.ArrayList selectNearestTargets(java.util.ArrayList list, int n) {
       java.util.ArrayList list2 = new java.util.ArrayList(list.size());
-      C_57778754 thePlayer = mc.f_28396371;
+      LocalClientPlayerEntity thePlayer = mc.player;
 
-      for (C_42232651 entity : list) {
-         list2.add(new ScoredTargetEntity(this, entity, entity.m_10588239(thePlayer)));
+      for (Entity entity : (Iterable<Entity>)(Iterable)list) {
+         list2.add(new ScoredTargetEntity(this, entity, entity.squaredDistanceTo(thePlayer)));
       }
 
       return this.topKSelector.selectTopK(list2, n, true);
    }
 
-   private C_42232651 findNearestTargetEntity() {
-      C_42232651 entity = null;
+   private Entity findNearestTargetEntity() {
+      Entity entity = null;
       double d = 0.0;
       boolean flag = this.murderMystery.getValue()
          && ClientManagers.moduleManager.murdererFinder.isToggled()
          && MurderWeaponSlotUtil.findMurderWeaponSlot() == -1;
 
-      for (C_42232651 entity2 : mc.f_26407825.f_97717459) {
-         if (entity2 != mc.f_28396371 && this.isValidTargetEntity(entity2, flag)) {
-            double distanceSqToEntityFloat = mc.f_28396371.getDistanceSqToEntityFloat(entity2);
+      for (Entity entity2 : (Iterable<Entity>)(Iterable)mc.world.entities) {
+         if (entity2 != mc.player && this.isValidTargetEntity(entity2, flag)) {
+            double distanceSqToEntityFloat = mc.player.getDistanceSqToEntityFloat(entity2);
             if (distanceSqToEntityFloat < d || entity == null) {
                entity = entity2;
                d = distanceSqToEntityFloat;
@@ -541,28 +523,34 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       return entity;
    }
 
-   private boolean isValidTargetEntity(C_42232651 entity, boolean flag) {
-      if (entity == mc.f_28396371) {
+   private boolean isValidTargetEntity(Entity entity, boolean flag) {
+      if (entity == mc.player) {
          return false;
-      } else if (!flag) {
-         return this.targetSelectionSettings.getTargetFilter().matches(entity);
-      } else if (MurderWeaponSlotUtil.findBowSlot() != -1 && !ClientManagers.moduleManager.murdererFinder.detectedMurderers.isEmpty()) {
-         return ClientManagers.moduleManager.murdererFinder.isMurderer(entity.m_98997855());
-      } else if (!(entity instanceof C_06774341)) {
-         return false;
-      } else {
-         C_06774341 entityItem = (C_06774341)entity;
-         return entityItem.m_93160078() != null && entityItem.m_93160078().m_23235460() == C_97448347.f_38743102;
       }
+
+      if (!flag) {
+         return this.targetSelectionSettings.getTargetFilter().matches(entity);
+      }
+
+      if (MurderWeaponSlotUtil.findBowSlot() != -1 && !ClientManagers.moduleManager.murdererFinder.detectedMurderers.isEmpty()) {
+         return ClientManagers.moduleManager.murdererFinder.isMurderer(entity.getName());
+      }
+
+      if (!(entity instanceof ItemEntity)) {
+         return false;
+      }
+
+      ItemEntity entityItem = (ItemEntity)entity;
+      return entityItem.getItem() != null && entityItem.getItem().getItem() == Items.GOLD_INGOT;
    }
 
    @Override
    public void onToggleKey(EventKey event) {
       if (event.getKeyCode() == this.pickTarget.getKeyCode()) {
-         C_24654288 hit = this.rayTracePickTarget();
-         if (hit.f_92820457 == C_25850426.f_19478796) {
-            if (hit.f_38514196 != this.pickedTargetEntity) {
-               this.pickedTargetEntity = hit.f_38514196;
+         HitResult hit = this.rayTracePickTarget();
+         if (hit.type == Type.ENTITY) {
+            if (hit.entity != this.pickedTargetEntity) {
+               this.pickedTargetEntity = hit.entity;
                this.pickedTargetBlock = null;
                this.currentPath = null;
                this.autoTargetEntity = null;
@@ -570,17 +558,13 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
                this.startPathSearch();
                this.onLateTick();
             }
-         } else if (hit.f_92820457 == C_25850426.f_13890456) {
-            C_93816630 directionVec = hit.f_72698539.m_50026159();
-            C_32594356 blockPos = hit.m_76126067();
+         } else if (hit.type == Type.BLOCK) {
+            Vec3i directionVec = hit.face.getNormal();
+            BlockPos blockPos = hit.getPos();
             this.pickedTargetBlock = new PathBlockPos(
-               blockPos.m_32364273() + directionVec.m_32364273(),
-               blockPos.m_62825721() + directionVec.m_62825721(),
-               blockPos.m_23514936() + directionVec.m_23514936()
+               blockPos.getX() + directionVec.getX(), blockPos.getY() + directionVec.getY(), blockPos.getZ() + directionVec.getZ()
             );
-            this.pickedBlockFaceBox = BlockOverlay.getFaceBoundingBox(
-               mc.f_26407825.m_77852500(blockPos).m_41958956().m_25332652(mc.f_26407825, blockPos), hit.f_72698539
-            );
+            this.pickedBlockFaceBox = BlockOverlay.getFaceBoundingBox(mc.world.getBlockState(blockPos).getBlock().getOutlineShape(mc.world, blockPos), hit.face);
             this.pickedTargetEntity = null;
             this.currentPath = null;
             this.autoTargetEntity = null;
@@ -598,27 +582,27 @@ public class Pathfinder extends Module implements RenderListener, TickListener, 
       }
    }
 
-   private C_24654288 rayTracePickTarget() {
-      double posX = mc.f_28396371.f_78826675;
-      double posY = mc.f_28396371.f_31030949;
-      double posZ = mc.f_28396371.f_97691941;
-      float rotationYaw = mc.f_28396371.f_80130373;
-      float rotationPitch = mc.f_28396371.f_03549461;
+   private HitResult rayTracePickTarget() {
+      double posX = mc.player.x;
+      double posY = mc.player.y;
+      double posZ = mc.player.z;
+      float rotationYaw = mc.player.yaw;
+      float rotationPitch = mc.player.pitch;
       boolean flag = false;
       if (ClientManagers.moduleManager.freeCam.isToggled()) {
          flag = true;
-         mc.f_28396371.f_78826675 = ClientManagers.moduleManager.freeCam.cameraPos.f_96140729;
-         mc.f_28396371.f_31030949 = ClientManagers.moduleManager.freeCam.cameraPos.f_95060918;
-         mc.f_28396371.f_97691941 = ClientManagers.moduleManager.freeCam.cameraPos.f_88390642;
+         mc.player.x = ClientManagers.moduleManager.freeCam.cameraPos.x;
+         mc.player.y = ClientManagers.moduleManager.freeCam.cameraPos.y;
+         mc.player.z = ClientManagers.moduleManager.freeCam.cameraPos.z;
          rotationYaw = ClientManagers.moduleManager.freeCam.cameraYaw;
          rotationPitch = ClientManagers.moduleManager.freeCam.cameraPitch;
       }
 
-      C_24654288 hit = RayTraceUtil.rayTrace(1.0F, rotationYaw, rotationPitch, 300.0, 300.0, 0.0);
+      HitResult hit = RayTraceUtil.rayTrace(1.0F, rotationYaw, rotationPitch, 300.0, 300.0, 0.0);
       if (flag) {
-         mc.f_28396371.f_78826675 = posX;
-         mc.f_28396371.f_31030949 = posY;
-         mc.f_28396371.f_97691941 = posZ;
+         mc.player.x = posX;
+         mc.player.y = posY;
+         mc.player.z = posZ;
       }
 
       return hit;

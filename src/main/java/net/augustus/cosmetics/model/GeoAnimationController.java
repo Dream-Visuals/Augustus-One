@@ -27,12 +27,12 @@ public class GeoAnimationController {
    private SoundKeyframeListener soundListener;
    public boolean needsAnimationReload;
    public GeoAnimationState animationState = GeoAnimationState.Stopped;
-   public static List<GeoModelFetcher> modelFetchers = new ArrayList();
+   public static List modelFetchers = new ArrayList();
    public double animationSpeed;
    private final HashMap boneSnapshots;
    public double transitionLengthTicks;
    private boolean justStopped;
-   public Queue<GeoAnimation> animationQueue;
+   public Queue animationQueue;
    private GeoParticleKeyframeListener particleListener;
    public GeoAnimation currentAnimation;
    private final String name;
@@ -68,7 +68,7 @@ public class GeoAnimationController {
    }
 
    private IGeoAnimatableModel getModel(GeoAnimatable geoAnimatable) {
-      for (GeoModelFetcher geoModelFetcher : modelFetchers) {
+      for (GeoModelFetcher geoModelFetcher : (Iterable<GeoModelFetcher>)(Iterable)modelFetchers) {
          IGeoAnimatableModel geoAnimatableModel = (IGeoAnimatableModel)geoModelFetcher.apply(geoAnimatable);
          if (geoAnimatableModel != null) {
             return geoAnimatableModel;
@@ -87,8 +87,8 @@ public class GeoAnimationController {
       this.executedKeyFrames.clear();
    }
 
-   private void saveSnapshotsForAnimation(GeoAnimation geoAnimation, HashMap<Object, Pair> map) {
-      for (Pair pair : map.values()) {
+   private void saveSnapshotsForAnimation(GeoAnimation geoAnimation, HashMap map) {
+      for (Pair pair : (Iterable<Pair>)(Iterable)map.values()) {
          if (geoAnimation != null
             && geoAnimation.boneAnimations != null
             && geoAnimation.boneAnimations.stream().anyMatch(obj -> ((GeoBoneAnimation)obj).boneName.equals(((IGeoBone)pair.getLeft()).getName()))) {
@@ -194,7 +194,7 @@ public class GeoAnimationController {
       modelFetchers.remove(geoModelFetcher);
    }
 
-   public HashMap<Object, GeoBoneAnimationQueue> getBoneAnimationQueues() {
+   public HashMap getBoneAnimationQueues() {
       return this.boneAnimationQueues;
    }
 
@@ -244,7 +244,7 @@ public class GeoAnimationController {
          if (geoAnimationBuilder != null && geoAnimationBuilder.getAnimationList().size() != 0) {
             if (!geoAnimationBuilder.getAnimationList().equals(this.currentAnimationBuilder.getAnimationList()) || this.shouldResetTick) {
                AtomicBoolean atomicBoolean = new AtomicBoolean(false);
-               LinkedList<GeoAnimation> list = geoAnimationBuilder.getAnimationList()
+               LinkedList list = (LinkedList)geoAnimationBuilder.getAnimationList()
                   .stream()
                   .map(obj -> this.resolveQueuedAnimation(model, atomicBoolean, (GeoQueuedAnimation)obj))
                   .collect(Collectors.toCollection(LinkedList::new));
@@ -275,7 +275,6 @@ public class GeoAnimationController {
 
    private void processCurrentAnimation(double d, double d2, MolangParser molangParser, boolean flag) {
       assert this.currentAnimation != null;
-
       if (d >= this.currentAnimation.animationLength) {
          this.resetEventKeyFrames();
          if (!this.currentAnimation.loop) {
@@ -295,7 +294,7 @@ public class GeoAnimationController {
 
       this.setAnimTime(molangParser, d);
 
-      for (GeoBoneAnimation geoBoneAnimation : this.currentAnimation.boneAnimations) {
+      for (GeoBoneAnimation geoBoneAnimation : (Iterable<GeoBoneAnimation>)(Iterable)this.currentAnimation.boneAnimations) {
          GeoBoneAnimationQueue geoBoneAnimationQueue = (GeoBoneAnimationQueue)this.boneAnimationQueues.get(geoBoneAnimation.boneName);
          if (geoBoneAnimationQueue == null) {
             if (flag) {
@@ -344,7 +343,7 @@ public class GeoAnimationController {
       }
 
       if (this.soundListener != null || this.particleListener != null || this.customInstructionListener != null) {
-         for (GeoEventKeyFrame geoEventKeyFrame : this.currentAnimation.soundKeyFrames) {
+         for (GeoEventKeyFrame geoEventKeyFrame : (Iterable<GeoEventKeyFrame>)(Iterable)this.currentAnimation.soundKeyFrames) {
             if (!this.executedKeyFrames.contains(geoEventKeyFrame) && d >= geoEventKeyFrame.getStartTick()) {
                SoundKeyframeEvent soundKeyframeEvent = new SoundKeyframeEvent(this.animatable, d, (String)geoEventKeyFrame.getEventData(), this);
                this.soundListener.playSound(soundKeyframeEvent);
@@ -352,7 +351,7 @@ public class GeoAnimationController {
             }
          }
 
-         for (GeoParticleEventKeyFrame geoParticleEventKeyFrame : this.currentAnimation.particleKeyFrames) {
+         for (GeoParticleEventKeyFrame geoParticleEventKeyFrame : (Iterable<GeoParticleEventKeyFrame>)(Iterable)this.currentAnimation.particleKeyFrames) {
             if (!this.executedKeyFrames.contains(geoParticleEventKeyFrame) && d >= geoParticleEventKeyFrame.getStartTick()) {
                ParticleKeyframeEvent particleKeyframeEvent = new ParticleKeyframeEvent(
                   this.animatable, d, geoParticleEventKeyFrame.effect, geoParticleEventKeyFrame.locator, geoParticleEventKeyFrame.script, this
@@ -362,7 +361,7 @@ public class GeoAnimationController {
             }
          }
 
-         for (GeoEventKeyFrame geoEventKeyFrame2 : this.currentAnimation.customInstructionKeyframes) {
+         for (GeoEventKeyFrame geoEventKeyFrame2 : (Iterable<GeoEventKeyFrame>)(Iterable)this.currentAnimation.customInstructionKeyframes) {
             if (!this.executedKeyFrames.contains(geoEventKeyFrame2) && d >= geoEventKeyFrame2.getStartTick()) {
                CustomInstructionKeyframeEvent event = new CustomInstructionKeyframeEvent(this.animatable, d, (String)geoEventKeyFrame2.getEventData(), this);
                this.customInstructionListener.executeInstruction(event);
@@ -405,7 +404,6 @@ public class GeoAnimationController {
       }
 
       assert d >= 0.0 : "GeckoLib: Tick was less than zero";
-
       if (this.testAnimationPredicate(geoAnimationEvent) != GeoPlayState.STOP && (this.currentAnimation != null || this.animationQueue.size() != 0)) {
          if (!this.justStartedTransition || !this.needsAnimationReload && !this.justStopped) {
             if (this.currentAnimation == null && this.animationQueue.size() != 0) {
@@ -433,7 +431,7 @@ public class GeoAnimationController {
             if (this.currentAnimation != null) {
                this.setAnimTime(molangParser, 0.0);
 
-               for (GeoBoneAnimation geoBoneAnimation : this.currentAnimation.boneAnimations) {
+               for (GeoBoneAnimation geoBoneAnimation : (Iterable<GeoBoneAnimation>)(Iterable)this.currentAnimation.boneAnimations) {
                   GeoBoneAnimationQueue geoBoneAnimationQueue = (GeoBoneAnimationQueue)this.boneAnimationQueues.get(geoBoneAnimation.boneName);
                   GeoBoneSnapshot geoBoneSnapshot = (GeoBoneSnapshot)this.boneSnapshots.get(geoBoneAnimation.boneName);
                   Optional optional = list.stream().filter(obj -> ((IGeoBone)obj).getName().equals(geoBoneAnimation.boneName)).findFirst();
@@ -443,9 +441,7 @@ public class GeoAnimationController {
                      }
                   } else {
                      GeoBoneSnapshot initialSnapshot = ((IGeoBone)optional.get()).getInitialSnapshot();
-
                      assert geoBoneSnapshot != null : "Bone snapshot was null";
-
                      GeoVectorKeyFrameList rotationKeyFrames = geoBoneAnimation.rotationKeyFrames;
                      GeoVectorKeyFrameList positionKeyFrames = geoBoneAnimation.positionKeyFrames;
                      GeoVectorKeyFrameList scaleKeyFrames = geoBoneAnimation.scaleKeyFrames;
@@ -586,10 +582,10 @@ public class GeoAnimationController {
       }
    }
 
-   private GeoKeyFrameLocation getCurrentKeyFrameLocation(List<AnimationKeyframe> list, double d) {
+   private GeoKeyFrameLocation getCurrentKeyFrameLocation(List list, double d) {
       double d2 = 0.0;
 
-      for (AnimationKeyframe animationKeyframe : list) {
+      for (AnimationKeyframe animationKeyframe : (Iterable<AnimationKeyframe>)(Iterable)list) {
          d2 += animationKeyframe.getLength();
          if (d2 > d) {
             double d3 = d - (d2 - animationKeyframe.getLength());
@@ -600,10 +596,10 @@ public class GeoAnimationController {
       return new GeoKeyFrameLocation((AnimationKeyframe)list.get(list.size() - 1), d);
    }
 
-   private void createInitialQueues(List<IGeoBone> list) {
+   private void createInitialQueues(List list) {
       this.boneAnimationQueues.clear();
 
-      for (IGeoBone geoBone : list) {
+      for (IGeoBone geoBone : (Iterable<IGeoBone>)(Iterable)list) {
          this.boneAnimationQueues.put(geoBone.getName(), new GeoBoneAnimationQueue(geoBone));
       }
    }

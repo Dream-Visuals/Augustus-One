@@ -2,11 +2,11 @@ package net.augustus.modules.modes.anticheat.eagle;
 
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_39385348.C_47412649;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
 
 public class EagleBUnsneakTimingCheck extends ModuleMode {
    private int repeatedDiffBuffer;
@@ -16,16 +16,16 @@ public class EagleBUnsneakTimingCheck extends ModuleMode {
    private static final String b = "diff: ";
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_20099658) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerMoveC2SPacket) {
          this.tickCounter++;
       }
 
-      if (packet instanceof C_18902094) {
-         if (((C_18902094)packet).m_16292275() <= 6) {
+      if (packet instanceof PlayerUseC2SPacket) {
+         if (((PlayerUseC2SPacket)packet).getFace() <= 6) {
             this.lastPlaceTick = this.tickCounter;
          }
-      } else if (packet instanceof C_39385348 && ((C_39385348)packet).m_16305494() == C_47412649.f_34422704) {
+      } else if (packet instanceof PlayerMovementActionC2SPacket && ((PlayerMovementActionC2SPacket)packet).getAction() == Action.STOP_SNEAKING) {
          if (this.tickCounter - this.lastPlaceTick == this.lastUnsneakDiff) {
             if (++this.repeatedDiffBuffer >= 20) {
                this.sendAlert("diff: " + this.lastUnsneakDiff);

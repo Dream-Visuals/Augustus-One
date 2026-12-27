@@ -112,10 +112,10 @@ public class DoubleMatrixMath {
          double d5 = d * d4 - d2 * d3;
          if (Math.abs(d5) < 1.0E-9) {
             throw new ArithmeticException("Matrix is singular and cannot be inverted.");
-         } else {
-            double d6 = 1.0 / d5;
-            return new double[][]{{d4 * d6, -d2 * d6}, {-d3 * d6, d * d6}};
          }
+
+         double d6 = 1.0 / d5;
+         return new double[][]{{d4 * d6, -d2 * d6}, {-d3 * d6, d * d6}};
       } else {
          throw new IllegalArgumentException("Only 2x2 matrices are supported by this method.");
       }

@@ -12,7 +12,7 @@ public enum StorageEspRenderModeOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private StorageEspRenderModeOption(String str, boolean flag) {
+   StorageEspRenderModeOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

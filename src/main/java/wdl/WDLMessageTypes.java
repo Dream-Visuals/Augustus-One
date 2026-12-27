@@ -1,13 +1,13 @@
 package wdl;
 
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_49122968;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.text.Formatting;
 import wdl.api.IWDLMessageType;
 
 public enum WDLMessageTypes implements IWDLMessageType {
-   INFO("wdl.messages.message.info", C_49122968.f_40250287, C_49122968.f_37684650, true, MessageTypeCategory.CORE_RECOMMENDED),
-   ERROR("wdl.messages.message.error", C_49122968.f_19513190, C_49122968.f_10222237, true, MessageTypeCategory.CORE_RECOMMENDED),
-   UPDATES("wdl.messages.message.updates", C_49122968.f_40250287, C_49122968.f_37684650, true, MessageTypeCategory.CORE_RECOMMENDED),
+   INFO("wdl.messages.message.info", Formatting.RED, Formatting.GOLD, true, MessageTypeCategory.CORE_RECOMMENDED),
+   ERROR("wdl.messages.message.error", Formatting.DARK_GREEN, Formatting.DARK_RED, true, MessageTypeCategory.CORE_RECOMMENDED),
+   UPDATES("wdl.messages.message.updates", Formatting.RED, Formatting.GOLD, true, MessageTypeCategory.CORE_RECOMMENDED),
    LOAD_TILE_ENTITY(3, "wdl.messages.message.loadingTileEntity", false),
    ON_WORLD_LOAD(4, "wdl.messages.message.onWorldLoad", false),
    ON_BLOCK_EVENT(5, "wdl.messages.message.blockEvent", true),
@@ -21,12 +21,12 @@ public enum WDLMessageTypes implements IWDLMessageType {
    UPDATE_DEBUG(13, "wdl.messages.message.updateDebug", false);
 
    private final String displayTextKey;
-   private final C_49122968 titleColor;
-   private final C_49122968 textColor;
+   private final Formatting titleColor;
+   private final Formatting textColor;
    private final String descriptionKey;
    private final boolean enabledByDefault;
 
-   private WDLMessageTypes(String str, C_49122968 enumChatFormatting, C_49122968 enumChatFormatting2, boolean flag, MessageTypeCategory messageTypeCategory) {
+   WDLMessageTypes(String str, Formatting enumChatFormatting, Formatting enumChatFormatting2, boolean flag, MessageTypeCategory messageTypeCategory) {
       this.displayTextKey = str + ".text";
       this.titleColor = enumChatFormatting;
       this.textColor = enumChatFormatting2;
@@ -40,27 +40,27 @@ public enum WDLMessageTypes implements IWDLMessageType {
       return this.enabledByDefault;
    }
 
-   private WDLMessageTypes(int param3, String str, boolean flag) {
-      this(str, C_49122968.f_19513190, C_49122968.f_37684650, flag, MessageTypeCategory.CORE_DEBUG);
+   WDLMessageTypes(int param3, String str, boolean flag) {
+      this(str, Formatting.DARK_GREEN, Formatting.GOLD, flag, MessageTypeCategory.CORE_DEBUG);
    }
 
    @Override
-   public C_49122968 getTitleColor() {
+   public Formatting getTitleColor() {
       return this.titleColor;
    }
 
    @Override
    public String getDisplayName() {
-      return C_38554624.m_54126296(this.displayTextKey);
+      return I18n.translate(this.displayTextKey, new Object[0]);
    }
 
    @Override
    public String getDescription() {
-      return C_38554624.m_54126296(this.descriptionKey);
+      return I18n.translate(this.descriptionKey, new Object[0]);
    }
 
    @Override
-   public C_49122968 getTextColor() {
+   public Formatting getTextColor() {
       return this.textColor;
    }
 }

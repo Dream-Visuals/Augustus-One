@@ -9,7 +9,7 @@ public enum MaskBinaryOperator implements BooleanBinaryOperator {
 
    private final BooleanBinaryOperator operator;
 
-   private MaskBinaryOperator(BooleanBinaryOperator booleanBinaryOperator) {
+   MaskBinaryOperator(BooleanBinaryOperator booleanBinaryOperator) {
       this.operator = booleanBinaryOperator;
    }
 

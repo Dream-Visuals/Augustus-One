@@ -11,13 +11,13 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.RangeSetting;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.block.AirBlock;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.Window;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.HitResult;
 import org.lwjgl.opengl.GL11;
 
 public class MLGHelper extends Module implements RenderListener {
@@ -27,104 +27,100 @@ public class MLGHelper extends Module implements RenderListener {
    private final DoubleValue posY = new DoubleValue(this, "PosY", 0.0, 0.0, 100.0, 2);
    private final DoubleValue scale = new DoubleValue(this, "Scale", 1.0, 0.5, 4.0, 1);
    private final ArrayList walkFallHeights = Lists.newArrayList(
-      new Integer[]{
-         16,
-         19,
-         22,
-         24,
-         27,
-         29,
-         34,
-         36,
-         38,
-         40,
-         42,
-         49,
-         51,
-         53,
-         55,
-         58,
-         60,
-         62,
-         65,
-         67,
-         69,
-         72,
-         74,
-         77,
-         79,
-         82,
-         85,
-         87,
-         90,
-         93,
-         95,
-         98,
-         101,
-         104,
-         106,
-         109,
-         112,
-         115,
-         118,
-         119,
-         121,
-         127,
-         130,
-         133,
-         135,
-         136
-      }
+      16,
+      19,
+      22,
+      24,
+      27,
+      29,
+      34,
+      36,
+      38,
+      40,
+      42,
+      49,
+      51,
+      53,
+      55,
+      58,
+      60,
+      62,
+      65,
+      67,
+      69,
+      72,
+      74,
+      77,
+      79,
+      82,
+      85,
+      87,
+      90,
+      93,
+      95,
+      98,
+      101,
+      104,
+      106,
+      109,
+      112,
+      115,
+      118,
+      119,
+      121,
+      127,
+      130,
+      133,
+      135,
+      136
    );
    private final ArrayList jumpFallHeights = Lists.newArrayList(
-      new Integer[]{
-         17,
-         18,
-         20,
-         23,
-         28,
-         30,
-         31,
-         35,
-         37,
-         39,
-         41,
-         43,
-         45,
-         50,
-         52,
-         54,
-         56,
-         59,
-         61,
-         63,
-         66,
-         68,
-         71,
-         73,
-         76,
-         78,
-         81,
-         83,
-         86,
-         89,
-         91,
-         94,
-         97,
-         100,
-         103,
-         105,
-         107,
-         108,
-         111,
-         114,
-         117,
-         122,
-         125,
-         128
-      }
+      17,
+      18,
+      20,
+      23,
+      28,
+      30,
+      31,
+      35,
+      37,
+      39,
+      41,
+      43,
+      45,
+      50,
+      52,
+      54,
+      56,
+      59,
+      61,
+      63,
+      66,
+      68,
+      71,
+      73,
+      76,
+      78,
+      81,
+      83,
+      86,
+      89,
+      91,
+      94,
+      97,
+      100,
+      103,
+      105,
+      107,
+      108,
+      111,
+      114,
+      117,
+      122,
+      125,
+      128
    );
-   private final ArrayList bothFallHeights = Lists.newArrayList(new Integer[]{10, 11, 13, 14, 15, 22, 26, 33, 47});
+   private final ArrayList bothFallHeights = Lists.newArrayList(10, 11, 13, 14, 15, 22, 26, 33, 47);
 
    public MLGHelper() {
       super("MLGHelper", "MLGHelfer", new Color(50, 168, 141), Categorys.LEGIT);
@@ -144,18 +140,18 @@ public class MLGHelper extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       MlgJumpOutcome mlgJumpOutcome = this.calculateJumpOutcome();
       if (mlgJumpOutcome != MlgJumpOutcome.NOTHING) {
          GL11.glPushMatrix();
          GL11.glScaled(this.scale.getValue(), this.scale.getValue(), 1.0);
-         C_23014920 fontRendererObj = mc.f_21497584;
+         TextRenderer fontRendererObj = mc.textRenderer;
          String displayName2 = mlgJumpOutcome.getDisplayName();
          int n = (int)(
-            sr.m_31221441() / this.scale.getValue() * this.posX.getValue() / 100.0 - mc.f_21497584.m_09235706(mlgJumpOutcome.getDisplayName()) / 2.0F
+            sr.getScaledWidth() / this.scale.getValue() * this.posX.getValue() / 100.0 - mc.textRenderer.getWidth(mlgJumpOutcome.getDisplayName()) / 2.0F
          );
-         fontRendererObj.m_72964882(
-            displayName2, n, (int)(sr.m_98453558() / this.scale.getValue() * this.posY.getValue() / 100.0), this.textColor.getColorInt(0)
+         fontRendererObj.draw(
+            displayName2, n, (int)(sr.getScaledHeight() / this.scale.getValue() * this.posY.getValue() / 100.0), this.textColor.getColorInt(0)
          );
          GL11.glPopMatrix();
       }
@@ -164,37 +160,36 @@ public class MLGHelper extends Module implements RenderListener {
    }
 
    public MlgJumpOutcome calculateJumpOutcome() {
-      return mc.f_28396371 != null && mc.f_26407825 != null && !this.isMovingVertically() && this.isHoldingMlgItem()
+      return mc.player != null && mc.world != null && !this.isMovingVertically() && this.isHoldingMlgItem()
          ? this.evaluateLookedAtBlock()
          : MlgJumpOutcome.NOTHING;
    }
 
    private boolean isMovingVertically() {
-      return mc.f_28396371.f_90348373 != mc.f_28396371.f_31030949;
+      return mc.player.lastY != mc.player.y;
    }
 
    private boolean isHoldingMlgItem() {
-      C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-      return currentEquippedItem != null
-         && (currentEquippedItem.m_23235460().equals(C_98888256.m_06629599(30)) || currentEquippedItem.m_23235460().equals(C_98888256.m_06629599(65)));
+      ItemStack currentEquippedItem = mc.player.getItemInHand();
+      return currentEquippedItem != null && (currentEquippedItem.getItem().equals(Item.byId(30)) || currentEquippedItem.getItem().equals(Item.byId(65)));
    }
 
    private MlgJumpOutcome evaluateLookedAtBlock() {
-      C_24654288 hit = this.rayTraceLandingBlock();
+      HitResult hit = this.rayTraceLandingBlock();
       return hit != null && this.isWithinHorizontalRange(hit) && this.isAirAboveTargetBlock(hit)
          ? this.classifyFallHeight(this.getFallHeight(hit) - 1)
          : MlgJumpOutcome.NOTHING;
    }
 
-   private C_24654288 rayTraceLandingBlock() {
-      return mc.f_28396371.m_85711859(256.0, 1.0F);
+   private HitResult rayTraceLandingBlock() {
+      return mc.player.rayTrace(256.0, 1.0F);
    }
 
-   private boolean isWithinHorizontalRange(C_24654288 hit) {
-      C_32594356 position = mc.f_28396371.m_07161287();
-      C_32594356 blockPos = hit.m_76126067();
-      int n = Math.abs(blockPos.m_32364273() - position.m_32364273());
-      int n2 = Math.abs(blockPos.m_23514936() - position.m_23514936());
+   private boolean isWithinHorizontalRange(HitResult hit) {
+      BlockPos position = mc.player.getCommandSourceBlockPos();
+      BlockPos blockPos = hit.getPos();
+      int n = Math.abs(blockPos.getX() - position.getX());
+      int n2 = Math.abs(blockPos.getZ() - position.getZ());
       double d = n;
       if (d <= this.minDistance.getMaxValue()) {
          d = n2;
@@ -206,14 +201,14 @@ public class MLGHelper extends Module implements RenderListener {
       return false;
    }
 
-   private boolean isAirAboveTargetBlock(C_24654288 hit) {
-      C_32594356 pos = hit.m_76126067().m_61542932();
-      return mc.f_26407825.m_77852500(pos).m_41958956() instanceof C_63816781;
+   private boolean isAirAboveTargetBlock(HitResult hit) {
+      BlockPos pos = hit.getPos().up();
+      return mc.world.getBlockState(pos).getBlock() instanceof AirBlock;
    }
 
-   private int getFallHeight(C_24654288 hit) {
-      int y = hit.m_76126067().m_62825721();
-      return mc.f_28396371.m_07161287().m_62825721() - y;
+   private int getFallHeight(HitResult hit) {
+      int y = hit.getPos().getY();
+      return mc.player.getCommandSourceBlockPos().getY() - y;
    }
 
    private MlgJumpOutcome classifyFallHeight(int n) {

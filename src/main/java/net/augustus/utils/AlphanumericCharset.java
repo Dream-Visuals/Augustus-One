@@ -8,6 +8,6 @@ public class AlphanumericCharset {
    }
 
    static {
-      String[] strs = new String[]{"0123456789", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"};
+      String[] var10000 = new String[]{"0123456789", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"};
    }
 }

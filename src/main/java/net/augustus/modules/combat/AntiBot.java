@@ -16,13 +16,13 @@ import net.augustus.settings.MultiOptionSetting;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.options.AntiBotCheckOption;
 import net.augustus.utils.TextFormatUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_81132206;
-import net.minecraft.unmapped.C_97147141;
-import net.minecraft.unmapped.C_97595263;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.network.packet.s2c.play.SoundEventS2CPacket;
+import net.minecraft.scoreboard.team.Team;
 
 public class AntiBot extends Module implements PacketListener, TickListener {
    private final HashSet bots = new HashSet();
@@ -76,9 +76,9 @@ public class AntiBot extends Module implements PacketListener, TickListener {
    public void onTick() {
       int size = this.bots.size();
 
-      for (C_42232651 entity : mc.f_26407825.f_97717459) {
-         if (entity instanceof C_40996800 && entity != mc.f_28396371 && mc.f_28396371.f_41909716 > 5) {
-            if (this.checkPlayerIsBot((C_40996800)entity)) {
+      for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+         if (entity instanceof PlayerEntity && entity != mc.player && mc.player.ticks > 5) {
+            if (this.checkPlayerIsBot((PlayerEntity)entity)) {
                this.bots.add(entity);
             } else if (this.temporaryBots.contains(entity)) {
                this.bots.remove(entity);
@@ -91,19 +91,19 @@ public class AntiBot extends Module implements PacketListener, TickListener {
          this.sendChatMessage("Removed bot :)");
       }
 
-      this.bots.removeIf(obj -> !mc.f_26407825.f_97717459.contains(obj));
-      this.temporaryBots.removeIf(obj2 -> !mc.f_26407825.f_97717459.contains(obj2));
+      this.bots.removeIf(obj -> !mc.world.entities.contains(obj));
+      this.temporaryBots.removeIf(obj2 -> !mc.world.entities.contains(obj2));
    }
 
-   public boolean isBot(C_42232651 entity) {
+   public boolean isBot(Entity entity) {
       return this.isToggled() && this.bots.contains(entity);
    }
 
-   private boolean checkPlayerIsBot(C_40996800 player) {
-      C_97147141 playerInfo = mc.m_55181026().m_00890679(player.m_90846921());
+   private boolean checkPlayerIsBot(PlayerEntity player) {
+      PlayerInfo playerInfo = mc.getNetworkHandler().getOnlinePlayer(player.getUuid());
       if (AntiBotCheckOption.ADVANCED.isSelected()) {
-         if (mc.f_28396371.f_41909716 > 110) {
-            if (player.m_76362430() == "") {
+         if (mc.player.ticks > 110) {
+            if (player.getCustomName() == "") {
                return true;
             }
          } else {
@@ -111,106 +111,115 @@ public class AntiBot extends Module implements PacketListener, TickListener {
          }
       }
 
-      if (AntiBotCheckOption.ILLEGAL_PITCH.isSelected() && Math.abs(player.f_03549461) > 90.0F) {
+      if (AntiBotCheckOption.ILLEGAL_PITCH.isSelected() && Math.abs(player.pitch) > 90.0F) {
          return true;
-      } else if (AntiBotCheckOption.NULL_TEAM.isSelected() && player.m_00786958() == null) {
+      }
+
+      if (AntiBotCheckOption.NULL_TEAM.isSelected() && player.getScoreboardTeam() == null) {
          return true;
-      } else if (AntiBotCheckOption.NEGATIVE_HEALTH.isSelected() && player.getCurrentHealth() < 0.0F) {
+      }
+
+      if (AntiBotCheckOption.NEGATIVE_HEALTH.isSelected() && player.getCurrentHealth() < 0.0F) {
          return true;
-      } else if (!AntiBotCheckOption.INVALID_ENTITY_ID.isSelected() || player.m_27036738() >= 0 && player.m_27036738() <= 999999999) {
+      }
+
+      if (!AntiBotCheckOption.INVALID_ENTITY_ID.isSelected() || player.getNetworkId() >= 0 && player.getNetworkId() <= 999999999) {
          if (AntiBotCheckOption.INTAVE.isSelected() && playerInfo != null) {
-            C_97595263 playerTeam = playerInfo.m_04726704();
-            if (playerTeam != null && playerTeam.m_68253775().equals("")) {
+            Team playerTeam = playerInfo.getTeam();
+            if (playerTeam != null && playerTeam.getDisplayName().equals("")) {
                return true;
             }
          }
 
-         if (AntiBotCheckOption.HYPIXEL.isSelected() && playerInfo != null && playerInfo.m_77971615() != 1) {
+         if (AntiBotCheckOption.HYPIXEL.isSelected() && playerInfo != null && playerInfo.getPing() != 1) {
             return true;
-         } else if (AntiBotCheckOption.ZERO_PING.isSelected() && player.f_41909716 > 5 && playerInfo != null && playerInfo.m_77971615() == 0) {
+         }
+
+         if (AntiBotCheckOption.ZERO_PING.isSelected() && player.ticks > 5 && playerInfo != null && playerInfo.getPing() == 0) {
             return true;
-         } else if (AntiBotCheckOption.TAB_LIST.isSelected() && playerInfo == null && player.f_41909716 > 20) {
+         }
+
+         if (AntiBotCheckOption.TAB_LIST.isSelected() && playerInfo == null && player.ticks > 20) {
             this.markTemporaryBot(player);
             return true;
-         } else if (AntiBotCheckOption.INVALID_NAME.isSelected()) {
-            return !TextFormatUtil.isValidMinecraftUsername(player.m_98997855());
+         }
+
+         if (AntiBotCheckOption.INVALID_NAME.isSelected()) {
+            return !TextFormatUtil.isValidMinecraftUsername(player.getName());
+         }
+
+         if (AntiBotCheckOption.SWING.isSelected()) {
+            if (player.armSwinging && !this.swungPlayers.contains(player)) {
+               this.swungPlayers.add(player);
+            }
+
+            if (!this.swungPlayers.contains(player) && this.isWithinCheckDistance(player)) {
+               this.markTemporaryBot(player);
+               return true;
+            }
+         }
+
+         if (AntiBotCheckOption.NEVER_ON_GROUND.isSelected()) {
+            if (this.isPlayerOnGround(player) && !this.groundedPlayers.contains(player)) {
+               this.groundedPlayers.add(player);
+            }
+
+            if (!this.groundedPlayers.contains(player) && this.isWithinCheckDistance(player)) {
+               this.markTemporaryBot(player);
+               return true;
+            }
+         }
+
+         if (AntiBotCheckOption.ITEM.isSelected()) {
+            if (player.getDisplayItemInHand() != null && !this.heldItemPlayers.contains(player)) {
+               this.heldItemPlayers.add(player);
+            }
+
+            if (!this.heldItemPlayers.contains(player) && this.isWithinCheckDistance(player)) {
+               this.markTemporaryBot(player);
+               return true;
+            }
+         }
+
+         if (AntiBotCheckOption.ARMOR.isSelected()) {
+            if (this.hasArmorEquipped(player) && !this.armoredPlayers.contains(player)) {
+               this.armoredPlayers.add(player);
+            }
+
+            if (!this.armoredPlayers.contains(player) && this.isWithinCheckDistance(player)) {
+               this.markTemporaryBot(player);
+               return true;
+            }
+         }
+
+         if (AntiBotCheckOption.SOUND.isSelected() && !this.soundPlayers.contains(player) && this.isWithinCheckDistance(player)) {
+            this.markTemporaryBot(player);
+            return true;
+         } else if (AntiBotCheckOption.TICKS_EXISTED.isSelected() && player.ticks < this.ticksExisted.getValue()) {
+            this.markTemporaryBot(player);
+            return true;
          } else {
-            if (AntiBotCheckOption.SWING.isSelected()) {
-               if (player.f_02492148 && !this.swungPlayers.contains(player)) {
-                  this.swungPlayers.add(player);
-               }
-
-               if (!this.swungPlayers.contains(player) && this.isWithinCheckDistance(player)) {
-                  this.markTemporaryBot(player);
-                  return true;
-               }
-            }
-
-            if (AntiBotCheckOption.NEVER_ON_GROUND.isSelected()) {
-               if (this.isPlayerOnGround(player) && !this.groundedPlayers.contains(player)) {
-                  this.groundedPlayers.add(player);
-               }
-
-               if (!this.groundedPlayers.contains(player) && this.isWithinCheckDistance(player)) {
-                  this.markTemporaryBot(player);
-                  return true;
-               }
-            }
-
-            if (AntiBotCheckOption.ITEM.isSelected()) {
-               if (player.m_68650840() != null && !this.heldItemPlayers.contains(player)) {
-                  this.heldItemPlayers.add(player);
-               }
-
-               if (!this.heldItemPlayers.contains(player) && this.isWithinCheckDistance(player)) {
-                  this.markTemporaryBot(player);
-                  return true;
-               }
-            }
-
-            if (AntiBotCheckOption.ARMOR.isSelected()) {
-               if (this.hasArmorEquipped(player) && !this.armoredPlayers.contains(player)) {
-                  this.armoredPlayers.add(player);
-               }
-
-               if (!this.armoredPlayers.contains(player) && this.isWithinCheckDistance(player)) {
-                  this.markTemporaryBot(player);
-                  return true;
-               }
-            }
-
-            if (AntiBotCheckOption.SOUND.isSelected() && !this.soundPlayers.contains(player) && this.isWithinCheckDistance(player)) {
-               this.markTemporaryBot(player);
-               return true;
-            } else if (AntiBotCheckOption.TICKS_EXISTED.isSelected() && player.f_41909716 < this.ticksExisted.getValue()) {
-               this.markTemporaryBot(player);
-               return true;
-            } else {
-               return false;
-            }
+            return false;
          }
       } else {
          return true;
       }
    }
 
-   private boolean isWithinCheckDistance(C_40996800 player) {
-      return !this.distanceCheck.getValue() || mc.f_28396371.m_22973163(player) < this.checkDistance.getValue();
+   private boolean isWithinCheckDistance(PlayerEntity player) {
+      return !this.distanceCheck.getValue() || mc.player.distanceTo(player) < this.checkDistance.getValue();
    }
 
-   private boolean isPlayerOnGround(C_40996800 player) {
-      return !player.f_94306729.getCollidingBoundingBoxesCapped(player, player.m_41837471().m_64578311(0.0, -0.01, 0.0)).isEmpty();
+   private boolean isPlayerOnGround(PlayerEntity player) {
+      return !player.entityWorld.getCollidingBoundingBoxesCapped(player, player.getShape().moved(0.0, -0.01, 0.0)).isEmpty();
    }
 
-   private void markTemporaryBot(C_40996800 player) {
+   private void markTemporaryBot(PlayerEntity player) {
       this.temporaryBots.add(player);
    }
 
-   private boolean hasArmorEquipped(C_40996800 player) {
-      return player.f_29439708.f_52412003[3] != null
-         || player.f_29439708.f_52412003[2] != null
-         || player.f_29439708.f_52412003[1] != null
-         || player.f_29439708.f_52412003[0] != null;
+   private boolean hasArmorEquipped(PlayerEntity player) {
+      return player.inventory.armor[3] != null || player.inventory.armor[2] != null || player.inventory.armor[1] != null || player.inventory.armor[0] != null;
    }
 
    private void clearTrackedPlayers() {
@@ -225,18 +234,18 @@ public class AntiBot extends Module implements PacketListener, TickListener {
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_04694721) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerRespawnS2CPacket) {
          this.clearTrackedPlayers();
       }
 
-      if (packet instanceof C_81132206 && mc.f_26407825 != null) {
-         C_81132206 packet2 = (C_81132206)packet;
-         if (!packet2.m_80028015().contains("step")) {
+      if (packet instanceof SoundEventS2CPacket && mc.world != null) {
+         SoundEventS2CPacket packet2 = (SoundEventS2CPacket)packet;
+         if (!packet2.getSound().contains("step")) {
             return;
          }
 
-         C_40996800 closestPlayer = mc.f_26407825.m_54430116(packet2.m_95170897(), packet2.m_07144161(), packet2.m_87756637(), 1.0);
+         PlayerEntity closestPlayer = mc.world.getNearestPlayer(packet2.getX(), packet2.getY(), packet2.getZ(), 1.0);
          if (closestPlayer != null && !this.soundPlayers.contains(closestPlayer)) {
             this.soundPlayers.add(closestPlayer);
          }

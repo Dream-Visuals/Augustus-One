@@ -11,12 +11,12 @@ public class Barriers extends Module {
 
    @Override
    public void onEnable() {
-      mc.f_48619021.m_12518137();
+      mc.worldRenderer.reload();
    }
 
    @Override
    public void onDisable() {
-      mc.f_48619021.m_12518137();
+      mc.worldRenderer.reload();
    }
 
    @Override

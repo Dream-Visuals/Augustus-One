@@ -1,7 +1,7 @@
 package net.augustus.cosmetics.model;
 
 public interface GeoAnimatable {
-   void registerControllers(GeoAnimationData geoAnimationData);
+   void registerControllers(GeoAnimationData var1);
 
    GeoAnimationFactory getFactory();
 }

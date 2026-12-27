@@ -6,9 +6,9 @@ import net.augustus.events.EventPacket;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.world.HitResult.Type;
 
 public abstract class ModuleMode implements MC {
    public final AntiCheatPlayerData antiCheatPlayerData;
@@ -19,7 +19,7 @@ public abstract class ModuleMode implements MC {
    }
 
    public boolean isPlayerMovingFasterThan(AntiCheatPlayerData antiCheatPlayerData2, double d) {
-      return Math.abs(antiCheatPlayerData2.getTargetMoveDelta().f_96140729) > d || Math.abs(antiCheatPlayerData2.getTargetMoveDelta().f_88390642) > d;
+      return Math.abs(antiCheatPlayerData2.getTargetMoveDelta().x) > d || Math.abs(antiCheatPlayerData2.getTargetMoveDelta().z) > d;
    }
 
    public void onPacketEvent(EventPacket event) {
@@ -38,7 +38,7 @@ public abstract class ModuleMode implements MC {
    }
 
    public boolean isAimingAtLivingEntity() {
-      return mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583;
+      return mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity;
    }
 
    public void sendAlert(String str) {
@@ -46,7 +46,7 @@ public abstract class ModuleMode implements MC {
    }
 
    public boolean isMotionAboveThreshold(double d) {
-      return Math.abs(mc.f_28396371.f_24826402) > d || Math.abs(mc.f_28396371.f_21201587) > d;
+      return Math.abs(mc.player.velocityX) > d || Math.abs(mc.player.velocityZ) > d;
    }
 
    public void onOutboundPacket(EventPacket event) {
@@ -71,7 +71,7 @@ public abstract class ModuleMode implements MC {
       return list.stream().mapToDouble(obj -> ((Number)obj).doubleValue()).average().orElse(0.0);
    }
 
-   public abstract void onClientPacket(C_03562565 value);
+   public abstract void onClientPacket(Packet var1);
 
    public double averageValues(List list) {
       return list.stream().mapToDouble(obj -> ((Number)obj).doubleValue()).average().orElse(0.0);

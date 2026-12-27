@@ -14,12 +14,12 @@ import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.player.InventoryUtil;
 import net.augustus.utils.player.SilentSlotManager;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_16776552;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97448347;
+import net.minecraft.item.FoodItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 
 public class AutoEat extends Module implements ClickListener, PacketListener, SilentSlotListener {
    private final TimeHelper timeHelper = new TimeHelper();
@@ -53,15 +53,15 @@ public class AutoEat extends Module implements ClickListener, PacketListener, Si
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_04694721 || packet instanceof C_24866764) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerRespawnS2CPacket || packet instanceof PlayerMoveS2CPacket) {
          this.timeHelper.reset();
       }
    }
 
    @Override
    public void onClick(EventClick event) {
-      if (mc.f_28396371.f_29439708.f_13682807 == this.foodHotbarSlot || this.foodHotbarSlot <= -1) {
+      if (mc.player.inventory.selectedSlot == this.foodHotbarSlot || this.foodHotbarSlot <= -1) {
          if (this.foodHotbarSlot >= 0 && mc.isNotInGui() && mc.getTicksWithoutScreen() > 3) {
             event.setRightMouseDown(true);
          } else if (this.previousFoodHotbarSlot >= 0) {
@@ -81,11 +81,11 @@ public class AutoEat extends Module implements ClickListener, PacketListener, Si
          int n2 = -1;
 
          for (int i = 0; i < 9; i++) {
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i + 36).m_96527510();
-            if (stack != null && stack.m_23235460() instanceof C_16776552) {
-               C_16776552 item = (C_16776552)stack.m_23235460();
+            ItemStack stack = mc.player.playerMenu.getSlot(i + 36).getItem();
+            if (stack != null && stack.getItem() instanceof FoodItem) {
+               FoodItem item = (FoodItem)stack.getItem();
                double itemScore = InventoryUtil.getItemScore(stack);
-               if (item.equals(C_97448347.f_75193511)) {
+               if (item.equals(Items.GOLDEN_APPLE)) {
                   if (itemScore > d2) {
                      d2 = itemScore;
                      n2 = i;
@@ -109,8 +109,8 @@ public class AutoEat extends Module implements ClickListener, PacketListener, Si
    }
 
    private boolean shouldEat() {
-      return mc.f_28396371.m_78327552().m_29515665() < this.hunger.getLastIntValue()
-         && mc.f_28396371.f_41909716 > 20
+      return mc.player.getHungerManager().getFoodLevel() < this.hunger.getLastIntValue()
+         && mc.player.ticks > 20
          && mc.isNotInGui()
          && mc.getTicksWithoutScreen() > 3
          && (!ClientManagers.moduleManager.killAura.isToggled() || ClientManagers.moduleManager.killAura.target == null || !this.notWhileKillAura.getValue())

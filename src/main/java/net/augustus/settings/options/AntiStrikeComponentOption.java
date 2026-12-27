@@ -19,7 +19,7 @@ public enum AntiStrikeComponentOption implements SelectableOption {
    private boolean selected = true;
    private String name;
 
-   private AntiStrikeComponentOption(String str) {
+   AntiStrikeComponentOption(String str) {
       this.name = str;
    }
 

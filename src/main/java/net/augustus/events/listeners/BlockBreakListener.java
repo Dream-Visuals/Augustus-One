@@ -6,7 +6,7 @@ import net.augustus.events.EventManager;
 public interface BlockBreakListener {
    EventBlockBreak BLOCK_BREAK_EVENT = new EventBlockBreak();
 
-   void onBlockBreak(EventBlockBreak eventBlockBreak);
+   void onBlockBreak(EventBlockBreak var1);
 
    static EventBlockBreak onBlockBreak() {
       BLOCK_BREAK_EVENT.setCancelled(false);

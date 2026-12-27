@@ -1,8 +1,8 @@
 package net.augustus.utils.rotation;
 
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class TargetPositionTracker {
    public double lastPosZ;
@@ -14,18 +14,18 @@ public class TargetPositionTracker {
    public double trackedPosY;
    public double offsetZ;
    public double trackedPosZ;
-   public C_74425583 targetEntity;
+   public LivingEntity targetEntity;
    public double trackedPosX;
 
    public void updateTrackedPosition(double d) {
-      this.lastUpdateTick = this.targetEntity.f_41909716;
+      this.lastUpdateTick = this.targetEntity.ticks;
       double d2 = 1.0;
-      C_94584382 interpolatedPos = this.targetEntity.getInterpolatedPos(1.0F);
-      C_94584382 vec = interpolatedPos.m_70240096(this.targetEntity.getInterpolatedPos(0.0F)).scale(d2);
-      C_94584382 interpolatedPos2 = this.targetEntity.getInterpolatedPos(0.0F);
-      double d3 = (this.trackedPosX - interpolatedPos2.f_96140729) / (interpolatedPos.f_96140729 - interpolatedPos2.f_96140729);
-      double d4 = (this.trackedPosY - interpolatedPos2.f_95060918) / (interpolatedPos.f_95060918 - interpolatedPos2.f_95060918);
-      double d5 = (this.trackedPosZ - interpolatedPos2.f_88390642) / (interpolatedPos.f_88390642 - interpolatedPos2.f_88390642);
+      Vec3d interpolatedPos = this.targetEntity.getInterpolatedPos(1.0F);
+      Vec3d vec = interpolatedPos.subtract(this.targetEntity.getInterpolatedPos(0.0F)).scale(d2);
+      Vec3d interpolatedPos2 = this.targetEntity.getInterpolatedPos(0.0F);
+      double d3 = (this.trackedPosX - interpolatedPos2.x) / (interpolatedPos.x - interpolatedPos2.x);
+      double d4 = (this.trackedPosY - interpolatedPos2.y) / (interpolatedPos.y - interpolatedPos2.y);
+      double d5 = (this.trackedPosZ - interpolatedPos2.z) / (interpolatedPos.z - interpolatedPos2.z);
       if (!Double.isFinite(d3)) {
          d3 = 0.0;
       }
@@ -38,42 +38,30 @@ public class TargetPositionTracker {
          d5 = 0.0;
       }
 
-      d = Math.max(d, C_45510667.m_07556073(Math.max(Math.max(Math.max(d3, d4), d5), -0.5), -1.0, 1.0) + Math.random() * 0.1);
+      d = Math.max(d, MathHelper.clamp(Math.max(Math.max(Math.max(d3, d4), d5), -0.5), -1.0, 1.0) + Math.random() * 0.1);
       this.lastPosX = this.trackedPosX;
       this.lastPosY = this.trackedPosY;
       this.lastPosZ = this.trackedPosZ;
-      this.trackedPosX = C_45510667.m_07556073(
-         interpolatedPos2.f_96140729 + (interpolatedPos.f_96140729 - interpolatedPos2.f_96140729) * d,
-         interpolatedPos.f_96140729 - 1.0,
-         interpolatedPos.f_96140729 + 1.0
-      );
-      this.trackedPosY = C_45510667.m_07556073(
-         interpolatedPos2.f_95060918 + (interpolatedPos.f_95060918 - interpolatedPos2.f_95060918) * d,
-         interpolatedPos.f_95060918 - 1.0,
-         interpolatedPos.f_95060918 + 1.0
-      );
-      this.trackedPosZ = C_45510667.m_07556073(
-         interpolatedPos2.f_88390642 + (interpolatedPos.f_88390642 - interpolatedPos2.f_88390642) * d,
-         interpolatedPos.f_88390642 - 1.0,
-         interpolatedPos.f_88390642 + 1.0
-      );
-      this.lastPosX = interpolatedPos.f_96140729;
-      this.lastPosY = interpolatedPos.f_95060918;
-      this.lastPosZ = interpolatedPos.f_88390642;
+      this.trackedPosX = MathHelper.clamp(interpolatedPos2.x + (interpolatedPos.x - interpolatedPos2.x) * d, interpolatedPos.x - 1.0, interpolatedPos.x + 1.0);
+      this.trackedPosY = MathHelper.clamp(interpolatedPos2.y + (interpolatedPos.y - interpolatedPos2.y) * d, interpolatedPos.y - 1.0, interpolatedPos.y + 1.0);
+      this.trackedPosZ = MathHelper.clamp(interpolatedPos2.z + (interpolatedPos.z - interpolatedPos2.z) * d, interpolatedPos.z - 1.0, interpolatedPos.z + 1.0);
+      this.lastPosX = interpolatedPos.x;
+      this.lastPosY = interpolatedPos.y;
+      this.lastPosZ = interpolatedPos.z;
    }
 
-   public C_94584382 getLastPosition() {
-      return new C_94584382(this.lastPosX, this.lastPosY, this.lastPosZ);
+   public Vec3d getLastPosition() {
+      return new Vec3d(this.lastPosX, this.lastPosY, this.lastPosZ);
    }
 
-   public TargetPositionTracker(C_74425583 entity) {
+   public TargetPositionTracker(LivingEntity entity) {
       this.targetEntity = entity;
-      this.trackedPosX = entity.f_78826675;
-      this.trackedPosY = entity.f_31030949;
-      this.trackedPosZ = entity.f_97691941;
+      this.trackedPosX = entity.x;
+      this.trackedPosY = entity.y;
+      this.trackedPosZ = entity.z;
    }
 
-   public C_94584382 getTrackedPosition() {
-      return new C_94584382(this.trackedPosX, this.trackedPosY, this.trackedPosZ);
+   public Vec3d getTrackedPosition() {
+      return new Vec3d(this.trackedPosX, this.trackedPosY, this.trackedPosZ);
    }
 }

@@ -5,22 +5,22 @@ import baritone.pathing.movement.MovementHelper;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.HashMap;
-import net.minecraft.unmapped.C_14917579;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_21700931;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_56057114;
-import net.minecraft.unmapped.C_58157882;
-import net.minecraft.unmapped.C_65583979;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.DoublePlantBlock;
+import net.minecraft.block.FlowerBlock;
+import net.minecraft.block.TallPlantBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.chunk.WorldChunkSection;
 
 public final class ChunkPacker {
-   private static CachedBlockType getBlockType(C_15815210 state, C_14917579 chunk, int n, int n2, int n3) {
-      C_81592558 block = state.m_41958956();
-      if (block != C_53524147.f_21368115 && block != C_53524147.f_05793737) {
+   private static CachedBlockType getBlockType(BlockState state, WorldChunk chunk, int n, int n2, int n3) {
+      Block block = state.getBlock();
+      if (block != Blocks.WATER && block != Blocks.FLOWING_WATER) {
          if (!MovementHelper.avoidWalkingInto(block) && !MovementHelper.isBottomSlab(state)) {
-            return block != C_53524147.f_11276734 && !(block instanceof C_21700931) && !(block instanceof C_65583979) && !(block instanceof C_58157882)
+            return block != Blocks.AIR && !(block instanceof TallPlantBlock) && !(block instanceof DoublePlantBlock) && !(block instanceof FlowerBlock)
                ? CachedBlockType.SOLID
                : CachedBlockType.AIR;
          } else {
@@ -41,12 +41,12 @@ public final class ChunkPacker {
    private ChunkPacker() {
    }
 
-   public static CachedChunk pack(C_14917579 chunk) {
-      HashMap<String, java.util.List<C_32594356>> map = new HashMap();
+   public static CachedChunk pack(WorldChunk chunk) {
+      HashMap map = new HashMap();
       BitSet bitSet = new BitSet(131072);
 
       try {
-         C_56057114[] blockStorageArray = chunk.m_38475086();
+         WorldChunkSection[] blockStorageArray = chunk.getSections();
 
          for (int i = 0; i < 16; i++) {
             if (blockStorageArray[i] != null) {
@@ -58,13 +58,13 @@ public final class ChunkPacker {
                   for (int k = 0; k < 16; k++) {
                      for (int m = 0; m < 16; m++) {
                         int positionIndex = CachedChunk.getPositionIndex(m, n2, k);
-                        C_15815210 blockState = chunk.getBlockState(m, j, k);
+                        BlockState blockState = chunk.getBlockState(m, j, k);
                         boolean[] bits = getBlockType(blockState, chunk, m, n2, k).getBits();
                         bitSet.set(positionIndex, bits[0]);
                         bitSet.set(positionIndex + 1, bits[1]);
-                        C_81592558 block = blockState.m_41958956();
+                        Block block = blockState.getBlock();
                         if (CachedChunk.BLOCKS_TO_KEEP_TRACK_OF.contains(block)) {
-                           map.computeIfAbsent(BlockUtils.blockToString(block), obj -> new ArrayList<>()).add(new C_32594356(m, n2, k));
+                           ((java.util.Collection)map.computeIfAbsent(BlockUtils.blockToString(block), obj -> new ArrayList<>())).add(new BlockPos(m, n2, k));
                         }
                      }
                   }
@@ -75,43 +75,43 @@ public final class ChunkPacker {
          e.printStackTrace();
       }
 
-      C_15815210[] states = new C_15815210[256];
+      BlockState[] states = new BlockState[256];
 
       for (int idx = 0; idx < 16; idx++) {
-         column:
+         label57:
          for (int index = 0; index < 16; index++) {
             for (int i2 = 255; i2 >= 0; i2--) {
                int positionIndex2 = CachedChunk.getPositionIndex(index, i2, idx);
                if (bitSet.get(positionIndex2) || bitSet.get(positionIndex2 + 1)) {
                   states[idx << 4 | index] = chunk.getBlockState(index, i2, idx);
-                  continue column;
+                  continue label57;
                }
             }
 
-            states[idx << 4 | index] = C_53524147.f_11276734.m_52891069();
+            states[idx << 4 | index] = Blocks.AIR.defaultState();
          }
       }
 
-      return new CachedChunk(chunk.f_61945954, chunk.f_46577147, bitSet, states, map, System.currentTimeMillis());
+      return new CachedChunk(chunk.chunkX, chunk.chunkZ, bitSet, states, map, System.currentTimeMillis());
    }
 
-   public static C_15815210 getBlockState(CachedBlockType cachedBlockType, int n) {
+   public static BlockState getBlockState(CachedBlockType cachedBlockType, int n) {
       switch (cachedBlockType) {
          case AIR:
-            return C_53524147.f_11276734.m_52891069();
+            return Blocks.AIR.defaultState();
          case WATER:
-            return C_53524147.f_21368115.m_52891069();
+            return Blocks.WATER.defaultState();
          case AVOID:
-            return C_53524147.f_01150505.m_52891069();
+            return Blocks.LAVA.defaultState();
          case SOLID:
             switch (n) {
                case -1:
-                  return C_53524147.f_27272123.m_52891069();
+                  return Blocks.NETHERRACK.defaultState();
                case 0:
                default:
-                  return C_53524147.f_55862445.m_52891069();
+                  return Blocks.STONE.defaultState();
                case 1:
-                  return C_53524147.f_97447241.m_52891069();
+                  return Blocks.END_STONE.defaultState();
             }
          default:
             return null;

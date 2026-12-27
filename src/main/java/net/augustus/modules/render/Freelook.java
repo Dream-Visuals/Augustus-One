@@ -12,7 +12,7 @@ import net.augustus.events.listeners.PlayerViewListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class Freelook extends Module implements OrientCameraListener, MouseMoveListener, PlayerViewListener {
    private final BooleanValue thirdPerson = new BooleanValue(this, "ThirdPerson", true);
@@ -30,11 +30,11 @@ public class Freelook extends Module implements OrientCameraListener, MouseMoveL
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          this.resetCameraAngles();
-         this.savedThirdPersonView = mc.f_58088711.f_33865429;
+         this.savedThirdPersonView = mc.options.perspective;
          if (this.thirdPerson.getValue()) {
-            mc.f_58088711.f_33865429 = 1;
+            mc.options.perspective = 1;
          }
       }
    }
@@ -42,7 +42,7 @@ public class Freelook extends Module implements OrientCameraListener, MouseMoveL
    @Override
    public void onDisable() {
       if (this.thirdPerson.getValue()) {
-         mc.f_58088711.f_33865429 = this.savedThirdPersonView;
+         mc.options.perspective = this.savedThirdPersonView;
       }
    }
 
@@ -55,7 +55,7 @@ public class Freelook extends Module implements OrientCameraListener, MouseMoveL
 
    @Override
    public void onOrientCamera(EventOrientCamera event) {
-      if (mc.f_58088711.f_33865429 == 0 && this.disableItInFistPerson.getValue()) {
+      if (mc.options.perspective == 0 && this.disableItInFistPerson.getValue()) {
          this.resetCameraAngles();
       } else {
          event.setYaw(this.cameraYaw);
@@ -66,23 +66,23 @@ public class Freelook extends Module implements OrientCameraListener, MouseMoveL
 
    @Override
    public void onMouseMove(EventMouseMove event) {
-      if (mc.f_58088711.f_33865429 != 0 || !this.disableItInFistPerson.getValue()) {
+      if (mc.options.perspective != 0 || !this.disableItInFistPerson.getValue()) {
          if (!ClientManagers.moduleManager.aimAssist.isToggled() && !ClientManagers.moduleManager.aimBot.isToggled()) {
             event.setDeltaX(0);
             event.setDeltaY(0);
          }
 
-         float f = mc.f_58088711.f_92231362 * 0.6F + 0.2F;
+         float f = mc.options.mouseSensitivity * 0.6F + 0.2F;
          float f2 = f * f * f * 8.0F;
-         float f3 = mc.mouseHelper.f_95796491 * f2;
-         float f4 = mc.mouseHelper.f_78011092 * f2;
-         if (mc.f_58088711.f_86849288) {
+         float f3 = mc.mouseHelper.x * f2;
+         float f4 = mc.mouseHelper.y * f2;
+         if (mc.options.invertMouseY) {
             f4 *= -1.0F;
          }
 
          this.cameraYaw = (float)(this.cameraYaw + f3 * 0.15);
          this.cameraPitch = (float)(this.cameraPitch - f4 * 0.15);
-         this.cameraPitch = C_45510667.m_08389758(this.cameraPitch, -90.0F, 90.0F);
+         this.cameraPitch = MathHelper.clamp(this.cameraPitch, -90.0F, 90.0F);
       }
    }
 

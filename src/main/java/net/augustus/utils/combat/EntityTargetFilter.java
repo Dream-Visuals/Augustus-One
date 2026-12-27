@@ -3,8 +3,8 @@ package net.augustus.utils.combat;
 import java.util.function.Predicate;
 import net.augustus.settings.options.EntityTargetFilterOption;
 import net.augustus.utils.target.TargetConditionOperator;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 public class EntityTargetFilter {
    private final EntityTargetFilterOption[] options;
@@ -18,8 +18,8 @@ public class EntityTargetFilter {
       return this.predicate;
    }
 
-   public boolean matches(C_42232651 entity) {
-      return this.predicate.test(entity) && (!(entity instanceof C_40996800) || !CombatTargetUtil.hasProtectionEffect((C_40996800)entity));
+   public boolean matches(Entity entity) {
+      return this.predicate.test(entity) && (!(entity instanceof PlayerEntity) || !CombatTargetUtil.hasProtectionEffect((PlayerEntity)entity));
    }
 
    private Predicate combineOr(Predicate predicate2) {
@@ -35,9 +35,9 @@ public class EntityTargetFilter {
 
       for (EntityTargetFilterOption entityTargetFilterOption : entityTargetFilterOptions) {
          if (entityTargetFilterOption.operator == TargetConditionOperator.OR) {
-            this.predicate = this.combineOr(obj -> entityTargetFilterOption.matches((C_42232651)obj));
+            this.predicate = this.combineOr(obj -> entityTargetFilterOption.matches((Entity)obj));
          } else {
-            this.predicate = this.combineAnd(obj2 -> entityTargetFilterOption.matches((C_42232651)obj2));
+            this.predicate = this.combineAnd(obj2 -> entityTargetFilterOption.matches((Entity)obj2));
          }
       }
    }

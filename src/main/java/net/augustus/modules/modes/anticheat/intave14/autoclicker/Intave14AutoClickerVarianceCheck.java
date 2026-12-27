@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_90405103;
+import net.minecraft.item.FishingRodItem;
+import net.minecraft.network.packet.Packet;
 
 public class Intave14AutoClickerVarianceCheck extends ModuleMode {
    private final ArrayList clickDelays;
@@ -20,7 +20,7 @@ public class Intave14AutoClickerVarianceCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    private double calculateStdDev(Collection items) {
@@ -45,8 +45,8 @@ public class Intave14AutoClickerVarianceCheck extends ModuleMode {
       return l > 4000L
          || this.isDigging
          || System.currentTimeMillis() - this.lastInteractTime < 3000L
-            && mc.f_28396371.m_01577449() != null
-            && mc.f_28396371.m_01577449().m_23235460() instanceof C_90405103;
+            && mc.player.getItemInHand() != null
+            && mc.player.getItemInHand().getItem() instanceof FishingRodItem;
    }
 
    public Intave14AutoClickerVarianceCheck(String str, AntiCheatPlayerData antiCheatPlayerData2) {

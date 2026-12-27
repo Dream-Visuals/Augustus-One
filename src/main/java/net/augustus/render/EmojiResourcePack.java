@@ -7,43 +7,49 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.Collections;
 import java.util.Set;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_63452286;
-import net.minecraft.unmapped.C_81137139;
-import net.minecraft.unmapped.C_97766904;
+import net.minecraft.client.resource.metadata.ResourceMetadataSection;
+import net.minecraft.client.resource.metadata.ResourceMetadataSerializers;
+import net.minecraft.client.resource.pack.ResourcePack;
+import net.minecraft.resource.Identifier;
 
-public class EmojiResourcePack implements C_81137139 {
+public class EmojiResourcePack implements ResourcePack {
    private File baseDirectory;
 
-   public C_63452286 m_02779181(C_97766904 metadataSerializer, String str) throws IOException {
+   @Override
+   public ResourceMetadataSection getMetadataSection(ResourceMetadataSerializers metadataSerializer, String str) throws IOException {
       return null;
    }
 
-   public InputStream m_53481189(C_22168528 location) throws IOException {
-      return Files.newInputStream(new File(this.baseDirectory, location.m_88974028()).toPath());
+   @Override
+   public InputStream getResource(Identifier location) throws IOException {
+      return Files.newInputStream(new File(this.baseDirectory, location.getPath()).toPath());
    }
 
    public EmojiResourcePack(File file) {
       this.baseDirectory = file;
    }
 
-   public BufferedImage m_56983715() throws IOException {
+   @Override
+   public BufferedImage getIcon() throws IOException {
       return null;
    }
 
-   public boolean m_07271527(C_22168528 location) {
+   @Override
+   public boolean hasResource(Identifier location) {
       try {
-         return this.m_53481189(location) != null;
+         return this.getResource(location) != null;
       } catch (IOException e) {
          return false;
       }
    }
 
-   public Set m_04072986() {
+   @Override
+   public Set getNamespaces() {
       return Collections.singleton("emojis");
    }
 
-   public String m_72023005() {
+   @Override
+   public String getName() {
       return "emojify";
    }
 }

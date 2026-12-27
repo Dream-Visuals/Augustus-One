@@ -5,21 +5,21 @@ import com.viaversion.viaversion.libs.mcstructs.text.serializer.TextComponentSer
 import com.viaversion.viaversion.libs.mcstructs.text.stringformat.StringFormat;
 import com.viaversion.viaversion.libs.mcstructs.text.stringformat.handling.ColorHandling;
 import com.viaversion.viaversion.libs.mcstructs.text.stringformat.handling.DeserializerUnknownHandling;
-import fr.augustusfabric.added.PacketUtilsStatics;
 import net.augustus.Augustus;
 import net.augustus.utils.interfaces.MC;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_95231345;
-import net.minecraft.unmapped.C_95231345.C_25179823;
+import net.minecraft.network.PacketUtils;
+import net.minecraft.text.Text;
+import net.minecraft.text.Text.Serializer;
 
 public class ChatUtil implements MC {
    private static void printRawChat(String str) {
-      if (mc != null && mc.f_28396371 != null && mc.f_26407825 != null && mc.ingameGUI != null && mc.ingameGUI.m_20387035() != null) {
-         C_95231345 component = parseChatComponent(str);
-         if (Minecraft.m_20213497().m_33616981()) {
-            mc.ingameGUI.m_20387035().m_01836522(component);
+      if (mc != null && mc.player != null && mc.world != null && mc.ingameGUI != null && mc.ingameGUI.getChat() != null) {
+         Text component = parseChatComponent(str);
+         if (Minecraft.getInstance().isOnSameThread()) {
+            mc.ingameGUI.getChat().addMessage(component);
          } else {
-            PacketUtilsStatics.runOnMainThreadImmediate(() -> mc.ingameGUI.m_20387035().m_01836522(component));
+            PacketUtils.runOnMainThreadImmediate(() -> mc.ingameGUI.getChat().addMessage(component));
          }
       }
    }
@@ -34,9 +34,9 @@ public class ChatUtil implements MC {
       return str3;
    }
 
-   public static C_95231345 parseChatComponent(String str) {
+   public static Text parseChatComponent(String str) {
       TextComponent textComponent = StringFormat.vanilla().fromString(str, ColorHandling.RESET, DeserializerUnknownHandling.WHITE);
-      return C_25179823.m_70186969(TextComponentSerializer.V1_8.serialize(textComponent));
+      return Serializer.fromJson(TextComponentSerializer.V1_8.serialize(textComponent));
    }
 
    public static void sendChat(String message) {

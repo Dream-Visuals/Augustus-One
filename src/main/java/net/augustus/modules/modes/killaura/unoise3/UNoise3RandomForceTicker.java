@@ -44,7 +44,7 @@ public class UNoise3RandomForceTicker implements MC {
 
    public void tick() {
       if (this.ticksUntilRegen == 0) {
-         this.lastRegenTick = mc.f_28396371.f_41909716;
+         this.lastRegenTick = mc.player.ticks;
          this.ticksUntilRegen = this.regenDelaySetting.nextInt(true);
          this.elapsedTicks = 0;
          this.interpolationDuration = this.interpolationDurationSetting.nextInt(true);

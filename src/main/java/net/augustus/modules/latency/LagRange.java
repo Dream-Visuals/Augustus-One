@@ -33,16 +33,16 @@ import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.rotation.EntityBoundsUtil;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.TrajectoryPredictionUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_32232284;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_94816707;
+import net.minecraft.client.render.entity.EntityRenderDispatcher;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.opengl.GL11;
 
 public class LagRange extends Module implements GameLoopListener, PacketListener, MoveInputListener, RenderListener, TickListener, LoadWorldListener {
@@ -65,10 +65,10 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
    private final BooleanValue onlyInThirdPerson;
    private final DoubleValue timeDebugGetsDisplayed;
    private long debugDisplayStartMs;
-   private C_82690114 debugStartBounds;
-   private C_82690114 debugEndBounds;
-   private C_94584382 debugStartPos;
-   private C_94584382 debugEndPos;
+   private Box debugStartBounds;
+   private Box debugEndBounds;
+   private Vec3d debugStartPos;
+   private Vec3d debugEndPos;
    private int debugTotalTicks;
    private int debugElapsedTicks;
    private int charge1Ticks;
@@ -77,7 +77,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
    private LagRangeState lagRangeState;
    private int unusedTickCounter;
    private int charge2Ticks;
-   private C_94584382 cachedTargetPos;
+   private Vec3d cachedTargetPos;
    private long lastAttackTimeMs;
    private long lastLagTimeMs;
 
@@ -99,11 +99,13 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
       this.debug = new SettingGroup(this, "Debug");
       this.debugEnabled = new BooleanValue(this, "Debug", false, this.debug);
       BooleanValue booleanValue3 = new BooleanValue(this, "OnlyInThirdPerson", true, this.debug);
-      final BooleanValue debugEnabled2 = this.debugEnabled;
-      this.onlyInThirdPerson = (BooleanValue)booleanValue3.withVisibility(() -> debugEnabled2.getValue());
+      stop2 = this.debugEnabled;
+      BooleanValue booleanValue4 = stop2;
+      this.onlyInThirdPerson = (BooleanValue)booleanValue3.withVisibility(() -> booleanValue4.getValue());
       DoubleValue timeDebugGetsDisplayed2 = new DoubleValue(this, "Time debug gets displayed", 1.0, 0.1, 10.0, 1, this.debug);
-      final BooleanValue debugEnabled3 = this.debugEnabled;
-      this.timeDebugGetsDisplayed = timeDebugGetsDisplayed2.visibleWhen(() -> debugEnabled3.getValue());
+      stop2 = this.debugEnabled;
+      BooleanValue booleanValue5 = stop2;
+      this.timeDebugGetsDisplayed = timeDebugGetsDisplayed2.visibleWhen(() -> booleanValue5.getValue());
       this.debugDisplayStartMs = 0L;
       this.debugTotalTicks = 0;
       this.debugElapsedTicks = 0;
@@ -149,17 +151,17 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
 
    @Override
    public void onPacketSend(EventPacket event) {
-      if (event.getPacket() instanceof C_94816707) {
+      if (event.getPacket() instanceof PlayerInteractEntityC2SPacket) {
          this.lastAttackTimeMs = System.currentTimeMillis();
       }
    }
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_27971442) {
-         C_27971442 packet2 = (C_27971442)packet;
-         if (mc.f_28396371 != null && packet2.m_74342766() == mc.f_28396371.m_27036738()) {
+      Packet packet = event.getPacket();
+      if (packet instanceof EntityVelocityS2CPacket) {
+         EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+         if (mc.player != null && packet2.getId() == mc.player.getNetworkId()) {
             this.velocityReceived = true;
          }
       }
@@ -167,7 +169,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
 
    @Override
    public void onLoadWorld(EventLoadWorld event) {
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
    }
 
    @Override
@@ -177,11 +179,11 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
             this.debugElapsedTicks++;
             if (this.debugTotalTicks == this.debugElapsedTicks) {
                this.debugDisplayStartMs = System.currentTimeMillis();
-               this.debugEndBounds = mc.f_28396371.m_41837471();
-               this.debugEndPos = mc.f_28396371.getInterpolatedPos(1.0F);
+               this.debugEndBounds = mc.player.getShape();
+               this.debugEndPos = mc.player.getInterpolatedPos(1.0F);
                this.sendChatMessage(
                   "Teleported "
-                     + MathStatisticsUtil.roundToDecimalPlaces(this.debugStartPos.m_74339345(this.debugEndPos), 3)
+                     + MathStatisticsUtil.roundToDecimalPlaces(this.debugStartPos.distanceTo(this.debugEndPos), 3)
                      + " blocks in "
                      + this.debugTotalTicks
                      + " ticks"
@@ -200,14 +202,14 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
    public void onRender3D(float partialTicks) {
       if (this.debugEnabled.getValue()
          && System.currentTimeMillis() - this.debugDisplayStartMs < this.timeDebugGetsDisplayed.getValue() * 1000.0
-         && (mc.f_58088711.f_33865429 != 0 || !this.onlyInThirdPerson.getValue())) {
-         C_32232284 renderManager = mc.m_64046137();
+         && (mc.options.perspective != 0 || !this.onlyInThirdPerson.getValue())) {
+         EntityRenderDispatcher renderManager = mc.getEntityRenderDispatcher();
          GL11.glPushMatrix();
          RenderUtil.begin3DRender();
          GL11.glTranslated(-renderManager.getRenderPosX(), -renderManager.getRenderPosY(), -renderManager.getRenderPosZ());
-         C_37925375.m_64365553(1.0F, 0.0F, 0.0F, 1.0F);
+         GlStateManager.color4f(1.0F, 0.0F, 0.0F, 1.0F);
          RenderUtil.drawOutlinedBoundingBox(this.debugStartBounds);
-         C_37925375.m_64365553(0.0F, 0.0F, 1.0F, 1.0F);
+         GlStateManager.color4f(0.0F, 0.0F, 1.0F, 1.0F);
          RenderUtil.drawOutlinedBoundingBox(this.debugEndBounds);
          RenderUtil.end3DRender();
          GL11.glPopMatrix();
@@ -218,7 +220,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
    public void onGameLoop(EventGameLoop event) {
       event.setAllowSkipRender(this.correct.getValue());
       int elapsedTicks = event.getElapsedTicks();
-      C_74425583 entity = this.findTarget();
+      LivingEntity entity = this.findTarget();
       if (this.lagRangeState == LagRangeState.CHARGE2) {
          event.setElapsedTicks(0);
          event.setRenderPartialTicks(0.0F);
@@ -280,7 +282,7 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
             if (this.inHitRangeAfterCharge && this.stop.getValue()) {
                this.lagRangeState = LagRangeState.CHARGE2;
                if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.lagRangeDebug.getValue()) {
-                  String str2 = "TimerRange " + mc.f_28396371.f_41909716;
+                  String str2 = "TimerRange " + mc.player.ticks;
                   ClientManagers.moduleManager.debug.sendChatMessage(str2);
                }
 
@@ -303,17 +305,17 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
 
       if (flag2 && event.getElapsedTicks() > 1 && this.debugEnabled.getValue()) {
          this.debugTotalTicks = event.getElapsedTicks();
-         this.debugStartBounds = mc.f_28396371.m_41837471();
-         this.debugStartPos = mc.f_28396371.getInterpolatedPos(1.0F);
+         this.debugStartBounds = mc.player.getShape();
+         this.debugStartPos = mc.player.getInterpolatedPos(1.0F);
       }
 
       this.targetSelection.setCurrentTarget(entity);
    }
 
-   private C_74425583 findTarget() {
-      C_74425583 activeTarget = CombatTargetUtil.getActiveTarget();
+   private LivingEntity findTarget() {
+      LivingEntity activeTarget = CombatTargetUtil.getActiveTarget();
       if (!this.onlyWhileKillAura.getValue() && activeTarget == null) {
-         EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+         EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
          entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter()).filterFocus();
          entityTargetSelector = entityTargetSelector.maxDistance(this.preAimRange.getValue());
          ToDoubleFunction toDoubleFunction = this.targetSelection
@@ -322,28 +324,28 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
                ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0
             );
          Optional optional = entityTargetSelector.sortBy(toDoubleFunction).findBest();
-         return optional.isPresent() && optional.get() instanceof C_74425583 ? (C_74425583)optional.get() : null;
+         return optional.isPresent() && optional.get() instanceof LivingEntity ? (LivingEntity)optional.get() : null;
       } else {
          return activeTarget;
       }
    }
 
-   private boolean shouldReleaseEarly(int n, C_74425583 entity) {
+   private boolean shouldReleaseEarly(int n, LivingEntity entity) {
       if (entity != null
          && (
             !ClientManagers.moduleManager.killAura.isToggled()
                || !ClientManagers.moduleManager.killAura.rangeMode.getSelectedValue().equals("Grim")
                || !ClientManagers.moduleManager.killAura.grimRangeActive
          )
-         && entity.f_41909716 >= 20) {
+         && entity.ticks >= 20) {
          n += (int)this.stopEarly.getValue();
-         double[] doubles = PlayerUtil.predictPlayerTowardsTarget(n - 1, mc.f_28396371, entity);
-         C_94584382 vec = new C_94584382(doubles[3], doubles[4] + mc.f_28396371.m_75246573(), doubles[5]);
-         float collisionBorderSize = entity.m_27118460();
-         float f = entity.f_89295741 / 2.0F;
-         double posX = entity.f_78826675;
-         double posY = entity.f_31030949;
-         double posZ = entity.f_97691941;
+         double[] doubles = PlayerUtil.predictPlayerTowardsTarget(n - 1, mc.player, entity);
+         Vec3d vec = new Vec3d(doubles[3], doubles[4] + mc.player.getEyeHeight(), doubles[5]);
+         float collisionBorderSize = entity.getPickRadius();
+         float f = entity.width / 2.0F;
+         double posX = entity.x;
+         double posY = entity.y;
+         double posZ = entity.z;
          int realPosRotationIncrements = entity.realPosRotationIncrements;
 
          for (int i = 0; i < n && realPosRotationIncrements > 0; i++) {
@@ -353,43 +355,41 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
             realPosRotationIncrements--;
          }
 
-         C_82690114 box = new C_82690114(posX - f, posY, posZ - f, posX + f, posY + entity.f_80245663, posZ + f)
-            .m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-         C_94584382 vec2 = new C_94584382(
-            C_45510667.m_07556073(vec.f_96140729, box.f_87518512, box.f_89130367),
-            C_45510667.m_07556073(vec.f_95060918, box.f_80314167, box.f_98553650),
-            C_45510667.m_07556073(vec.f_88390642, box.f_85940458, box.f_24562106)
+         Box box = new Box(posX - f, posY, posZ - f, posX + f, posY + entity.height, posZ + f)
+            .grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+         Vec3d vec2 = new Vec3d(
+            MathHelper.clamp(vec.x, box.minX, box.maxX), MathHelper.clamp(vec.y, box.minY, box.maxY), MathHelper.clamp(vec.z, box.minZ, box.maxZ)
          );
          if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.lagRangeDebug.getValue()) {
             Debug debug3 = ClientManagers.moduleManager.debug;
             String str = n
                + 1
                + "  "
-               + vec.m_74339345(vec2)
+               + vec.distanceTo(vec2)
                + " "
-               + mc.f_28396371.m_65039111(entity.realPosX, entity.realPosY, entity.realPosZ)
+               + mc.player.distanceTo(entity.realPosX, entity.realPosY, entity.realPosZ)
                + " "
-               + (vec.m_74339345(vec2) < 3.0);
+               + (vec.distanceTo(vec2) < 3.0);
             debug3.sendChatMessage(str);
          }
 
-         return vec.m_74339345(vec2) <= 3.0;
+         return vec.distanceTo(vec2) <= 3.0;
       } else {
          return true;
       }
    }
 
-   private boolean shouldStartCharge(int n, C_74425583 entity) {
-      if ((!this.onlyOnGround.getValue() || mc.f_28396371.f_47825615)
-         && (!this.notInLiquid.getValue() || !mc.f_28396371.m_26067036() && !mc.f_28396371.m_16897760())
+   private boolean shouldStartCharge(int n, LivingEntity entity) {
+      if ((!this.onlyOnGround.getValue() || mc.player.onGround)
+         && (!this.notInLiquid.getValue() || !mc.player.isInWater() && !mc.player.isInLava())
          && entity != null
-         && !(mc.f_28396371.getDistanceToEntityBox(entity) < 3.0F)
+         && !(mc.player.getDistanceToEntityBox(entity) < 3.0F)
          && (
             !ClientManagers.moduleManager.killAura.isToggled()
                || !ClientManagers.moduleManager.killAura.rangeMode.getSelectedValue().equals("Grim")
                || !ClientManagers.moduleManager.killAura.grimRangeActive
          )
-         && entity.f_41909716 >= 20) {
+         && entity.ticks >= 20) {
          for (int i = n; i >= 1; i--) {
             if (this.canHitTargetAfterTicks(entity, n)) {
                return true;
@@ -402,42 +402,44 @@ public class LagRange extends Module implements GameLoopListener, PacketListener
       }
    }
 
-   private boolean canHitTargetAfterTicks(C_74425583 entity, int n) {
+   private boolean canHitTargetAfterTicks(LivingEntity entity, int n) {
       if (System.currentTimeMillis() - this.lastAttackTimeMs < this.delayAfterAttack.getValue()) {
          return false;
-      } else if ((!this.onlyOnGround.getValue() || mc.f_28396371.f_47825615)
-         && (!this.notInLiquid.getValue() || !mc.f_28396371.m_26067036() && !mc.f_28396371.m_16897760())
+      }
+
+      if ((!this.onlyOnGround.getValue() || mc.player.onGround)
+         && (!this.notInLiquid.getValue() || !mc.player.isInWater() && !mc.player.isInLava())
          && (
             !ClientManagers.moduleManager.killAura.isToggled()
                || !ClientManagers.moduleManager.killAura.rangeMode.getSelectedValue().equals("Grim")
                || !ClientManagers.moduleManager.killAura.grimRangeActive
          )
-         && entity.f_41909716 >= 20) {
-         if (mc.f_28396371.m_53162711(1.0F).m_74339345(RotationUtil.getInterpolatedNearestPoint(entity, 1.0F)) <= 3.0) {
+         && entity.ticks >= 20) {
+         if (mc.player.getEyePosition(1.0F).distanceTo(RotationUtil.getInterpolatedNearestPoint(entity, 1.0F)) <= 3.0) {
             return false;
-         } else {
-            int n2 = mc.f_28396371.f_41909716 + n;
-            int ticksExisted = mc.f_28396371.f_41909716;
-            ArrayList<C_94584382> list = TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, entity, ticksExisted, n2, true);
-            C_82690114 box = EntityBoundsUtil.createPlayerBoundingBox(mc.f_28396371.getInterpolatedPos(1.0F), true);
-
-            for (C_94584382 vec2 : list) {
-               C_94584382 vec3 = vec2.m_88858529(0.0, entity.m_75246573(), 0.0);
-               if (RotationUtil.clampPointToBox(vec3, box).m_74339345(vec3) <= 3.0) {
-                  return false;
-               }
-            }
-
-            C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list, 999999);
-            int n5 = mc.f_28396371.f_41909716 + n;
-            int ticksExisted2 = mc.f_28396371.f_41909716;
-            int ticksExisted3 = mc.f_28396371.f_41909716;
-            C_94584382 vec4 = TrajectoryPredictionUtil.getClampedPosition(
-                  TrajectoryPredictionUtil.predictPlayerPositions(mc.f_28396371, ticksExisted3, ticksExisted2, 0, n5), 9999
-               )
-               .m_88858529(0.0, mc.f_28396371.m_75246573(), 0.0);
-            return vec4.m_74339345(RotationUtil.clampPointToBox(vec4, EntityBoundsUtil.createPlayerBoundingBox(clampedPosition, true))) <= 3.0;
          }
+
+         int n2 = mc.player.ticks + n;
+         int ticksExisted = mc.player.ticks;
+         ArrayList list = TrajectoryPredictionUtil.predictTargetPositions(mc.player, entity, ticksExisted, n2, true);
+         Box box = EntityBoundsUtil.createPlayerBoundingBox(mc.player.getInterpolatedPos(1.0F), true);
+
+         for (Vec3d vec2 : (Iterable<Vec3d>)(Iterable)list) {
+            Vec3d vec3 = vec2.add(0.0, entity.getEyeHeight(), 0.0);
+            if (RotationUtil.clampPointToBox(vec3, box).distanceTo(vec3) <= 3.0) {
+               return false;
+            }
+         }
+
+         Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list, 999999);
+         int n5 = mc.player.ticks + n;
+         int ticksExisted2 = mc.player.ticks;
+         int ticksExisted3 = mc.player.ticks;
+         Vec3d vec4 = TrajectoryPredictionUtil.getClampedPosition(
+               TrajectoryPredictionUtil.predictPlayerPositions(mc.player, ticksExisted3, ticksExisted2, 0, n5), 9999
+            )
+            .add(0.0, mc.player.getEyeHeight(), 0.0);
+         return vec4.distanceTo(RotationUtil.clampPointToBox(vec4, EntityBoundsUtil.createPlayerBoundingBox(clampedPosition, true))) <= 3.0;
       } else {
          return false;
       }

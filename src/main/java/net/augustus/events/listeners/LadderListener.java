@@ -12,5 +12,5 @@ public interface LadderListener {
       return LADDER_EVENT;
    }
 
-   void onLadder(EventLadder eventLadder);
+   void onLadder(EventLadder var1);
 }

@@ -13,10 +13,10 @@ import net.augustus.events.EventManager;
 import net.augustus.events.listeners.TickListener;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.utils.rotation.YawPitchHelper;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_20099658.C_12465969;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.util.math.MathHelper;
 
 public final class LookBehavior extends Behavior implements TickListener, ILookBehavior {
    private LookTarget target;
@@ -26,7 +26,7 @@ public final class LookBehavior extends Behavior implements TickListener, ILookB
    public void pig() {
       if (this.target != null) {
          Rotation rotation = this.processor.peekRotation(this.target.rotation);
-         this.ctx.player().f_80130373 = rotation.getYaw();
+         this.ctx.player().yaw = rotation.getYaw();
       }
    }
 
@@ -35,7 +35,7 @@ public final class LookBehavior extends Behavior implements TickListener, ILookB
       return this.processor;
    }
 
-   public Optional<Rotation> getEffectiveRotation() {
+   public Optional getEffectiveRotation() {
       return (Boolean)Baritone.settings().freeLook.value ? Optional.ofNullable(this.serverRotation) : Optional.empty();
    }
 
@@ -69,7 +69,7 @@ public final class LookBehavior extends Behavior implements TickListener, ILookB
          RotationController rotationController = Augustus.getInstance().getRotationController();
          Rotation rotation = this.processor.peekRotation(this.target.rotation);
          net.augustus.utils.rotation.Rotation rotation2 = new net.augustus.utils.rotation.Rotation(
-            C_45510667.m_83449261(rotation.getYaw()), rotation.getPitch()
+            MathHelper.wrapDegrees(rotation.getYaw()), rotation.getPitch()
          );
          rotationController.requestRotation(rotation2, 0, Augustus.getInstance().getModuleManager().baritone);
          if (this.target.mode == LookTargetMode.CLIENT) {
@@ -84,10 +84,10 @@ public final class LookBehavior extends Behavior implements TickListener, ILookB
 
    @Override
    public void onSendPacket(PacketEvent packetEvent) {
-      if (packetEvent.getPacket2() instanceof C_20099658) {
-         C_20099658 packet2 = (C_20099658)packetEvent.getPacket2();
-         if (packet2 instanceof C_80598010 || packet2 instanceof C_12465969) {
-            this.serverRotation = new Rotation(packet2.m_37512315(), packet2.m_64854918());
+      if (packetEvent.getPacket2() instanceof PlayerMoveC2SPacket) {
+         PlayerMoveC2SPacket packet2 = (PlayerMoveC2SPacket)packetEvent.getPacket2();
+         if (packet2 instanceof Position || packet2 instanceof PositionAndAngles) {
+            this.serverRotation = new Rotation(packet2.getYaw(), packet2.getPitch());
          }
       }
    }

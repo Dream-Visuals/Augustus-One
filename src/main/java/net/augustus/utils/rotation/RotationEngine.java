@@ -16,7 +16,7 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.math.MutableDoubleRef;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class RotationEngine {
    private RandomizedRangeSettings uNoise3ResyncUpdateDelay;
@@ -380,12 +380,12 @@ public class RotationEngine {
             );
             break;
          case "Advanced":
-            if (this.lastAdvancedTick + 1 != Minecraft.m_20213497().f_28396371.f_41909716) {
-               this.resetAdvancedState(C_45510667.m_26112402(f3), f4);
+            if (this.lastAdvancedTick + 1 != Minecraft.getInstance().player.ticks) {
+               this.resetAdvancedState(MathHelper.wrapDegrees((double)f3), f4);
             }
 
-            if (EntityBoundsUtil.getShortestAngleDistance(C_45510667.m_26112402(f3), this.actualYaw) > 0.15) {
-               this.actualYaw = this.simulatedYaw = C_45510667.m_26112402(f3);
+            if (EntityBoundsUtil.getShortestAngleDistance(MathHelper.wrapDegrees((double)f3), this.actualYaw) > 0.15) {
+               this.actualYaw = this.simulatedYaw = MathHelper.wrapDegrees((double)f3);
             }
 
             if (Math.abs(f4 - this.actualPitch) > 0.15) {
@@ -407,7 +407,7 @@ public class RotationEngine {
                this.removeNoiseRecalcTicks--;
             }
 
-            double d6 = C_45510667.m_26112402(f);
+            double d6 = MathHelper.wrapDegrees((double)f);
             MutableDoubleRef mutableDoubleRef = new MutableDoubleRef(EntityBoundsUtil.getShortestSignedAngleDelta(this.simulatedYaw, d6));
             MutableDoubleRef mutableDoubleRef2 = new MutableDoubleRef(f2 - this.simulatedPitch);
             double d7 = 0.0;
@@ -418,14 +418,14 @@ public class RotationEngine {
             }
 
             UNoise3MouseSimulator uNoise3MouseSimulator3 = this.uNoise3MouseSimulator;
-            final float targetPitch = f2;
             double d9 = d7 / 0.15;
+            float var3f = f2;
             MouseSimulationDelta mouseSimulationDelta = uNoise3MouseSimulator3.simulateTickSubsteps(
                mutableDoubleRef,
                mutableDoubleRef2,
                d9,
                3,
-               (n2, d10, d11) -> this.onMouseSimulationSubstep(mutableDoubleRef, d6, mutableDoubleRef2, targetPitch, n2, d10, d11)
+               (n2, d10, d11) -> this.onMouseSimulationSubstep(mutableDoubleRef, d6, mutableDoubleRef2, var3f, n2, d10, d11)
             );
             this.uNoise3Aimspeed.stepLayers();
             this.uNoise3SpeedAtLargeRotation.stepLayers();
@@ -435,10 +435,10 @@ public class RotationEngine {
             this.uNoise3DecelerationFactorPostHighspeed.stepLayers();
             double d13 = mouseSimulationDelta.noisyDelta.x * 0.15;
             double d14 = mouseSimulationDelta.noisyDelta.y * 0.15;
-            this.simulatedYaw = C_45510667.m_26112402(this.simulatedYaw + mouseSimulationDelta.baseDelta.x * 0.15);
-            this.simulatedPitch = C_45510667.m_07556073(this.simulatedPitch + mouseSimulationDelta.baseDelta.y * 0.15, -90.0, 90.0);
-            this.actualYaw = C_45510667.m_26112402(this.actualYaw + d13);
-            this.actualPitch = C_45510667.m_07556073(this.actualPitch + d14, -90.0, 90.0);
+            this.simulatedYaw = MathHelper.wrapDegrees(this.simulatedYaw + mouseSimulationDelta.baseDelta.x * 0.15);
+            this.simulatedPitch = MathHelper.clamp(this.simulatedPitch + mouseSimulationDelta.baseDelta.y * 0.15, -90.0, 90.0);
+            this.actualYaw = MathHelper.wrapDegrees(this.actualYaw + d13);
+            this.actualPitch = MathHelper.clamp(this.actualPitch + d14, -90.0, 90.0);
             rotation2 = new Rotation((float)this.actualYaw, (float)this.actualPitch);
       }
 
@@ -480,7 +480,7 @@ public class RotationEngine {
       double d3 = flag ? Math.abs(f4 - f) : 0.0;
       double d4 = Math.abs(f7 / Math.max(f3, 1.0F));
       double d5 = Math.abs((f3 - d3) / d2);
-      return C_45510667.m_08389758(Math.abs(f3) + (d4 > d5 ? f6 : -f6), 0.0F, f5);
+      return MathHelper.clamp(Math.abs(f3) + (d4 > d5 ? f6 : -f6), 0.0F, f5);
    }
 
    private void processQueuedResync() {

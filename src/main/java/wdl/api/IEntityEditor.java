@@ -1,9 +1,9 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public interface IEntityEditor extends IWDLMod {
-   void editEntity(C_42232651 value);
+   void editEntity(Entity var1);
 
-   boolean shouldEdit(C_42232651 value);
+   boolean shouldEdit(Entity var1);
 }

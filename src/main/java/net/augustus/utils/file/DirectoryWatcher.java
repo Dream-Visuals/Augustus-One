@@ -1,11 +1,11 @@
 package net.augustus.utils.file;
 
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardWatchEventKinds;
 import java.nio.file.WatchKey;
 import java.util.function.Consumer;
+import net.minecraft.network.PacketUtils;
 
 public final class DirectoryWatcher {
    private Consumer onModify;
@@ -28,7 +28,7 @@ public final class DirectoryWatcher {
 
    private void handleCreate(Path path) {
       if (this.onCreate != null) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.onCreate.accept(path));
+         PacketUtils.runOnMainThreadImmediate(() -> this.onCreate.accept(path));
       }
    }
 
@@ -56,13 +56,13 @@ public final class DirectoryWatcher {
 
    private void handleDelete(Path path) {
       if (this.onDelete != null) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.onDelete.accept(path));
+         PacketUtils.runOnMainThreadImmediate(() -> this.onDelete.accept(path));
       }
    }
 
    private void handleModify(Path path) {
       if (this.onModify != null) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.onModify.accept(path));
+         PacketUtils.runOnMainThreadImmediate(() -> this.onModify.accept(path));
       }
    }
 

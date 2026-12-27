@@ -27,40 +27,40 @@ public class VerusCombinedFlyMode extends FlyMode {
 
    @Override
    public void onPreUpdate() {
-      if (!this.selfDamaged && mc.f_28396371.f_47825615 && MoveUtil.hasHorizontalMotion()) {
+      if (!this.selfDamaged && mc.player.onGround && MoveUtil.hasHorizontalMotion()) {
          PlayerUtil.damageSelfShort();
          this.selfDamaged = true;
       }
 
-      if (mc.f_28396371.f_51635995 != 0) {
+      if (mc.player.damagedTimer != 0) {
          this.damageReceived = true;
       }
 
       if (!this.damageReceived) {
          double speed = MoveUtil.getSpeed();
-         if (mc.f_58088711.f_94470987.m_70603120() && !mc.f_28396371.f_09676126 && mc.f_28396371.f_41909716 % 2 == 0) {
-            mc.f_28396371.m_47773948();
+         if (mc.options.jumpKey.isPressed() && !mc.player.collidingVertically && mc.player.ticks % 2 == 0) {
+            mc.player.jump();
          }
 
-         if (!mc.f_58088711.f_94470987.m_70603120() && mc.f_28396371.f_35148123 < -0.07840000152) {
-            mc.f_28396371.f_35148123 = -0.07840000152;
+         if (!mc.options.jumpKey.isPressed() && mc.player.velocityY < -0.07840000152) {
+            mc.player.velocityY = -0.07840000152;
          }
 
          if (MoveUtil.isMoving()) {
-            double d = Math.toRadians(mc.f_28396371.f_80130373);
-            mc.f_28396371.f_24826402 = -Math.sin(d) * speed;
-            mc.f_28396371.f_21201587 = Math.cos(d) * speed;
+            double d = Math.toRadians(mc.player.yaw);
+            mc.player.velocityX = -Math.sin(d) * speed;
+            mc.player.velocityZ = Math.cos(d) * speed;
             MoveUtil.addMotion(0.01, true);
          }
       }
 
       if (this.damageReceived) {
-         if (mc.f_58088711.f_94470987.m_70603120()) {
-            mc.f_28396371.f_35148123 = 1.5;
-         } else if (mc.f_58088711.f_89071996.m_70603120()) {
-            mc.f_28396371.f_35148123 = -1.5;
+         if (mc.options.jumpKey.isPressed()) {
+            mc.player.velocityY = 1.5;
+         } else if (mc.options.sneakKey.isPressed()) {
+            mc.player.velocityY = -1.5;
          } else {
-            mc.f_28396371.f_35148123 = 0.0;
+            mc.player.velocityY = 0.0;
          }
       }
    }
@@ -68,7 +68,7 @@ public class VerusCombinedFlyMode extends FlyMode {
    @Override
    public void onMotion(EventMotion event) {
       if (this.damageReceived) {
-         mc.getTimer().f_18308006 = 0.3F;
+         mc.getTimer().tpsScale = 0.3F;
          MoveUtil.setSpeed((float)this.fly.verusSpeedCombined.getValue());
       }
    }

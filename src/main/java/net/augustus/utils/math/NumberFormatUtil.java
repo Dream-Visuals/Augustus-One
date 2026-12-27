@@ -3,7 +3,7 @@ package net.augustus.utils.math;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public final class NumberFormatUtil {
    public static long clamp(long value, long min, long max) {
@@ -23,18 +23,18 @@ public final class NumberFormatUtil {
       return (int)d + "," + (int)d2 + "," + (int)d3;
    }
 
-   public static double maxValue(List<Number> list) {
+   public static double maxValue(List list) {
       double d = 0.0;
 
-      for (Number number : list) {
+      for (Number number : (Iterable<Number>)(Iterable)list) {
          d = Math.max(d, number.doubleValue());
       }
 
       return d;
    }
 
-   public static String formatVec3(C_94584382 vec) {
-      return formatCoords(vec.f_96140729, vec.f_95060918, vec.f_88390642);
+   public static String formatVec3(Vec3d vec) {
+      return formatCoords(vec.x, vec.y, vec.z);
    }
 
    public static double absDiff(double d, double d2) {
@@ -53,10 +53,10 @@ public final class NumberFormatUtil {
       return Math.max(value, Math.min(min, max));
    }
 
-   public static double minValue(List<Number> list) {
+   public static double minValue(List list) {
       double d = 1000.0;
 
-      for (Number number : list) {
+      for (Number number : (Iterable<Number>)(Iterable)list) {
          d = Math.min(d, number.doubleValue());
       }
 

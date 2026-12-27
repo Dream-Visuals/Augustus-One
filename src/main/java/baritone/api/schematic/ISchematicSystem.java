@@ -3,10 +3,9 @@ package baritone.api.schematic;
 import baritone.api.command.registry.Registry;
 import java.io.File;
 import java.util.Optional;
-import baritone.api.schematic.format.ISchematicFormat;
 
 public interface ISchematicSystem {
-   Registry<ISchematicFormat> getFileFormats();
+   Registry getFileFormats();
 
-   Optional getByFile(File file);
+   Optional getByFile(File var1);
 }

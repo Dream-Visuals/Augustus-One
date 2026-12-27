@@ -13,7 +13,7 @@ public enum M2DItemsFilterOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private M2DItemsFilterOption(String str) {
+   M2DItemsFilterOption(String str) {
       this.name = str;
    }
 

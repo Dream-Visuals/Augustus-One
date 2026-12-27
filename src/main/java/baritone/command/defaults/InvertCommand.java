@@ -30,16 +30,16 @@ public class InvertCommand extends Command {
       Goal goal;
       if ((goal = customGoalProcess.getGoal()) == null) {
          throw new CommandInvalidStateException("No goal");
-      } else {
-         if (goal instanceof GoalInverted) {
-            goal = ((GoalInverted)goal).origin;
-         } else {
-            goal = new GoalInverted(goal);
-         }
-
-         customGoalProcess.setGoalAndPath(goal);
-         this.logDirect2(String.format("Goal: %s", goal.toString()));
       }
+
+      if (goal instanceof GoalInverted) {
+         goal = ((GoalInverted)goal).origin;
+      } else {
+         goal = new GoalInverted(goal);
+      }
+
+      customGoalProcess.setGoalAndPath(goal);
+      this.logDirect2(String.format("Goal: %s", goal.toString()));
    }
 
    @Override

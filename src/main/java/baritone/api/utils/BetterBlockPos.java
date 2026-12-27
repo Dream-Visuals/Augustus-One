@@ -1,11 +1,11 @@
 package baritone.api.utils;
 
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_93816630;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3i;
 
-public final class BetterBlockPos extends C_32594356 {
+public final class BetterBlockPos extends BlockPos {
    private static final int NUM_X_BITS2 = 26;
    private static final int NUM_Z_BITS2 = 26;
    private static final int NUM_Y_BITS2 = 12;
@@ -19,7 +19,8 @@ public final class BetterBlockPos extends C_32594356 {
    public final int y2;
    public final int z2;
 
-   public C_32594356 m_05458247(int n) {
+   @Override
+   public BlockPos south(int n) {
       return this.south2(n);
    }
 
@@ -27,7 +28,8 @@ public final class BetterBlockPos extends C_32594356 {
       return longHash(betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2);
    }
 
-   public C_32594356 m_10876766() {
+   @Override
+   public BlockPos north() {
       return this.north2();
    }
 
@@ -40,12 +42,12 @@ public final class BetterBlockPos extends C_32594356 {
    }
 
    public BetterBlockPos(double d, double d2, double d3) {
-      this(C_45510667.m_80489169(d), C_45510667.m_80489169(d2), C_45510667.m_80489169(d3));
+      this(MathHelper.floor(d), MathHelper.floor(d2), MathHelper.floor(d3));
    }
 
-   public BetterBlockPos offset2(C_28786548 facing) {
-      C_93816630 directionVec = facing.m_50026159();
-      return new BetterBlockPos(this.x2 + directionVec.m_32364273(), this.y2 + directionVec.m_62825721(), this.z2 + directionVec.m_23514936());
+   public BetterBlockPos offset2(Direction facing) {
+      Vec3i directionVec = facing.getNormal();
+      return new BetterBlockPos(this.x2 + directionVec.getX(), this.y2 + directionVec.getY(), this.z2 + directionVec.getZ());
    }
 
    public static BetterBlockPos deserializeFromLong(long l) {
@@ -55,19 +57,21 @@ public final class BetterBlockPos extends C_32594356 {
       return new BetterBlockPos(n, n2, n3);
    }
 
-   public C_32594356 m_35498386(int n) {
+   @Override
+   public BlockPos west(int n) {
       return this.west2(n);
    }
 
-   public static BetterBlockPos from(C_32594356 pos) {
+   public static BetterBlockPos from(BlockPos pos) {
       return pos == null ? null : new BetterBlockPos(pos);
    }
 
-   public BetterBlockPos(C_32594356 pos) {
-      this(pos.m_32364273(), pos.m_62825721(), pos.m_23514936());
+   public BetterBlockPos(BlockPos pos) {
+      this(pos.getX(), pos.getY(), pos.getZ());
    }
 
-   public C_32594356 m_95494876(int n) {
+   @Override
+   public BlockPos down(int n) {
       return this.down2(n);
    }
 
@@ -75,10 +79,12 @@ public final class BetterBlockPos extends C_32594356 {
       return n == 0 ? this : new BetterBlockPos(this.x2, this.y2, this.z2 - n);
    }
 
-   public C_32594356 m_17686175(int n) {
+   @Override
+   public BlockPos east(int n) {
       return this.east2(n);
    }
 
+   @Override
    public int hashCode() {
       return (int)longHash(this.x2, this.y2, this.z2);
    }
@@ -101,7 +107,8 @@ public final class BetterBlockPos extends C_32594356 {
       return 2873465L * l + n3;
    }
 
-   public C_32594356 m_23145905() {
+   @Override
+   public BlockPos down() {
       return this.down2();
    }
 
@@ -117,6 +124,7 @@ public final class BetterBlockPos extends C_32594356 {
       return (n & 67108863L) << 38 | (n2 & 4095L) << 26 | n3 & 67108863L;
    }
 
+   @Override
    public String toString() {
       return String.format(
          "BetterBlockPos{x=%s,y=%s,z=%s}", SettingsUtil.maybeCensor(this.x2), SettingsUtil.maybeCensor(this.y2), SettingsUtil.maybeCensor(this.z2)
@@ -130,11 +138,13 @@ public final class BetterBlockPos extends C_32594356 {
       return d * d + d2 * d2 + d3 * d3;
    }
 
-   public C_32594356 m_61542932() {
+   @Override
+   public BlockPos up() {
       return this.up2();
    }
 
-   public C_32594356 m_02091058(int n) {
+   @Override
+   public BlockPos north(int n) {
       return this.north2(n);
    }
 
@@ -142,28 +152,32 @@ public final class BetterBlockPos extends C_32594356 {
       return n == 0 ? this : new BetterBlockPos(this.x2 - n, this.y2, this.z2);
    }
 
-   public C_32594356 m_15177183() {
+   @Override
+   public BlockPos east() {
       return this.east2();
    }
 
-   public C_32594356 m_27527718() {
+   @Override
+   public BlockPos west() {
       return this.west2();
    }
 
-   public BetterBlockPos offset2(C_28786548 facing, int n) {
+   public BetterBlockPos offset2(Direction facing, int n) {
       if (n == 0) {
          return this;
-      } else {
-         C_93816630 directionVec = facing.m_50026159();
-         return new BetterBlockPos(this.x2 + directionVec.m_32364273() * n, this.y2 + directionVec.m_62825721() * n, this.z2 + directionVec.m_23514936() * n);
       }
+
+      Vec3i directionVec = facing.getNormal();
+      return new BetterBlockPos(this.x2 + directionVec.getX() * n, this.y2 + directionVec.getY() * n, this.z2 + directionVec.getZ() * n);
    }
 
-   public C_32594356 m_24883721(C_28786548 facing, int n) {
+   @Override
+   public BlockPos offset(Direction facing, int n) {
       return this.offset2(facing, n);
    }
 
-   public C_32594356 m_39481470(C_28786548 facing) {
+   @Override
+   public BlockPos offset(Direction facing) {
       return this.offset2(facing);
    }
 
@@ -194,10 +208,12 @@ public final class BetterBlockPos extends C_32594356 {
       return new BetterBlockPos(this.x2, this.y2 + 1, this.z2);
    }
 
-   public C_32594356 m_64154259(int n) {
+   @Override
+   public BlockPos up(int n) {
       return this.up2(n);
    }
 
+   @Override
    public boolean equals(Object obj) {
       if (obj == null) {
          return false;
@@ -205,12 +221,13 @@ public final class BetterBlockPos extends C_32594356 {
          BetterBlockPos betterBlockPos = (BetterBlockPos)obj;
          return betterBlockPos.x2 == this.x2 && betterBlockPos.y2 == this.y2 && betterBlockPos.z2 == this.z2;
       } else {
-         C_32594356 pos = (C_32594356)obj;
-         return pos.m_32364273() == this.x2 && pos.m_62825721() == this.y2 && pos.m_23514936() == this.z2;
+         BlockPos pos = (BlockPos)obj;
+         return pos.getX() == this.x2 && pos.getY() == this.y2 && pos.getZ() == this.z2;
       }
    }
 
-   public C_32594356 m_76976825() {
+   @Override
+   public BlockPos south() {
       return this.south2();
    }
 }

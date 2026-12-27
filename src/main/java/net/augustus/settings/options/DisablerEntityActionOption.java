@@ -5,19 +5,19 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.RangeSetting;
 import net.augustus.settings.SelectableOption;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_39385348.C_47412649;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
 
 public enum DisablerEntityActionOption implements SelectableOption {
-   START_SPRINT("StartSprint", C_47412649.f_67198469),
-   STOP_SPRINT("StopSprint", C_47412649.f_88255035),
-   START_SNEAKING("StartSneaking", C_47412649.f_38620522),
-   STOP_SNEAKING("StopSneaking", C_47412649.f_34422704),
-   STOP_SLEEPING("StopSleeping", C_47412649.f_39953616),
-   RIDING_JUMP("RidingJump", C_47412649.f_65031960),
-   OPEN_INVENTORY("OpenInventory", C_47412649.f_22390495);
+   START_SPRINT("StartSprint", Action.START_SPRINTING),
+   STOP_SPRINT("StopSprint", Action.STOP_SPRINTING),
+   START_SNEAKING("StartSneaking", Action.START_SNEAKING),
+   STOP_SNEAKING("StopSneaking", Action.STOP_SNEAKING),
+   STOP_SLEEPING("StopSleeping", Action.STOP_SLEEPING),
+   RIDING_JUMP("RidingJump", Action.RIDING_JUMP),
+   OPEN_INVENTORY("OpenInventory", Action.OPEN_HORSE_INVENTORY);
 
    private String name;
-   private C_47412649 action;
+   private Action action;
    private boolean selected;
    private DoubleValue intervalSetting;
    private BooleanValue invertIntervalSetting;
@@ -26,7 +26,7 @@ public enum DisablerEntityActionOption implements SelectableOption {
    private RangeSetting tickRangeSetting;
    private int packetCount = 0;
 
-   private DisablerEntityActionOption(String str, C_47412649 action2) {
+   DisablerEntityActionOption(String str, Action action2) {
       this.name = str;
       this.action = action2;
    }
@@ -70,7 +70,7 @@ public enum DisablerEntityActionOption implements SelectableOption {
       return option.cancelConditionSetting = booleansSetting;
    }
 
-   public static C_47412649 getAction(DisablerEntityActionOption option) {
+   public static Action getAction(DisablerEntityActionOption option) {
       return option.action;
    }
 

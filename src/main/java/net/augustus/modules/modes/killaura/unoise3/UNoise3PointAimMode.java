@@ -2,7 +2,7 @@ package net.augustus.modules.modes.killaura.unoise3;
 
 import net.augustus.settings.VarianceNoiseSetting;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public class UNoise3PointAimMode extends UNoise3AimMode {
    private VarianceNoiseSetting x;
@@ -29,20 +29,16 @@ public class UNoise3PointAimMode extends UNoise3AimMode {
    public double computeTargetAngle(UNoise3AimContext uNoise3AimContext) {
       double d = 0.5;
       double d2 = 0.5;
-      double d3 = MathStatisticsUtil.lerp(
-         uNoise3AimContext.targetBoundingBox.f_87518512, uNoise3AimContext.targetBoundingBox.f_89130367, this.x.sampleWithVariance(d2, d)
-      );
+      double d3 = MathStatisticsUtil.lerp(uNoise3AimContext.targetBoundingBox.minX, uNoise3AimContext.targetBoundingBox.maxX, this.x.sampleWithVariance(d2, d));
       double d4 = 0.5;
       double d5 = 0.5;
-      C_94584382 vec2 = new C_94584382(
+      Vec3d vec2 = new Vec3d(
             d3,
             0.0,
-            MathStatisticsUtil.lerp(
-               uNoise3AimContext.targetBoundingBox.f_85940458, uNoise3AimContext.targetBoundingBox.f_24562106, this.z.sampleWithVariance(d5, d4)
-            )
+            MathStatisticsUtil.lerp(uNoise3AimContext.targetBoundingBox.minZ, uNoise3AimContext.targetBoundingBox.maxZ, this.z.sampleWithVariance(d5, d4))
          )
-         .m_70240096(uNoise3AimContext.playerEyePos);
-      return Math.atan2(vec2.f_88390642, vec2.f_96140729) / Math.PI * 180.0 - 90.0;
+         .subtract(uNoise3AimContext.playerEyePos);
+      return Math.atan2(vec2.z, vec2.x) / Math.PI * 180.0 - 90.0;
    }
 
    @Override

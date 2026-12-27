@@ -13,7 +13,7 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.ui.GuiIngameHook;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
 
 public class Crosshair extends Module implements RenderListener {
    public final BooleanValue defaultCrossHair = new BooleanValue(this, "DefaultCrossHair", false);
@@ -59,19 +59,19 @@ public class Crosshair extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (!ClientManagers.moduleManager.crosshair.defaultCrossHair.getValue()
-         && mc.ingameGUI.m_54933694()
-         && (
-            mc.f_58088711.f_33865429 < 1 || ClientManagers.moduleManager.crosshair.isToggled() && ClientManagers.moduleManager.crosshair.thirdPerson.getValue()
-         )) {
+         && mc.ingameGUI.hasCrosshair()
+         && (mc.options.perspective < 1 || ClientManagers.moduleManager.crosshair.isToggled() && ClientManagers.moduleManager.crosshair.thirdPerson.getValue())
+         )
+       {
          BlurShadowManager.enableOneShotPass(false, ClientManagers.moduleManager.crosshair.shadow.getValue() && ClientManagers.moduleManager.shadow.isToggled());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderCrosshairPass(sr, shaderRenderPass));
          RenderUtil.resetGlColorState();
       }
    }
 
-   private static void renderCrosshairPass(C_43718703 sr, ShaderRenderPass shaderRenderPass) {
+   private static void renderCrosshairPass(Window sr, ShaderRenderPass shaderRenderPass) {
       GuiIngameHook.drawCustomCrosshair(sr);
    }
 

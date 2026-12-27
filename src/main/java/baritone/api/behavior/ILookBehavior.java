@@ -6,5 +6,5 @@ import baritone.api.utils.Rotation;
 public interface ILookBehavior extends IBehavior {
    IAimProcessor getAimProcessor();
 
-   void updateTarget(Rotation rotation, boolean flag);
+   void updateTarget(Rotation var1, boolean var2);
 }

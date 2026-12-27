@@ -1,29 +1,29 @@
 package wdl.gui;
 
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_49122968;
-import net.minecraft.unmapped.C_70106630;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_90932323.C_14718929;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.EntryListWidget.Entry;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.sound.instance.SimpleSoundInstance;
+import net.minecraft.resource.Identifier;
+import net.minecraft.text.Formatting;
 import wdl.api.IWDLModWithGui;
 import wdl.api.ModInfo;
 
-public class GuiWDLExtensionsModEntry implements C_14718929 {
+public class GuiWDLExtensionsModEntry implements Entry {
    public final ModInfo mod;
    private final String modDescription;
    private String label;
-   private C_85125467 button;
-   private C_85125467 disableButton;
+   private ButtonWidget button;
+   private ButtonWidget disableButton;
    public final ExtensionModList parentList;
 
    public GuiWDLExtensionsModEntry(ExtensionModList extensionModList, ModInfo modInfo) {
       this.parentList = extensionModList;
       this.mod = modInfo;
       String displayName = modInfo.getDisplayName();
-      this.modDescription = C_38554624.m_54126296("wdl.gui.extensions.modVersion", new Object[]{displayName, modInfo.version});
+      this.modDescription = I18n.translate("wdl.gui.extensions.modVersion", displayName, modInfo.version);
       if (!modInfo.isEnabled()) {
-         this.label = "" + C_49122968.f_63112394 + C_49122968.f_64299428 + this.modDescription;
+         this.label = "" + Formatting.GRAY + Formatting.ITALIC + this.modDescription;
       } else {
          this.label = this.modDescription;
       }
@@ -32,48 +32,49 @@ public class GuiWDLExtensionsModEntry implements C_14718929 {
          IWDLModWithGui mod2 = (IWDLModWithGui)modInfo.mod;
          String buttonName = mod2.getButtonName();
          if (buttonName == null || buttonName.isEmpty()) {
-            buttonName = C_38554624.m_54126296("wdl.gui.extensions.defaultSettingsButtonText");
+            buttonName = I18n.translate("wdl.gui.extensions.defaultSettingsButtonText", new Object[0]);
          }
 
-         this.button = new C_85125467(0, 0, 0, 80, 20, mod2.getButtonName());
+         this.button = new ButtonWidget(0, 0, 0, 80, 20, mod2.getButtonName());
       }
 
-      this.disableButton = new C_85125467(
-         0, 0, 0, 80, 20, C_38554624.m_54126296("wdl.gui.extensions." + (modInfo.isEnabled() ? "enabled" : "disabled"))
-      );
+      this.disableButton = new ButtonWidget(0, 0, 0, 80, 20, I18n.translate("wdl.gui.extensions." + (modInfo.isEnabled() ? "enabled" : "disabled"), new Object[0]));
    }
 
-   public void m_25078459(int n, int n2, int n3) {
+   @Override
+   public void renderOutOfBounds(int n, int n2, int n3) {
    }
 
-   public void m_79286027(int n, int n2, int n3, int n4, int n5, int n6, int n7, boolean flag) {
+   @Override
+   public void render(int n, int n2, int n3, int n4, int n5, int n6, int n7, boolean flag) {
       if (this.button != null) {
-         this.button.f_99054304 = this.parentList.parentGui.f_05230747 - 180;
-         this.button.f_24716782 = n3 - 1;
-         this.button.m_43811351(ExtensionModList.getMinecraftForSettingsButtonDraw(this.parentList), n6, n7);
+         this.button.x = this.parentList.parentGui.width - 180;
+         this.button.y = n3 - 1;
+         this.button.render(ExtensionModList.getMinecraftForSettingsButtonDraw(this.parentList), n6, n7);
       }
 
-      this.disableButton.f_99054304 = this.parentList.parentGui.f_05230747 - 92;
-      this.disableButton.f_24716782 = n3 - 1;
-      this.disableButton.m_43811351(ExtensionModList.getMinecraftForDisableButtonDraw(this.parentList), n6, n7);
-      int n8 = n3 + n5 / 2 - GuiWDLExtensions.getFontRendererForEntryHeight(this.parentList.parentGui).f_30706543 / 2;
-      GuiWDLExtensions.getFontRendererForEntryDraw(this.parentList.parentGui).m_72964882(this.label, n2, n8, 16777215);
+      this.disableButton.x = this.parentList.parentGui.width - 92;
+      this.disableButton.y = n3 - 1;
+      this.disableButton.render(ExtensionModList.getMinecraftForDisableButtonDraw(this.parentList), n6, n7);
+      int n8 = n3 + n5 / 2 - GuiWDLExtensions.getFontRendererForEntryHeight(this.parentList.parentGui).fontHeight / 2;
+      GuiWDLExtensions.getFontRendererForEntryDraw(this.parentList.parentGui).draw(this.label, n2, n8, 16777215);
    }
 
-   public boolean m_33696468(int n, int n2, int n3, int n4, int n5, int n6) {
-      if (this.button != null && this.button.m_07260289(ExtensionModList.getMinecraftForSettingsButtonPress(this.parentList), n2, n3)) {
+   @Override
+   public boolean mouseClicked(int n, int n2, int n3, int n4, int n5, int n6) {
+      if (this.button != null && this.button.mouseClicked(ExtensionModList.getMinecraftForSettingsButtonPress(this.parentList), n2, n3)) {
          if (this.mod.mod instanceof IWDLModWithGui) {
             ((IWDLModWithGui)this.mod.mod).openGui(this.parentList.parentGui);
          }
 
-         this.button.m_33490682(ExtensionModList.getMinecraftForSettingsButtonSound(this.parentList).m_08508000());
+         this.button.playClickSound(ExtensionModList.getMinecraftForSettingsButtonSound(this.parentList).getSoundManager());
          return true;
-      } else if (this.disableButton.m_07260289(ExtensionModList.getMinecraftForDisableButtonPress(this.parentList), n2, n3)) {
+      } else if (this.disableButton.mouseClicked(ExtensionModList.getMinecraftForDisableButtonPress(this.parentList), n2, n3)) {
          this.mod.toggleEnabled();
-         this.disableButton.m_33490682(ExtensionModList.getMinecraftForDisableButtonSound(this.parentList).m_08508000());
-         this.disableButton.f_35112386 = C_38554624.m_54126296("wdl.gui.extensions." + (this.mod.isEnabled() ? "enabled" : "disabled"));
+         this.disableButton.playClickSound(ExtensionModList.getMinecraftForDisableButtonSound(this.parentList).getSoundManager());
+         this.disableButton.message = I18n.translate("wdl.gui.extensions." + (this.mod.isEnabled() ? "enabled" : "disabled"), new Object[0]);
          if (!this.mod.isEnabled()) {
-            this.label = "" + C_49122968.f_63112394 + C_49122968.f_64299428 + this.modDescription;
+            this.label = "" + Formatting.GRAY + Formatting.ITALIC + this.modDescription;
          } else {
             this.label = this.modDescription;
          }
@@ -81,7 +82,7 @@ public class GuiWDLExtensionsModEntry implements C_14718929 {
          return true;
       } else if (GuiWDLExtensions.getSelectedModIndex(this.parentList.parentGui) != n) {
          GuiWDLExtensions.setSelectedModIndex(this.parentList.parentGui, n);
-         ExtensionModList.getMinecraftForSelectSound(this.parentList).m_08508000().m_76360080(C_70106630.m_45291123(new C_22168528("gui.button.press"), 1.0F));
+         ExtensionModList.getMinecraftForSelectSound(this.parentList).getSoundManager().play(SimpleSoundInstance.of(new Identifier("gui.button.press"), 1.0F));
          GuiWDLExtensions.updateDetailsListFor(this.parentList.parentGui, this.mod);
          return true;
       } else {
@@ -89,9 +90,10 @@ public class GuiWDLExtensionsModEntry implements C_14718929 {
       }
    }
 
-   public void m_70745151(int n, int n2, int n3, int n4, int n5, int n6) {
+   @Override
+   public void mouseReleased(int n, int n2, int n3, int n4, int n5, int n6) {
       if (this.button != null) {
-         this.button.m_77579459(n2, n3);
+         this.button.mouseReleased(n2, n3);
       }
    }
 }

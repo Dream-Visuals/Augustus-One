@@ -15,17 +15,17 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.StringSetSetting;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.rotation.RayTraceUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_88014908;
-import net.minecraft.unmapped.C_97147141;
-import net.minecraft.unmapped.C_97595263;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.scoreboard.team.Team;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class MidClick extends Module implements ClickListener, TickListener {
    public HashSet friends = new HashSet();
-   private final HashSet<String> partyFriends = new HashSet();
+   private final HashSet partyFriends = new HashSet();
    private final DoubleValue midClickDistance;
    private final BooleanValue ignoreWalls;
    public final BooleanValue autoUnfriend;
@@ -35,7 +35,7 @@ public class MidClick extends Module implements ClickListener, TickListener {
    public final BooleanValue simple;
    private final ActionSetting deleteAllFriends;
    private final StringSetSetting savedFriendsSetting;
-   public final Set<String> savedFriendsCache = new HashSet();
+   public final Set savedFriendsCache = new HashSet();
    public boolean autoUnfriendTriggered = false;
    public boolean friendsLoaded = false;
 
@@ -77,8 +77,8 @@ public class MidClick extends Module implements ClickListener, TickListener {
       this.savedFriendsCache.clear();
    }
 
-   public boolean isFriend(C_42232651 entity) {
-      return this.isFriend(entity.m_98997855());
+   public boolean isFriend(Entity entity) {
+      return this.isFriend(entity.getName());
    }
 
    public boolean isFriend(String name, boolean ignoreOnline) {
@@ -99,10 +99,10 @@ public class MidClick extends Module implements ClickListener, TickListener {
       }
 
       if (this.partyFriend.getValue()) {
-         for (C_97147141 info : mc.f_28396371.f_92520382.m_14477822()) {
-            String playerName = info.m_15269411().getName();
-            if (!playerName.equals(mc.f_28396371.m_37763343().getName())) {
-               String display = info.m_93267006() != null ? info.m_93267006().m_30058393() : C_97595263.m_12027240(info.m_04726704(), playerName);
+         for (PlayerInfo info : (Iterable<PlayerInfo>)(Iterable)mc.player.networkHandler.getOnlinePlayers()) {
+            String playerName = info.getProfile().getName();
+            if (!playerName.equals(mc.player.getGameProfile().getName())) {
+               String display = info.getDisplayName() != null ? info.getDisplayName().getString() : Team.getMemberDisplayName(info.getTeam(), playerName);
                if (this.partyFriendGomme.getValue() ? display.contains("§5Party§7") : display.contains("Party") || display.contains("party")) {
                   if (!this.partyFriends.contains(playerName)) {
                      this.friends.add(playerName);
@@ -115,7 +115,7 @@ public class MidClick extends Module implements ClickListener, TickListener {
             }
          }
       } else {
-         for (String name : this.partyFriends) {
+         for (String name : (Iterable<String>)(Iterable)this.partyFriends) {
             this.friends.remove(name);
          }
 
@@ -126,17 +126,17 @@ public class MidClick extends Module implements ClickListener, TickListener {
    }
 
    private void updateAutoUnfriendState() {
-      if (mc.f_28396371 != null && mc.f_26407825 != null) {
+      if (mc.player != null && mc.world != null) {
          boolean active = this.isToggled() && this.autoUnfriend.getValue();
          if (!active) {
             this.autoUnfriendTriggered = false;
          } else {
             boolean hasNonFriendOpponent = false;
-            C_88014908 sendQueue = mc.f_28396371.f_92520382;
+            ClientPlayNetworkHandler sendQueue = mc.player.networkHandler;
 
-            for (C_97147141 info : sendQueue.m_14477822()) {
-               String playerName = info.m_15269411().getName();
-               if (!mc.f_28396371.m_98997855().equals(playerName)
+            for (PlayerInfo info : (Iterable<PlayerInfo>)(Iterable)sendQueue.getOnlinePlayers()) {
+               String playerName = info.getProfile().getName();
+               if (!mc.player.getName().equals(playerName)
                   && !this.friends.contains(playerName)
                   && (!ClientManagers.moduleManager.teams.isToggled() || !ClientManagers.moduleManager.teams.isTeammateName(playerName))) {
                   hasNonFriendOpponent = true;
@@ -151,8 +151,8 @@ public class MidClick extends Module implements ClickListener, TickListener {
 
    @Override
    public void onClick(EventClick event) {
-      if (mc.f_58088711.f_77334082.getPressTime() > 0) {
-         C_24654288 hit = RayTraceUtil.rayTrace(
+      if (mc.options.pickItemKey.getPressTime() > 0) {
+         HitResult hit = RayTraceUtil.rayTrace(
             1.0F,
             ClientManagers.rotationController.getPreviousRotation().yaw,
             ClientManagers.rotationController.getPreviousRotation().pitch,
@@ -161,13 +161,13 @@ public class MidClick extends Module implements ClickListener, TickListener {
             0.0,
             this.ignoreWalls.getValue()
          );
-         if (hit != null && hit.f_92820457 == C_25850426.f_19478796 && hit.f_38514196 instanceof C_40996800) {
-            String playerName = hit.f_38514196.m_98997855();
+         if (hit != null && hit.type == Type.ENTITY && hit.entity instanceof PlayerEntity) {
+            String playerName = hit.entity.getName();
             if (this.friends.contains(playerName)) {
                this.friends.remove(playerName);
                this.removeSavedFriend(playerName);
             } else {
-               if (KeyboardInputUtil.isKeyDown(mc.f_58088711.f_89071996.m_31350030())) {
+               if (KeyboardInputUtil.isKeyDown(mc.options.sneakKey.getKeyCode())) {
                   this.saveFriend(playerName);
                }
 
@@ -188,7 +188,7 @@ public class MidClick extends Module implements ClickListener, TickListener {
    }
 
    private void reloadFriendsFromSetting() {
-      for (String name : this.savedFriendsCache) {
+      for (String name : (Iterable<String>)(Iterable)this.savedFriendsCache) {
          this.friends.remove(name);
       }
 

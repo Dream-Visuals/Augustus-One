@@ -10,11 +10,11 @@ import net.augustus.utils.rotation.HitboxAngleUtil;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.PlayerTickSnapshot;
 import net.augustus.utils.simulation.TrajectoryPredictionUtil;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class UNoise3MovementFilter implements MC {
    private DoubleValue uNoise3FilterTimeOffset;
@@ -22,7 +22,7 @@ public class UNoise3MovementFilter implements MC {
    private DoubleValue uNoise3MinInaccuracyForFilterToApplyMoment;
    private DoubleValue uNoise3TargetMovementConstantOffset;
    public DoubleSampleWindow inaccuracyWindow = new DoubleSampleWindow(10);
-   public C_57778754 player;
+   public LocalClientPlayerEntity player;
    private DoubleValue uNoise3PlayerMovementConstantOffset;
    public UNoise3SettingContext uNoise3SettingContext;
    public int playerTickOffset;
@@ -30,7 +30,7 @@ public class UNoise3MovementFilter implements MC {
 
    private static double computeMidpointAngleDiff(double[] doubles, double[] doubles2) {
       return HitboxAngleUtil.getShortestAngularDistance(
-         C_45510667.m_26112402(HitboxAngleUtil.lerpRange(doubles, 0.5)), C_45510667.m_26112402(HitboxAngleUtil.lerpRange(doubles2, 0.5))
+         MathHelper.wrapDegrees(HitboxAngleUtil.lerpRange(doubles, 0.5)), MathHelper.wrapDegrees(HitboxAngleUtil.lerpRange(doubles2, 0.5))
       );
    }
 
@@ -58,38 +58,38 @@ public class UNoise3MovementFilter implements MC {
          .named("Player movement constant");
    }
 
-   public UNoise3PredictionEntry[] predictPitchEntries(C_57778754 player2, C_74425583 entity, int n, int n2, int n3, int n4) {
+   public UNoise3PredictionEntry[] predictPitchEntries(LocalClientPlayerEntity player2, LivingEntity entity, int n, int n2, int n3, int n4) {
       ArrayList list = this.predictEntityPositions(entity, n, n4 + this.targetTickOffset);
       ArrayList list2 = TrajectoryPredictionUtil.predictPlayerPositions(player2, n, n2, n3, n4 + this.playerTickOffset);
       boolean flag = false;
       double d = 1.0;
-      C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list, 0);
-      C_94584382 clampedPosition2 = TrajectoryPredictionUtil.getClampedPosition(list2, 0);
+      Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list, 0);
+      Vec3d clampedPosition2 = TrajectoryPredictionUtil.getClampedPosition(list2, 0);
       int n7 = 0;
       double d2 = Double.POSITIVE_INFINITY;
 
       for (int i = 0; i < Math.max(list.size(), list2.size()); n7 = i++) {
-         C_94584382 clampedPosition3 = TrajectoryPredictionUtil.getClampedPosition(list, i);
-         C_94584382 clampedPosition4 = TrajectoryPredictionUtil.getClampedPosition(list2, i);
-         if (clampedPosition3.m_70240096(clampedPosition4).m_31856005() < d) {
+         Vec3d clampedPosition3 = TrajectoryPredictionUtil.getClampedPosition(list, i);
+         Vec3d clampedPosition4 = TrajectoryPredictionUtil.getClampedPosition(list2, i);
+         if (clampedPosition3.subtract(clampedPosition4).length() < d) {
             flag = true;
             break;
          }
 
-         d2 = Math.min(d2, clampedPosition3.m_70240096(clampedPosition4).m_31856005());
+         d2 = Math.min(d2, clampedPosition3.subtract(clampedPosition4).length());
          clampedPosition = clampedPosition3;
          clampedPosition2 = clampedPosition4;
       }
 
-      boolean flag2 = clampedPosition.m_70240096(clampedPosition2).m_31856005() < d;
-      C_94584382 clampedPosition5 = TrajectoryPredictionUtil.getClampedPosition(list, n7 - 1);
-      C_94584382 clampedPosition6 = TrajectoryPredictionUtil.getClampedPosition(list2, n7 - 1);
+      boolean flag2 = clampedPosition.subtract(clampedPosition2).length() < d;
+      Vec3d clampedPosition5 = TrajectoryPredictionUtil.getClampedPosition(list, n7 - 1);
+      Vec3d clampedPosition6 = TrajectoryPredictionUtil.getClampedPosition(list2, n7 - 1);
       double[] pitchRange = HitboxAngleUtil.getPitchRange(clampedPosition2, EntityBoundsUtil.getEntityBoundingBoxAt(entity, clampedPosition, false));
       double[] pitchRange2 = HitboxAngleUtil.getPitchRange(clampedPosition6, EntityBoundsUtil.getEntityBoundingBoxAt(entity, clampedPosition5, false));
       double d3 = pitchRange[0];
       double d4 = pitchRange[1];
-      double shortestSignedAngleDelta = EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_26112402(pitchRange2[0]), d3);
-      double d6 = EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_26112402(pitchRange2[1]), d4);
+      double shortestSignedAngleDelta = EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees(pitchRange2[0]), d3);
+      double d6 = EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees(pitchRange2[1]), d4);
       if (flag) {
          shortestSignedAngleDelta = 0.0;
          d6 = 0.0;
@@ -104,55 +104,54 @@ public class UNoise3MovementFilter implements MC {
       return new UNoise3PredictionEntry[]{uNoise3PredictionEntry, uNoise3PredictionEntry2};
    }
 
-   public ArrayList predictPlayerPositions(C_57778754 player2, int n, int n2) {
-      return TrajectoryPredictionUtil.predictPlayerPositions(player2, n, player2.f_41909716, 0, n2);
+   public ArrayList predictPlayerPositions(LocalClientPlayerEntity player2, int n, int n2) {
+      return TrajectoryPredictionUtil.predictPlayerPositions(player2, n, player2.ticks, 0, n2);
    }
 
-   public C_94584382 getHistoricalPosition(C_74425583 entity, int n) {
-      return entity instanceof C_57778754 ? this.getHistoricalPlayerPos((C_57778754)entity, n) : this.getHistoricalTargetPos(entity, n);
+   public Vec3d getHistoricalPosition(LivingEntity entity, int n) {
+      return entity instanceof LocalClientPlayerEntity
+         ? this.getHistoricalPlayerPos((LocalClientPlayerEntity)entity, n)
+         : this.getHistoricalTargetPos(entity, n);
    }
 
-   public double predictMinDistance(C_57778754 player2, C_74425583 entity, int n) {
-      int n2 = player2.f_41909716 + n;
-      int ticksExisted = player2.f_41909716;
+   public double predictMinDistance(LocalClientPlayerEntity player2, LivingEntity entity, int n) {
+      int n2 = player2.ticks + n;
+      int ticksExisted = player2.ticks;
       ArrayList list = this.predictEntityPositions(player2, ticksExisted, n2);
-      int n3 = player2.f_41909716 + n;
-      ArrayList list2 = this.predictEntityPositions(entity, player2.f_41909716, n3);
+      int n3 = player2.ticks + n;
+      ArrayList list2 = this.predictEntityPositions(entity, player2.ticks, n3);
       int n4 = Math.max(list.size(), list2.size());
       double d = Double.POSITIVE_INFINITY;
 
       for (int i = 0; i < n4; i++) {
-         C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list, i);
-         C_82690114 entityBoundingBoxAt = EntityBoundsUtil.getEntityBoundingBoxAt(entity, TrajectoryPredictionUtil.getClampedPosition(list2, i), true);
+         Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list, i);
+         Box entityBoundingBoxAt = EntityBoundsUtil.getEntityBoundingBoxAt(entity, TrajectoryPredictionUtil.getClampedPosition(list2, i), true);
          d = Math.min(
-            d,
-            RotationUtil.clampPointToBox(clampedPosition.m_88858529(0.0, player2.m_75246573(), 0.0), entityBoundingBoxAt)
-               .m_70240096(clampedPosition)
-               .m_31856005()
+            d, RotationUtil.clampPointToBox(clampedPosition.add(0.0, player2.getEyeHeight(), 0.0), entityBoundingBoxAt).subtract(clampedPosition).length()
          );
       }
 
       return d;
    }
 
-   public C_94584382 getHistoricalPlayerPos(C_57778754 player2, int n) {
+   public Vec3d getHistoricalPlayerPos(LocalClientPlayerEntity player2, int n) {
       return ((PlayerTickSnapshot)player2.extraSnapshotHistory
-            .getFromEnd(C_45510667.m_42950628(player2.f_41909716 - n, 0, Math.max(player2.extraSnapshotHistory.size() - 1, 0))))
+            .getFromEnd(MathHelper.clamp(player2.ticks - n, 0, Math.max(player2.extraSnapshotHistory.size() - 1, 0))))
          .position;
    }
 
-   public ArrayList predictEntityPositions(C_74425583 entity, int n, int n2) {
-      return entity instanceof C_57778754
-         ? this.predictPlayerPositions((C_57778754)entity, n, n2)
+   public ArrayList predictEntityPositions(LivingEntity entity, int n, int n2) {
+      return entity instanceof LocalClientPlayerEntity
+         ? this.predictPlayerPositions((LocalClientPlayerEntity)entity, n, n2)
          : TrajectoryPredictionUtil.predictTargetPositions(this.player, entity, n, n2);
    }
 
-   public UNoise3PredictionEntry[] predictYawEntries(C_57778754 player2, C_74425583 entity, int n, int n2, int n3, int n4) {
+   public UNoise3PredictionEntry[] predictYawEntries(LocalClientPlayerEntity player2, LivingEntity entity, int n, int n2, int n3, int n4) {
       int n5 = n4 + this.targetTickOffset;
       ArrayList list = this.predictEntityPositions(entity, n, n5 + (int)this.uNoise3TargetMovementConstantOffset.getValue(true));
       int n7 = n4 + this.playerTickOffset;
       ArrayList list2 = TrajectoryPredictionUtil.predictPlayerPositions(player2, n, n2, n3, n7 + (int)this.uNoise3PlayerMovementConstantOffset.getValue(true));
-      double d2 = C_45510667.m_26112402(
+      double d2 = MathHelper.wrapDegrees(
          HitboxAngleUtil.lerpRange(
             HitboxAngleUtil.getYawRange(
                TrajectoryPredictionUtil.getClampedPosition(list2, list2.size() - 1),
@@ -163,9 +162,11 @@ public class UNoise3MovementFilter implements MC {
       );
       double shortestAngularDistance = HitboxAngleUtil.getShortestAngularDistance(
          d2,
-         C_45510667.m_26112402(
+         MathHelper.wrapDegrees(
             HitboxAngleUtil.lerpRange(
-               HitboxAngleUtil.getYawRange(player2.m_53162711(1.0F), EntityBoundsUtil.getEntityBoundingBoxAt(entity, entity.getInterpolatedPos(1.0F), false)),
+               HitboxAngleUtil.getYawRange(
+                  player2.getEyePosition(1.0F), EntityBoundsUtil.getEntityBoundingBoxAt(entity, entity.getInterpolatedPos(1.0F), false)
+               ),
                0.5
             )
          )
@@ -173,18 +174,20 @@ public class UNoise3MovementFilter implements MC {
       boolean flag5 = false;
       if (shortestAngularDistance > this.uNoise3MinInaccuracyForFilterToApply.getValue(true)) {
          for (int i = n; i <= n4; i++) {
-            C_94584382 clampedPosition3 = TrajectoryPredictionUtil.getClampedPosition(list2, i - n);
-            C_94584382 clampedPosition4 = TrajectoryPredictionUtil.getClampedPosition(list, i - n);
-            C_94584382 historicalPlayerPos = this.getHistoricalPlayerPos(player2, i + 1);
-            C_94584382 historicalTargetPos = this.getHistoricalTargetPos(entity, i + 1);
-            Vec2d vec2d = new Vec2d(clampedPosition3.f_96140729, clampedPosition3.f_88390642);
-            Vec2d vec2d2 = new Vec2d(clampedPosition4.f_96140729, clampedPosition4.f_88390642);
-            Vec2d vec2d3 = new Vec2d(historicalPlayerPos.f_96140729, historicalPlayerPos.f_88390642);
-            Vec2d vec2d4 = new Vec2d(historicalTargetPos.f_96140729, historicalTargetPos.f_88390642);
+            Vec3d clampedPosition3 = TrajectoryPredictionUtil.getClampedPosition(list2, i - n);
+            Vec3d clampedPosition4 = TrajectoryPredictionUtil.getClampedPosition(list, i - n);
+            Vec3d historicalPlayerPos = this.getHistoricalPlayerPos(player2, i + 1);
+            Vec3d historicalTargetPos = this.getHistoricalTargetPos(entity, i + 1);
+            Vec2d vec2d = new Vec2d(clampedPosition3.x, clampedPosition3.z);
+            Vec2d vec2d2 = new Vec2d(clampedPosition4.x, clampedPosition4.z);
+            Vec2d vec2d3 = new Vec2d(historicalPlayerPos.x, historicalPlayerPos.z);
+            Vec2d vec2d4 = new Vec2d(historicalTargetPos.x, historicalTargetPos.z);
             if (vec2d.subtract(vec2d2).angleDegrees(vec2d3.subtract(vec2d4)) > this.uNoise3MinInaccuracyForFilterToApplyMoment.getValue(true)) {
                flag5 = true;
                int n15 = n4;
                n4 = Math.min(i + (int)this.uNoise3FilterTimeOffset.getValue(true), n4);
+               if (n15 != n4) {
+               }
             }
          }
       }
@@ -199,40 +202,40 @@ public class UNoise3MovementFilter implements MC {
       n7 = n4 + this.playerTickOffset;
       list2 = TrajectoryPredictionUtil.predictPlayerPositions(player2, n, n2, n3, n7 + (int)this.uNoise3PlayerMovementConstantOffset.getValue(true));
       double d7 = 1.0;
-      C_94584382 clampedPosition5 = TrajectoryPredictionUtil.getClampedPosition(list, 0);
-      C_94584382 clampedPosition6 = TrajectoryPredictionUtil.getClampedPosition(list2, 0);
+      Vec3d clampedPosition5 = TrajectoryPredictionUtil.getClampedPosition(list, 0);
+      Vec3d clampedPosition6 = TrajectoryPredictionUtil.getClampedPosition(list2, 0);
       int n21 = 0;
       double d8 = Double.POSITIVE_INFINITY;
 
       for (int j = 0; j < Math.max(list.size(), list2.size()); n21 = j++) {
-         C_94584382 clampedPosition7 = TrajectoryPredictionUtil.getClampedPosition(list, j);
-         C_94584382 clampedPosition8 = TrajectoryPredictionUtil.getClampedPosition(list2, j);
-         if (clampedPosition7.m_70240096(clampedPosition8).horizontalLength() < d7) {
+         Vec3d clampedPosition7 = TrajectoryPredictionUtil.getClampedPosition(list, j);
+         Vec3d clampedPosition8 = TrajectoryPredictionUtil.getClampedPosition(list2, j);
+         if (clampedPosition7.subtract(clampedPosition8).horizontalLength() < d7) {
             flag5 = true;
             break;
          }
 
-         d8 = Math.min(d8, clampedPosition7.m_70240096(clampedPosition8).horizontalLength());
+         d8 = Math.min(d8, clampedPosition7.subtract(clampedPosition8).horizontalLength());
          clampedPosition5 = clampedPosition7;
          clampedPosition6 = clampedPosition8;
       }
 
       boolean flag13 = d8 < d7;
-      C_94584382 clampedPosition9 = TrajectoryPredictionUtil.getClampedPosition(list3, n21 - 1);
-      C_94584382 clampedPosition10 = TrajectoryPredictionUtil.getClampedPosition(list4, n21 - 1);
+      Vec3d clampedPosition9 = TrajectoryPredictionUtil.getClampedPosition(list3, n21 - 1);
+      Vec3d clampedPosition10 = TrajectoryPredictionUtil.getClampedPosition(list4, n21 - 1);
       double[] yawRange3 = HitboxAngleUtil.getYawRange(clampedPosition6, EntityBoundsUtil.getEntityBoundingBoxAt(entity, clampedPosition5, false));
       double[] yawRange4 = HitboxAngleUtil.getYawRange(clampedPosition10, EntityBoundsUtil.getEntityBoundingBoxAt(entity, clampedPosition9, false));
-      double d9 = C_45510667.m_26112402(yawRange3[0]);
-      double d10 = C_45510667.m_26112402(yawRange3[1]);
-      double shortestSignedAngleDelta = EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_26112402(yawRange4[0]), d9);
-      double d12 = EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_26112402(yawRange4[1]), d10);
+      double d9 = MathHelper.wrapDegrees(yawRange3[0]);
+      double d10 = MathHelper.wrapDegrees(yawRange3[1]);
+      double shortestSignedAngleDelta = EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees(yawRange4[0]), d9);
+      double d12 = EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees(yawRange4[1]), d10);
       if (flag5) {
          shortestSignedAngleDelta = 0.0;
          d12 = 0.0;
       }
 
-      double d13 = C_45510667.m_26112402(yawRange4[0]);
-      double d14 = C_45510667.m_26112402(yawRange4[1]);
+      double d13 = MathHelper.wrapDegrees(yawRange4[0]);
+      double d14 = MathHelper.wrapDegrees(yawRange4[1]);
       UNoise3PredictionEntry uNoise3PredictionEntry = new UNoise3PredictionEntry(clampedPosition6, clampedPosition5, shortestSignedAngleDelta, 0.0, d9, d13, 1);
       UNoise3PredictionEntry uNoise3PredictionEntry2 = new UNoise3PredictionEntry(clampedPosition6, clampedPosition5, d12, 0.0, d10, d14, 1);
       uNoise3PredictionEntry.filtered = uNoise3PredictionEntry2.filtered = flag5;
@@ -240,8 +243,7 @@ public class UNoise3MovementFilter implements MC {
       return new UNoise3PredictionEntry[]{uNoise3PredictionEntry, uNoise3PredictionEntry2};
    }
 
-   public C_94584382 getHistoricalTargetPos(C_74425583 entity, int n) {
-      return (C_94584382)entity.positionHistory
-         .getFromEnd(C_45510667.m_42950628(this.player.f_41909716 - n, 0, Math.max(entity.positionHistory.size() - 1, 0)));
+   public Vec3d getHistoricalTargetPos(LivingEntity entity, int n) {
+      return (Vec3d)entity.positionHistory.getFromEnd(MathHelper.clamp(this.player.ticks - n, 0, Math.max(entity.positionHistory.size() - 1, 0)));
    }
 }

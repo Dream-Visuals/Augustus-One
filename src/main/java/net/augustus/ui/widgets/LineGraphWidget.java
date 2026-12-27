@@ -9,11 +9,11 @@ import net.augustus.Augustus;
 import net.augustus.render.RenderUtil;
 import net.augustus.utils.render.GlStateSaver;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_23014920;
+import net.minecraft.client.render.TextRenderer;
 import org.lwjgl.opengl.GL11;
 
 public class LineGraphWidget {
-   private List<Float> samples;
+   private List samples;
    private int y;
    private final int height;
    private int maxSamples;
@@ -55,8 +55,8 @@ public class LineGraphWidget {
 
    public void drawGraph(int n, int n2, float f) {
       if (!this.samples.isEmpty()) {
-         float f2 = Collections.min(this.samples);
-         float f3 = Collections.max(this.samples);
+         float f2 = (Float)Collections.min(this.samples);
+         float f3 = (Float)Collections.max(this.samples);
          if (f2 == f3) {
             f2--;
             f3++;
@@ -71,7 +71,7 @@ public class LineGraphWidget {
          RenderUtil.drawRect(0, 0, this.width, this.height, Integer.MIN_VALUE);
          float f4 = (float)Math.round(this.samples.stream().mapToDouble(obj -> ((Float)obj).floatValue()).average().orElse(0.0) * 100.0) / 100.0F;
          float f5 = (f4 - f2) / (f3 - f2) * this.height;
-         RenderUtil.drawRect(0.0, this.height - f5 - 0.25, (double)this.width, this.height - f5 + 0.25, Color.DARK_GRAY.getRGB());
+         RenderUtil.drawRect(0.0, this.height - f5 - 0.25, this.width, this.height - f5 + 0.25, Color.DARK_GRAY.getRGB());
          float f6 = (Float)this.samples.get(this.samples.size() - 1);
          this.glStateSaver.setTexture2D(false);
          this.glStateSaver.setLineSmooth(true);
@@ -93,17 +93,17 @@ public class LineGraphWidget {
          GL11.glLineWidth(f7);
          GL11.glPushMatrix();
          GL11.glScaled(0.5, 0.5, 0.5);
-         C_23014920 fontRendererObj = Minecraft.m_20213497().f_21497584;
-         fontRendererObj.m_27673420(String.valueOf(f3), 0.0F, 0.0F, -1);
-         fontRendererObj.m_27673420(String.valueOf(f2), 0.0F, (this.height - fontRendererObj.f_30706543 / 2.0F) * 2.0F, -1);
-         fontRendererObj.m_27673420(
+         TextRenderer fontRendererObj = Minecraft.getInstance().textRenderer;
+         fontRendererObj.drawWithShadow(String.valueOf(f3), 0.0F, 0.0F, -1);
+         fontRendererObj.drawWithShadow(String.valueOf(f2), 0.0F, (this.height - fontRendererObj.fontHeight / 2.0F) * 2.0F, -1);
+         fontRendererObj.drawWithShadow(
             String.valueOf(f4),
-            (this.width - fontRendererObj.m_09235706(String.valueOf(f4)) / 2.0F) * 2.0F,
-            (this.height - f5 - fontRendererObj.f_30706543 / 4.0F) * 2.0F,
+            (this.width - fontRendererObj.getWidth(String.valueOf(f4)) / 2.0F) * 2.0F,
+            (this.height - f5 - fontRendererObj.fontHeight / 4.0F) * 2.0F,
             -1
          );
-         fontRendererObj.m_27673420(
-            String.valueOf(f6), this.width * 2 + 2, (this.height - (f6 - f2) / (f3 - f2) * this.height - fontRendererObj.f_30706543 / 4.0F) * 2.0F, -1
+         fontRendererObj.drawWithShadow(
+            String.valueOf(f6), this.width * 2 + 2, (this.height - (f6 - f2) / (f3 - f2) * this.height - fontRendererObj.fontHeight / 4.0F) * 2.0F, -1
          );
          GL11.glPopMatrix();
          GL11.glPopMatrix();

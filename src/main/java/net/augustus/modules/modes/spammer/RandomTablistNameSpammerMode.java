@@ -5,7 +5,7 @@ import net.augustus.modules.fun.Spammer;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.TextFormatUtil;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.network.PlayerInfo;
 
 public class RandomTablistNameSpammerMode extends SpammerRandomMode {
    private String lastSelectedName = "";
@@ -16,7 +16,7 @@ public class RandomTablistNameSpammerMode extends SpammerRandomMode {
 
    @Override
    public String generateRandomSuffix() {
-      int size = mc.m_55181026().getPlayerInfoMap2().values().size();
+      int size = mc.getNetworkHandler().getPlayerInfoMap2().values().size();
       int n = DefaultRandomGenerator.instance.nextInt(8, 15);
       StringBuilder sb = new StringBuilder();
       char[] chars = TextFormatUtil.ALPHANUMERIC_CHARS.toCharArray();
@@ -31,10 +31,10 @@ public class RandomTablistNameSpammerMode extends SpammerRandomMode {
       int n4 = size - 1;
       int n5 = DefaultRandomGenerator.instance.nextInt(0, n4);
 
-      for (C_97147141 networkPlayerInfo : mc.m_55181026().getPlayerInfoMap2().values()) {
+      for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getPlayerInfoMap2().values()) {
          if (n3 == n5) {
-            if (!networkPlayerInfo.m_15269411().getName().equals(this.lastSelectedName)) {
-               sb = new StringBuilder(networkPlayerInfo.m_15269411().getName());
+            if (!networkPlayerInfo.getProfile().getName().equals(this.lastSelectedName)) {
+               sb = new StringBuilder(networkPlayerInfo.getProfile().getName());
             }
             break;
          }

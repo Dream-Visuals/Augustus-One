@@ -6,8 +6,8 @@ import net.augustus.events.listeners.PacketListener;
 import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_27971442;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
 
 public class WaterVelocityMode extends VelocityMode implements PacketListener {
    private final DoubleValue waterInterval = new DoubleValue(this.parentModule, "WaterInterval", 1.0, 1.0, 3.0, 0, this.modeSetting)
@@ -38,12 +38,12 @@ public class WaterVelocityMode extends VelocityMode implements PacketListener {
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (this.canApplyVelocity() && !event.isCancelled() && mc.f_28396371 != null) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_27971442) {
-            C_27971442 packet2 = (C_27971442)packet;
-            if (packet2.m_74342766() == mc.f_28396371.m_27036738()) {
-               if (!mc.f_28396371.m_26067036()) {
+      if (this.canApplyVelocity() && !event.isCancelled() && mc.player != null) {
+         Packet packet = event.getPacket();
+         if (packet instanceof EntityVelocityS2CPacket) {
+            EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+            if (packet2.getId() == mc.player.getNetworkId()) {
+               if (!mc.player.isInWater()) {
                   this.waterHitCount = 0;
                } else {
                   int n = Math.max(1, (int)this.waterInterval.getValue());

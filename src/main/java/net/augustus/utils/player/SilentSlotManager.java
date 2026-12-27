@@ -2,7 +2,7 @@ package net.augustus.utils.player;
 
 import java.util.ArrayList;
 import net.augustus.modules.Module;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.item.ItemStack;
 
 public class SilentSlotManager {
    private static Module activeModule = null;
@@ -13,7 +13,7 @@ public class SilentSlotManager {
    public static int clientHotbarSlot = 0;
    public static int realHotbarSlot = 0;
    private static int lastResolvedSlot = 0;
-   public static C_88708284 heldItemStack = null;
+   public static ItemStack heldItemStack = null;
 
    public static int getActivePriority() {
       return activePriority;

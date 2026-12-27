@@ -12,7 +12,6 @@ import net.augustus.modules.misc.Dummy;
 import net.augustus.render.RenderUtil;
 import net.augustus.settings.property.IndexedSettingFactory;
 import net.augustus.settings.property.SettingGroupListProperty;
-import net.augustus.modules.combat.KBDisplacementHotkeyGroup;
 
 public class DynamicSettingList extends Setting {
    public int hoveredRemoveIndex;
@@ -48,7 +47,7 @@ public class DynamicSettingList extends Setting {
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
       super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
 
-      for (Setting setting : (List<Setting>)this.entriesProperty.getValue()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)(List)this.entriesProperty.getValue()) {
          if (setting.isVisible()) {
             setting.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
          }
@@ -81,26 +80,28 @@ public class DynamicSettingList extends Setting {
       if (mouseButton == 0 && this.addButtonHovered && this.canAddEntry()) {
          this.addEntry();
          return true;
-      } else if (mouseButton == 0 && this.hoveredRemoveIndex >= 0 && this.canRemoveEntry()) {
+      }
+
+      if (mouseButton == 0 && this.hoveredRemoveIndex >= 0 && this.canRemoveEntry()) {
          this.removeEntry(this.hoveredRemoveIndex);
          return true;
-      } else {
-         int n = (int)(this.renderFont.getFontHeight() + 5.0F);
-         List value = (List)this.entriesProperty.getValue();
-
-         for (int i = 0; i < value.size(); i++) {
-            Setting setting = (Setting)value.get(i);
-            if (setting.isVisible()) {
-               if (setting.mouseClicked(mouseX, mouseY, mouseButton)) {
-                  return true;
-               }
-
-               n += setting.getHeight();
-            }
-         }
-
-         return false;
       }
+
+      int n = (int)(this.renderFont.getFontHeight() + 5.0F);
+      List value = (List)this.entriesProperty.getValue();
+
+      for (int i = 0; i < value.size(); i++) {
+         Setting setting = (Setting)value.get(i);
+         if (setting.isVisible()) {
+            if (setting.mouseClicked(mouseX, mouseY, mouseButton)) {
+               return true;
+            }
+
+            n += setting.getHeight();
+         }
+      }
+
+      return false;
    }
 
    public DynamicSettingList(Module module, String str, IndexedSettingFactory indexedSettingFactory, int n, int n2) {
@@ -152,13 +153,13 @@ public class DynamicSettingList extends Setting {
    public void updateVisibility() {
       super.updateVisibility();
 
-      for (Setting setting : (List<Setting>)this.entriesProperty.getValue()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)(List)this.entriesProperty.getValue()) {
          setting.updateVisibility();
       }
    }
 
    private void unregisterGroupChildren(SettingGroup doubleValue) {
-      for (Setting setting : doubleValue.getChildren()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)doubleValue.getChildren()) {
          ClientManagers.settingManager.getSettings().removeIf(obj -> obj == setting);
          if (this.getParentModule() != null && this.getParentModule().getProperties() != null) {
             this.getParentModule().getProperties().removeIf(obj2 -> obj2 == setting);
@@ -185,7 +186,7 @@ public class DynamicSettingList extends Setting {
       }
 
       if (setting instanceof SettingGroup) {
-         for (Setting setting2 : ((SettingGroup)setting).getChildren()) {
+         for (Setting setting2 : (Iterable<Setting>)(Iterable)((SettingGroup)setting).getChildren()) {
             this.updateEntryIndexLabel(setting2, n);
          }
       }
@@ -229,7 +230,7 @@ public class DynamicSettingList extends Setting {
 
          this.renderedHeight = (int)(customFontUtil.getFontHeight() + 5.0F);
          this.hoveredRemoveIndex = -1;
-         List<Setting> value = (List)this.entriesProperty.getValue();
+         List value = (List)this.entriesProperty.getValue();
 
          for (int i = 0; i < value.size(); i++) {
             Setting setting = (Setting)value.get(i);
@@ -255,14 +256,15 @@ public class DynamicSettingList extends Setting {
                } else {
                   d = n3;
                   double d11 = n9 - 3;
-                  BUTTON_FONT.drawString(str3, d, d11, colorInt);
+                  double d12 = d;
+                  BUTTON_FONT.drawString(str3, d12, d11, colorInt);
                }
 
                this.renderedHeight = this.renderedHeight + setting.getHeight();
             }
          }
 
-         for (Setting setting2 : value) {
+         for (Setting setting2 : (Iterable<Setting>)(Iterable)value) {
             if (setting2.isVisible()) {
                setting2.renderTooltip();
             }
@@ -270,7 +272,7 @@ public class DynamicSettingList extends Setting {
       }
    }
 
-   public List<SettingGroup> getEntries() {
+   public List getEntries() {
       return (List)this.entriesProperty.getValue();
    }
 
@@ -285,7 +287,7 @@ public class DynamicSettingList extends Setting {
    public void keyTyped(char typedChar, int keyCode) throws IOException {
       super.keyTyped(typedChar, keyCode);
 
-      for (Setting setting : (List<Setting>)this.entriesProperty.getValue()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)(List)this.entriesProperty.getValue()) {
          if (setting.isVisible()) {
             setting.keyTyped(typedChar, keyCode);
          }
@@ -307,7 +309,7 @@ public class DynamicSettingList extends Setting {
    public void mouseReleased(int mouseX, int mouseY, int state) {
       super.mouseReleased(mouseX, mouseY, state);
 
-      for (Setting setting : (List<Setting>)this.entriesProperty.getValue()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)(List)this.entriesProperty.getValue()) {
          if (setting.isVisible()) {
             setting.mouseReleased(mouseX, mouseY, state);
          }

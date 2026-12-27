@@ -43,7 +43,7 @@ public class InventoryPauserProcess extends BaritoneProcessHelper {
    }
 
    private double motion() {
-      return Math.sqrt(this.ctx.player().f_24826402 * this.ctx.player().f_24826402 + this.ctx.player().f_21201587 * this.ctx.player().f_21201587);
+      return Math.sqrt(this.ctx.player().velocityX * this.ctx.player().velocityX + this.ctx.player().velocityZ * this.ctx.player().velocityZ);
    }
 
    @Override

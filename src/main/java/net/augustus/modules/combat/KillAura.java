@@ -2,8 +2,6 @@ package net.augustus.modules.combat;
 
 import com.google.common.base.Predicates;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
-import fr.augustusfabric.added.BoxStatics;
-import fr.augustusfabric.diag.DiagRot;
 import java.awt.Color;
 import java.io.File;
 import java.util.ArrayList;
@@ -102,38 +100,38 @@ import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.TrajectoryPredictionUtil;
 import net.augustus.utils.world.BlockUtil;
 import net.augustus.viaversion.ViaAugustus;
+import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_11036025;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_26894433;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_44929569;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_53672520;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_90362304;
-import net.minecraft.unmapped.C_90405103;
-import net.minecraft.unmapped.C_93396801;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_96603444;
-import net.minecraft.unmapped.C_20099658.C_04602016;
-import net.minecraft.unmapped.C_20099658.C_12465969;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.Tesselator;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityFilter;
+import net.minecraft.entity.decoration.ItemFrameEntity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.item.FishingRodItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ToolItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Angles;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.network.packet.s2c.play.EntityAnimationS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 import org.lwjgl.opengl.GL11;
 
 public class KillAura
@@ -337,16 +335,16 @@ public class KillAura
    private final TimeHelper lastAttackTimer;
    private final TimeHelper clickCycleTimer;
    public double currentRange;
-   public C_74425583 target;
-   private C_94584382 targetHitVec;
+   public LivingEntity target;
+   private Vec3d targetHitVec;
    private long lastHazeHitTime;
    private long lastMouseMoveTime;
-   private C_74425583 previousTarget;
-   private C_74425583 lastValidTarget;
+   private LivingEntity previousTarget;
+   private LivingEntity lastValidTarget;
    private int intaveRotationFlags;
    private OnnxModelRegistry aiModelRegistry;
    private String loadedAiModelName;
-   public final CopyOnWriteArrayList<double[]> rotationTrailPoints;
+   public final CopyOnWriteArrayList rotationTrailPoints;
    private int ticksSinceBlockAttack;
    private final TimeHelper lastSwingPacketTimer;
    private final TimeHelper doubleClickFirstHitTimer;
@@ -356,7 +354,7 @@ public class KillAura
    private long lastTickTimestamp;
    private int lastTickDurationMs;
    private boolean firstHitReady;
-   private C_24654288 lastObjectMouseOver;
+   private HitResult lastObjectMouseOver;
    private boolean holdingLeftClick;
    public boolean itemUseCleared;
    public int ticksSinceBugBlockSwitch;
@@ -368,13 +366,13 @@ public class KillAura
    private int intervalActionCount;
    private int betaFixHitCount;
    private boolean attackedThisTick;
-   private C_94584382 previousHitVec;
+   private Vec3d previousHitVec;
    private final TimeHelper targetLoseTimer;
    private final TickCounter tickCounter;
    private int longClickBlockDelay;
    private boolean useExtendedDualRange;
    private final ActionRateAccumulator actionRateAccumulator;
-   private BoundedHistoryList<C_94584382> debugPosHistory;
+   private BoundedHistoryList debugPosHistory;
    private int ticksSinceTeleport;
    private final HysteresisRangeTracker preHitRangeTracker;
    private final HysteresisRangeTracker preAimRangeTracker;
@@ -958,7 +956,7 @@ public class KillAura
       this.unloadAiModel();
       this.preHitEnduranceUsed = 0;
       this.preHitEnduranceExhausted = false;
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
    }
 
    @Override
@@ -988,24 +986,22 @@ public class KillAura
    @Override
    public void onPacketReceive(EventPacket event) {
       if (this.critFix.getValue() && this.critFixPacketCheck.getValue()) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_44929569 && mc.f_26407825 != null) {
-            C_44929569 packet2 = (C_44929569)packet;
-            if (packet2.m_87015290() != 4) {
+         Packet packet = event.getPacket();
+         if (packet instanceof EntityAnimationS2CPacket && mc.world != null) {
+            EntityAnimationS2CPacket packet2 = (EntityAnimationS2CPacket)packet;
+            if (packet2.getAction() != 4) {
                return;
             }
 
-            C_42232651 entityByID = mc.f_26407825.m_99124674(packet2.m_18157545());
-            if (this.target != null && entityByID != null && entityByID.m_27036738() == this.target.m_27036738()) {
+            Entity entityByID = mc.world.getEntity(packet2.getId());
+            if (this.target != null && entityByID != null && entityByID.getNetworkId() == this.target.getNetworkId()) {
                this.critLanded = true;
             }
          }
 
-         if (packet instanceof C_24866764) {
-            C_24866764 packet3 = (C_24866764)packet;
-            if (new C_94584382(packet3.m_08637855(), packet3.m_74552989(), packet3.m_29318203())
-                  .distanceTo(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941)
-               > 4.0) {
+         if (packet instanceof PlayerMoveS2CPacket) {
+            PlayerMoveS2CPacket packet3 = (PlayerMoveS2CPacket)packet;
+            if (new Vec3d(packet3.getX(), packet3.getY(), packet3.getZ()).distanceTo(mc.player.x, mc.player.y, mc.player.z) > 4.0) {
                this.ticksSinceTeleport = 0;
                this.rerollRespawnDelays();
             }
@@ -1019,9 +1015,9 @@ public class KillAura
       if (this.canOperate()
          && this.target != null
          && this.blockMode.getSelectedValue().equals("Bug")
-         && mc.f_28396371.m_68650840() != null
-         && mc.f_28396371.m_68650840().m_23235460() instanceof C_64104387
-         && this.target.f_51635995 <= 2
+         && mc.player.getDisplayItemInHand() != null
+         && mc.player.getDisplayItemInHand().getItem() instanceof SwordItem
+         && this.target.damagedTimer <= 2
          && this.itemUseCleared) {
          int n = SilentSlotManager.realHotbarSlot == 0 ? 1 : -1;
          SilentSlotManager.requestSlot(this, 1, SilentSlotManager.realHotbarSlot + n);
@@ -1032,7 +1028,7 @@ public class KillAura
 
    @Override
    public void onPacketSend(EventPacket event) {
-      if (event.getPacket() instanceof C_20099658 && this.grimRangeActive && !BlockUtil.isScaffoldActiveAndValid()) {
+      if (event.getPacket() instanceof PlayerMoveC2SPacket && this.grimRangeActive && !BlockUtil.isScaffoldActiveAndValid()) {
          event.cancel();
       }
    }
@@ -1051,62 +1047,63 @@ public class KillAura
    }
 
    private List findTargetsInRange(double d) {
-      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
       entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter()).maxDistance(d).filterFocus();
       entityTargetSelector = entityTargetSelector.withinFov(this.yawFov.getValue(), this.pitchFov.getValue());
       entityTargetSelector = entityTargetSelector.maxDeathTime(this.maxDeathTime.getLastIntValue());
-      entityTargetSelector = entityTargetSelector.filter(obj -> this.isEntityReachableThroughWalls((C_42232651)obj));
+      entityTargetSelector = entityTargetSelector.filter(obj -> this.isEntityReachableThroughWalls((Entity)obj));
       return entityTargetSelector.sortBy(this.targetSelection.createTargetComparatorKey(this.getEffectiveRotation(), this.currentRange)).toList();
    }
 
    @Override
    public void onEarlyTick() {
-      if (mc.f_70816363 != null && mc.previousScreen == null) {
+      if (mc.screen != null && mc.previousScreen == null) {
          this.delayClicksAfterClosingGuiScreen.nextValue();
          this.delayRotationsAfterClosingGuiScreen.nextValue();
       }
 
       RandomizedRangeSettings preHitRange2 = this.preHitRange;
-      C_74425583 previousTarget2 = this.previousTarget;
-      C_74425583 target2 = this.target;
+      LivingEntity previousTarget2 = this.previousTarget;
+      LivingEntity target2 = this.target;
       this.preHitRangeTracker.updateRange(target2, previousTarget2, preHitRange2);
       RandomizedRangeSettings preAimRange2 = this.preAimRange;
-      C_74425583 previousTarget3 = this.previousTarget;
-      C_74425583 target3 = this.target;
+      LivingEntity previousTarget3 = this.previousTarget;
+      LivingEntity target3 = this.target;
       this.preAimRangeTracker.updateRange(target3, previousTarget3, preAimRange2);
       RandomizedRangeSettings aimThroughWallsRange2 = this.aimThroughWallsRange;
-      C_74425583 previousTarget4 = this.previousTarget;
-      C_74425583 target4 = this.target;
+      LivingEntity previousTarget4 = this.previousTarget;
+      LivingEntity target4 = this.target;
       this.aimThroughWallsRangeTracker.updateRange(target4, previousTarget4, aimThroughWallsRange2);
       float[] floats;
       if (this.target == null) {
          floats = new float[]{0.0F, 0.0F};
       } else {
-         float rotationPitch = mc.f_28396371.f_03549461;
-         float rotationYaw = mc.f_28396371.f_80130373;
+         float rotationPitch = mc.player.pitch;
+         float rotationYaw = mc.player.yaw;
          floats = RotationUtil.getAngleDiffToEntityNearestPoint(this.target, rotationYaw, rotationPitch);
       }
 
+      float[] floats2 = floats;
       HysteresisRangeTracker preHitFovYawTracker2 = this.preHitFovYawTracker;
-      C_74425583 target5 = this.target;
-      C_74425583 previousTarget5 = this.previousTarget;
+      LivingEntity target5 = this.target;
+      LivingEntity previousTarget5 = this.previousTarget;
       RandomizedRangeSettings preHitFovYaw2 = this.preHitFovYaw;
-      preHitFovYawTracker2.updateRangeWithDistance(target5, previousTarget5, preHitFovYaw2, Math.abs(floats[0]));
+      preHitFovYawTracker2.updateRangeWithDistance(target5, previousTarget5, preHitFovYaw2, Math.abs(floats2[0]));
       HysteresisRangeTracker preHitFovPitchTracker2 = this.preHitFovPitchTracker;
-      C_74425583 target6 = this.target;
+      LivingEntity target6 = this.target;
       previousTarget5 = this.previousTarget;
       preHitFovYaw2 = this.preHitFovPitch;
-      preHitFovPitchTracker2.updateRangeWithDistance(target6, previousTarget5, preHitFovYaw2, Math.abs(floats[1]));
+      preHitFovPitchTracker2.updateRangeWithDistance(target6, previousTarget5, preHitFovYaw2, Math.abs(floats2[1]));
       this.lockViewMouseDelta[0] = this.lockViewMouseDelta[1] = 0;
       this.previousTarget = this.target;
-      C_74425583 previousTarget6 = this.previousTarget;
+      LivingEntity previousTarget6 = this.previousTarget;
       this.targetSelection.setCurrentTarget(previousTarget6);
       this.target = null;
       if (!this.canOperate() && !this.closeGuisIfTargetArrives.getValue()) {
          this.currentRotation = ClientManagers.rotationController.getCurrentRotation();
       } else {
          List sortedTargets = this.getSortedTargets();
-         C_94584382 targetHitVec2 = this.targetHitVec;
+         Vec3d targetHitVec2 = this.targetHitVec;
          boolean flag = this.throughWallsMode.getSelectedValue().equals("NoneFullBlocks");
          if (flag) {
             FullBlockRaytraceFilter.INSTANCE.enable();
@@ -1117,31 +1114,31 @@ public class KillAura
             FullBlockRaytraceFilter.INSTANCE.disable();
          }
 
-         this.targetHitVec = (C_94584382)tuplePair.getFirst();
-         C_74425583 second = (C_74425583)tuplePair.getSecond();
+         this.targetHitVec = (Vec3d)tuplePair.getFirst();
+         LivingEntity second = (LivingEntity)tuplePair.getSecond();
          this.setSuffix("" + (sortedTargets.isEmpty() ? 0 : sortedTargets.size()));
          if (this.target != null) {
-            if (this.closeGuisIfTargetArrives.getValue() && !this.canOperate() && !(mc.f_70816363 instanceof ClickGuiScreen) && this.target != null) {
-               mc.f_28396371.m_13107648();
+            if (this.closeGuisIfTargetArrives.getValue() && !this.canOperate() && !(mc.screen instanceof ClickGuiScreen) && this.target != null) {
+               mc.player.closeMenu();
                this.currentRotation = ClientManagers.rotationController.getCurrentRotation();
                this.target = null;
                return;
             }
 
-            C_74425583 target7 = this.target;
+            LivingEntity target7 = this.target;
             if (this.rangeMode.getSelectedValue().equals("Grim") && this.target != null) {
                ArrayList list = new ArrayList();
 
                for (Object obj : sortedTargets) {
-                  if (obj instanceof C_74425583 && !this.lastTickTargets.contains(obj)) {
-                     C_74425583 entity5 = (C_74425583)obj;
-                     if (entity5.getDistanceToEntityBox(mc.f_28396371) <= 3.0F) {
+                  if (obj instanceof LivingEntity && !this.lastTickTargets.contains(obj)) {
+                     LivingEntity entity5 = (LivingEntity)obj;
+                     if (entity5.getDistanceToEntityBox(mc.player) <= 3.0F) {
                         list.add(entity5);
                      }
                   }
                }
 
-               if (target7 != null && target7.f_51635995 != 0 && this.grimAttackPending && mc.f_28396371.f_47825615) {
+               if (target7 != null && target7.damagedTimer != 0 && this.grimAttackPending && mc.player.onGround) {
                   this.grimAttackPending = false;
                   this.enableGrimRange();
                }
@@ -1162,8 +1159,8 @@ public class KillAura
 
          if (second == null
             && this.lastValidTarget != null
-            && !this.targetLoseTimer.reached((long)this.targetLoseDelay.getLastIntValue())
-            && mc.f_28396371.getDistanceToEntityBox(this.lastValidTarget) < this.preAimRangeTracker.getCurrentThreshold()) {
+            && !this.targetLoseTimer.reached(this.targetLoseDelay.getLastIntValue())
+            && mc.player.getDistanceToEntityBox(this.lastValidTarget) < this.preAimRangeTracker.getCurrentThreshold()) {
             second = this.lastValidTarget;
             this.target = second;
          }
@@ -1173,7 +1170,7 @@ public class KillAura
          if (second != null
             && this.previousTarget != null
             && this.target != null
-            && !this.target.m_98997855().equals(this.previousTarget.m_98997855())
+            && !this.target.getName().equals(this.previousTarget.getName())
             && this.targetDelay.getValue() != 0.0) {
             TimeHelper targetSwitchTimer2 = this.targetSwitchTimer;
             long targetDelayMs = (long)this.targetDelay.getValue();
@@ -1209,8 +1206,8 @@ public class KillAura
             this.rotationUtil.bezierAimSpeed = this.aimSpeed.getValue(true) / 100.0 * 8.0 + 2.0;
             this.rotationUtil.bezierPreDecelerationFactor = this.decelerationfactorPre.getValue(true) / 100.0 * 4.0 + 0.5;
             this.rotationUtil.bezierPostDecelerationFactor = this.decelerationfactorPost.getValue(true) / 100.0 * 4.0 + 1.0;
-            this.rotationUtil.bezierMinReactionTime = C_45510667.m_42950628((int)this.reactionTime.getMinValue(), 0, 6);
-            this.rotationUtil.bezierMaxReactionTime = C_45510667.m_42950628((int)this.reactionTime.getMaxValue(), 0, 6);
+            this.rotationUtil.bezierMinReactionTime = MathHelper.clamp((int)this.reactionTime.getMinValue(), 0, 6);
+            this.rotationUtil.bezierMaxReactionTime = MathHelper.clamp((int)this.reactionTime.getMaxValue(), 0, 6);
             this.rotationUtil.bezierAttentionWindow = (int)this.attention.getValue(true);
             this.rotationUtil.bezierAdditionalInaccuracy = this.additionalInaccuracy.getValue(true) / 100.0 * 20.0;
             this.rotationUtil.bezierSuperCorrectionDelay = this.supercorrectionDelay.nextInt(true);
@@ -1254,7 +1251,7 @@ public class KillAura
             if (this.randomizeMode.getSelectedValue().equals("AI")) {
                this.ensureAiModelLoaded();
                if (this.rotationUtil.aiRotationPredictor != null && this.target != null && this.target != this.previousTarget) {
-                  C_74425583 target9 = this.target;
+                  LivingEntity target9 = this.target;
                   this.rotationUtil.aiRotationPredictor.syncTarget(target9);
                }
             } else {
@@ -1266,7 +1263,7 @@ public class KillAura
             }
 
             RotationUtil rotationUtil2 = this.rotationUtil;
-            C_74425583 target10 = this.target;
+            LivingEntity target10 = this.target;
             RandomizedRangeSettings yawAcceleration2 = this.yawAcceleration;
             RandomizedRangeSettings pitchAcceleration2 = this.pitchAcceleration;
             preHitFovYaw2 = this.yawSpeed;
@@ -1278,7 +1275,7 @@ public class KillAura
             boolean value2 = this.smartAim.getValue();
             boolean value3 = this.intave13.getValue();
             float value4 = (float)this.randomStrength.getValue();
-            C_94584382 targetHitVec3 = this.targetHitVec;
+            Vec3d targetHitVec3 = this.targetHitVec;
             boolean value5 = this.advancedRots.getValue();
             boolean value6 = this.advancedRotsNotAtTarget.getValue();
             String selectedValue2 = this.heuristics.getSelectedValue();
@@ -1368,7 +1365,7 @@ public class KillAura
                ClientManagers.rotationController.requestRotation(rotation2, this.getRotationPriority(), this);
             }
 
-            this.lockViewMouseDelta = RotationUtil.computeMouseDeltas(rotation2.yaw, rotation2.pitch, mc.f_28396371.f_80130373, mc.f_28396371.f_03549461);
+            this.lockViewMouseDelta = RotationUtil.computeMouseDeltas(rotation2.yaw, rotation2.pitch, mc.player.yaw, mc.player.pitch);
             this.currentRotation = rotation2;
          } else {
             this.rotationUtil.reset();
@@ -1410,7 +1407,7 @@ public class KillAura
       List list2 = EntityTargetSelector.of(list).maxDistance(this.preAimRangeTracker.getCurrentThreshold()).toList();
       this.targetHitVec = null;
       if (this.smartAim.getValue() && !this.throughWallsMode.getSelectedValue().equals("AllBlocks")) {
-         C_94584382 vec = this.findVisibleHitVec(list2);
+         Vec3d vec = this.findVisibleHitVec(list2);
          if (vec != null) {
             return new TuplePair(vec, this.target);
          }
@@ -1425,12 +1422,12 @@ public class KillAura
 
       if (this.canAimThroughWalls() || !this.smartAim.getValue()) {
          if (!list2.isEmpty()) {
-            this.target = (C_74425583)list2.get(0);
+            this.target = (LivingEntity)list2.get(0);
             return new TuplePair(null, this.target);
          }
 
          if (!list.isEmpty()) {
-            this.target = (C_74425583)list.get(0);
+            this.target = (LivingEntity)list.get(0);
             return new TuplePair(null, null);
          }
       }
@@ -1439,21 +1436,21 @@ public class KillAura
       return new TuplePair(null, null);
    }
 
-   private C_94584382 findVisibleHitVec(List list) {
+   private Vec3d findVisibleHitVec(List list) {
       boolean flag = false;
 
       for (int i = 0; i < list.size(); i++) {
-         C_74425583 entity = (C_74425583)list.get(i);
-         if (mc.f_28396371.m_22973163(entity) <= 6.0F) {
+         LivingEntity entity = (LivingEntity)list.get(i);
+         if (mc.player.distanceTo(entity) <= 6.0F) {
             flag = true;
             break;
          }
       }
 
       for (int j = 0; j < list.size(); j++) {
-         C_74425583 entity2 = (C_74425583)list.get(j);
-         if (!(mc.f_28396371.m_22973163(entity2) > 6.0F) || !flag) {
-            C_94584382 vec = this.rotationUtil
+         LivingEntity entity2 = (LivingEntity)list.get(j);
+         if (!(mc.player.distanceTo(entity2) > 6.0F) || !flag) {
+            Vec3d vec = this.rotationUtil
                .selectEntityAimPoint(
                   entity2,
                   this.rotationMode.getSelectedValue(),
@@ -1463,37 +1460,33 @@ public class KillAura
                   (int)this.hitBoxPercentageHorizontal1.getValue(),
                   ClientManagers.rotationController.getPreviousRotation()
                );
-            double d = vec.f_96140729 - mc.f_28396371.f_78826675;
-            double d2 = vec.f_95060918 - (mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573());
-            double d3 = vec.f_88390642 - mc.f_28396371.f_97691941;
+            double d = vec.x - mc.player.x;
+            double d2 = vec.y - (mc.player.y + mc.player.getEyeHeight());
+            double d3 = vec.z - mc.player.z;
             Rotation rotation2 = new Rotation(
-               (float)(C_45510667.m_25598974(d3, d) * 180.0 / Math.PI - 90.0),
-               (float)(-(C_45510667.m_25598974(d2, C_45510667.m_14578936(d * d + d3 * d3)) * 180.0 / Math.PI))
+               (float)(MathHelper.fastAtan2(d3, d) * 180.0 / Math.PI - 90.0),
+               (float)(-(MathHelper.fastAtan2(d2, MathHelper.sqrt(d * d + d3 * d3)) * 180.0 / Math.PI))
             );
             double d4 = Math.max(this.preAimRange.getMaxValue(), this.preHitRange.getMaxValue()) + 3.0;
             double d5 = 0.0;
-            C_24654288 hit = RayTraceUtil.rayTraceEntity(1.0F, rotation2, d4, d5);
+            HitResult hit = RayTraceUtil.rayTraceEntity(1.0F, rotation2, d4, d5);
             if (hit != null
-               && hit.f_92820457 == C_25850426.f_19478796
-               && hit.f_38514196 != null
-               && (hit.f_38514196.m_27036738() == entity2.m_27036738() || !this.smartAimEntityCheck.getValue())) {
-               this.target = (C_74425583)list.get(j);
-               return new C_94584382(vec.f_96140729, vec.f_95060918, vec.f_88390642);
+               && hit.type == Type.ENTITY
+               && hit.entity != null
+               && (hit.entity.getNetworkId() == entity2.getNetworkId() || !this.smartAimEntityCheck.getValue())) {
+               this.target = (LivingEntity)list.get(j);
+               return new Vec3d(vec.x, vec.y, vec.z);
             }
 
-            float collisionBorderSize = entity2.m_27118460();
-            List<HitVecCandidate> list2 = MathStatisticsUtil.sampleBoxSurfacePoints(
-               entity2.m_41837471().m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize),
-               new HitVecCandidate(
-                  entity2.f_78826675 - mc.f_28396371.f_78826675,
-                  mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573(),
-                  entity2.f_97691941 - mc.f_28396371.f_97691941
-               )
+            float collisionBorderSize = entity2.getPickRadius();
+            List list2 = MathStatisticsUtil.sampleBoxSurfacePoints(
+               entity2.getShape().grown(collisionBorderSize, collisionBorderSize, collisionBorderSize),
+               new HitVecCandidate(entity2.x - mc.player.x, mc.player.y + mc.player.getEyeHeight(), entity2.z - mc.player.z)
             );
             boolean flag2 = false;
             byte b = 1;
 
-            for (HitVecCandidate hitVecCandidate2 : list2) {
+            for (HitVecCandidate hitVecCandidate2 : (Iterable<HitVecCandidate>)(Iterable)list2) {
                double d7 = hitVecCandidate2.z;
                double d8 = hitVecCandidate2.y;
                hitVecCandidate2.visibilityFlags = this.evaluateHitVecVisibility(hitVecCandidate2.x, d8, d7, entity2);
@@ -1508,8 +1501,8 @@ public class KillAura
 
             if (flag2 && (b == 0 || this.canAimThroughWalls())) {
                HitVecCandidate hitVecCandidate3 = MathStatisticsUtil.findDensestHitVecCandidate(list2, b);
-               this.target = (C_74425583)list.get(j);
-               return new C_94584382(hitVecCandidate3.x, hitVecCandidate3.y, hitVecCandidate3.z);
+               this.target = (LivingEntity)list.get(j);
+               return new Vec3d(hitVecCandidate3.x, hitVecCandidate3.y, hitVecCandidate3.z);
             }
          }
       }
@@ -1517,8 +1510,8 @@ public class KillAura
       return null;
    }
 
-   private C_74425583 filterByActiveSlotAndWeapon(C_74425583 entity) {
-      int n = mc.f_28396371.f_29439708.f_13682807 + 1;
+   private LivingEntity filterByActiveSlotAndWeapon(LivingEntity entity) {
+      int n = mc.player.inventory.selectedSlot + 1;
       if ((n != 1 || KillAuraActiveSlotOption.SLOT1.isSelected())
          && (n != 2 || KillAuraActiveSlotOption.SLOT2.isSelected())
          && (n != 3 || KillAuraActiveSlotOption.SLOT3.isSelected())
@@ -1543,13 +1536,12 @@ public class KillAura
    @Override
    public void onPostMotion() {
       if (this.lastObjectMouseOver != null) {
-         this.previousHitVec = this.lastObjectMouseOver.f_94083482;
+         this.previousHitVec = this.lastObjectMouseOver.facePos;
       }
 
-      this.lastObjectMouseOver = mc.f_81460813;
+      this.lastObjectMouseOver = mc.crosshairTarget;
       if (this.target != null && this.canOperate() && !BlockUtil.isScaffoldActiveAndValid()) {
-         String str = this.blockMode.getSelectedValue();
-         switch (str) {
+         switch (this.blockMode.getSelectedValue()) {
             case "Spam":
             case "Post":
                this.blockSword();
@@ -1620,12 +1612,12 @@ public class KillAura
    @Override
    public void onClick(EventClick event) {
       this.attackedThisTick = false;
-      DiagRot.killAuraTick(this.target, this.hasRotationControl(), this.canOperate());
+      fr.augustusfabric.diag.DiagRot.killAuraTick(this.target, this.hasRotationControl(), this.canOperate());
       if ((this.hasRotationControl() || this.noRotation.getValue())
          && (!ClientManagers.moduleManager.autoGapple.isToggled() || ClientManagers.moduleManager.autoGapple.getGappleSlot() == -1)
          && this.canOperate()) {
          if (this.target != null
-            && (mc.getTicksWithoutScreen() > this.delayClicksAfterClosingGuiScreen.getLastIntValue() && mc.f_70816363 == null || this.inInv.getValue())
+            && (mc.getTicksWithoutScreen() > this.delayClicksAfterClosingGuiScreen.getLastIntValue() && mc.screen == null || this.inInv.getValue())
             && (!this.isRespawnDelayActive(this.delayClicksAfterRespawn) || this.inInv.getValue())) {
             if (this.needsClickPatternReset) {
                this.resetClickPattern();
@@ -1640,10 +1632,9 @@ public class KillAura
             this.firstHitReady = true;
          }
 
-         String str = this.rangeMode.getSelectedValue();
-         switch (str) {
+         switch (this.rangeMode.getSelectedValue()) {
             case "HazeRange":
-               if (this.target != null && this.target.f_51635995 == 10) {
+               if (this.target != null && this.target.damagedTimer == 10) {
                   this.currentRange = Math.min(this.currentRange + this.hazeAdd.getValue(), this.hazeMax.getValue());
                   this.lastHazeHitTime = System.currentTimeMillis();
                }
@@ -1660,9 +1651,9 @@ public class KillAura
                this.currentRange = this.range2.getValue();
                if (this.intervalActionCount >= this.interval.getValue()
                   && this.target != null
-                  && this.target.f_51635995 <= this.hurtTimeToHitWithReach.getValue()
-                  && mc.f_28396371.getDistanceToEntityBox(this.target) > this.minReachToIntervalHit.getValue()
-                  && mc.f_28396371.m_22973163(this.target) < 6.0F) {
+                  && this.target.damagedTimer <= this.hurtTimeToHitWithReach.getValue()
+                  && mc.player.getDistanceToEntityBox(this.target) > this.minReachToIntervalHit.getValue()
+                  && mc.player.distanceTo(this.target) < 6.0F) {
                   this.currentRange = this.rangeAtInterval.getValue();
                   this.intervalActionCount = 0;
                }
@@ -1678,8 +1669,8 @@ public class KillAura
                   }
 
                   this.currentRange = d;
-                  if (this.target.f_51635995 == 9) {
-                     int n = C_45510667.m_42950628((int)this.chanceOfExtendedRange.getValue(), 0, 100);
+                  if (this.target.damagedTimer == 9) {
+                     int n = MathHelper.clamp((int)this.chanceOfExtendedRange.getValue(), 0, 100);
                      this.useExtendedDualRange = this.actionRateAccumulator.shouldTrigger(n);
                   }
                }
@@ -1701,26 +1692,26 @@ public class KillAura
       }
 
       if (this.target != null && (ClientManagers.rotationController.getCurrentPriority() >= this.getRotationPriority() || this.noRotation.getValue())) {
-         float rotationYaw = mc.f_28396371.f_80130373;
-         float rotationPitch = mc.f_28396371.f_03549461;
+         float rotationYaw = mc.player.yaw;
+         float rotationPitch = mc.player.pitch;
          if (this.noRotation.getValue()) {
-            mc.f_28396371.f_80130373 = this.currentRotation.yaw;
-            mc.f_28396371.f_03549461 = this.currentRotation.pitch;
+            mc.player.yaw = this.currentRotation.yaw;
+            mc.player.pitch = this.currentRotation.pitch;
          }
 
          this.updateRayTraceTarget(1.0F);
-         if (this.optifineHitbox.getValue() && (mc.f_81460813 == null || mc.f_81460813.f_92820457 != C_25850426.f_19478796)) {
-            C_24654288 hit = RayCastUtil.rayCast(
+         if (this.optifineHitbox.getValue() && (mc.crosshairTarget == null || mc.crosshairTarget.type != Type.ENTITY)) {
+            HitResult hit = RayCastUtil.rayCast(
                1.0F, ClientManagers.rotationController.getPreviousRotation().yaw, ClientManagers.rotationController.getCurrentRotation().pitch
             );
-            if (hit != null && hit.f_92820457 == C_25850426.f_19478796) {
-               mc.f_81460813 = hit;
+            if (hit != null && hit.type == Type.ENTITY) {
+               mc.crosshairTarget = hit;
             }
          }
 
          if (this.noRotation.getValue()) {
-            mc.f_28396371.f_80130373 = rotationYaw;
-            mc.f_28396371.f_03549461 = rotationPitch;
+            mc.player.yaw = rotationYaw;
+            mc.player.pitch = rotationPitch;
          }
       }
    }
@@ -1749,9 +1740,11 @@ public class KillAura
          RenderUtil.begin3DRender();
          GL11.glPushMatrix();
          GL11.glLineWidth(3.0F);
-         GL11.glTranslated(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
-         C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderUtil.drawFilledBox(BoxStatics.fromCenter(RotationUtil.debugAimPoint1, 0.05));
+         GL11.glTranslated(
+            -mc.getEntityRenderDispatcher().getRenderPosX(), -mc.getEntityRenderDispatcher().getRenderPosY(), -mc.getEntityRenderDispatcher().getRenderPosZ()
+         );
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+         RenderUtil.drawFilledBox(Box.fromCenter(RotationUtil.debugAimPoint1, 0.05));
          GL11.glPopMatrix();
          RenderUtil.end3DRender();
       }
@@ -1762,15 +1755,17 @@ public class KillAura
          RenderUtil.begin3DRender();
          GL11.glPushMatrix();
          GL11.glLineWidth(3.0F);
-         GL11.glTranslated(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
-         C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderUtil.drawFilledBox(BoxStatics.fromCenter(RotationUtil.debugAimPoint1Prev.lerp(RotationUtil.debugAimPoint1, partialTicks), 0.05));
-         C_37925375.m_64365553(1.0F, 0.0F, 0.0F, 1.0F);
-         RenderUtil.drawFilledBox(BoxStatics.fromCenter(RotationUtil.debugAimPoint2Prev.lerp(RotationUtil.debugAimPoint2, partialTicks), 0.05));
-         C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-         RenderUtil.drawFilledBox(BoxStatics.fromCenter(RotationUtil.debugAimPoint3Prev.lerp(RotationUtil.debugAimPoint3, partialTicks), 0.05));
-         C_37925375.m_64365553(1.0F, 0.0F, 0.0F, 1.0F);
-         RenderUtil.drawFilledBox(BoxStatics.fromCenter(RotationUtil.debugAimPoint4Prev.lerp(RotationUtil.debugAimPoint4, partialTicks), 0.05));
+         GL11.glTranslated(
+            -mc.getEntityRenderDispatcher().getRenderPosX(), -mc.getEntityRenderDispatcher().getRenderPosY(), -mc.getEntityRenderDispatcher().getRenderPosZ()
+         );
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+         RenderUtil.drawFilledBox(Box.fromCenter(RotationUtil.debugAimPoint1Prev.lerp(RotationUtil.debugAimPoint1, partialTicks), 0.05));
+         GlStateManager.color4f(1.0F, 0.0F, 0.0F, 1.0F);
+         RenderUtil.drawFilledBox(Box.fromCenter(RotationUtil.debugAimPoint2Prev.lerp(RotationUtil.debugAimPoint2, partialTicks), 0.05));
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+         RenderUtil.drawFilledBox(Box.fromCenter(RotationUtil.debugAimPoint3Prev.lerp(RotationUtil.debugAimPoint3, partialTicks), 0.05));
+         GlStateManager.color4f(1.0F, 0.0F, 0.0F, 1.0F);
+         RenderUtil.drawFilledBox(Box.fromCenter(RotationUtil.debugAimPoint4Prev.lerp(RotationUtil.debugAimPoint4, partialTicks), 0.05));
          GL11.glPopMatrix();
          RenderUtil.end3DRender();
       }
@@ -1779,29 +1774,31 @@ public class KillAura
          RenderUtil.begin3DRender();
          GL11.glPushMatrix();
          GL11.glLineWidth(3.0F);
-         GL11.glTranslated(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
+         GL11.glTranslated(
+            -mc.getEntityRenderDispatcher().getRenderPosX(), -mc.getEntityRenderDispatcher().getRenderPosY(), -mc.getEntityRenderDispatcher().getRenderPosZ()
+         );
 
          for (int i = 0; i < this.target.targetPosHistory.size(); i++) {
-            C_94584382 vec = (C_94584382)this.target.targetPosHistory.get(i);
+            Vec3d vec = (Vec3d)this.target.targetPosHistory.get(i);
             if (this.debugPosHistory.getEntries().size() > i) {
-               vec = vec.lerp((C_94584382)this.debugPosHistory.get(i), partialTicks);
+               vec = vec.lerp((Vec3d)this.debugPosHistory.get(i), partialTicks);
             }
 
-            RenderUtil.drawFilledBox(BoxStatics.fromCenter(vec, 0.05));
+            RenderUtil.drawFilledBox(Box.fromCenter(vec, 0.05));
          }
 
-         for (C_94584382 vec2 : this.target.targetPosHistory.getEntries()) {
+         for (Vec3d vec2 : (Iterable<Vec3d>)(Iterable)this.target.targetPosHistory.getEntries()) {
             this.debugPosHistory.add(vec2);
          }
 
          if (RotationUtil.debugAimPoint4Prev != null) {
-            C_37925375.m_64365553(1.0F, 0.0F, 0.0F, 1.0F);
-            RenderUtil.drawFilledBox(BoxStatics.fromCenter(RotationUtil.debugAimPoint4Prev.lerp(RotationUtil.debugAimPoint4, partialTicks), 0.05));
+            GlStateManager.color4f(1.0F, 0.0F, 0.0F, 1.0F);
+            RenderUtil.drawFilledBox(Box.fromCenter(RotationUtil.debugAimPoint4Prev.lerp(RotationUtil.debugAimPoint4, partialTicks), 0.05));
          }
 
          if (RotationUtil.debugAimPoint4Prev != null) {
-            C_37925375.m_64365553(0.0F, 1.0F, 0.0F, 1.0F);
-            RenderUtil.drawFilledBox(BoxStatics.fromCenter(RotationUtil.debugAimPoint2Prev.lerp(RotationUtil.debugAimPoint2, partialTicks), 0.05));
+            GlStateManager.color4f(0.0F, 1.0F, 0.0F, 1.0F);
+            RenderUtil.drawFilledBox(Box.fromCenter(RotationUtil.debugAimPoint2Prev.lerp(RotationUtil.debugAimPoint2, partialTicks), 0.05));
          }
 
          GL11.glPopMatrix();
@@ -1860,22 +1857,20 @@ public class KillAura
       this.activeAttackMode = this.attackMode.getSelectedValue();
    }
 
-   private boolean[] evaluateHitVecVisibility(double d, double d2, double d3, C_74425583 entity) {
-      if (mc.f_28396371.canEntityBeSeen(d, d2, d3)) {
-         double d4 = d - mc.f_28396371.f_78826675;
-         double d5 = d2 - (mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573());
-         double d6 = d3 - mc.f_28396371.f_97691941;
+   private boolean[] evaluateHitVecVisibility(double d, double d2, double d3, LivingEntity entity) {
+      if (mc.player.canEntityBeSeen(d, d2, d3)) {
+         double d4 = d - mc.player.x;
+         double d5 = d2 - (mc.player.y + mc.player.getEyeHeight());
+         double d6 = d3 - mc.player.z;
          Rotation rotation = new Rotation(
-            (float)(C_45510667.m_25598974(d6, d4) * 180.0 / Math.PI - 90.0),
-            (float)(-(C_45510667.m_25598974(d5, C_45510667.m_14578936(d4 * d4 + d6 * d6)) * 180.0 / Math.PI))
+            (float)(MathHelper.fastAtan2(d6, d4) * 180.0 / Math.PI - 90.0),
+            (float)(-(MathHelper.fastAtan2(d5, MathHelper.sqrt(d4 * d4 + d6 * d6)) * 180.0 / Math.PI))
          );
          double d7 = 0.0;
          double currentRange2 = this.currentRange;
-         C_24654288 hit = RayTraceUtil.rayTraceEntity(1.0F, rotation, currentRange2, d7);
-         if (hit == null
-            || hit.f_92820457 == C_25850426.f_05942551
-            || hit.f_92820457 == C_25850426.f_19478796 && hit.f_38514196.m_27036738() == entity.m_27036738()) {
-            return new boolean[]{hit != null && hit.f_92820457 == C_25850426.f_19478796, true};
+         HitResult hit = RayTraceUtil.rayTraceEntity(1.0F, rotation, currentRange2, d7);
+         if (hit == null || hit.type == Type.MISS || hit.type == Type.ENTITY && hit.entity.getNetworkId() == entity.getNetworkId()) {
+            return new boolean[]{hit != null && hit.type == Type.ENTITY, true};
          }
       }
 
@@ -1898,21 +1893,20 @@ public class KillAura
       if (this.target != null && !BlockUtil.isScaffoldActiveAndValid()) {
          boolean canAttackTarget = this.canAttackTarget();
          int n = this.computeClickCount(canAttackTarget);
-         DiagRot.lastCanAttack = canAttackTarget;
-         DiagRot.lastClickCount = n;
-         DiagRot.combatClicksSinceLog++;
+         fr.augustusfabric.diag.DiagRot.lastCanAttack = canAttackTarget;
+         fr.augustusfabric.diag.DiagRot.lastClickCount = n;
+         fr.augustusfabric.diag.DiagRot.combatClicksSinceLog++;
          if (!this.isEventBasedBlockMode(this.blockMode.getSelectedValue())
             && this.canAutoBlock()
-            && mc.f_28396371.m_01577449() != null
-            && mc.f_28396371.m_01577449().m_23235460() instanceof C_64104387) {
-            if (mc.f_28396371.m_01577449() != null
-                  && mc.f_28396371.m_01577449().m_23235460() instanceof C_64104387
+            && mc.player.getItemInHand() != null
+            && mc.player.getItemInHand().getItem() instanceof SwordItem) {
+            if (mc.player.getItemInHand() != null
+                  && mc.player.getItemInHand().getItem() instanceof SwordItem
                   && !ClientManagers.moduleManager.fixes.shouldApplyIntaveBlockingFix()
                || this.blockMode.getSelectedValue().equals("Bug")
-                  && Math.abs(mc.f_28396371.f_29439708.f_13682807 - SilentSlotManager.realHotbarSlot) == 1
+                  && Math.abs(mc.player.inventory.selectedSlot - SilentSlotManager.realHotbarSlot) == 1
                   && this.ticksSinceBugBlockSwitch < 4) {
-               String str = this.blockMode.getSelectedValue();
-               switch (str) {
+               switch (this.blockMode.getSelectedValue()) {
                   case "Constant":
                      if (this.hasPendingClicks(n)) {
                         this.performDirectAttacks(n);
@@ -1925,7 +1919,7 @@ public class KillAura
                         this.performDirectAttacks(n);
                      }
 
-                     if (!mc.f_28396371.m_14571956()) {
+                     if (!mc.player.hasItemInUse()) {
                         this.blockSword();
                      }
                      break;
@@ -1943,7 +1937,7 @@ public class KillAura
                         this.performDirectAttacks(n);
                      }
 
-                     if (!mc.f_28396371.m_14571956()) {
+                     if (!mc.player.hasItemInUse()) {
                         this.blockSword();
                      }
                      break;
@@ -1954,7 +1948,7 @@ public class KillAura
                      }
                      break;
                   case "SlowSpam":
-                     if (mc.f_28396371.f_41909716 % 2 == 0) {
+                     if (mc.player.ticks % 2 == 0) {
                         this.unblockSword();
                      }
 
@@ -1964,23 +1958,23 @@ public class KillAura
                      }
                      break;
                   case "OldHypixel":
-                     if (mc.f_28396371.f_51635995 > 0) {
-                        if (!mc.f_28396371.m_14571956()) {
+                     if (mc.player.damagedTimer > 0) {
+                        if (!mc.player.hasItemInUse()) {
                            this.blockSword();
                         }
 
                         if (this.hasPendingClicks(n)) {
                            this.performDirectAttacks(n);
                         }
-                     } else if (mc.f_28396371.m_14571956()) {
+                     } else if (mc.player.hasItemInUse()) {
                         this.unblockSword();
                      } else if (this.hasPendingClicks(n)) {
                         this.performDirectAttacks(n);
                      }
                      break;
                   case "Hypixel":
-                     if (mc.f_28396371.f_51635995 > 0) {
-                        if (!mc.f_28396371.m_14571956()) {
+                     if (mc.player.damagedTimer > 0) {
+                        if (!mc.player.hasItemInUse()) {
                            this.blockSword();
                         }
 
@@ -2006,25 +2000,25 @@ public class KillAura
                         if (this.hasPendingClicks(n)) {
                            this.performDirectAttacks(n);
                         }
-                     } else if ((this.target.f_51635995 == 0 && this.ticksSinceBlockAttack > 4 || this.target.clientHurtTime == this.unblockAAC.getValue())
-                        && mc.f_81460813 != null
-                        && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+                     } else if ((this.target.damagedTimer == 0 && this.ticksSinceBlockAttack > 4 || this.target.clientHurtTime == this.unblockAAC.getValue())
+                        && mc.crosshairTarget != null
+                        && mc.crosshairTarget.type == Type.ENTITY) {
                         this.unblockSword();
                         this.performDirectAttacks(n);
                         this.blockSword();
                         this.ticksSinceBlockAttack = 0;
-                     } else if (!mc.f_28396371.m_14571956()) {
+                     } else if (!mc.player.hasItemInUse()) {
                         this.blockSword();
                      }
                      break;
                   case "Bug":
-                     if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
-                        if (this.target.f_51635995 <= 1 && !this.itemUseCleared && this.ticksSinceBugBlockSwitch > 1) {
-                           mc.m_16966855();
+                     if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
+                        if (this.target.damagedTimer <= 1 && !this.itemUseCleared && this.ticksSinceBugBlockSwitch > 1) {
+                           mc.doAttack();
                            if (this.interactAutoBlock.getValue()) {
-                              mc.m_61857590();
+                              mc.doUse();
                            } else {
-                              mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, mc.f_28396371.f_29439708.m_27760697());
+                              mc.interactionManager.useItem(mc.player, mc.world, mc.player.inventory.getSelectedItem());
                            }
                         }
                      } else if (n > 0) {
@@ -2043,14 +2037,13 @@ public class KillAura
                event.setLeftMouseDown(true);
             } else {
                if (!this.blockMode.getSelectedValue().equals("None")
-                  && mc.f_28396371.m_01577449() != null
-                  && mc.f_28396371.m_01577449().m_23235460() instanceof C_64104387
+                  && mc.player.getItemInHand() != null
+                  && mc.player.getItemInHand().getItem() instanceof SwordItem
                   && !ClientManagers.moduleManager.fixes.shouldApplyIntaveBlockingFix()
                   && this.canAutoBlock()) {
-                  String str2 = this.blockMode.getSelectedValue();
-                  switch (str2) {
+                  switch (this.blockMode.getSelectedValue()) {
                      case "Legit":
-                        if (mc.f_28396371.m_14571956()) {
+                        if (mc.player.hasItemInUse()) {
                            event.setRightMouseDown(false);
                         } else {
                            this.performAttacks(1, event);
@@ -2058,17 +2051,14 @@ public class KillAura
                         }
                         break;
                      case "AAC":
-                        C_24654288 hit = RayCastUtil.rayCastPredicted(1, ClientManagers.rotationController.getCurrentRotation(), this.currentRange);
+                        HitResult hit = RayCastUtil.rayCastPredicted(1, ClientManagers.rotationController.getCurrentRotation(), this.currentRange);
                         if ((
-                              this.target.f_51635995 == 0 && this.ticksSinceBlockAttack > 4
+                              this.target.damagedTimer == 0 && this.ticksSinceBlockAttack > 4
                                  || this.target.clientHurtTime == this.unblockAAC.getValue() + 1.0
                                  || this.target.clientHurtTime == this.unblockAAC.getValue()
                            )
-                           && (
-                              mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796
-                                 || hit != null && hit.f_92820457 == C_25850426.f_19478796
-                           )) {
-                           if (mc.f_28396371.m_14571956()) {
+                           && (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY || hit != null && hit.type == Type.ENTITY)) {
+                           if (mc.player.hasItemInUse()) {
                               event.setRightMouseDown(false);
                            } else {
                               this.performAttacks(1, event);
@@ -2080,16 +2070,16 @@ public class KillAura
                         }
                         break;
                      case "Test":
-                        if (mc.f_28396371.m_14571956()) {
+                        if (mc.player.hasItemInUse()) {
                            event.setRightMouseDown(false);
-                        } else if (mc.f_28396371.f_51635995 == 2) {
+                        } else if (mc.player.damagedTimer == 2) {
                            this.performAttacks(1, event);
                            this.blockSwordWithEvent(event);
                         } else if (this.hasPendingClicks(n)) {
                            this.performAttacks(n, event);
                         }
                   }
-               } else if (!mc.f_28396371.m_14571956()) {
+               } else if (!mc.player.hasItemInUse()) {
                   this.performAttacks(n, event);
                }
 
@@ -2109,7 +2099,7 @@ public class KillAura
 
    private boolean shouldReleaseLongClick() {
       if (this.pendingLongClickRelease && this.longClick.getValue()) {
-         if (mc.f_70816363 == null && mc.f_92501186 && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
+         if (mc.screen == null && mc.focused && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK) {
             int longClickBlockDelay2 = this.longClickBlockDelay;
             if (this.tickCounter.hasReached(longClickBlockDelay2)) {
                this.longClickBlockDelay = DefaultRandomGenerator.instance.nextInt(1, 3);
@@ -2122,7 +2112,7 @@ public class KillAura
             this.pendingLongClickRelease = false;
          }
 
-         return mc.f_70816363 == null && mc.f_92501186;
+         return mc.screen == null && mc.focused;
       } else {
          this.tickCounter.reset();
          return false;
@@ -2154,19 +2144,19 @@ public class KillAura
 
       int n2 = (int)(n + EventClick.recentClicksBuffer.sum());
       if (this.cpsLimiterIntave.getValue() ? !this.clickSpeedMonitor.isExceedsCpsLimit() : !(n2 > this.cpsLimiter.getValue())) {
-         if (n == 0 && this.critFix.getValue() && mc.f_81460813 != null) {
+         if (n == 0 && this.critFix.getValue() && mc.crosshairTarget != null) {
             if (this.critFixChance.getValue(true) != 100.0 && !(Math.random() < this.critFixChance.getValue(true) / 100.0)) {
                return n;
             }
 
             boolean flag4 = ClientManagers.moduleManager.criticals.isToggled()
-               || mc.f_28396371.f_80036488 > 0.0F
-                  && !mc.f_28396371.f_47825615
-                  && !mc.f_28396371.m_05676876()
-                  && !mc.f_28396371.m_26067036()
-                  && !mc.f_28396371.m_27258118(C_26934808.f_80991810)
-                  && mc.f_28396371.f_03824457 == null
-                  && mc.f_81460813.f_38514196 instanceof C_74425583;
+               || mc.player.fallDistance > 0.0F
+                  && !mc.player.onGround
+                  && !mc.player.isClimbing()
+                  && !mc.player.isInWater()
+                  && !mc.player.hasStatusEffect(StatusEffect.BLINDNESS)
+                  && mc.player.vehicle == null
+                  && mc.crosshairTarget.entity instanceof LivingEntity;
             if (!this.critLanded && flag4) {
                return 1;
             }
@@ -2179,67 +2169,67 @@ public class KillAura
    }
 
    private int sampleClickPattern() {
-      if (this.target.f_51635995 == 10) {
+      if (this.target.damagedTimer == 10) {
          this.critLanded = false;
       }
 
       if (this.perfectHit.getValue()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_19478796
-         && mc.f_81460813.f_38514196 instanceof C_74425583
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.ENTITY
+         && mc.crosshairTarget.entity instanceof LivingEntity
          && !this.shouldReduceHits()) {
-         C_74425583 entityHit = (C_74425583)mc.f_81460813.f_38514196;
-         if (entityHit.f_51635995 == 0 || entityHit.f_51635995 == 1) {
+         LivingEntity entityHit = (LivingEntity)mc.crosshairTarget.entity;
+         if (entityHit.damagedTimer == 0 || entityHit.damagedTimer == 1) {
             return 1;
          }
       }
 
       if (this.intave13.getValue() && ClientManagers.moduleManager.timerRange.isToggled() && ClientManagers.moduleManager.timerRange.fastAttackScore >= 4) {
          return 0;
-      } else {
-         AbstractClickPatternMode abstractSubMode = (AbstractClickPatternMode)this.clickMode.getAbstractSubMode();
-         return abstractSubMode != null ? abstractSubMode.computeClicks((EventClick)null) : 0;
       }
+
+      AbstractClickPatternMode abstractSubMode = (AbstractClickPatternMode)this.clickMode.getAbstractSubMode();
+      return abstractSubMode != null ? abstractSubMode.computeClicks((EventClick)null) : 0;
    }
 
    @Override
    public int applyHitReduction(int n) {
       if (!this.shouldReduceHits()) {
          return n;
-      } else {
-         if (ClientManagers.moduleManager.debug.devToggleF != null
-            && ClientManagers.moduleManager.debug.devToggleF.getValue()
-            && ClientManagers.moduleManager.debug.isToggled()) {
-            String str = "Reduce hits";
-            ClientManagers.moduleManager.debug.sendChatMessage(str);
-         }
-
-         return 0;
       }
+
+      if (ClientManagers.moduleManager.debug.devToggleF != null
+         && ClientManagers.moduleManager.debug.devToggleF.getValue()
+         && ClientManagers.moduleManager.debug.isToggled()) {
+         String str = "Reduce hits";
+         ClientManagers.moduleManager.debug.sendChatMessage(str);
+      }
+
+      return 0;
    }
 
    private boolean shouldReduceHits() {
       return this.reduceCPSIfYouCanNotHitATargett.getValue()
          && this.target != null
-         && this.target.f_51635995 == 0
+         && this.target.damagedTimer == 0
          && System.currentTimeMillis() - this.target.lastDamageAttackTime > 75L
          && System.currentTimeMillis() - this.target.lastDamageAttackTime < 225L;
    }
 
    private boolean canAutoBlock() {
-      if (this.onlyRightClickBlock.getValue() && !mc.f_58088711.f_49149367.m_70603120()) {
+      if (this.onlyRightClickBlock.getValue() && !mc.options.useKey.isPressed()) {
          return false;
-      } else if (this.onlyWhileSwingInProgress.getValue() && !mc.f_28396371.f_02492148) {
+      } else if (this.onlyWhileSwingInProgress.getValue() && !mc.player.armSwinging) {
          return false;
-      } else if (this.onlyWhileHurt.getValue() && mc.f_28396371.f_51635995 == 0) {
+      } else if (this.onlyWhileHurt.getValue() && mc.player.damagedTimer == 0) {
          return false;
       } else {
          return !this.smartBlock.getValue()
             ? true
             : this.target != null
                && RotationUtil.getEntityLookAngleToPlayer(this.target) < 100.0F
-               && this.target.m_68650840() != null
-               && (this.target.m_68650840().m_23235460() instanceof C_64104387 || this.target.m_68650840().m_23235460() instanceof C_53672520);
+               && this.target.getDisplayItemInHand() != null
+               && (this.target.getDisplayItemInHand().getItem() instanceof SwordItem || this.target.getDisplayItemInHand().getItem() instanceof ToolItem);
       }
    }
 
@@ -2249,29 +2239,29 @@ public class KillAura
 
    private void blockSwordWithEvent(EventClick event) {
       if (this.canAutoBlock()
-         && mc.f_28396371 != null
-         && mc.f_28396371.f_29439708 != null
-         && mc.f_28396371.f_29439708.m_27760697() != null
-         && mc.f_28396371.f_29439708.m_27760697().m_23235460() != null
-         && mc.f_28396371.f_29439708.m_27760697().m_23235460() instanceof C_64104387) {
+         && mc.player != null
+         && mc.player.inventory != null
+         && mc.player.inventory.getSelectedItem() != null
+         && mc.player.inventory.getSelectedItem().getItem() != null
+         && mc.player.inventory.getSelectedItem().getItem() instanceof SwordItem) {
          if (this.interactAutoBlock.getValue()) {
             if (event == null) {
-               mc.m_61857590();
+               mc.doUse();
             } else {
                event.setRightMouseDown(true);
             }
          } else if (event != null) {
             event.setRightMouseDown(true);
-            event.setRightClickAction(() -> mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, mc.f_28396371.f_29439708.m_27760697()));
+            event.setRightClickAction(() -> mc.interactionManager.useItem(mc.player, mc.world, mc.player.inventory.getSelectedItem()));
          } else {
-            mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, mc.f_28396371.f_29439708.m_27760697());
+            mc.interactionManager.useItem(mc.player, mc.world, mc.player.inventory.getSelectedItem());
          }
       }
    }
 
    private void unblockSword() {
-      if (mc.f_28396371.m_14571956()) {
-         mc.f_17639899.m_19215196(mc.f_28396371);
+      if (mc.player.hasItemInUse()) {
+         mc.interactionManager.stopUsingHand(mc.player);
       }
    }
 
@@ -2283,21 +2273,21 @@ public class KillAura
       if (ClientManagers.moduleManager.autoRod.isToggled()
          && ClientManagers.moduleManager.autoRod.combat.getValue()
          && !ClientManagers.moduleManager.gommeMode.isToggled()) {
-         mc.f_17639899.m_52287065();
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(mc.f_17639899.f_08673889 + 36).m_96527510();
-         if ((stack == null || !(stack.m_23235460() instanceof C_90405103)) && !mc.f_17639899.timeHelper.reached(90L)) {
+         mc.interactionManager.updateSelectedHotbarSlot();
+         ItemStack stack = mc.player.playerMenu.getSlot(mc.interactionManager.selectedHotbarSlot + 36).getItem();
+         if ((stack == null || !(stack.getItem() instanceof FishingRodItem)) && !mc.interactionManager.timeHelper.reached(90L)) {
             this.decayPreHitEndurance();
             return false;
          }
       }
 
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_40996800) {
-         C_42232651 entityHit = mc.f_81460813.f_38514196;
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof PlayerEntity) {
+         Entity entityHit = mc.crosshairTarget.entity;
          if (ClientManagers.moduleManager.teams.isTeammate(entityHit)) {
             return false;
          }
 
-         C_42232651 entityHit2 = mc.f_81460813.f_38514196;
+         Entity entityHit2 = mc.crosshairTarget.entity;
          if (ClientManagers.moduleManager.midClick.isFriend(entityHit2) && !ClientManagers.moduleManager.midClick.autoUnfriendTriggered) {
             return false;
          }
@@ -2305,43 +2295,46 @@ public class KillAura
 
       if (this.noLoopHit.getValue() && mc.remainingTicksInFrame != 0) {
          return false;
-      } else if (!(mc.f_28396371.m_22973163(this.target) < 6.0F) && this.currentRange > 5.0) {
+      }
+
+      if (!(mc.player.distanceTo(this.target) < 6.0F) && this.currentRange > 5.0) {
          return false;
-      } else if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+      }
+
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
          return true;
+      }
+
+      if (!this.preHit.getValue()) {
+         if (mc.crosshairTarget == null || mc.crosshairTarget.type != Type.ENTITY) {
+            return false;
+         }
       } else {
-         if (!this.preHit.getValue()) {
-            if (mc.f_81460813 == null || mc.f_81460813.f_92820457 != C_25850426.f_19478796) {
-               return false;
-            }
-         } else {
-            if (mc.f_28396371.getDistanceToEntityBox(this.target) > this.preHitRangeTracker.getCurrentThreshold()) {
-               this.decayPreHitEndurance();
-               return false;
-            }
+         if (mc.player.getDistanceToEntityBox(this.target) > this.preHitRangeTracker.getCurrentThreshold()) {
+            this.decayPreHitEndurance();
+            return false;
+         }
 
-            C_82690114 expandedEntityBox = RotationUtil.getExpandedEntityBox(this.target);
-            C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
-            double normalizedPitchInBox = HitboxAngleUtil.getNormalizedPitchInBox(expandedEntityBox, positionEyes, mc.f_28396371.f_03549461);
-            double normalizedYawInBox = HitboxAngleUtil.getNormalizedYawInBox(expandedEntityBox, positionEyes, mc.f_28396371.f_80130373);
-            if (normalizedPitchInBox < 0.0 || normalizedPitchInBox > 1.0 || normalizedYawInBox < 0.0 || normalizedYawInBox > 1.0) {
-               float rotationPitch2 = mc.f_28396371.f_03549461;
-               float rotationYaw2 = mc.f_28396371.f_80130373;
-               float[] floats = RotationUtil.getAngleDiffToEntityNearestPoint(this.target, rotationYaw2, rotationPitch2);
-               if (Math.abs(floats[0]) > this.preHitFovYawTracker.getCurrentThreshold()
-                  || Math.abs(floats[1]) > this.preHitFovPitchTracker.getCurrentThreshold()) {
-                  return false;
-               }
-            }
-
-            int lastIntValue = this.prediction.getLastIntValue();
-            if (!this.checkSmartPreHit(3.0, lastIntValue)) {
+         Box expandedEntityBox = RotationUtil.getExpandedEntityBox(this.target);
+         Vec3d positionEyes = mc.player.getEyePosition(1.0F);
+         double normalizedPitchInBox = HitboxAngleUtil.getNormalizedPitchInBox(expandedEntityBox, positionEyes, mc.player.pitch);
+         double normalizedYawInBox = HitboxAngleUtil.getNormalizedYawInBox(expandedEntityBox, positionEyes, mc.player.yaw);
+         if (normalizedPitchInBox < 0.0 || normalizedPitchInBox > 1.0 || normalizedYawInBox < 0.0 || normalizedYawInBox > 1.0) {
+            float rotationPitch2 = mc.player.pitch;
+            float rotationYaw2 = mc.player.yaw;
+            float[] floats = RotationUtil.getAngleDiffToEntityNearestPoint(this.target, rotationYaw2, rotationPitch2);
+            if (Math.abs(floats[0]) > this.preHitFovYawTracker.getCurrentThreshold() || Math.abs(floats[1]) > this.preHitFovPitchTracker.getCurrentThreshold()) {
                return false;
             }
          }
 
-         return true;
+         int lastIntValue = this.prediction.getLastIntValue();
+         if (!this.checkSmartPreHit(3.0, lastIntValue)) {
+            return false;
+         }
       }
+
+      return true;
    }
 
    private void decayPreHitEndurance() {
@@ -2354,41 +2347,43 @@ public class KillAura
    private boolean checkSmartPreHit(double d, int n) {
       if (!this.smartPreHit.getValue()) {
          return true;
-      } else if (this.preHitEnduranceUsed <= this.endurance.getLastIntValue() && !this.preHitEnduranceExhausted) {
+      }
+
+      if (this.preHitEnduranceUsed <= this.endurance.getLastIntValue() && !this.preHitEnduranceExhausted) {
          if (mc.ticksLookingAtEntity == 1) {
             this.loseDelay.nextValue();
             this.prediction.nextValue();
          }
 
-         if ((mc.f_81460813 == null || mc.f_81460813.f_92820457 != C_25850426.f_19478796) && mc.ticksNotLookingAtEntity > this.loseDelay.getLastIntValue()) {
+         if ((mc.crosshairTarget == null || mc.crosshairTarget.type != Type.ENTITY) && mc.ticksNotLookingAtEntity > this.loseDelay.getLastIntValue()) {
             if (this.preHitEnduranceUsed > this.endurance.getLastIntValue() / 2) {
                return false;
-            } else {
-               C_24654288 hit = RayTraceUtil.rayTrace(1.0F, mc.f_28396371.f_80130373, mc.f_28396371.f_03549461, 10.0, 6.0, 1.0);
-               if (hit != null && hit.f_38514196 instanceof C_74425583) {
-                  C_74425583 entityHit = (C_74425583)hit.f_38514196;
-                  int ticksExisted = mc.f_28396371.f_41909716;
+            }
 
-                  for (int i = 1; i < n; i++) {
-                     C_74425583 entityHit2 = (C_74425583)hit.f_38514196;
-                     int n2 = ticksExisted + i;
-                     C_82690114 box = RotationUtil.createEntityBoxAt(
-                        entityHit,
-                        TrajectoryPredictionUtil.getClampedPosition(
-                           TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, entityHit2, ticksExisted, n2), 99999
-                        )
-                     );
-                     double[] doubles = PlayerUtil.predictPlayerPosition(i - 1, mc.f_28396371);
-                     C_94584382 vec = new C_94584382(doubles[0], doubles[1] + mc.f_28396371.m_75246573(), doubles[2]);
-                     if (vec.m_74339345(RotationUtil.clampPointToBox(vec, box)) < d) {
-                        return true;
-                     }
+            HitResult hit = RayTraceUtil.rayTrace(1.0F, mc.player.yaw, mc.player.pitch, 10.0, 6.0, 1.0);
+            if (hit != null && hit.entity instanceof LivingEntity) {
+               LivingEntity entityHit = (LivingEntity)hit.entity;
+               int ticksExisted = mc.player.ticks;
+
+               for (int i = 1; i < n; i++) {
+                  LivingEntity entityHit2 = (LivingEntity)hit.entity;
+                  int n2 = ticksExisted + i;
+                  Box box = RotationUtil.createEntityBoxAt(
+                     entityHit,
+                     TrajectoryPredictionUtil.getClampedPosition(
+                        TrajectoryPredictionUtil.predictTargetPositions(mc.player, entityHit2, ticksExisted, n2), 99999
+                     )
+                  );
+                  double[] doubles = PlayerUtil.predictPlayerPosition(i - 1, mc.player);
+                  Vec3d vec = new Vec3d(doubles[0], doubles[1] + mc.player.getEyeHeight(), doubles[2]);
+                  if (vec.distanceTo(RotationUtil.clampPointToBox(vec, box)) < d) {
+                     return true;
                   }
-
-                  return false;
-               } else {
-                  return false;
                }
+
+               return false;
+            } else {
+               return false;
             }
          } else {
             return true;
@@ -2408,16 +2403,16 @@ public class KillAura
          if (n > 0) {
             List list = this.findTargetsInRange(this.preAimRangeTracker.getCurrentThreshold());
             if (!list.isEmpty()) {
-               mc.f_28396371.m_68509015();
+               mc.player.swingArm();
             }
 
             for (int i = 0; i < list.size(); i++) {
-               C_42232651 entity = (C_42232651)list.get(i);
+               Entity entity = (Entity)list.get(i);
                if (i < this.maxTargets.getValue()
                   && !ProtectedPlayerCheck.isProtectedPlayer(entity)
                   && !ClientManagers.moduleManager.antiBot.isBot(entity)
-                  && mc.f_28396371.getDistanceToEntityBox(entity) <= this.currentRange) {
-                  mc.f_17639899.m_41462154(mc.f_28396371, entity);
+                  && mc.player.getDistanceToEntityBox(entity) <= this.currentRange) {
+                  mc.interactionManager.attackEntity(mc.player, entity);
                }
             }
          }
@@ -2436,10 +2431,10 @@ public class KillAura
          boolean flag2 = flag;
          if (this.coolDown.getValue()) {
             while (n > 0) {
-               if (mc.f_28396371.m_01577449() != null
-                  && (mc.f_28396371.m_01577449().m_23235460() instanceof C_64104387 || mc.f_28396371.m_01577449().m_23235460() instanceof C_53672520)) {
-                  int attackCooldownTicks = mc.f_28396371.m_01577449().m_23235460().attackCooldownTicks;
-                  if (mc.f_28396371.ticksSinceLastSwing >= attackCooldownTicks) {
+               if (mc.player.getItemInHand() != null
+                  && (mc.player.getItemInHand().getItem() instanceof SwordItem || mc.player.getItemInHand().getItem() instanceof ToolItem)) {
+                  int attackCooldownTicks = mc.player.getItemInHand().getItem().attackCooldownTicks;
+                  if (mc.player.ticksSinceLastSwing >= attackCooldownTicks) {
                      this.dispatchAttackClick(event, flag2);
                   }
                } else {
@@ -2449,11 +2444,11 @@ public class KillAura
                n--;
             }
          } else {
-            if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+            if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
                if (this.doubleClickFirstHit.getValue()
                   && (this.firstHitReady || this.doubleClickFirstHitTimer.reached(1500L))
                   && !this.clickMode.getSelectedValue().equals("Smart")) {
-                  this.dispatchAttackClick(event, flag);
+                  this.dispatchAttackClick(event, flag2);
                   this.firstHitReady = false;
                }
 
@@ -2475,15 +2470,15 @@ public class KillAura
          this.lastAttackTimer.reset();
       }
 
-      if (!flag && mc.f_81460813 != null && event != null) {
+      if (!flag && mc.crosshairTarget != null && event != null) {
          boolean flag2 = ClientManagers.moduleManager.criticals.isToggled()
-            || mc.f_81460813.f_38514196 instanceof C_74425583
-               && mc.f_28396371.f_80036488 > 0.0F
-               && !mc.f_28396371.f_47825615
-               && !mc.f_28396371.m_05676876()
-               && !mc.f_28396371.m_26067036()
-               && !mc.f_28396371.m_27258118(C_26934808.f_80991810)
-               && mc.f_28396371.f_03824457 == null;
+            || mc.crosshairTarget.entity instanceof LivingEntity
+               && mc.player.fallDistance > 0.0F
+               && !mc.player.onGround
+               && !mc.player.isClimbing()
+               && !mc.player.isInWater()
+               && !mc.player.hasStatusEffect(StatusEffect.BLINDNESS)
+               && mc.player.vehicle == null;
          if (!this.critLanded && flag2) {
             event.setCriticalHit(true);
          }
@@ -2501,30 +2496,30 @@ public class KillAura
    }
 
    private boolean isBreakingBlock() {
-      return this.breakBlocks.getValue() && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_13890456;
+      return this.breakBlocks.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK;
    }
 
    private void executeLeftClick(boolean flag) {
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
-         if (ProtectedPlayerCheck.isProtectedPlayer(mc.f_81460813.f_38514196)) {
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
+         if (ProtectedPlayerCheck.isProtectedPlayer(mc.crosshairTarget.entity)) {
             return;
          }
 
-         C_42232651 entityHit = mc.f_81460813.f_38514196;
+         Entity entityHit = mc.crosshairTarget.entity;
          if (ClientManagers.moduleManager.antiBot.isBot(entityHit)) {
             return;
          }
       }
 
-      if (!flag && mc.f_81460813 != null) {
+      if (!flag && mc.crosshairTarget != null) {
          boolean flag2 = ClientManagers.moduleManager.criticals.isToggled()
-            || mc.f_81460813.f_38514196 instanceof C_74425583
-               && mc.f_28396371.f_80036488 > 0.0F
-               && !mc.f_28396371.f_47825615
-               && !mc.f_28396371.m_05676876()
-               && !mc.f_28396371.m_26067036()
-               && !mc.f_28396371.m_27258118(C_26934808.f_80991810)
-               && mc.f_28396371.f_03824457 == null;
+            || mc.crosshairTarget.entity instanceof LivingEntity
+               && mc.player.fallDistance > 0.0F
+               && !mc.player.onGround
+               && !mc.player.isClimbing()
+               && !mc.player.isInWater()
+               && !mc.player.hasStatusEffect(StatusEffect.BLINDNESS)
+               && mc.player.vehicle == null;
          if (!this.critLanded && flag2) {
             this.critLanded = true;
          }
@@ -2535,104 +2530,104 @@ public class KillAura
 
       if (ClientManagers.moduleManager.fixes.isToggled()) {
          String fixMode = ClientManagers.moduleManager.fixes.hitDelayFixMode.getSelectedValue();
-         boolean applyFix = fixMode.equals("OnlyAtTargetLite") && mc.f_12143847 < 9
-            || fixMode.equals("OnlyAtTarget") && ClientManagers.moduleManager.fixes.shouldApplyHitDelayFix(mc.f_12143847 < 9);
-         if (applyFix && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
-            mc.f_12143847 = 0;
+         boolean applyFix = fixMode.equals("OnlyAtTargetLite") && mc.attackCooldown < 9
+            || fixMode.equals("OnlyAtTarget") && ClientManagers.moduleManager.fixes.shouldApplyHitDelayFix(mc.attackCooldown < 9);
+         if (applyFix && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
+            mc.attackCooldown = 0;
          }
       }
 
-      if (mc.f_12143847 > 0
+      if (mc.attackCooldown > 0
          && ClientManagers.moduleManager.debug.lostHitDebug.getValue()
          && ClientManagers.moduleManager.debug.isToggled()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.ENTITY) {
          String str = "Lost Hit";
          ClientManagers.moduleManager.debug.sendChatMessage(str);
       }
 
-      if (mc.f_12143847 <= 0) {
+      if (mc.attackCooldown <= 0) {
          if (ViaAugustus.targetProtocolVersion.olderThanOrEqualTo(ProtocolVersion.v1_9) && !this.noSwing.getValue()) {
-            mc.f_28396371.m_68509015();
+            mc.player.swingArm();
          }
 
-         if (mc.f_81460813 == null) {
-            if (mc.f_17639899.m_55852432()) {
-               mc.f_12143847 = 10;
+         if (mc.crosshairTarget == null) {
+            if (mc.interactionManager.hasAttackCooldown()) {
+               mc.attackCooldown = 10;
             }
          } else {
             if (flag) {
                if (ViaAugustus.targetProtocolVersion.newerThan(ProtocolVersion.v1_9) && !this.noSwing.getValue()) {
-                  mc.f_28396371.m_68509015();
+                  mc.player.swingArm();
                }
 
                return;
             }
 
-            switch (mc.f_81460813.f_92820457) {
-               case f_19478796:
-                  mc.f_17639899.m_41462154(mc.f_28396371, mc.f_81460813.f_38514196);
-                  DiagRot.attacksSinceLog++;
+            switch (mc.crosshairTarget.type) {
+               case ENTITY:
+                  mc.interactionManager.attackEntity(mc.player, mc.crosshairTarget.entity);
+                  fr.augustusfabric.diag.DiagRot.attacksSinceLog++;
                   if (this.rangeMode.getSelectedValue().equals("Grim") && !this.grimRangeActive) {
                      this.grimAttackPending = true;
                   }
 
                   if (this.fixBeta.getValue() && this.betaFixHitCount > 19 && !this.noSwing.getValue()) {
-                     mc.f_28396371.m_68509015();
+                     mc.player.swingArm();
                      this.betaFixHitCount = 0;
                   }
 
                   this.betaFixHitCount++;
                   break;
-               case f_13890456:
-                  C_32594356 blockPos = mc.f_81460813.m_76126067();
-                  if (mc.f_26407825.m_77852500(blockPos).m_41958956().m_80029306() != C_89604096.f_74758574) {
-                     mc.f_17639899.m_60676490(blockPos, mc.f_81460813.f_72698539);
+               case BLOCK:
+                  BlockPos blockPos = mc.crosshairTarget.getPos();
+                  if (mc.world.getBlockState(blockPos).getBlock().getMaterial() != Material.AIR) {
+                     mc.interactionManager.startMiningBlock(blockPos, mc.crosshairTarget.face);
                      break;
                   }
-               case f_05942551:
+               case MISS:
                default:
-                  if (mc.f_17639899.m_55852432()) {
-                     mc.f_12143847 = 10;
+                  if (mc.interactionManager.hasAttackCooldown()) {
+                     mc.attackCooldown = 10;
                   }
 
-                  mc.f_28396371.resetTicksSinceLastSwing();
+                  mc.player.resetTicksSinceLastSwing();
                   if (ClientManagers.moduleManager.fixes.isToggled() && ClientManagers.moduleManager.fixes.hitDelayFixMode.getSelectedValue().equals("Default")
                      )
                    {
-                     mc.f_12143847 = 0;
+                     mc.attackCooldown = 0;
                   }
             }
 
             if (ViaAugustus.targetProtocolVersion.newerThan(ProtocolVersion.v1_9) && !this.noSwing.getValue()) {
-               mc.f_28396371.m_68509015();
+               mc.player.swingArm();
             }
          }
       }
    }
 
    private void updateRayTraceTarget(float f) {
-      C_42232651 renderViewEntity = mc.m_67314413();
-      if (renderViewEntity != null && mc.f_26407825 != null) {
-         mc.f_30642501 = (C_42232651)null;
-         double blockReachDistance = mc.f_17639899.m_36718273();
+      Entity renderViewEntity = mc.getCamera();
+      if (renderViewEntity != null && mc.world != null) {
+         mc.targetEntity = (Entity)null;
+         double blockReachDistance = mc.interactionManager.getReach();
          blockReachDistance = Math.max(blockReachDistance, this.currentRange);
          if (this.throughWallsMode.getSelectedValue().equals("NoneFullBlocks")) {
             FullBlockRaytraceFilter.INSTANCE.enable();
          }
 
          Minecraft mc2 = mc;
-         mc2.f_81460813 = renderViewEntity.m_85711859(blockReachDistance, f);
+         mc2.crosshairTarget = renderViewEntity.rayTrace(blockReachDistance, f);
          FullBlockRaytraceFilter.INSTANCE.disable();
          double d = blockReachDistance;
-         C_94584382 positionEyes = renderViewEntity.m_53162711(f);
+         Vec3d positionEyes = renderViewEntity.getEyePosition(f);
          boolean flag = false;
          if (blockReachDistance > 3.0) {
             flag = true;
          }
 
-         if (mc.f_81460813 != null) {
-            d = mc.f_81460813.f_94083482.m_74339345(positionEyes);
+         if (mc.crosshairTarget != null) {
+            d = mc.crosshairTarget.facePos.distanceTo(positionEyes);
             if (this.throughWallsMode.getSelectedValue().equals("AllBlocks")) {
                d = Math.max(d, this.throughWallsRange.getValue());
             }
@@ -2643,83 +2638,79 @@ public class KillAura
          }
 
          blockReachDistance = Math.max(blockReachDistance, this.currentRange);
-         C_94584382 look = renderViewEntity.m_95361306(f);
-         C_94584382 vec = positionEyes.m_88858529(
-            look.f_96140729 * blockReachDistance, look.f_95060918 * blockReachDistance, look.f_88390642 * blockReachDistance
-         );
-         mc.f_19113424.f_53007848 = null;
-         C_94584382 vec2 = null;
+         Vec3d look = renderViewEntity.getRotationVector(f);
+         Vec3d vec = positionEyes.add(look.x * blockReachDistance, look.y * blockReachDistance, look.z * blockReachDistance);
+         mc.gameRenderer.targetEntity = null;
+         Vec3d vec2 = null;
          float f2 = 1.0F;
-         List list = mc.f_26407825
-            .m_37011560(
+         List list = mc.world
+            .getEntities(
                renderViewEntity,
-               renderViewEntity.m_41837471()
-                  .m_92810883(look.f_96140729 * blockReachDistance, look.f_95060918 * blockReachDistance, look.f_88390642 * blockReachDistance)
-                  .m_76425512(f2, f2, f2),
-               Predicates.and(C_11036025.f_92919607, new EntityCollidablePredicate(mc.f_19113424))
+               renderViewEntity.getShape().expanded(look.x * blockReachDistance, look.y * blockReachDistance, look.z * blockReachDistance).grown(f2, f2, f2),
+               Predicates.and(EntityFilter.NOT_SPECTATOR, new EntityCollidablePredicate(mc.gameRenderer))
             );
          double d2 = d;
          if (this.activeAttackMode.equals("Packet")) {
-            float collisionBorderSize = this.target.m_27118460();
-            C_82690114 entityBoundingBox = this.target.m_41837471();
+            float collisionBorderSize = this.target.getPickRadius();
+            Box entityBoundingBox = this.target.getShape();
             if (ClientManagers.moduleManager.hitBox.isToggled()) {
-               C_74425583 target2 = this.target;
+               LivingEntity target2 = this.target;
                entityBoundingBox = ClientManagers.moduleManager.hitBox.getExpandedBoundingBox(target2, collisionBorderSize);
             } else {
-               entityBoundingBox = entityBoundingBox.m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+               entityBoundingBox = entityBoundingBox.grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
             }
 
-            C_24654288 hit2 = entityBoundingBox.m_06512568(positionEyes, vec);
-            if (entityBoundingBox.m_95858943(positionEyes)) {
+            HitResult hit2 = entityBoundingBox.clip(positionEyes, vec);
+            if (entityBoundingBox.contains(positionEyes)) {
                if (d >= 0.0) {
-                  mc.f_19113424.f_53007848 = this.target;
-                  vec2 = hit2 == null ? positionEyes : hit2.f_94083482;
+                  mc.gameRenderer.targetEntity = this.target;
+                  vec2 = hit2 == null ? positionEyes : hit2.facePos;
                   d2 = 0.0;
                }
             } else if (hit2 != null) {
-               double distance = positionEyes.m_74339345(hit2.f_94083482);
+               double distance = positionEyes.distanceTo(hit2.facePos);
                if (distance < d || d == 0.0) {
-                  if (this.target == renderViewEntity.f_03824457) {
+                  if (this.target == renderViewEntity.vehicle) {
                      if (d == 0.0) {
-                        mc.f_19113424.f_53007848 = this.target;
-                        vec2 = hit2.f_94083482;
+                        mc.gameRenderer.targetEntity = this.target;
+                        vec2 = hit2.facePos;
                      }
                   } else {
-                     mc.f_19113424.f_53007848 = this.target;
-                     vec2 = hit2.f_94083482;
+                     mc.gameRenderer.targetEntity = this.target;
+                     vec2 = hit2.facePos;
                      d2 = distance;
                   }
                }
             }
          } else {
             for (int i = 0; i < list.size(); i++) {
-               C_42232651 entity = (C_42232651)list.get(i);
-               float collisionBorderSize2 = entity.m_27118460();
-               C_82690114 entityBoundingBox2 = entity.m_41837471();
+               Entity entity = (Entity)list.get(i);
+               float collisionBorderSize2 = entity.getPickRadius();
+               Box entityBoundingBox2 = entity.getShape();
                if (ClientManagers.moduleManager.hitBox.isToggled()) {
                   entityBoundingBox2 = ClientManagers.moduleManager.hitBox.getExpandedBoundingBox(entity, collisionBorderSize2);
                } else {
-                  entityBoundingBox2 = entityBoundingBox2.m_76425512(collisionBorderSize2, collisionBorderSize2, collisionBorderSize2);
+                  entityBoundingBox2 = entityBoundingBox2.grown(collisionBorderSize2, collisionBorderSize2, collisionBorderSize2);
                }
 
-               C_24654288 hit3 = entityBoundingBox2.m_06512568(positionEyes, vec);
-               if (entityBoundingBox2.m_95858943(positionEyes)) {
+               HitResult hit3 = entityBoundingBox2.clip(positionEyes, vec);
+               if (entityBoundingBox2.contains(positionEyes)) {
                   if (d2 >= 0.0) {
-                     mc.f_19113424.f_53007848 = entity;
-                     vec2 = hit3 == null ? positionEyes : hit3.f_94083482;
+                     mc.gameRenderer.targetEntity = entity;
+                     vec2 = hit3 == null ? positionEyes : hit3.facePos;
                      d2 = 0.0;
                   }
                } else if (hit3 != null) {
-                  double d4 = positionEyes.m_74339345(hit3.f_94083482);
+                  double d4 = positionEyes.distanceTo(hit3.facePos);
                   if (d4 < d2 || d2 == 0.0) {
-                     if (entity == renderViewEntity.f_03824457) {
+                     if (entity == renderViewEntity.vehicle) {
                         if (d2 == 0.0) {
-                           mc.f_19113424.f_53007848 = entity;
-                           vec2 = hit3.f_94083482;
+                           mc.gameRenderer.targetEntity = entity;
+                           vec2 = hit3.facePos;
                         }
                      } else {
-                        mc.f_19113424.f_53007848 = entity;
-                        vec2 = hit3.f_94083482;
+                        mc.gameRenderer.targetEntity = entity;
+                        vec2 = hit3.facePos;
                         d2 = d4;
                      }
                   }
@@ -2727,18 +2718,18 @@ public class KillAura
             }
          }
 
-         if (mc.f_19113424.f_53007848 != null && flag && positionEyes.m_74339345(vec2) > this.currentRange) {
-            mc.f_19113424.f_53007848 = null;
+         if (mc.gameRenderer.targetEntity != null && flag && positionEyes.distanceTo(vec2) > this.currentRange) {
+            mc.gameRenderer.targetEntity = null;
             mc2 = mc;
-            mc2.f_81460813 = new C_24654288(C_25850426.f_05942551, vec2, (C_28786548)null, new C_32594356(vec2));
+            mc2.crosshairTarget = new HitResult(Type.MISS, vec2, (Direction)null, new BlockPos(vec2));
          }
 
-         if (mc.f_19113424.f_53007848 != null && (d2 < d || mc.f_81460813 == null)) {
+         if (mc.gameRenderer.targetEntity != null && (d2 < d || mc.crosshairTarget == null)) {
             mc2 = mc;
-            mc2.f_81460813 = new C_24654288(mc.f_19113424.f_53007848, vec2);
-            if (mc.f_19113424.f_53007848 instanceof C_74425583 || mc.f_19113424.f_53007848 instanceof C_26894433) {
-               C_42232651 pointedEntity = mc.f_19113424.f_53007848;
-               mc.f_30642501 = pointedEntity;
+            mc2.crosshairTarget = new HitResult(mc.gameRenderer.targetEntity, vec2);
+            if (mc.gameRenderer.targetEntity instanceof LivingEntity || mc.gameRenderer.targetEntity instanceof ItemFrameEntity) {
+               Entity pointedEntity = mc.gameRenderer.targetEntity;
+               mc.targetEntity = pointedEntity;
             }
          }
       }
@@ -2750,12 +2741,12 @@ public class KillAura
          && (!ClientManagers.moduleManager.fly.isToggled() || !ClientManagers.moduleManager.fly.disableAura.getValue());
    }
 
-   public boolean isEntityReachableThroughWalls(C_42232651 entity) {
-      return !mc.f_28396371.m_52308176(entity) && !this.canAimThroughWalls() && !this.smartAim.getValue()
+   public boolean isEntityReachableThroughWalls(Entity entity) {
+      return !mc.player.canSee(entity) && !this.canAimThroughWalls() && !this.smartAim.getValue()
          ? false
-         : mc.f_28396371.m_52308176(entity)
+         : mc.player.canSee(entity)
             || !this.canAimThroughWalls()
-            || !(mc.f_28396371.getDistanceToEntityBox(entity) > this.aimThroughWallsRangeTracker.getCurrentThreshold());
+            || !(mc.player.getDistanceToEntityBox(entity) > this.aimThroughWallsRangeTracker.getCurrentThreshold());
    }
 
    private boolean canAimThroughWalls() {
@@ -2771,18 +2762,18 @@ public class KillAura
    }
 
    public void onOutgoingCombatPacket(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_48895263 && this.actionToTrackInterval.getSelectedValue().equals("Swings")
-         || packet instanceof C_94816707
-            && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237
+      Packet packet = event.getPacket();
+      if (packet instanceof ArmSwingC2SPacket && this.actionToTrackInterval.getSelectedValue().equals("Swings")
+         || packet instanceof PlayerInteractEntityC2SPacket
+            && ((PlayerInteractEntityC2SPacket)packet).getAction() == Action.ATTACK
             && this.actionToTrackInterval.getSelectedValue().equals("Attacks")) {
          this.intervalActionCount++;
       }
 
       if (this.intave13.getValue()) {
-         if (packet instanceof C_12465969 || packet instanceof C_04602016) {
-            float rotationYaw = mc.f_28396371.f_80130373;
-            float rotationPitch = mc.f_28396371.f_03549461;
+         if (packet instanceof PositionAndAngles || packet instanceof Angles) {
+            float rotationYaw = mc.player.yaw;
+            float rotationPitch = mc.player.pitch;
             float yaw = this.getEffectiveRotation().yaw;
             float pitch = this.getEffectiveRotation().pitch;
             double d = Math.abs(yaw - rotationYaw);
@@ -2806,7 +2797,7 @@ public class KillAura
             }
          }
 
-         if (packet instanceof C_48895263) {
+         if (packet instanceof ArmSwingC2SPacket) {
             this.lastSwingPacketTimer.reset();
          }
       }
@@ -2818,11 +2809,11 @@ public class KillAura
 
    public void renderRotationLineTrail(ShaderRenderPass shaderRenderPass) {
       RenderUtil.begin3DRender();
-      C_94584382 lookCustom2 = mc.f_28396371.getLookCustom2(1.0F, this.currentRotation.yaw, this.currentRotation.pitch);
-      C_94584382 vec = mc.f_28396371.m_53162711(1.0F).m_88858529(lookCustom2.f_96140729 * 3.0, lookCustom2.f_95060918 * 3.0, lookCustom2.f_88390642 * 3.0);
-      float xCoord = (float)vec.f_96140729;
-      float yCoord = (float)vec.f_95060918;
-      float zCoord = (float)vec.f_88390642;
+      Vec3d lookCustom2 = mc.player.getLookCustom2(1.0F, this.currentRotation.yaw, this.currentRotation.pitch);
+      Vec3d vec = mc.player.getEyePosition(1.0F).add(lookCustom2.x * 3.0, lookCustom2.y * 3.0, lookCustom2.z * 3.0);
+      float xCoord = (float)vec.x;
+      float yCoord = (float)vec.y;
+      float zCoord = (float)vec.z;
       this.rotationTrailPoints.add(new double[]{xCoord, yCoord, zCoord, System.currentTimeMillis()});
 
       for (int i = 0; i < this.rotationTrailPoints.size(); i++) {
@@ -2835,27 +2826,27 @@ public class KillAura
       Line line = ClientManagers.moduleManager.line;
       RenderUtil.setGlColor(ClientManagers.moduleManager.line.blurShadowSettings.resolvePassColor(shaderRenderPass, line.color2.getColorInt(0)));
       GL11.glLineWidth((float)line.auraLineWidth.getValue());
-      C_96603444 instance = C_96603444.m_23865043();
-      C_93396801 worldRenderer = instance.m_74061400();
-      C_37925375.m_55656894(770, 771, 1, 0);
-      worldRenderer.m_90389466(3, C_90362304.f_63729920);
+      Tesselator instance = Tesselator.getInstance();
+      BufferBuilder worldRenderer = instance.getBuffer();
+      GlStateManager.blendFuncSeparate(770, 771, 1, 0);
+      worldRenderer.begin(3, DefaultVertexFormat.POSITION);
       double[] doubles = new double[]{-2.0, -1.0, -1.0};
       double[] doubles2 = new double[]{-2.0, -1.0, -1.0};
 
-      for (double[] doubles3 : this.rotationTrailPoints) {
+      for (double[] doubles3 : (Iterable<double[]>)(Iterable)this.rotationTrailPoints) {
          if (!Arrays.equals(doubles, doubles2) && !Arrays.equals(doubles, doubles3)) {
-            worldRenderer.m_07150154(
-                  (float)doubles3[0] - mc.m_64046137().getRenderPosX(),
-                  (float)doubles3[1] - mc.m_64046137().getRenderPosY(),
-                  (float)doubles3[2] - mc.m_64046137().getRenderPosZ()
+            worldRenderer.vertex(
+                  (float)doubles3[0] - mc.getEntityRenderDispatcher().getRenderPosX(),
+                  (float)doubles3[1] - mc.getEntityRenderDispatcher().getRenderPosY(),
+                  (float)doubles3[2] - mc.getEntityRenderDispatcher().getRenderPosZ()
                )
-               .m_27858740();
+               .nextVertex();
          }
 
          doubles = doubles3;
       }
 
-      instance.m_70070273();
+      instance.end();
       RenderUtil.end3DRender();
    }
 
@@ -2864,14 +2855,18 @@ public class KillAura
       if (this.dot.getValue()
          && this.target != null
          && this.lastObjectMouseOver != null
-         && this.lastObjectMouseOver.f_94083482 != null
+         && this.lastObjectMouseOver.facePos != null
          && this.previousHitVec != null) {
-         C_94584382 vec = this.previousHitVec
-            .lerp(this.lastObjectMouseOver.f_94083482, d)
-            .m_88858529(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
+         Vec3d vec = this.previousHitVec
+            .lerp(this.lastObjectMouseOver.facePos, d)
+            .add(
+               -mc.getEntityRenderDispatcher().getRenderPosX(),
+               -mc.getEntityRenderDispatcher().getRenderPosY(),
+               -mc.getEntityRenderDispatcher().getRenderPosZ()
+            );
          float f = (float)this.dotSize.getValue() / 10.0F;
          RenderUtil.setGlColor(this.dotShadowSettings.resolvePassColor(shaderRenderPass, this.dotColor.getColorInt(0)));
-         RenderUtil.drawFilledBox(vec.f_96140729 - f, vec.f_95060918 - f, vec.f_88390642 - f, vec.f_96140729 + f, vec.f_95060918 + f, vec.f_88390642 + f);
+         RenderUtil.drawFilledBox(vec.x - f, vec.y - f, vec.z - f, vec.x + f, vec.y + f, vec.z + f);
       }
 
       RenderUtil.end3DRender();
@@ -2889,7 +2884,7 @@ public class KillAura
    private void clearTargets() {
       this.target = null;
       this.previousTarget = null;
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
       this.lastTickTargets.clear();
    }
 
@@ -2898,12 +2893,12 @@ public class KillAura
    }
 
    private boolean isRespawnDelayActive(RandomizedRangeSettings randomizedRangeSettings) {
-      if (mc.f_28396371.f_41909716 - 5 >= randomizedRangeSettings.getLastIntValue() && this.ticksSinceTeleport >= randomizedRangeSettings.getLastIntValue()) {
+      if (mc.player.ticks - 5 >= randomizedRangeSettings.getLastIntValue() && this.ticksSinceTeleport >= randomizedRangeSettings.getLastIntValue()) {
          return false;
-      } else {
-         this.ticksSinceTeleport++;
-         return true;
       }
+
+      this.ticksSinceTeleport++;
+      return true;
    }
 
    private void rerollRespawnDelays() {
@@ -2920,7 +2915,7 @@ public class KillAura
    }
 
    @Override
-   public C_74425583 getTarget() {
+   public LivingEntity getTarget() {
       return this.target;
    }
 

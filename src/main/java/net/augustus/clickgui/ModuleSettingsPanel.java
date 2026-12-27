@@ -50,7 +50,7 @@ public class ModuleSettingsPanel {
 
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       if (RenderUtil.isHovered(this.panelWidth - 60, 4.0F, 40.0F, 17.0F, mouseX, mouseY)) {
-         for (Setting setting : Augustus.getInstance().getSettingManager().getSettings()) {
+         for (Setting setting : (Iterable<Setting>)(Iterable)Augustus.getInstance().getSettingManager().getSettings()) {
             if (setting.getParentModule() == this.currentModule) {
                setting.resetToDefault();
             }
@@ -59,7 +59,7 @@ public class ModuleSettingsPanel {
          this.currentModule.handleSettingsMouseClick(mouseX, mouseY, mouseButton);
          int n = (int)(this.headerFont.getFontHeight() + 7.0F + this.settingFont.getFontHeight() + 9.0F);
 
-         for (Setting setting2 : this.currentModule.getSettings()) {
+         for (Setting setting2 : (Iterable<Setting>)(Iterable)this.currentModule.getSettings()) {
             setting2.setCachedVisible(setting2.isVisible());
             if (setting2.isVisible()
                && setting2.isCachedVisible()
@@ -100,7 +100,7 @@ public class ModuleSettingsPanel {
       RenderUtil.scissorRectScaled(this.screenX - 3, this.screenY + n11 - 5, this.screenX + n3, this.screenY + this.panelHeight, 1.0);
       int n12 = (int)(this.headerFont.getFontHeight() + 7.0F + this.settingFont.getFontHeight() + 9.0F);
 
-      for (Setting setting : module.getSettings()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)module.getSettings()) {
          setting.setCachedVisible(setting.isVisible());
          if (setting.isVisible()
             && setting.isCachedVisible()
@@ -115,7 +115,7 @@ public class ModuleSettingsPanel {
          }
       }
 
-      for (Setting setting2 : module.getSettings()) {
+      for (Setting setting2 : (Iterable<Setting>)(Iterable)module.getSettings()) {
          if (setting2.isVisible()
             && setting2.isCachedVisible()
             && (setting2.isVisualOnly() || !module.isLoadFromConfig() || Augustus.getInstance().isConfigEditingEnabled())) {
@@ -158,7 +158,7 @@ public class ModuleSettingsPanel {
    }
 
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-      for (Setting setting : this.currentModule.getSettings()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)this.currentModule.getSettings()) {
          if (setting.isVisible() && setting.isCachedVisible()) {
             setting.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
          }
@@ -188,7 +188,7 @@ public class ModuleSettingsPanel {
          }
       }
 
-      for (Setting setting : this.currentModule.getSettings()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)this.currentModule.getSettings()) {
          setting.keyTyped(typedChar, keyCode);
       }
    }
@@ -197,7 +197,7 @@ public class ModuleSettingsPanel {
       this.verticalScrollBar.mouseReleased(mouseX, mouseY, state);
       this.horizontalScrollBar.mouseReleased(mouseX, mouseY, state);
 
-      for (Setting setting : this.currentModule.getSettings()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)this.currentModule.getSettings()) {
          if (setting.isVisible() && setting.isCachedVisible()) {
             setting.mouseReleased(mouseX, mouseY, state);
          }
@@ -205,15 +205,15 @@ public class ModuleSettingsPanel {
    }
 
    public void onClose() {
-      for (Setting setting : this.currentModule.getSettings()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)this.currentModule.getSettings()) {
          if (setting.isVisible() && setting.isCachedVisible()) {
             setting.onGuiClosed();
          }
       }
    }
 
-   private void checkFocusedSettings(List<? extends Setting> list) {
-      for (Setting setting : list) {
+   private void checkFocusedSettings(List list) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)list) {
          if (this.anySettingFocused) {
             return;
          }

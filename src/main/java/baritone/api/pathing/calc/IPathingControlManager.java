@@ -4,7 +4,7 @@ import baritone.api.process.IBaritoneProcess;
 import java.util.Optional;
 
 public interface IPathingControlManager {
-   void registerProcess(IBaritoneProcess baritoneProcess);
+   void registerProcess(IBaritoneProcess var1);
 
    Optional mostRecentInControl();
 

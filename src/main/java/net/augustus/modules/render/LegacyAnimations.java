@@ -57,9 +57,9 @@ public class LegacyAnimations extends Module {
    public boolean shouldPlayLegacySwing() {
       return this.isToggled()
          && this.swing.getValue()
-         && mc.f_28396371.m_01577449() != null
-         && mc.f_28396371.f_02492148
-         && !mc.f_28396371.m_96360515()
-         && !mc.f_28396371.m_12809585();
+         && mc.player.getItemInHand() != null
+         && mc.player.armSwinging
+         && !mc.player.isUsingItem()
+         && !mc.player.isSwordBlocking();
    }
 }

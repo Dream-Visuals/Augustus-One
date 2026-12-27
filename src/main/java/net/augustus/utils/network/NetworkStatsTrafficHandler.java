@@ -13,11 +13,12 @@ public class NetworkStatsTrafficHandler extends ChannelTrafficShapingHandler {
    private int incomingPacketCount;
    private int outgoingPacketCount;
 
+   @Override
    public void doAccounting(TrafficCounter trafficCounter2) {
       this.readBytesPerSecond = trafficCounter2.lastReadThroughput();
       this.writeBytesPerSecond = trafficCounter2.lastWriteThroughput();
-      this.outgoingPacketsPerSecond = MathStatisticsUtil.lerp((double)this.outgoingPacketCount, this.outgoingPacketsPerSecond, 0.75);
-      this.incomingPacketsPerSecond = MathStatisticsUtil.lerp((double)this.incomingPacketCount, this.incomingPacketsPerSecond, 0.75);
+      this.outgoingPacketsPerSecond = MathStatisticsUtil.lerp(this.outgoingPacketCount, this.outgoingPacketsPerSecond, 0.75);
+      this.incomingPacketsPerSecond = MathStatisticsUtil.lerp(this.incomingPacketCount, this.incomingPacketsPerSecond, 0.75);
       this.outgoingPacketCount = 0;
       this.incomingPacketCount = 0;
    }

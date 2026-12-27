@@ -17,7 +17,7 @@ public enum CosmeticCategory {
       return this.displayName;
    }
 
-   private CosmeticCategory(int n, String str) {
+   CosmeticCategory(int n, String str) {
       this.id = n;
       this.displayName = str;
    }

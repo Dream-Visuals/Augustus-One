@@ -8,10 +8,10 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.MultiOptionSetting;
 import net.augustus.settings.options.NoScreenClosingScreenOption;
-import net.minecraft.unmapped.C_43177000;
-import net.minecraft.unmapped.C_63704535;
-import net.minecraft.unmapped.C_80147496;
-import net.minecraft.unmapped.C_85589673;
+import net.minecraft.client.gui.screen.game.ChatScreen;
+import net.minecraft.client.gui.screen.game.inventory.ChestScreen;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.network.packet.s2c.play.CloseInventoryMenuS2CPacket;
 
 public class NoScreenClosing extends Module implements PacketListener {
    private final MultiOptionSetting screensToNoClose = new MultiOptionSetting(this, "ScreensToNoClose", NoScreenClosingScreenOption.values());
@@ -35,16 +35,16 @@ public class NoScreenClosing extends Module implements PacketListener {
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_43177000
+      if (event.getPacket() instanceof CloseInventoryMenuS2CPacket
          && (
-            mc.f_70816363 instanceof C_85589673 && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.INVENTORY)
-               || mc.f_70816363 instanceof ClickGuiScreen && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.CLICK_GUI)
-               || mc.f_70816363 instanceof C_80147496 && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.CHEST)
-               || mc.f_70816363 instanceof C_63704535 && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.CHAT)
-               || !(mc.f_70816363 instanceof C_85589673)
-                  && !(mc.f_70816363 instanceof ClickGuiScreen)
-                  && !(mc.f_70816363 instanceof C_80147496)
-                  && !(mc.f_70816363 instanceof C_63704535)
+            mc.screen instanceof SurvivalInventoryScreen && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.INVENTORY)
+               || mc.screen instanceof ClickGuiScreen && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.CLICK_GUI)
+               || mc.screen instanceof ChestScreen && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.CHEST)
+               || mc.screen instanceof ChatScreen && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.CHAT)
+               || !(mc.screen instanceof SurvivalInventoryScreen)
+                  && !(mc.screen instanceof ClickGuiScreen)
+                  && !(mc.screen instanceof ChestScreen)
+                  && !(mc.screen instanceof ChatScreen)
                   && NoScreenClosingScreenOption.isOptionSelected(NoScreenClosingScreenOption.OTHERS)
          )) {
          event.cancel();

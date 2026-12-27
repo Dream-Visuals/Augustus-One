@@ -11,9 +11,9 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.TickCounter;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.TuplePair;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.HitResult.Type;
 
 public class SimpleV2ClickPatternMode extends AbstractClickPatternMode {
    private final RandomizedRangeSettings simpleV2StartCPS;
@@ -75,7 +75,7 @@ public class SimpleV2ClickPatternMode extends AbstractClickPatternMode {
          this.tickCounter.reset();
       }
 
-      int n = C_45510667.m_42950628(this.computeDecayedCps((int)this.combatElapsedTimer.getTime()), 0, 40);
+      int n = MathHelper.clamp(this.computeDecayedCps((int)this.combatElapsedTimer.getTime()), 0, 40);
       TuplePair tuplePair = this.simpleClickPatternSimulator
          .simulateTick(
             n,
@@ -101,7 +101,7 @@ public class SimpleV2ClickPatternMode extends AbstractClickPatternMode {
    @Override
    public void onTick() {
       this.tickCounter.increment();
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583) {
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity) {
          this.lastTargetAimTimer.reset();
       }
 

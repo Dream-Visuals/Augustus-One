@@ -19,9 +19,9 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_63704535;
-import net.minecraft.unmapped.C_39385348.C_47412649;
+import net.minecraft.client.gui.screen.game.ChatScreen;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
 
 public class Sneak extends Module implements OrientCameraListener, MoveInputListener, MotionListener, SafeWalkListener, TickListener {
    public final StringValue sneakTiming = new StringValue(
@@ -56,10 +56,10 @@ public class Sneak extends Module implements OrientCameraListener, MoveInputList
    @Override
    public void onDisable() {
       if (!this.sneakKeyPressed
-         && mc.f_28396371 != null
-         && mc.f_28396371.isServerSneakState()
+         && mc.player != null
+         && mc.player.isServerSneakState()
          && (this.mode.getSelectedValue().equals("PrePostSpam") || this.mode.getSelectedValue().equals("PrePostSpamOld"))) {
-         mc.f_28396371.f_92520382.m_43500316(new C_39385348(mc.f_28396371, C_47412649.f_34422704));
+         mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(mc.player, Action.STOP_SNEAKING));
       }
    }
 
@@ -79,7 +79,7 @@ public class Sneak extends Module implements OrientCameraListener, MoveInputList
 
    private boolean shouldSneak(boolean flag) {
       return this.matchesSneakTiming(flag)
-         && (mc.isNotInGui() || mc.f_70816363 instanceof C_63704535 || mc.f_70816363 instanceof ClickGuiScreen || this.sneakInInv.getValue());
+         && (mc.isNotInGui() || mc.screen instanceof ChatScreen || mc.screen instanceof ClickGuiScreen || this.sneakInInv.getValue());
    }
 
    private boolean matchesSneakTiming(boolean flag) {
@@ -91,9 +91,8 @@ public class Sneak extends Module implements OrientCameraListener, MoveInputList
    @Override
    public void onPreMoveInput(EventMoveInput event) {
       this.sneakKeyPressed = event.isSneak();
-      if (!mc.f_28396371.m_05676876() && this.shouldSneak(this.sneakKeyPressed)) {
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+      if (!mc.player.isClimbing() && this.shouldSneak(this.sneakKeyPressed)) {
+         switch (this.mode.getSelectedValue()) {
             case "Basic":
                event.setSneakForwardMultiplier(this.sneakForward.getValue());
                event.setSneakStrafeMultiplier(this.sneakStrafe.getValue());
@@ -111,20 +110,20 @@ public class Sneak extends Module implements OrientCameraListener, MoveInputList
    public void onPreMotion(EventMotion event) {
       boolean shouldSneak = this.shouldSneak(this.sneakKeyPressed);
       if (!shouldSneak
-         && mc.f_28396371.isServerSneakState()
+         && mc.player.isServerSneakState()
          && !this.sneakKeyPressed
          && (this.mode.getSelectedValue().equals("PrePostSpam") || this.mode.getSelectedValue().equals("PrePostSpamOld"))) {
-         mc.f_28396371.f_92520382.m_43500316(new C_39385348(mc.f_28396371, C_47412649.f_34422704));
+         mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(mc.player, Action.STOP_SNEAKING));
       }
 
       if (shouldSneak) {
-         if (this.mode.getSelectedValue().equals("PrePostSpam") && mc.f_28396371.isServerSneakState()) {
-            mc.f_28396371.f_92520382.m_43500316(new C_39385348(mc.f_28396371, C_47412649.f_34422704));
+         if (this.mode.getSelectedValue().equals("PrePostSpam") && mc.player.isServerSneakState()) {
+            mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(mc.player, Action.STOP_SNEAKING));
          }
 
-         if (this.mode.getSelectedValue().equals("PrePostSpamOld") && mc.f_28396371.isServerSneakState()) {
-            mc.f_28396371.f_92520382.m_43500316(new C_39385348(mc.f_28396371, C_47412649.f_38620522));
-            mc.f_28396371.f_92520382.m_43500316(new C_39385348(mc.f_28396371, C_47412649.f_34422704));
+         if (this.mode.getSelectedValue().equals("PrePostSpamOld") && mc.player.isServerSneakState()) {
+            mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(mc.player, Action.START_SNEAKING));
+            mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(mc.player, Action.STOP_SNEAKING));
          }
       }
    }
@@ -132,13 +131,13 @@ public class Sneak extends Module implements OrientCameraListener, MoveInputList
    @Override
    public void onPostMotion() {
       if (this.shouldSneak(this.sneakKeyPressed)) {
-         if (this.mode.getSelectedValue().equals("PrePostSpam") && !mc.f_28396371.isServerSneakState()) {
-            mc.f_28396371.f_92520382.m_43500316(new C_39385348(mc.f_28396371, C_47412649.f_38620522));
+         if (this.mode.getSelectedValue().equals("PrePostSpam") && !mc.player.isServerSneakState()) {
+            mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(mc.player, Action.START_SNEAKING));
          }
 
-         if (this.mode.getSelectedValue().equals("PrePostSpamOld") && !mc.f_28396371.isServerSneakState()) {
-            mc.f_28396371.f_92520382.m_43500316(new C_39385348(mc.f_28396371, C_47412649.f_34422704));
-            mc.f_28396371.f_92520382.m_43500316(new C_39385348(mc.f_28396371, C_47412649.f_38620522));
+         if (this.mode.getSelectedValue().equals("PrePostSpamOld") && !mc.player.isServerSneakState()) {
+            mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(mc.player, Action.STOP_SNEAKING));
+            mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(mc.player, Action.START_SNEAKING));
          }
       }
    }
@@ -159,7 +158,7 @@ public class Sneak extends Module implements OrientCameraListener, MoveInputList
 
    private float getSpoofedEyeHeight() {
       float f = 1.62F;
-      if (mc.f_28396371.m_18110524()) {
+      if (mc.player.isSleeping()) {
          f = 0.2F;
       }
 

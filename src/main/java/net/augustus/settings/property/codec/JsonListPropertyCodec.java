@@ -15,7 +15,7 @@ public interface JsonListPropertyCodec extends JsonPropertyCodec {
       this.readElement(list, elem);
    }
 
-   void writeElement(JsonArray jsonArray, Object obj);
+   void writeElement(JsonArray var1, Object var2);
 
    default void writeList(String str, List list, JsonObject json) {
       JsonArray array = new JsonArray();
@@ -23,7 +23,7 @@ public interface JsonListPropertyCodec extends JsonPropertyCodec {
       json.add(str, array);
    }
 
-   void readElement(List list, JsonElement jsonElement);
+   void readElement(List var1, JsonElement var2);
 
    @Override
    default Object read(String str, Object obj, JsonObject json) {
@@ -34,7 +34,7 @@ public interface JsonListPropertyCodec extends JsonPropertyCodec {
       JsonElement elem = json.get(str);
       if (elem != null && elem.isJsonArray()) {
          list.clear();
-         Iterable list2 = elem.getAsJsonArray();
+         List list2 = elem.getAsJsonArray().asList();
          list2.forEach(obj -> this.collectElement(list, (JsonElement)obj));
          return list;
       } else {

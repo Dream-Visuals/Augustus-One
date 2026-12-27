@@ -14,7 +14,7 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.property.BooleanProperty;
 
 public class MultiOptionSetting extends Setting {
-   private final List<BooleanProperty> optionProperties = new ArrayList();
+   private final List optionProperties = new ArrayList();
    private final ConcurrentHashMap optionWidthCache;
    private static final int SEPARATOR_WIDTH;
    private int renderedHeight;
@@ -46,7 +46,8 @@ public class MultiOptionSetting extends Setting {
                      str2 = "";
                   }
 
-                  if (renderX2 + this.renderFont.getStringWidth(str2) > this.boundsWidth) {
+                  String str3 = str2;
+                  if (renderX2 + this.renderFont.getStringWidth(str3) > this.boundsWidth) {
                      renderY2 += (int)this.renderFont.getFontHeight() + 1;
                      renderX2 = this.renderX;
                      n = (int)(renderX2 + this.renderFont.getStringWidth(str));
@@ -90,7 +91,7 @@ public class MultiOptionSetting extends Setting {
 
    @Override
    public void resetToDefault() {
-      for (BooleanProperty booleanProperty : this.optionProperties) {
+      for (BooleanProperty booleanProperty : (Iterable<BooleanProperty>)(Iterable)this.optionProperties) {
          booleanProperty.resetToDefault();
       }
    }
@@ -130,7 +131,8 @@ public class MultiOptionSetting extends Setting {
                      str2 = "";
                   }
 
-                  if (renderX2 + this.renderFont.getStringWidth(str2) > this.boundsWidth) {
+                  String str3 = str2;
+                  if (renderX2 + this.renderFont.getStringWidth(str3) > this.boundsWidth) {
                      renderY2 += (int)this.renderFont.getFontHeight() + 1;
                      renderX2 = this.renderX;
                      n = (int)(renderX2 + this.renderFont.getStringWidth(str));
@@ -241,7 +243,8 @@ public class MultiOptionSetting extends Setting {
                      if (i < this.options.length - 1) {
                         d = n7;
                         double d6 = n8;
-                        customFontUtil.drawString(", ", d, d6, colorInt);
+                        double d7 = d;
+                        customFontUtil.drawString(", ", d7, d6, colorInt);
                         n7 += SEPARATOR_WIDTH;
                      }
 

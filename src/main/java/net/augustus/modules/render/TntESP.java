@@ -10,23 +10,23 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.math.NumberFormatUtil;
-import net.minecraft.unmapped.C_09140510;
-import net.minecraft.unmapped.C_24720596;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_60973827;
-import net.minecraft.unmapped.C_83334639;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97645581;
+import net.minecraft.client.render.FrustumCuller;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.PrimedTntEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.MathHelper;
 import org.lwjgl.util.glu.Sphere;
 
 public class TntESP extends Module implements RenderListener, TickListener {
-   private final java.util.ArrayList<C_09140510> visibleTntEntities = new java.util.ArrayList();
+   private final java.util.ArrayList visibleTntEntities = new java.util.ArrayList();
    private final ColorSetting radiusColor = new ColorSetting(this, "Color", new Color(255, 255, 255, 40));
    private final BooleanValue deathCircle = new BooleanValue(this, "DeathCircle", true);
    private final ColorSetting deathCircleColor;
@@ -35,8 +35,8 @@ public class TntESP extends Module implements RenderListener, TickListener {
    private final DoubleValue xCoord;
    private final DoubleValue yCoord;
    private double estimatedTotalDamage;
-   private final C_60973827 frustum;
-   private final C_83334639 explosionDamageSource;
+   private final FrustumCuller frustum;
+   private final DamageSource explosionDamageSource;
 
    public TntESP() {
       super("TntESP", "TntESP", new Color(109, 199, 117), Categorys.RENDER);
@@ -47,14 +47,16 @@ public class TntESP extends Module implements RenderListener, TickListener {
       this.smoothness = new DoubleValue(this, "Smoothness", 32.0, 8.0, 60.0, 0);
       this.displayDamage = new BooleanValue(this, "DisplayDamage", true);
       DoubleValue xCoordSetting = new DoubleValue(this, "X-Coord", 50.0, 0.0, 100.0, 2);
-      final BooleanValue displayDamage2 = this.displayDamage;
-      this.xCoord = xCoordSetting.visibleWhen(() -> displayDamage2.getValue());
+      deathCircle2 = this.displayDamage;
+      BooleanValue booleanValue2 = deathCircle2;
+      this.xCoord = xCoordSetting.visibleWhen(() -> booleanValue2.getValue());
       DoubleValue yCoordSetting = new DoubleValue(this, "Y-Coord", 45.0, 0.0, 100.0, 2);
-      final BooleanValue displayDamage3 = this.displayDamage;
-      this.yCoord = yCoordSetting.visibleWhen(() -> displayDamage3.getValue());
+      deathCircle2 = this.displayDamage;
+      BooleanValue booleanValue3 = deathCircle2;
+      this.yCoord = yCoordSetting.visibleWhen(() -> booleanValue3.getValue());
       this.estimatedTotalDamage = 0.0;
-      this.frustum = new C_60973827();
-      this.explosionDamageSource = new C_83334639("explosion");
+      this.frustum = new FrustumCuller();
+      this.explosionDamageSource = new DamageSource("explosion");
    }
 
    @Override
@@ -75,12 +77,12 @@ public class TntESP extends Module implements RenderListener, TickListener {
    public void onPreTick() {
       this.visibleTntEntities.clear();
       this.estimatedTotalDamage = 0.0;
-      if (mc.f_26407825 != null && mc.f_28396371 != null) {
-         for (C_42232651 entity : mc.f_26407825.f_97717459) {
-            if (entity instanceof C_09140510) {
-               C_09140510 entityTNTPrimed = (C_09140510)entity;
-               this.frustum.m_17202372(mc.m_67314413().f_78826675, mc.m_67314413().f_31030949, mc.m_67314413().f_97691941);
-               if (this.frustum.m_81792172(entity.m_41837471().m_76425512(9.0, 9.0, 9.0)) && !this.visibleTntEntities.contains(entity)) {
+      if (mc.world != null && mc.player != null) {
+         for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+            if (entity instanceof PrimedTntEntity) {
+               PrimedTntEntity entityTNTPrimed = (PrimedTntEntity)entity;
+               this.frustum.prepare(mc.getCamera().x, mc.getCamera().y, mc.getCamera().z);
+               if (this.frustum.isVisible(entity.getShape().grown(9.0, 9.0, 9.0)) && !this.visibleTntEntities.contains(entity)) {
                   this.visibleTntEntities.add(entityTNTPrimed);
                   this.estimatedTotalDamage = this.estimatedTotalDamage + this.calculateExplosionDamage(entityTNTPrimed);
                }
@@ -90,12 +92,12 @@ public class TntESP extends Module implements RenderListener, TickListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.displayDamage.getValue() && this.estimatedTotalDamage > 0.0) {
          String str = "§cDamage: §7" + NumberFormatUtil.formatDecimal(this.estimatedTotalDamage, 3);
-         int n = (int)((sr.m_16103615() - mc.f_21497584.f_30706543) / 100.0 * this.yCoord.getValue());
-         int n2 = (int)((sr.m_39119333() - mc.f_21497584.m_09235706(str)) / 100.0 * this.xCoord.getValue());
-         mc.f_21497584.m_72964882(str, n2, n, Color.white.getRGB());
+         int n = (int)((sr.getHeight() - mc.textRenderer.fontHeight) / 100.0 * this.yCoord.getValue());
+         int n2 = (int)((sr.getWidth() - mc.textRenderer.getWidth(str)) / 100.0 * this.xCoord.getValue());
+         mc.textRenderer.draw(str, n2, n, Color.white.getRGB());
       }
 
       RenderUtil.resetGlColorState();
@@ -115,25 +117,23 @@ public class TntESP extends Module implements RenderListener, TickListener {
 
       int n2 = n;
 
-      for (C_09140510 entityTNTPrimed : this.visibleTntEntities) {
-         C_37925375.m_55305366();
-         float f2 = entityTNTPrimed.f_80245663 / 16.0F;
+      for (PrimedTntEntity entityTNTPrimed : (Iterable<PrimedTntEntity>)(Iterable)this.visibleTntEntities) {
+         GlStateManager.pushMatrix();
+         float f2 = entityTNTPrimed.height / 16.0F;
          float f3 = (float)(
-            entityTNTPrimed.f_09368719 + (entityTNTPrimed.f_78826675 - entityTNTPrimed.f_09368719) * mc.getTimer().f_09102819 - mc.m_64046137().getRenderPosX()
+            entityTNTPrimed.prevX + (entityTNTPrimed.x - entityTNTPrimed.prevX) * mc.getTimer().partialTick - mc.getEntityRenderDispatcher().getRenderPosX()
          );
          float f4 = (float)(
-            entityTNTPrimed.f_93723721
+            entityTNTPrimed.prevY
                + f2
-               + (entityTNTPrimed.f_31030949 + f2 - (entityTNTPrimed.f_93723721 + f2)) * mc.getTimer().f_09102819
-               - mc.m_64046137().getRenderPosY()
+               + (entityTNTPrimed.y + f2 - (entityTNTPrimed.prevY + f2)) * mc.getTimer().partialTick
+               - mc.getEntityRenderDispatcher().getRenderPosY()
          );
-         C_37925375.m_36201038(
+         GlStateManager.translatef(
             f3,
             f4,
             (float)(
-               entityTNTPrimed.f_84066837
-                  + (entityTNTPrimed.f_97691941 - entityTNTPrimed.f_84066837) * mc.getTimer().f_09102819
-                  - mc.m_64046137().getRenderPosZ()
+               entityTNTPrimed.prevZ + (entityTNTPrimed.z - entityTNTPrimed.prevZ) * mc.getTimer().partialTick - mc.getEntityRenderDispatcher().getRenderPosZ()
             )
          );
          Sphere sphere = new Sphere();
@@ -150,7 +150,7 @@ public class TntESP extends Module implements RenderListener, TickListener {
          RenderUtil.setGlColor(colorInt);
          sphere.draw(8.0F, value, value);
          sphere2.draw(8.0F, value, value);
-         C_37925375.m_23590488();
+         GlStateManager.popMatrix();
       }
 
       RenderUtil.end3DRender();
@@ -158,13 +158,15 @@ public class TntESP extends Module implements RenderListener, TickListener {
 
    private double calculateLethalRadius() {
       float f = 8.0F;
-      if (!mc.f_28396371.m_68449444()) {
+      if (!mc.player.isImmuneToExplosions()) {
          for (float i = 0.0F; i < 8.0F; i += 0.1F) {
             double d = (double)i / f;
             if (d <= 1.0) {
                double d2 = (1.0 - d) * 1.0;
-               if (mc.f_28396371.getCurrentHealth()
-                     - this.calculateFinalDamage(this.explosionDamageSource.m_63731198().m_46897188(), (int)((d2 * d2 + d2) / 2.0 * 8.0 * f + 1.0), true)
+               if (mc.player.getCurrentHealth()
+                     - this.calculateFinalDamage(
+                        this.explosionDamageSource.setScaledWithDifficulty().setExplosive(), (int)((d2 * d2 + d2) / 2.0 * 8.0 * f + 1.0), true
+                     )
                   > 0.0F) {
                   return i;
                }
@@ -175,19 +177,21 @@ public class TntESP extends Module implements RenderListener, TickListener {
       return 0.0;
    }
 
-   public double calculateExplosionDamage(C_09140510 entityTNTPrimed) {
+   public double calculateExplosionDamage(PrimedTntEntity entityTNTPrimed) {
       float f = 8.0F;
-      double d = entityTNTPrimed.f_31030949 + entityTNTPrimed.f_80245663 / 16.0F;
-      if (!mc.f_28396371.m_68449444()) {
-         double d2 = mc.f_28396371.m_65039111(entityTNTPrimed.f_78826675, d, entityTNTPrimed.f_97691941) / f;
+      double d = entityTNTPrimed.y + entityTNTPrimed.height / 16.0F;
+      if (!mc.player.isImmuneToExplosions()) {
+         double d2 = mc.player.distanceTo(entityTNTPrimed.x, d, entityTNTPrimed.z) / f;
          if (d2 <= 1.0) {
-            double d3 = mc.f_28396371.f_78826675 - entityTNTPrimed.f_78826675;
-            double d4 = mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573() - d;
-            double d5 = mc.f_28396371.f_97691941 - entityTNTPrimed.f_97691941;
-            if (C_45510667.m_14578936(d3 * d3 + d4 * d4 + d5 * d5) != 0.0) {
-               double blockDensity = mc.f_26407825.getBlockDensity(entityTNTPrimed.f_78826675, d, entityTNTPrimed.f_97691941, mc.f_28396371.m_41837471());
+            double d3 = mc.player.x - entityTNTPrimed.x;
+            double d4 = mc.player.y + mc.player.getEyeHeight() - d;
+            double d5 = mc.player.z - entityTNTPrimed.z;
+            if (MathHelper.sqrt(d3 * d3 + d4 * d4 + d5 * d5) != 0.0) {
+               double blockDensity = mc.world.getBlockDensity(entityTNTPrimed.x, d, entityTNTPrimed.z, mc.player.getShape());
                double d7 = (1.0 - d2) * blockDensity;
-               return this.calculateFinalDamage(this.explosionDamageSource.m_63731198().m_46897188(), (int)((d7 * d7 + d7) / 2.0 * 8.0 * f + 1.0), true);
+               return this.calculateFinalDamage(
+                  this.explosionDamageSource.setScaledWithDifficulty().setExplosive(), (int)((d7 * d7 + d7) / 2.0 * 8.0 * f + 1.0), true
+               );
             }
          }
       }
@@ -195,59 +199,59 @@ public class TntESP extends Module implements RenderListener, TickListener {
       return 0.0;
    }
 
-   public float calculateFinalDamage(C_83334639 damageSource, float f, boolean flag) {
-      if (!damageSource.m_80167528() && mc.f_28396371.m_12809585() && f > 0.0F) {
+   public float calculateFinalDamage(DamageSource damageSource, float f, boolean flag) {
+      if (!damageSource.bypassesArmor() && mc.player.isSwordBlocking() && f > 0.0F) {
          f = (1.0F + f) * 0.5F;
       }
 
-      f = this.applyArmorDamageReduction(damageSource, f, mc.f_28396371);
+      f = this.applyArmorDamageReduction(damageSource, f, mc.player);
       f = this.applyPotionAndEnchantmentReduction(damageSource, f, flag);
-      return Math.max(f - mc.f_28396371.m_25185826(), 0.0F);
+      return Math.max(f - mc.player.getAbsorption(), 0.0F);
    }
 
-   public float applyPotionAndEnchantmentReduction(C_83334639 damageSource, float f, boolean flag) {
-      if (damageSource.m_44717397()) {
+   public float applyPotionAndEnchantmentReduction(DamageSource damageSource, float f, boolean flag) {
+      if (damageSource.isUnblockable()) {
          return f;
-      } else {
-         if (mc.f_28396371.m_27258118(C_26934808.f_65877322) && damageSource != C_83334639.f_30131824) {
-            f = f * (25 - (mc.f_28396371.m_71815087(C_26934808.f_65877322).m_93377630() + 1) * 5) / 25.0F;
-         }
+      }
 
-         if (f <= 0.0F) {
-            return 0.0F;
-         } else {
-            int n3 = 0;
-            C_47465897.f_26133761.f_84291259 = damageSource;
+      if (mc.player.hasStatusEffect(StatusEffect.RESISTANCE) && damageSource != DamageSource.OUT_OF_WORLD) {
+         f = f * (25 - (mc.player.getEffectInstance(StatusEffect.RESISTANCE).getAmplifier() + 1) * 5) / 25.0F;
+      }
 
-            for (int i = 0; i < mc.f_28396371.f_29439708.f_52412003.length; i++) {
-               C_88708284 stack = mc.f_28396371.f_29439708.f_52412003[i];
-               if (stack != null && stack.m_23235460() instanceof C_97645581) {
-                  float f3 = 0.0F;
-                  if (C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack) > 0) {
-                     int damageModifier = C_47465897.f_26133761
-                        .getDamageModifier(C_24720596.f_88357557, C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack));
-                     f3 = (damageModifier + 1 >> 1) + ((damageModifier >> 1) + 1) / (flag ? 1.0F : 2.0F);
-                  }
+      if (f <= 0.0F) {
+         return 0.0F;
+      }
 
-                  n3 = (int)(n3 + f3);
-               }
+      int n3 = 0;
+      EnchantmentHelper.PROTECTION_MODIFIER.source = damageSource;
+
+      for (int i = 0; i < mc.player.inventory.armor.length; i++) {
+         ItemStack stack = mc.player.inventory.armor[i];
+         if (stack != null && stack.getItem() instanceof ArmorItem) {
+            float f3 = 0.0F;
+            if (EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack) > 0) {
+               int damageModifier = EnchantmentHelper.PROTECTION_MODIFIER
+                  .getDamageModifier(Enchantment.PROTECTION, EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack));
+               f3 = (damageModifier + 1 >> 1) + ((damageModifier >> 1) + 1) / (flag ? 1.0F : 2.0F);
             }
 
-            if (n3 > 20) {
-               n3 = 20;
-            }
-
-            if (n3 > 0) {
-               f = f * (25 - n3) / 25.0F;
-            }
-
-            return f;
+            n3 = (int)(n3 + f3);
          }
       }
+
+      if (n3 > 20) {
+         n3 = 20;
+      }
+
+      if (n3 > 0) {
+         f = f * (25 - n3) / 25.0F;
+      }
+
+      return f;
    }
 
-   private float applyArmorDamageReduction(C_83334639 damageSource, float f, C_40996800 player) {
-      if (!damageSource.m_80167528()) {
+   private float applyArmorDamageReduction(DamageSource damageSource, float f, PlayerEntity player) {
+      if (!damageSource.bypassesArmor()) {
          f = f * (25.0F - this.getTotalArmorPoints()) / 25.0F;
       }
 
@@ -257,10 +261,10 @@ public class TntESP extends Module implements RenderListener, TickListener {
    public float getTotalArmorPoints() {
       float f = 0.0F;
 
-      for (int i = 0; i < mc.f_28396371.f_29439708.f_52412003.length; i++) {
-         C_88708284 stack = mc.f_28396371.f_29439708.f_52412003[i];
-         if (stack != null && stack.m_23235460() instanceof C_97645581) {
-            float damageReduceAmount = ((C_97645581)stack.m_23235460()).f_40879031;
+      for (int i = 0; i < mc.player.inventory.armor.length; i++) {
+         ItemStack stack = mc.player.inventory.armor[i];
+         if (stack != null && stack.getItem() instanceof ArmorItem) {
+            float damageReduceAmount = ((ArmorItem)stack.getItem()).protection;
             f += damageReduceAmount;
          }
       }

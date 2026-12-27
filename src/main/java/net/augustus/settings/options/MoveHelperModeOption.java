@@ -9,7 +9,7 @@ public enum MoveHelperModeOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private MoveHelperModeOption(String str) {
+   MoveHelperModeOption(String str) {
       this.name = str;
    }
 

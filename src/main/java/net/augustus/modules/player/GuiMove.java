@@ -1,6 +1,5 @@
 package net.augustus.modules.player;
 
-import fr.augustusfabric.added.ScreenStatics;
 import java.awt.Color;
 import java.util.Locale;
 import net.augustus.clickgui.ClickGuiScreen;
@@ -28,14 +27,14 @@ import net.augustus.utils.MoveUtil;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_23708450;
-import net.minecraft.unmapped.C_43232316;
-import net.minecraft.unmapped.C_72377497;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_87711245;
-import net.minecraft.unmapped.C_43232316.C_83211847;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.game.DeathScreen;
+import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.client.options.KeyBinding;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Status;
 
 public class GuiMove extends Module implements SprintListener, MoveInputListener, UpdateListener, PacketListener, MoveEntityListener, SafeWalkListener {
    private final MultiOptionSetting guis = new MultiOptionSetting(this, "Guis", GuiMoveScreenOption.values());
@@ -132,30 +131,30 @@ public class GuiMove extends Module implements SprintListener, MoveInputListener
       }
 
       if (this.getMode().equals("Resprint") && this.canMoveInGui()) {
-         if (this.isValidKeyCode(mc.f_58088711.f_15607202.m_31350030())) {
-            C_23708450.m_57566831(mc.f_58088711.f_15607202.m_31350030(), this.isKeyDownSafe(mc.f_58088711.f_15607202.m_31350030()));
+         if (this.isValidKeyCode(mc.options.forwardKey.getKeyCode())) {
+            KeyBinding.set(mc.options.forwardKey.getKeyCode(), this.isKeyDownSafe(mc.options.forwardKey.getKeyCode()));
          }
 
-         if (this.isValidKeyCode(mc.f_58088711.f_46759128.m_31350030())) {
-            C_23708450.m_57566831(mc.f_58088711.f_46759128.m_31350030(), this.isKeyDownSafe(mc.f_58088711.f_46759128.m_31350030()));
+         if (this.isValidKeyCode(mc.options.backKey.getKeyCode())) {
+            KeyBinding.set(mc.options.backKey.getKeyCode(), this.isKeyDownSafe(mc.options.backKey.getKeyCode()));
          }
 
-         if (this.isValidKeyCode(mc.f_58088711.f_25268871.m_31350030())) {
-            C_23708450.m_57566831(mc.f_58088711.f_25268871.m_31350030(), this.isKeyDownSafe(mc.f_58088711.f_25268871.m_31350030()));
+         if (this.isValidKeyCode(mc.options.rightKey.getKeyCode())) {
+            KeyBinding.set(mc.options.rightKey.getKeyCode(), this.isKeyDownSafe(mc.options.rightKey.getKeyCode()));
          }
 
-         if (this.isValidKeyCode(mc.f_58088711.f_20678369.m_31350030())) {
-            C_23708450.m_57566831(mc.f_58088711.f_20678369.m_31350030(), this.isKeyDownSafe(mc.f_58088711.f_20678369.m_31350030()));
+         if (this.isValidKeyCode(mc.options.leftKey.getKeyCode())) {
+            KeyBinding.set(mc.options.leftKey.getKeyCode(), this.isKeyDownSafe(mc.options.leftKey.getKeyCode()));
          }
 
-         if (this.isSneakEnabled() && this.isValidKeyCode(mc.f_58088711.f_89071996.m_31350030())) {
-            C_23708450.m_57566831(mc.f_58088711.f_89071996.m_31350030(), this.isKeyDownSafe(mc.f_58088711.f_89071996.m_31350030()));
+         if (this.isSneakEnabled() && this.isValidKeyCode(mc.options.sneakKey.getKeyCode())) {
+            KeyBinding.set(mc.options.sneakKey.getKeyCode(), this.isKeyDownSafe(mc.options.sneakKey.getKeyCode()));
          }
 
-         if (this.isJumpEnabled() && this.isValidKeyCode(mc.f_58088711.f_94470987.m_31350030())) {
-            C_23708450.m_57566831(mc.f_58088711.f_94470987.m_31350030(), this.isKeyDownSafe(mc.f_58088711.f_94470987.m_31350030()));
-         } else if (this.isValidKeyCode(mc.f_58088711.f_94470987.m_31350030())) {
-            C_23708450.m_57566831(mc.f_58088711.f_94470987.m_31350030(), false);
+         if (this.isJumpEnabled() && this.isValidKeyCode(mc.options.jumpKey.getKeyCode())) {
+            KeyBinding.set(mc.options.jumpKey.getKeyCode(), this.isKeyDownSafe(mc.options.jumpKey.getKeyCode()));
+         } else if (this.isValidKeyCode(mc.options.jumpKey.getKeyCode())) {
+            KeyBinding.set(mc.options.jumpKey.getKeyCode(), false);
          }
       }
 
@@ -171,60 +170,59 @@ public class GuiMove extends Module implements SprintListener, MoveInputListener
 
    @Override
    public void onPreUpdate() {
-      this.activeScreenOption = this.resolveScreenOption(mc.f_70816363);
+      this.activeScreenOption = this.resolveScreenOption(mc.screen);
       if (!this.canMoveInGui()) {
          this.timeHelper.reset();
       } else {
-         String str = this.getMode();
-         switch (str) {
+         switch (this.getMode()) {
             case "Intave":
                if (!this.timeHelper.reached(300L)) {
                   break;
                }
             case "Basic":
-               if (this.isValidKeyCode(mc.f_58088711.f_15607202.m_31350030())) {
-                  C_23708450 keyBindForward = mc.f_58088711.f_15607202;
-                  int n = mc.f_58088711.f_15607202.m_31350030();
+               if (this.isValidKeyCode(mc.options.forwardKey.getKeyCode())) {
+                  KeyBinding keyBindForward = mc.options.forwardKey;
+                  int n = mc.options.forwardKey.getKeyCode();
                   keyBindForward.setPressed(this.isKeyDownSafe(n));
                }
 
-               if (this.isValidKeyCode(mc.f_58088711.f_46759128.m_31350030())) {
-                  C_23708450 keyBindBack = mc.f_58088711.f_46759128;
-                  int n = mc.f_58088711.f_46759128.m_31350030();
+               if (this.isValidKeyCode(mc.options.backKey.getKeyCode())) {
+                  KeyBinding keyBindBack = mc.options.backKey;
+                  int n = mc.options.backKey.getKeyCode();
                   keyBindBack.setPressed(this.isKeyDownSafe(n));
                }
 
-               if (this.isValidKeyCode(mc.f_58088711.f_25268871.m_31350030())) {
-                  C_23708450 keyBindRight = mc.f_58088711.f_25268871;
-                  int n = mc.f_58088711.f_25268871.m_31350030();
+               if (this.isValidKeyCode(mc.options.rightKey.getKeyCode())) {
+                  KeyBinding keyBindRight = mc.options.rightKey;
+                  int n = mc.options.rightKey.getKeyCode();
                   keyBindRight.setPressed(this.isKeyDownSafe(n));
                }
 
-               if (this.isValidKeyCode(mc.f_58088711.f_20678369.m_31350030())) {
-                  C_23708450 keyBindLeft = mc.f_58088711.f_20678369;
-                  int n = mc.f_58088711.f_20678369.m_31350030();
+               if (this.isValidKeyCode(mc.options.leftKey.getKeyCode())) {
+                  KeyBinding keyBindLeft = mc.options.leftKey;
+                  int n = mc.options.leftKey.getKeyCode();
                   keyBindLeft.setPressed(this.isKeyDownSafe(n));
                }
 
-               if (this.isValidKeyCode(mc.f_58088711.f_50204069.m_31350030())) {
-                  C_23708450 keyBindSprint = mc.f_58088711.f_50204069;
-                  int n = mc.f_58088711.f_50204069.m_31350030();
+               if (this.isValidKeyCode(mc.options.sprintKey.getKeyCode())) {
+                  KeyBinding keyBindSprint = mc.options.sprintKey;
+                  int n = mc.options.sprintKey.getKeyCode();
                   keyBindSprint.setPressed(this.isKeyDownSafe(n));
                }
 
-               if (this.isValidKeyCode(mc.f_58088711.f_94470987.m_31350030())) {
+               if (this.isValidKeyCode(mc.options.jumpKey.getKeyCode())) {
                   if (this.isJumpEnabled()) {
-                     C_23708450 keyBindJump = mc.f_58088711.f_94470987;
-                     int n = mc.f_58088711.f_94470987.m_31350030();
+                     KeyBinding keyBindJump = mc.options.jumpKey;
+                     int n = mc.options.jumpKey.getKeyCode();
                      keyBindJump.setPressed(this.isKeyDownSafe(n));
                   } else {
-                     mc.f_58088711.f_94470987.setPressed(false);
+                     mc.options.jumpKey.setPressed(false);
                   }
                }
 
-               if (this.isSneakEnabled() && this.isValidKeyCode(mc.f_58088711.f_89071996.m_31350030())) {
-                  C_23708450 keyBindSneak = mc.f_58088711.f_89071996;
-                  int n = mc.f_58088711.f_89071996.m_31350030();
+               if (this.isSneakEnabled() && this.isValidKeyCode(mc.options.sneakKey.getKeyCode())) {
+                  KeyBinding keyBindSneak = mc.options.sneakKey;
+                  int n = mc.options.sneakKey.getKeyCode();
                   keyBindSneak.setPressed(this.isKeyDownSafe(n));
                }
          }
@@ -267,25 +265,27 @@ public class GuiMove extends Module implements SprintListener, MoveInputListener
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_43232316 && this.noInvPacket.getValue() && ((C_43232316)packet).m_16524218() == C_83211847.f_80764515) {
+      Packet packet = event.getPacket();
+      if (packet instanceof ClientStatusC2SPacket
+         && this.noInvPacket.getValue()
+         && ((ClientStatusC2SPacket)packet).getStatus() == Status.OPEN_INVENTORY_ACHIEVEMENT) {
          event.cancel();
       }
    }
 
    @Override
    public void onPreMoveEntity(EventMoveEntity event) {
-      if (this.canMoveInGui() && mc.f_70816363 != null) {
+      if (this.canMoveInGui() && mc.screen != null) {
          double d;
-         if (RotationUtil.isNearCardinalYaw(mc.f_28396371.f_80130373)) {
+         if (RotationUtil.isNearCardinalYaw(mc.player.yaw)) {
             d = this.getForwardMotionMultiplier();
          } else {
             d = this.getDiagonalMotionMultiplier();
          }
 
          double d2 = d;
-         if (this.getMode().equals("Intave") && this.timeHelper.reached(300L) && mc.f_28396371.f_47825615) {
-            d2 = RotationUtil.isNearCardinalYaw((float)Math.toDegrees(MoveUtil.getDirection(mc.f_28396371.f_80130373))) ? 2.72 : 1.0;
+         if (this.getMode().equals("Intave") && this.timeHelper.reached(300L) && mc.player.onGround) {
+            d2 = RotationUtil.isNearCardinalYaw((float)Math.toDegrees(MoveUtil.getDirection(mc.player.yaw))) ? 2.72 : 1.0;
          }
 
          event.setX(event.getX() * d2);
@@ -305,26 +305,26 @@ public class GuiMove extends Module implements SprintListener, MoveInputListener
    }
 
    public boolean canMoveInGui() {
-      return mc.f_70816363 != null
-         && (mc.f_28396371 != null && mc.f_28396371.f_47825615 || !this.isMoveOnlyOnGround())
+      return mc.screen != null
+         && (mc.player != null && mc.player.onGround || !this.isMoveOnlyOnGround())
          && (
-            !ScreenStatics.NO_TOGGLE_SCREENS.contains(mc.f_70816363) && !(mc.f_70816363 instanceof ClickGuiScreen)
-               || mc.f_70816363 instanceof ClickGuiScreen && !TextFieldComponent.anyFieldFocused
+            !Screen.NO_TOGGLE_SCREENS.contains(mc.screen) && !(mc.screen instanceof ClickGuiScreen)
+               || mc.screen instanceof ClickGuiScreen && !TextFieldComponent.anyFieldFocused
          )
          && this.activeScreenOption != null
          && this.activeScreenOption.isSelected();
    }
 
-   private GuiMoveScreenOption resolveScreenOption(C_85740840 screen) {
+   private GuiMoveScreenOption resolveScreenOption(Screen screen) {
       return screen == null
          ? null
          : (
-            screen instanceof C_85589673
+            screen instanceof SurvivalInventoryScreen
                ? GuiMoveScreenOption.INVENTORY
                : (
-                  screen instanceof C_87711245
+                  screen instanceof InventoryMenuScreen
                      ? GuiMoveScreenOption.CONTAINER
-                     : (screen instanceof C_72377497 ? GuiMoveScreenOption.DEATH_SCREEN : GuiMoveScreenOption.OTHER_SCREENS)
+                     : (screen instanceof DeathScreen ? GuiMoveScreenOption.DEATH_SCREEN : GuiMoveScreenOption.OTHER_SCREENS)
                )
          );
    }

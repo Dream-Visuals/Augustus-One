@@ -13,20 +13,20 @@ import net.augustus.modules.Module;
 import net.augustus.modules.fun.helper.LagReportStage;
 import net.augustus.settings.KeybindSetting;
 import net.augustus.utils.TextFormatUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_80147496;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.game.inventory.ChestScreen;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 
 public class Lag extends Module implements TickListener, PacketListener, KeyListener, RenderListener {
    private final KeybindSetting lagToggleKey = new KeybindSetting(this, "LagToggleKey");
    private LagReportStage lagReportStage;
    private boolean lagging = false;
-   private final ArrayList<String> discoveredPlayers = new ArrayList();
+   private final ArrayList discoveredPlayers = new ArrayList();
    private final ArrayList reportedPlayers = new ArrayList();
 
    public Lag() {
@@ -39,8 +39,8 @@ public class Lag extends Module implements TickListener, PacketListener, KeyList
       this.lagging = false;
       this.discoveredPlayers.clear();
       this.reportedPlayers.clear();
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.m_83442988("/language german");
+      if (mc.player != null) {
+         mc.player.sendChat("/language german");
       }
    }
 
@@ -59,7 +59,7 @@ public class Lag extends Module implements TickListener, PacketListener, KeyList
    @Override
    public void onRender3D(float partialTicks) {
       if (this.lagging) {
-         mc.f_70816363 = (C_85740840)null;
+         mc.screen = (Screen)null;
       }
    }
 
@@ -68,9 +68,9 @@ public class Lag extends Module implements TickListener, PacketListener, KeyList
       if (this.lagging) {
          switch (this.lagReportStage) {
             case SEND_MESSAGE:
-               for (String str : this.discoveredPlayers) {
+               for (String str : (Iterable<String>)(Iterable)this.discoveredPlayers) {
                   if (!this.reportedPlayers.contains(str)) {
-                     mc.f_28396371.m_83442988("/report " + str);
+                     mc.player.sendChat("/report " + str);
                      this.lagReportStage = LagReportStage.CLICK;
                      this.reportedPlayers.add(str);
                      break;
@@ -78,14 +78,14 @@ public class Lag extends Module implements TickListener, PacketListener, KeyList
                }
                break;
             case CLICK:
-               if (mc.lastDisplayedScreen instanceof C_80147496) {
-                  C_80147496 lastDisplayedScreen = (C_80147496)mc.lastDisplayedScreen;
+               if (mc.lastDisplayedScreen instanceof ChestScreen) {
+                  ChestScreen lastDisplayedScreen = (ChestScreen)mc.lastDisplayedScreen;
 
-                  for (int i = 0; i < lastDisplayedScreen.f_76651046.f_84566804.size(); i++) {
-                     C_88708284 stack = lastDisplayedScreen.f_76651046.m_89372629(i).m_96527510();
-                     if (stack != null && stack.m_23235460() instanceof C_64104387) {
-                        mc.f_17639899.m_01117962(lastDisplayedScreen.f_76651046.f_66294390, -999, 0, 4, mc.f_28396371);
-                        mc.f_17639899.m_01117962(lastDisplayedScreen.f_76651046.f_66294390, i, 0, 0, mc.f_28396371);
+                  for (int i = 0; i < lastDisplayedScreen.menu.slots.size(); i++) {
+                     ItemStack stack = lastDisplayedScreen.menu.getSlot(i).getItem();
+                     if (stack != null && stack.getItem() instanceof SwordItem) {
+                        mc.interactionManager.clickSlot(lastDisplayedScreen.menu.networkId, -999, 0, 4, mc.player);
+                        mc.interactionManager.clickSlot(lastDisplayedScreen.menu.networkId, i, 0, 0, mc.player);
                         this.lagReportStage = LagReportStage.CLOSE;
                         break;
                      }
@@ -93,20 +93,20 @@ public class Lag extends Module implements TickListener, PacketListener, KeyList
                }
                break;
             case CLOSE:
-               if (mc.lastDisplayedScreen instanceof C_80147496) {
-                  mc.f_28396371.m_13107648();
+               if (mc.lastDisplayedScreen instanceof ChestScreen) {
+                  mc.player.closeMenu();
                   this.lagReportStage = LagReportStage.SEND_MESSAGE;
                }
          }
       } else {
-         if (mc.lastDisplayedScreen instanceof C_80147496 && (this.lagReportStage == LagReportStage.CLOSE || this.lagReportStage == LagReportStage.CLICK)) {
-            mc.f_28396371.m_13107648();
+         if (mc.lastDisplayedScreen instanceof ChestScreen && (this.lagReportStage == LagReportStage.CLOSE || this.lagReportStage == LagReportStage.CLICK)) {
+            mc.player.closeMenu();
             this.lagReportStage = LagReportStage.SEND_MESSAGE;
          }
 
-         for (C_97147141 networkPlayerInfo : mc.m_55181026().m_14477822()) {
+         for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
             String playerName = networkPlayerInfo.getPlayerName();
-            if (TextFormatUtil.isCleanPlayerName(playerName) && !this.discoveredPlayers.contains(playerName) && !playerName.equals(mc.f_69329575.m_46001946())) {
+            if (TextFormatUtil.isCleanPlayerName(playerName) && !this.discoveredPlayers.contains(playerName) && !playerName.equals(mc.session.getUsername())) {
                this.discoveredPlayers.add(playerName);
             }
          }
@@ -115,12 +115,12 @@ public class Lag extends Module implements TickListener, PacketListener, KeyList
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_04694721) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerRespawnS2CPacket) {
          this.reportedPlayers.clear();
       }
 
-      if (packet instanceof C_47185453 && ((C_47185453)packet).m_02570234().m_30058393().contains("Spieler konnte nicht gefunden werden")) {
+      if (packet instanceof ChatMessageS2CPacket && ((ChatMessageS2CPacket)packet).getMessage().getString().contains("Spieler konnte nicht gefunden werden")) {
          this.lagReportStage = LagReportStage.SEND_MESSAGE;
          event.cancel();
       }

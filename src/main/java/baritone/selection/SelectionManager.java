@@ -6,10 +6,10 @@ import baritone.api.selection.ISelectionManager;
 import baritone.api.utils.BetterBlockPos;
 import java.util.LinkedList;
 import java.util.ListIterator;
-import net.minecraft.unmapped.C_28786548;
+import net.minecraft.util.math.Direction;
 
 public class SelectionManager implements ISelectionManager {
-   private final LinkedList<ISelection> selections = new LinkedList();
+   private final LinkedList selections = new LinkedList();
    private ISelection[] selectionsArr = new ISelection[0];
 
    public SelectionManager(Baritone baritone) {
@@ -22,7 +22,7 @@ public class SelectionManager implements ISelectionManager {
    }
 
    @Override
-   public synchronized ISelection expand(ISelection selection, C_28786548 facing, int n) {
+   public synchronized ISelection expand(ISelection selection, Direction facing, int n) {
       ListIterator listIterator = this.selections.listIterator();
 
       while (listIterator.hasNext()) {
@@ -47,7 +47,7 @@ public class SelectionManager implements ISelectionManager {
    }
 
    @Override
-   public synchronized ISelection shift(ISelection selection, C_28786548 facing, int n) {
+   public synchronized ISelection shift(ISelection selection, Direction facing, int n) {
       ListIterator listIterator = this.selections.listIterator();
 
       while (listIterator.hasNext()) {
@@ -64,11 +64,11 @@ public class SelectionManager implements ISelectionManager {
    }
 
    private void resetSelectionsArr() {
-      this.selectionsArr = this.selections.toArray(new ISelection[0]);
+      this.selectionsArr = (ISelection[])this.selections.toArray(new ISelection[0]);
    }
 
    @Override
-   public synchronized ISelection contract(ISelection selection, C_28786548 facing, int n) {
+   public synchronized ISelection contract(ISelection selection, Direction facing, int n) {
       ListIterator listIterator = this.selections.listIterator();
 
       while (listIterator.hasNext()) {

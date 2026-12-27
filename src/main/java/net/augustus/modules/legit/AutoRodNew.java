@@ -43,21 +43,21 @@ import net.augustus.utils.rotation.RotationEngine;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.ProjectileSimulator;
 import net.augustus.utils.simulation.TrajectoryPredictionUtil;
-import net.minecraft.unmapped.C_15146037;
-import net.minecraft.unmapped.C_16776552;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_71021207;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_87525310;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_90405103;
-import net.minecraft.unmapped.C_92086655;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.FishingBobberEntity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.item.FishingRodItem;
+import net.minecraft.item.FoodItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.MilkBucketItem;
+import net.minecraft.item.PotionItem;
+import net.minecraft.item.SkullItem;
+import net.minecraft.item.SwordItem;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class AutoRodNew
    extends Module
@@ -92,8 +92,8 @@ public class AutoRodNew
    private final TimeHelper timeHelper;
    private int ticksSinceCast;
    private int selectedHotbarSlot;
-   private C_74425583 target;
-   private C_94584382 predictedTargetPos;
+   private LivingEntity target;
+   private Vec3d predictedTargetPos;
    private int predictedFlightTicks;
    private boolean rodCast;
    private boolean pendingRightClickReel;
@@ -101,7 +101,7 @@ public class AutoRodNew
    private boolean hookHitTarget;
    private int fallbackHotbarSlot;
    private final RotationEngine rotationEngine;
-   private C_82690114 predictedTargetBox;
+   private Box predictedTargetBox;
 
    public AutoRodNew() {
       super("AutoRodNew", "AutomatischeAngel", new Color(203, 232, 162), Categorys.LEGIT);
@@ -148,11 +148,11 @@ public class AutoRodNew
 
    @Override
    public void onEarlyTick() {
-      if (!mc.f_58088711.f_16700522.m_70603120()) {
+      if (!mc.options.attackKey.isPressed()) {
          this.timeHelper.reset();
       }
 
-      C_74425583 target2 = this.target;
+      LivingEntity target2 = this.target;
       this.targetSelectionSettings.setCurrentTarget(target2);
       this.target = null;
       this.predictedTargetBox = null;
@@ -169,36 +169,36 @@ public class AutoRodNew
                return;
             }
 
-            int n = mc.f_28396371.f_41909716 + this.predictedFlightTicks;
-            int ticksExisted = mc.f_28396371.f_41909716;
-            C_74425583 target4 = this.target;
-            C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(
-               TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, target4, ticksExisted, n, true), 99999
+            int n = mc.player.ticks + this.predictedFlightTicks;
+            int ticksExisted = mc.player.ticks;
+            LivingEntity target4 = this.target;
+            Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(
+               TrajectoryPredictionUtil.predictTargetPositions(mc.player, target4, ticksExisted, n, true), 99999
             );
             if (this.combat.getValue() && this.onlyRodIfNotInReach.getValue() && !this.isTargetOutOfReachDuringFlight()) {
                return;
             }
 
-            double d2 = this.target.f_89295741 / 2.0F + 0.1F;
-            C_82690114 box = new C_82690114(
-               clampedPosition.f_96140729 - d2,
-               clampedPosition.f_95060918,
-               clampedPosition.f_88390642 - d2,
-               clampedPosition.f_96140729 + d2,
-               clampedPosition.f_95060918 + this.target.f_80245663 / 2.0F,
-               clampedPosition.f_88390642 + d2
+            double d2 = this.target.width / 2.0F + 0.1F;
+            Box box = new Box(
+               clampedPosition.x - d2,
+               clampedPosition.y,
+               clampedPosition.z - d2,
+               clampedPosition.x + d2,
+               clampedPosition.y + this.target.height / 2.0F,
+               clampedPosition.z + d2
             );
             this.predictedTargetPos = clampedPosition;
-            int n4 = mc.f_28396371.f_41909716 + 1;
-            int ticksExisted2 = mc.f_28396371.f_41909716;
-            int ticksExisted3 = mc.f_28396371.f_41909716;
-            C_94584382 vec = (C_94584382)TrajectoryPredictionUtil.predictPlayerPositions(mc.f_28396371, ticksExisted3, ticksExisted2, 0, n4).get(0);
-            double d3 = clampedPosition.f_96140729 - vec.f_96140729;
-            double d4 = clampedPosition.f_95060918 + this.target.f_80245663 / 1.7 - (vec.f_95060918 + mc.f_28396371.m_75246573());
-            double d5 = clampedPosition.f_88390642 - vec.f_88390642;
+            int n4 = mc.player.ticks + 1;
+            int ticksExisted2 = mc.player.ticks;
+            int ticksExisted3 = mc.player.ticks;
+            Vec3d vec = (Vec3d)TrajectoryPredictionUtil.predictPlayerPositions(mc.player, ticksExisted3, ticksExisted2, 0, n4).get(0);
+            double d3 = clampedPosition.x - vec.x;
+            double d4 = clampedPosition.y + this.target.height / 1.7 - (vec.y + mc.player.getEyeHeight());
+            double d5 = clampedPosition.z - vec.z;
             float f = (float)Math.toDegrees(Math.atan2(d5, d3)) - 90.0F;
-            double d6 = C_45510667.m_14578936(d3 * d3 + d5 * d5);
-            double distanceToEntity = mc.f_28396371.m_22973163(this.target);
+            double d6 = MathHelper.sqrt(d3 * d3 + d5 * d5);
+            double distanceToEntity = mc.player.distanceTo(this.target);
             float f2 = (float)((float)(-(Math.atan2(d4, d6) * 180.0 / Math.PI)) - 0.55F * Math.max(0.0, distanceToEntity - 3.0));
             Rotation rotation = this.rotationEngine.rotateTowards(f, f2, ClientManagers.rotationController.getPreviousRotation());
             ClientManagers.rotationController.requestRotation(rotation, 0, this);
@@ -211,10 +211,10 @@ public class AutoRodNew
    public void onClick(EventClick event) {
       this.selectedHotbarSlot = this.findRodHotbarSlot();
       if (this.target != null) {
-         C_71021207 entityFishHook = this.findOwnFishHook();
+         FishingBobberEntity entityFishHook = this.findOwnFishHook();
          if (entityFishHook == null
             && !this.rodCast
-            && this.target.f_51635995 < this.predictedFlightTicks
+            && this.target.damagedTimer < this.predictedFlightTicks
             && this.predictedTargetBox != null
             && (!this.combat.getValue() || !this.onlyRodIfNotInReach.getValue() || this.isTargetOutOfReachDuringFlight())
             && (this.luckyThrow.getValue() || this.willCurrentRotationHitTarget())) {
@@ -233,21 +233,21 @@ public class AutoRodNew
    }
 
    private boolean isTargetOutOfReachDuringFlight() {
-      int n = mc.f_28396371.f_41909716 + this.predictedFlightTicks;
-      int ticksExisted = mc.f_28396371.f_41909716;
-      int ticksExisted2 = mc.f_28396371.f_41909716;
-      ArrayList list = TrajectoryPredictionUtil.predictPlayerPositions(mc.f_28396371, ticksExisted2, ticksExisted, 0, n);
-      int n2 = mc.f_28396371.f_41909716 + this.predictedFlightTicks;
-      int ticksExisted3 = mc.f_28396371.f_41909716;
-      C_74425583 target2 = this.target;
-      ArrayList list2 = TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, target2, ticksExisted3, n2);
+      int n = mc.player.ticks + this.predictedFlightTicks;
+      int ticksExisted = mc.player.ticks;
+      int ticksExisted2 = mc.player.ticks;
+      ArrayList list = TrajectoryPredictionUtil.predictPlayerPositions(mc.player, ticksExisted2, ticksExisted, 0, n);
+      int n2 = mc.player.ticks + this.predictedFlightTicks;
+      int ticksExisted3 = mc.player.ticks;
+      LivingEntity target2 = this.target;
+      ArrayList list2 = TrajectoryPredictionUtil.predictTargetPositions(mc.player, target2, ticksExisted3, n2);
       int n3 = Math.max(list.size(), list2.size());
-      double eyeHeight = mc.f_28396371.m_75246573();
+      double eyeHeight = mc.player.getEyeHeight();
 
       for (int i = 0; i < n3; i++) {
-         C_94584382 vec = TrajectoryPredictionUtil.getClampedPosition(list, i).m_88858529(0.0, eyeHeight, 0.0);
-         C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list2, i);
-         if (RotationUtil.clampPointToBox(vec, EntityBoundsUtil.getEntityBoundingBoxAt(this.target, clampedPosition, true)).m_74339345(vec) <= 3.0) {
+         Vec3d vec = TrajectoryPredictionUtil.getClampedPosition(list, i).add(0.0, eyeHeight, 0.0);
+         Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list2, i);
+         if (RotationUtil.clampPointToBox(vec, EntityBoundsUtil.getEntityBoundingBoxAt(this.target, clampedPosition, true)).distanceTo(vec) <= 3.0) {
             return false;
          }
       }
@@ -257,11 +257,11 @@ public class AutoRodNew
 
    private boolean willCurrentRotationHitTarget() {
       ProjectileSimulator projectileSimulator = new ProjectileSimulator();
-      C_57778754 thePlayer = mc.f_28396371;
-      C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(this.findRodHotbarSlot() + 36).m_96527510();
-      float lastReportedPitch = mc.f_28396371.f_61765645;
-      projectileSimulator.initFromShooterAngles(thePlayer, stack, mc.f_28396371.f_65100635, lastReportedPitch);
-      C_82690114 predictedTargetBox2 = this.predictedTargetBox;
+      LocalClientPlayerEntity thePlayer = mc.player;
+      ItemStack stack = mc.player.playerMenu.getSlot(this.findRodHotbarSlot() + 36).getItem();
+      float lastReportedPitch = mc.player.sentPitch;
+      projectileSimulator.initFromShooterAngles(thePlayer, stack, mc.player.sentYaw, lastReportedPitch);
+      Box predictedTargetBox2 = this.predictedTargetBox;
       return projectileSimulator.willFishingHookHitTarget(100, this.target, predictedTargetBox2);
    }
 
@@ -269,28 +269,28 @@ public class AutoRodNew
    public void onPostSilentSlot() {
       this.selectedHotbarSlot = this.findRodHotbarSlot();
       if (this.target != null) {
-         C_71021207 entityFishHook = this.findOwnFishHook();
+         FishingBobberEntity entityFishHook = this.findOwnFishHook();
          if (entityFishHook != null) {
-            C_32594356 pos = new C_32594356(entityFishHook.f_78826675, entityFishHook.f_31030949 + 0.5, entityFishHook.f_97691941);
-            C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
-            double distanceToEntityBox = mc.f_28396371.getDistanceToEntityBox(this.target);
-            double distanceToEntityBox2 = mc.f_28396371.getDistanceToEntityBox(entityFishHook);
-            C_94584382 vec = new C_94584382(entityFishHook.f_16319839 / 32.0F, entityFishHook.f_59722398 / 32.0F, entityFishHook.f_79826809 / 32.0F);
+            BlockPos pos = new BlockPos(entityFishHook.x, entityFishHook.y + 0.5, entityFishHook.z);
+            Vec3d positionEyes = mc.player.getEyePosition(1.0F);
+            double distanceToEntityBox = mc.player.getDistanceToEntityBox(this.target);
+            double distanceToEntityBox2 = mc.player.getDistanceToEntityBox(entityFishHook);
+            Vec3d vec = new Vec3d(entityFishHook.lastKnownX / 32.0F, entityFishHook.lastKnownY / 32.0F, entityFishHook.lastKnownZ / 32.0F);
             if (distanceToEntityBox2 > distanceToEntityBox
-               || positionEyes.m_74339345(vec) > this.maxRodRange.getValue()
-               || entityFishHook.f_47825615
-               || entityFishHook.f_57125520
-               || this.target.f_51635995 == 10
-               || entityFishHook.f_42219270
-               || mc.f_26407825.m_77852500(pos.m_23145905()).m_41958956().m_80741346()) {
-               if (this.target.f_51635995 == 10) {
+               || positionEyes.distanceTo(vec) > this.maxRodRange.getValue()
+               || entityFishHook.onGround
+               || entityFishHook.inGround
+               || this.target.damagedTimer == 10
+               || entityFishHook.removed
+               || mc.world.getBlockState(pos.down()).getBlock().isOpaque()) {
+               if (this.target.damagedTimer == 10) {
                   this.hookHitTarget = true;
                }
 
                if (EntityBoundsUtil.getEntityBoundingBoxAt(entityFishHook, vec, true)
-                  .m_39770760(
+                  .intersects(
                      EntityBoundsUtil.getEntityBoundingBoxAt(
-                        this.target, new C_94584382(this.target.f_16319839 / 32.0F, this.target.f_59722398 / 32.0F, this.target.f_79826809 / 32.0F), true
+                        this.target, new Vec3d(this.target.lastKnownX / 32.0F, this.target.lastKnownY / 32.0F, this.target.lastKnownZ / 32.0F), true
                      )
                   )) {
                   this.hookHitTarget = true;
@@ -313,14 +313,14 @@ public class AutoRodNew
       }
 
       if (this.selectedHotbarSlot == this.findRodHotbarSlot()) {
-         if (mc.f_17639899.f_08673889 != this.findRodHotbarSlot()) {
+         if (mc.interactionManager.selectedHotbarSlot != this.findRodHotbarSlot()) {
             this.rodCast = false;
          }
       } else {
          this.rodCast = false;
       }
 
-      if (mc.f_28396371.f_29439708.f_13682807 != this.findRodHotbarSlot() && !this.combat.getValue()) {
+      if (mc.player.inventory.selectedSlot != this.findRodHotbarSlot() && !this.combat.getValue()) {
          if (this.hasActiveFishHook()) {
             this.selectedHotbarSlot = this.getFallbackHotbarSlot();
             this.rodCast = false;
@@ -331,7 +331,7 @@ public class AutoRodNew
       }
 
       this.ticksSinceCast++;
-      if (this.target != null && !mc.f_28396371.m_14571956()) {
+      if (this.target != null && !mc.player.hasItemInUse()) {
          SilentSlotManager.requestSlot(this, 2, this.selectedHotbarSlot, this.silentSlotSwitching.getValue());
       }
    }
@@ -361,14 +361,14 @@ public class AutoRodNew
    public void onRender3D(float partialTicks) {
       RenderUtil.begin3DRender();
       if (this.esp.getValue() && this.target != null && this.predictedTargetPos != null) {
-         float f2 = (float)((float)this.predictedTargetPos.f_96140729 - mc.m_64046137().getRenderPosX());
-         float f3 = (float)((float)this.predictedTargetPos.f_95060918 - mc.m_64046137().getRenderPosY());
-         float f4 = (float)((float)this.predictedTargetPos.f_88390642 - mc.m_64046137().getRenderPosZ());
-         float f5 = this.target.f_89295741 / 2.0F;
+         float f2 = (float)((float)this.predictedTargetPos.x - mc.getEntityRenderDispatcher().getRenderPosX());
+         float f3 = (float)((float)this.predictedTargetPos.y - mc.getEntityRenderDispatcher().getRenderPosY());
+         float f4 = (float)((float)this.predictedTargetPos.z - mc.getEntityRenderDispatcher().getRenderPosZ());
+         float f5 = this.target.width / 2.0F;
          BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
             RenderUtil.setGlColor(this.blurShadowSettings.resolvePassColor(shaderRenderPass, this.espColor.getColorInt(0)));
-            RenderUtil.drawFilledBox(f2 - f5, f3, f4 - f5, f2 + f5, f3 + this.target.f_80245663, f4 + f5);
+            RenderUtil.drawFilledBox(f2 - f5, f3, f4 - f5, f2 + f5, f3 + this.target.height, f4 + f5);
          });
       }
 
@@ -378,20 +378,20 @@ public class AutoRodNew
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.target = null;
-      this.targetSelectionSettings.setCurrentTarget((C_42232651)null);
+      this.targetSelectionSettings.setCurrentTarget((Entity)null);
    }
 
-   private int estimateImpactTicks(C_74425583 entity, int n) {
+   private int estimateImpactTicks(LivingEntity entity, int n) {
       ArrayList list = new ArrayList();
       int n2 = 1;
       boolean flag = false;
-      double d = entity.f_89295741 / 2.0F + 0.1F;
-      C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(this.findRodHotbarSlot() + 36).m_96527510();
-      int n3 = mc.f_28396371.f_41909716 + 1;
-      int ticksExisted = mc.f_28396371.f_41909716;
-      int ticksExisted2 = mc.f_28396371.f_41909716;
-      C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(
-         TrajectoryPredictionUtil.predictPlayerPositions(mc.f_28396371, ticksExisted2, ticksExisted, 0, n3), 999
+      double d = entity.width / 2.0F + 0.1F;
+      ItemStack stack = mc.player.playerMenu.getSlot(this.findRodHotbarSlot() + 36).getItem();
+      int n3 = mc.player.ticks + 1;
+      int ticksExisted = mc.player.ticks;
+      int ticksExisted2 = mc.player.ticks;
+      Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(
+         TrajectoryPredictionUtil.predictPlayerPositions(mc.player, ticksExisted2, ticksExisted, 0, n3), 999
       );
 
       for (int i = 0; i < n; i++) {
@@ -399,22 +399,22 @@ public class AutoRodNew
          if (n2 <= list.size() && n2 > 0) {
             list3 = list;
          } else {
-            int n4 = mc.f_28396371.f_41909716 + n2;
-            int ticksExisted3 = mc.f_28396371.f_41909716;
-            list3 = list = TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, entity, ticksExisted3, n4, true);
+            int n4 = mc.player.ticks + n2;
+            int ticksExisted3 = mc.player.ticks;
+            list3 = list = TrajectoryPredictionUtil.predictTargetPositions(mc.player, entity, ticksExisted3, n4, true);
          }
 
-         C_94584382 clampedPosition2 = TrajectoryPredictionUtil.getClampedPosition(list3, 9999);
-         double xCoord = clampedPosition2.f_96140729;
-         double yCoord = clampedPosition2.f_95060918;
-         double zCoord = clampedPosition2.f_88390642;
-         double d2 = xCoord - clampedPosition.f_96140729;
-         double d3 = yCoord + this.target.m_75246573() - (clampedPosition.f_95060918 + mc.f_28396371.m_75246573());
-         double d4 = zCoord - clampedPosition.f_88390642;
+         Vec3d clampedPosition2 = TrajectoryPredictionUtil.getClampedPosition(list3, 9999);
+         double xCoord = clampedPosition2.x;
+         double yCoord = clampedPosition2.y;
+         double zCoord = clampedPosition2.z;
+         double d2 = xCoord - clampedPosition.x;
+         double d3 = yCoord + this.target.getEyeHeight() - (clampedPosition.y + mc.player.getEyeHeight());
+         double d4 = zCoord - clampedPosition.z;
          float f = (float)Math.toDegrees(Math.atan2(d4, d2)) - 90.0F;
-         float f2 = (float)(-(C_45510667.m_25598974(d3, C_45510667.m_14578936(d2 * d2 + d4 * d4)) * 180.0 / Math.PI));
+         float f2 = (float)(-(MathHelper.fastAtan2(d3, MathHelper.sqrt(d2 * d2 + d4 * d4)) * 180.0 / Math.PI));
          float f3 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f, 180.0F);
-         C_82690114 box = new C_82690114(xCoord - d, yCoord + 0.2, zCoord - d, xCoord + d, yCoord + entity.f_80245663, zCoord + d);
+         Box box = new Box(xCoord - d, yCoord + 0.2, zCoord - d, xCoord + d, yCoord + entity.height, zCoord + d);
 
          for (float j = 0.0F; j < 20.0F; j += 0.2F) {
             boolean flag3 = false;
@@ -422,7 +422,7 @@ public class AutoRodNew
             for (int k = -1; k < 2; k += 2) {
                float f4 = f2 + j * k;
                ProjectileSimulator projectileSimulator = new ProjectileSimulator();
-               projectileSimulator.initFromShooterAngles(mc.f_28396371, stack, f3, f4);
+               projectileSimulator.initFromShooterAngles(mc.player, stack, f3, f4);
                int n6 = projectileSimulator.simulateFishingHookHitTick(100, entity, box);
                if (n6 != Integer.MAX_VALUE) {
                   if (!flag && i == n - 1 && n6 <= n2 - 1) {
@@ -450,24 +450,24 @@ public class AutoRodNew
 
    public boolean canUseRod() {
       if ((
-            mc.f_28396371.m_01577449() == null
-               || !(mc.f_28396371.m_01577449().m_23235460() instanceof C_16776552)
-                  && !(mc.f_28396371.m_01577449().m_23235460() instanceof C_64104387)
-                  && !(mc.f_28396371.m_01577449().m_23235460() instanceof C_92086655)
-                  && !(mc.f_28396371.m_01577449().m_23235460() instanceof C_15146037)
-               || !mc.f_58088711.f_49149367.m_70603120()
+            mc.player.getItemInHand() == null
+               || !(mc.player.getItemInHand().getItem() instanceof FoodItem)
+                  && !(mc.player.getItemInHand().getItem() instanceof SwordItem)
+                  && !(mc.player.getItemInHand().getItem() instanceof PotionItem)
+                  && !(mc.player.getItemInHand().getItem() instanceof MilkBucketItem)
+               || !mc.options.useKey.isPressed()
          )
          && mc.isNotInGui()
-         && (mc.f_28396371.m_01577449() != null && mc.f_28396371.m_01577449().m_23235460() instanceof C_90405103 || this.combat.getValue())
+         && (mc.player.getItemInHand() != null && mc.player.getItemInHand().getItem() instanceof FishingRodItem || this.combat.getValue())
          && this.selectedHotbarSlot != -1
          && this.findRodHotbarSlot() != -1
-         && !mc.f_58088711.f_49149367.m_70603120()
+         && !mc.options.useKey.isPressed()
          && (this.timeHelper.reached(100L) || !this.click.getValue())
          && (
             !this.onlyWhileKillAuraHasTarget.getValue()
                || ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
          )) {
-         C_88708284 heldItemStack = SilentSlotManager.heldItemStack;
+         ItemStack heldItemStack = SilentSlotManager.heldItemStack;
          if (this.weaponWhitelist.isItemAllowed(heldItemStack) && !this.lookDownDisableSettings.shouldDisable()) {
             return true;
          }
@@ -480,91 +480,93 @@ public class AutoRodNew
       return this.findOwnFishHook() != null;
    }
 
-   private C_71021207 findOwnFishHook() {
-      if (mc.f_28396371 != null && mc.f_28396371.f_99754174 != null) {
-         return mc.f_28396371.f_99754174;
-      } else if (mc.f_26407825 == null) {
-         return null;
-      } else {
-         for (C_42232651 entity : mc.f_26407825.f_97717459) {
-            if (entity instanceof C_71021207) {
-               C_71021207 entityFishHook = (C_71021207)entity;
-               if (entityFishHook.f_79785162.m_98997855().equals(mc.f_69329575.m_46001946())) {
-                  return entityFishHook;
-               }
-            }
-         }
+   private FishingBobberEntity findOwnFishHook() {
+      if (mc.player != null && mc.player.fishingBobber != null) {
+         return mc.player.fishingBobber;
+      }
 
+      if (mc.world == null) {
          return null;
       }
+
+      for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+         if (entity instanceof FishingBobberEntity) {
+            FishingBobberEntity entityFishHook = (FishingBobberEntity)entity;
+            if (entityFishHook.thrower.getName().equals(mc.session.getUsername())) {
+               return entityFishHook;
+            }
+         }
+      }
+
+      return null;
    }
 
    public int findRodHotbarSlot() {
-      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
+      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
       containerSlotQuery = containerSlotQuery.fromSlot(36);
-      OptionalInt optionalInt = containerSlotQuery.filterItem(obj -> obj instanceof C_90405103).findFirstSlotIndex();
+      OptionalInt optionalInt = containerSlotQuery.filterItem(obj -> obj instanceof FishingRodItem).findFirstSlotIndex();
       return optionalInt.isPresent() ? optionalInt.getAsInt() - 36 : -1;
    }
 
    private int getFallbackHotbarSlot() {
       if (!this.needsFallbackSlotUpdate) {
          return this.fallbackHotbarSlot;
-      } else {
-         this.needsFallbackSlotUpdate = false;
-         this.fallbackHotbarSlot = -1;
-         int n = this.findRodHotbarSlot();
-         if (SilentSlotManager.realHotbarSlot != n) {
-            this.fallbackHotbarSlot = SilentSlotManager.realHotbarSlot;
-         } else {
-            ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
-            OptionalInt optionalInt = containerSlotQuery.fromSlot(36).emptyOnly().findFirstSlotIndex();
-            if (optionalInt.isPresent()) {
-               this.fallbackHotbarSlot = optionalInt.getAsInt() - 36;
-            } else {
-               containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
-               containerSlotQuery = containerSlotQuery.fromSlot(36);
-               Predicate predicate = obj -> !(obj instanceof C_16776552) && !(obj instanceof C_87525310);
-               OptionalInt optionalInt2 = containerSlotQuery.filterItem(predicate).findFirstSlotIndex();
-               if (optionalInt2.isPresent()) {
-                  this.fallbackHotbarSlot = optionalInt2.getAsInt() - 36;
-               } else {
-                  int n2 = 0;
+      }
 
-                  do {
-                     this.fallbackHotbarSlot = DefaultRandomGenerator.instance.nextInt(0, 8);
-                  } while (this.fallbackHotbarSlot == n && ++n2 < 10);
-               }
+      this.needsFallbackSlotUpdate = false;
+      this.fallbackHotbarSlot = -1;
+      int n = this.findRodHotbarSlot();
+      if (SilentSlotManager.realHotbarSlot != n) {
+         this.fallbackHotbarSlot = SilentSlotManager.realHotbarSlot;
+      } else {
+         ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
+         OptionalInt optionalInt = containerSlotQuery.fromSlot(36).emptyOnly().findFirstSlotIndex();
+         if (optionalInt.isPresent()) {
+            this.fallbackHotbarSlot = optionalInt.getAsInt() - 36;
+         } else {
+            containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
+            containerSlotQuery = containerSlotQuery.fromSlot(36);
+            Predicate predicate = obj -> !(obj instanceof FoodItem) && !(obj instanceof SkullItem);
+            OptionalInt optionalInt2 = containerSlotQuery.filterItem(predicate).findFirstSlotIndex();
+            if (optionalInt2.isPresent()) {
+               this.fallbackHotbarSlot = optionalInt2.getAsInt() - 36;
+            } else {
+               int n2 = 0;
+
+               do {
+                  this.fallbackHotbarSlot = DefaultRandomGenerator.instance.nextInt(0, 8);
+               } while (this.fallbackHotbarSlot == n && ++n2 < 10);
             }
          }
-
-         return this.fallbackHotbarSlot;
       }
+
+      return this.fallbackHotbarSlot;
    }
 
-   public C_74425583 getTarget() {
+   public LivingEntity getTarget() {
       return this.target;
    }
 
-   private C_74425583 findTarget() {
-      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+   private LivingEntity findTarget() {
+      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
       entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelectionSettings.getTargetFilter());
       entityTargetSelector = entityTargetSelector.throughWalls(false);
       entityTargetSelector = entityTargetSelector.maxDistance(this.maxRodRange.getValue());
       entityTargetSelector = entityTargetSelector.withinFov(this.fovYaw.getValue(), this.fovPitch.getValue()).filterFocus();
-      entityTargetSelector = entityTargetSelector.filter(obj -> this.isValidTargetState((C_42232651)obj));
+      entityTargetSelector = entityTargetSelector.filter(obj -> this.isValidTargetState((Entity)obj));
       Optional optional = entityTargetSelector.sortBy(
             this.targetSelectionSettings.createTargetComparatorKey(ClientManagers.rotationController.getPreviousRotation(), -1.0)
          )
          .findBest();
-      C_74425583 entity = optional.isPresent() && optional.get() instanceof C_74425583 ? (C_74425583)optional.get() : null;
-      if (this.combat.getValue() && entity != null && mc.f_28396371.getDistanceToEntityBox(entity) < 3.2) {
+      LivingEntity entity = optional.isPresent() && optional.get() instanceof LivingEntity ? (LivingEntity)optional.get() : null;
+      if (this.combat.getValue() && entity != null && mc.player.getDistanceToEntityBox(entity) < 3.2) {
          entity = null;
       }
 
       return entity;
    }
 
-   private boolean isValidTargetState(C_42232651 entity) {
-      return !entity.m_96360515() || !this.ignoreEatingTargets.getValue();
+   private boolean isValidTargetState(Entity entity) {
+      return !entity.isUsingItem() || !this.ignoreEatingTargets.getValue();
    }
 }

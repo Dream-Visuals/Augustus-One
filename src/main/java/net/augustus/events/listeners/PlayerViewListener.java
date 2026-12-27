@@ -6,7 +6,7 @@ import net.augustus.events.EventPlayerView;
 public interface PlayerViewListener {
    EventPlayerView PLAYER_VIEW_EVENT = new EventPlayerView();
 
-   void onPlayerView(EventPlayerView eventPlayerView);
+   void onPlayerView(EventPlayerView var1);
 
    static EventPlayerView onPlayerView(float f, float f2, float f3) {
       EventPlayerView.reset(PLAYER_VIEW_EVENT, f, f2, f3);

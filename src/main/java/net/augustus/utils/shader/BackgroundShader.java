@@ -42,13 +42,13 @@ public class BackgroundShader implements MC {
             shaderProgram2.setUniform2f("mouse", x, f3);
          }
 
-         float displayWidth = mc.f_31800787;
-         float displayHeight = mc.f_74192110;
+         float displayWidth = mc.width;
+         float displayHeight = mc.height;
          String str4 = "resolution";
          this.shaderProgram.setUniform2f(str4, displayWidth, displayHeight);
          this.glStateSaver.setAlpha(false);
-         float displayWidth2 = mc.f_31800787;
-         float displayHeight2 = mc.f_74192110;
+         float displayWidth2 = mc.width;
+         float displayHeight2 = mc.height;
          float f6 = 0.0F;
          float f7 = 0.0F;
          this.shaderProgram.drawQuad(f7, f6, displayWidth2, displayHeight2);
@@ -61,7 +61,7 @@ public class BackgroundShader implements MC {
       if (this.shaderProgram == null) {
          try {
             this.shaderProgram = new ShaderProgram(this.vertexShaderSource, this.readFileSource(str));
-         } catch (RuntimeException e) {
+         } catch (RuntimeException var4) {
          }
 
          this.startTimeMs = System.currentTimeMillis();

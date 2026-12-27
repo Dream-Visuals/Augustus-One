@@ -3,7 +3,7 @@ package net.augustus.utils.target;
 import java.util.function.Function;
 import net.augustus.settings.options.EntityTargetFilterOption;
 import net.augustus.utils.combat.EntityTypeUtil;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public enum TargetFilterPreset {
    MYSELF(obj -> createMyselfOption((Boolean)obj)),
@@ -15,7 +15,7 @@ public enum TargetFilterPreset {
       obj -> {
          boolean flag = (Boolean)obj;
          return new EntityTargetFilterOption(
-            "ArmorStand", flag, TargetConditionOperator.OR, (obj2, obj3) -> (Boolean)obj3 && EntityTypeUtil.isArmorStand((C_42232651)obj2)
+            "ArmorStand", flag, TargetConditionOperator.OR, (obj2, obj3) -> (Boolean)obj3 && EntityTypeUtil.isArmorStand((Entity)obj2)
          );
       }
    ),
@@ -30,15 +30,15 @@ public enum TargetFilterPreset {
    private final Function optionFactory;
 
    private static EntityTargetFilterOption createShopOption(Boolean bool) {
-      return new EntityTargetFilterOption("Shop", bool, TargetConditionOperator.AND, (obj, obj2) -> matchesShop((C_42232651)obj, (Boolean)obj2));
+      return new EntityTargetFilterOption("Shop", bool, TargetConditionOperator.AND, (obj, obj2) -> matchesShop((Entity)obj, (Boolean)obj2));
    }
 
    private static EntityTargetFilterOption createMobOption(Boolean bool) {
       boolean flag = bool;
-      return new EntityTargetFilterOption("Mob", flag, TargetConditionOperator.OR, (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isMob((C_42232651)obj));
+      return new EntityTargetFilterOption("Mob", flag, TargetConditionOperator.OR, (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isMob((Entity)obj));
    }
 
-   private static boolean matchesSleeping(C_42232651 entity, Boolean bool) {
+   private static boolean matchesSleeping(Entity entity, Boolean bool) {
       return bool || !EntityTypeUtil.isSleepingPlayer(entity);
    }
 
@@ -47,46 +47,44 @@ public enum TargetFilterPreset {
          "Player",
          bool,
          TargetConditionOperator.OR,
-         (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isPlayer((C_42232651)obj) && !EntityTypeUtil.isLocalPlayer((C_42232651)obj)
+         (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isPlayer((Entity)obj) && !EntityTypeUtil.isLocalPlayer((Entity)obj)
       );
    }
 
    private static EntityTargetFilterOption createFriendOption(Boolean bool) {
       boolean flag = bool;
-      return new EntityTargetFilterOption(
-         "Friend", flag, TargetConditionOperator.AND, (obj, obj2) -> (Boolean)obj2 || !EntityTypeUtil.isFriend((C_42232651)obj)
-      );
+      return new EntityTargetFilterOption("Friend", flag, TargetConditionOperator.AND, (obj, obj2) -> (Boolean)obj2 || !EntityTypeUtil.isFriend((Entity)obj));
    }
 
-   private TargetFilterPreset(Function function) {
+   TargetFilterPreset(Function function) {
       this.optionFactory = function;
    }
 
    private static EntityTargetFilterOption createAnimalOption(Boolean bool) {
-      return new EntityTargetFilterOption("Animal", bool, TargetConditionOperator.OR, (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isAnimal((C_42232651)obj));
+      return new EntityTargetFilterOption("Animal", bool, TargetConditionOperator.OR, (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isAnimal((Entity)obj));
    }
 
    private static EntityTargetFilterOption createAntiBotOption(Boolean bool) {
-      return new EntityTargetFilterOption("AntiBot", bool, TargetConditionOperator.AND, (obj, obj2) -> matchesAntiBot((C_42232651)obj, (Boolean)obj2));
+      return new EntityTargetFilterOption("AntiBot", bool, TargetConditionOperator.AND, (obj, obj2) -> matchesAntiBot((Entity)obj, (Boolean)obj2));
    }
 
-   private static boolean matchesAntiBot(C_42232651 entity, Boolean bool) {
+   private static boolean matchesAntiBot(Entity entity, Boolean bool) {
       return bool || !EntityTypeUtil.isBot(entity);
    }
 
    private static EntityTargetFilterOption createDeadOption(Boolean bool) {
-      return new EntityTargetFilterOption("Dead", bool, TargetConditionOperator.AND, (obj, obj2) -> (Boolean)obj2 || !EntityTypeUtil.isDead((C_42232651)obj));
+      return new EntityTargetFilterOption("Dead", bool, TargetConditionOperator.AND, (obj, obj2) -> (Boolean)obj2 || !EntityTypeUtil.isDead((Entity)obj));
    }
 
    private static EntityTargetFilterOption createTeammateOption(Boolean bool) {
-      return new EntityTargetFilterOption("Teammate", bool, TargetConditionOperator.AND, (obj, obj2) -> matchesTeammate((C_42232651)obj, (Boolean)obj2));
+      return new EntityTargetFilterOption("Teammate", bool, TargetConditionOperator.AND, (obj, obj2) -> matchesTeammate((Entity)obj, (Boolean)obj2));
    }
 
-   private static boolean matchesShop(C_42232651 entity, Boolean bool) {
+   private static boolean matchesShop(Entity entity, Boolean bool) {
       return bool || !EntityTypeUtil.isShopNpc(entity);
    }
 
-   private static boolean matchesTeammate(C_42232651 entity, Boolean bool) {
+   private static boolean matchesTeammate(Entity entity, Boolean bool) {
       return bool || !EntityTypeUtil.isTeammate(entity);
    }
 
@@ -95,26 +93,22 @@ public enum TargetFilterPreset {
    }
 
    private static EntityTargetFilterOption createMyselfOption(Boolean bool) {
-      return new EntityTargetFilterOption(
-            "Myself", bool, TargetConditionOperator.OR, (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isLocalPlayer((C_42232651)obj)
-         )
+      return new EntityTargetFilterOption("Myself", bool, TargetConditionOperator.OR, (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isLocalPlayer((Entity)obj))
          .withVisible(false);
    }
 
    private static EntityTargetFilterOption createSleepingOption(Boolean bool) {
-      return new EntityTargetFilterOption("Sleeping", bool, TargetConditionOperator.AND, (obj, obj2) -> matchesSleeping((C_42232651)obj, (Boolean)obj2));
+      return new EntityTargetFilterOption("Sleeping", bool, TargetConditionOperator.AND, (obj, obj2) -> matchesSleeping((Entity)obj, (Boolean)obj2));
    }
 
    private static EntityTargetFilterOption createInvisibleOption(Boolean bool) {
       return new EntityTargetFilterOption(
-         "Invisible", bool, TargetConditionOperator.AND, (obj, obj2) -> (Boolean)obj2 || !EntityTypeUtil.isInvisible((C_42232651)obj)
+         "Invisible", bool, TargetConditionOperator.AND, (obj, obj2) -> (Boolean)obj2 || !EntityTypeUtil.isInvisible((Entity)obj)
       );
    }
 
    private static EntityTargetFilterOption createVillagerOption(Boolean bool) {
       boolean flag = bool;
-      return new EntityTargetFilterOption(
-         "Villager", flag, TargetConditionOperator.OR, (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isVillager((C_42232651)obj)
-      );
+      return new EntityTargetFilterOption("Villager", flag, TargetConditionOperator.OR, (obj, obj2) -> (Boolean)obj2 && EntityTypeUtil.isVillager((Entity)obj));
    }
 }

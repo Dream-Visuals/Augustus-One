@@ -18,7 +18,7 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingChangeListener;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_87711245;
+import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
 
 public class ClickGui extends Module implements DownloadTerrainListener, TickListener {
    public final StringValue sorting;
@@ -48,7 +48,7 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       this.sorting = (StringValue)setting.withChangeListener(listener);
       BooleanValue booleanValue = new BooleanValue(this, "GermanMode", false);
       listener = () -> {
-         for (Module module : ClientManagers.moduleManager.getModules()) {
+         for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
             module.setName(this.germanMode.getValue() ? module.getGermanName() : module.getName());
          }
       };
@@ -69,49 +69,56 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
       this.colors = new SettingGroup(this, "Colors");
       Color color2 = new Color(40, 39, 39, 200);
       SettingGroup colors2 = this.colors;
+      Color color3 = color2;
       String str2 = "BackgroundColor";
-      this.backgroundColor = new ColorSetting(this, str2, color2, colors2);
+      this.backgroundColor = new ColorSetting(this, str2, color3, colors2);
       color2 = new Color(40, 39, 39);
       colors2 = this.colors;
+      color3 = color2;
       str2 = "OutlineColor";
-      this.outlineColor = new ColorSetting(this, str2, color2, colors2);
+      this.outlineColor = new ColorSetting(this, str2, color3, colors2);
       color2 = new Color(34, 34, 34);
       colors2 = this.colors;
+      color3 = color2;
       str2 = "HeaderColor";
-      this.headerColor = new ColorSetting(this, str2, color2, colors2);
+      this.headerColor = new ColorSetting(this, str2, color3, colors2);
       color2 = new Color(185, 187, 190);
       colors2 = this.colors;
+      color3 = color2;
       str2 = "TextColor";
-      this.textColor = new ColorSetting(this, str2, color2, colors2);
+      this.textColor = new ColorSetting(this, str2, color3, colors2);
       color2 = new Color(41, 146, 222);
       colors2 = this.colors;
+      color3 = color2;
       str2 = "TextColorHover";
-      this.hoverTextColor = new ColorSetting(this, str2, color2, colors2).withClientColorDefault(true).withDefaultClientColorAlpha(255);
+      this.hoverTextColor = new ColorSetting(this, str2, color3, colors2).withClientColorDefault(true).withDefaultClientColorAlpha(255);
       color2 = new Color(0, 214, 0);
       colors2 = this.colors;
+      color3 = color2;
       str2 = "TrueColor";
-      this.enabledColor = new ColorSetting(this, str2, color2, colors2);
+      this.enabledColor = new ColorSetting(this, str2, color3, colors2);
       color2 = new Color(214, 0, 0);
       colors2 = this.colors;
+      color3 = color2;
       str2 = "FalseColor";
-      this.disabledColor = new ColorSetting(this, str2, color2, colors2);
+      this.disabledColor = new ColorSetting(this, str2, color3, colors2);
       this.setKeyCode(54);
       this.setToggleSoundEnabled(false);
    }
 
    @Override
    public void onEnable() {
-      if (mc.f_70816363 instanceof C_87711245 && !this.openInInventory.getValue()) {
+      if (mc.screen instanceof InventoryMenuScreen && !this.openInInventory.getValue()) {
          this.toggle();
       } else {
          Augustus.getInstance().getConfigManager().snapshotAll();
          Augustus.getInstance().getDiscordRpcManager().start();
-         if (mc.f_28396371 != null && mc.f_26407825 != null) {
-            if (mc.f_70816363 != null) {
-               mc.f_28396371.m_13107648();
+         if (mc.player != null && mc.world != null) {
+            if (mc.screen != null) {
+               mc.player.closeMenu();
             }
 
-            mc.m_52715402(Augustus.getInstance().getClickGui());
+            mc.openScreen(Augustus.getInstance().getClickGui());
          }
       }
    }
@@ -129,21 +136,20 @@ public class ClickGui extends Module implements DownloadTerrainListener, TickLis
 
    @Override
    public void onTick() {
-      if (!(mc.f_70816363 instanceof ClickGuiScreen) && this.isToggled()) {
+      if (!(mc.screen instanceof ClickGuiScreen) && this.isToggled()) {
          this.toggle();
       }
    }
 
    @Override
    public void onDownloadTerrain() {
-      for (Module module : ClientManagers.moduleManager.getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
          module.setName(this.germanMode.getValue() ? module.getGermanName() : module.getName());
       }
    }
 
    private void sortCategoryModules() {
-      String str = this.sorting.getSelectedValue();
-      switch (str) {
+      switch (this.sorting.getSelectedValue()) {
          case "Random":
             for (Categorys categorys2 : Categorys.values()) {
                if (!categorys2.hidden) {

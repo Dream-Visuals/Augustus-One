@@ -39,7 +39,7 @@ public abstract class HighJumpMode extends AbstractSubMode implements UpdateList
    @Override
    public void onPreUpdate() {
       this.jumpActive = true;
-      if (mc.f_28396371.f_47825615) {
+      if (mc.player.onGround) {
          if (this.groundTicks > 0 && this.autoDisable.getValue()) {
             ((HighJump)this.parentModule).setToggled(false);
             this.jumpActive = false;

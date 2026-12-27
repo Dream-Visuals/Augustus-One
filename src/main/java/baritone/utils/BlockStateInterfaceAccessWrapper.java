@@ -1,44 +1,48 @@
 package baritone.utils;
 
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_28105876;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_40735137;
-import net.minecraft.unmapped.C_46108969;
-import net.minecraft.unmapped.C_61837504;
-import net.minecraft.unmapped.C_89604096;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.WorldView;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.gen.WorldGeneratorType;
 
-public final class BlockStateInterfaceAccessWrapper implements C_46108969 {
+public final class BlockStateInterfaceAccessWrapper implements WorldView {
    private final BlockStateInterface bsi;
-   private final C_46108969 world;
+   private final WorldView world;
 
    public boolean isAirBlock(int n, int n2, int n3) {
-      return this.bsi.get0(n, n2, n3).m_41958956().m_80029306() == C_89604096.f_74758574;
+      return this.bsi.get0(n, n2, n3).getBlock().getMaterial() == Material.AIR;
    }
 
-   public boolean m_64558657(C_32594356 pos) {
-      return this.bsi.get0(pos.m_32364273(), pos.m_62825721(), pos.m_23514936()).m_41958956().m_80029306() == C_89604096.f_74758574;
+   @Override
+   public boolean isAir(BlockPos pos) {
+      return this.bsi.get0(pos.getX(), pos.getY(), pos.getZ()).getBlock().getMaterial() == Material.AIR;
    }
 
-   public C_15815210 getBlockState(double d, double d2, double d3) {
+   public BlockState getBlockState(double d, double d2, double d3) {
       return this.bsi.get0((int)d, (int)d2, (int)d3);
    }
 
-   public int m_48917424(C_32594356 pos, C_28786548 facing) {
+   @Override
+   public int getDirectSignal(BlockPos pos, Direction facing) {
       return 0;
    }
 
-   public C_61837504 m_59003592() {
-      return this.world.m_59003592();
+   @Override
+   public WorldGeneratorType getGeneratorType() {
+      return this.world.getGeneratorType();
    }
 
-   public BlockStateInterfaceAccessWrapper(BlockStateInterface blockStateInterface, C_46108969 world2) {
+   public BlockStateInterfaceAccessWrapper(BlockStateInterface blockStateInterface, WorldView world2) {
       this.bsi = blockStateInterface;
       this.world = world2;
    }
 
-   public boolean m_58307127() {
+   @Override
+   public boolean isEmpty() {
       return false;
    }
 
@@ -46,23 +50,28 @@ public final class BlockStateInterfaceAccessWrapper implements C_46108969 {
       return 0;
    }
 
-   public int m_72193523(C_32594356 pos, int n) {
+   // Port Fabric : méthode vanilla de WorldView (le jeu patché l'avait remplacée par getCombinedLight).
+   @Override
+   public int getLightColor(BlockPos pos, int n) {
       return 0;
    }
 
-   public C_28105876 m_25174963(C_32594356 pos) {
-      return C_28105876.f_87807357;
+   @Override
+   public Biome getBiome(BlockPos pos) {
+      return Biome.FOREST;
    }
 
-   public C_15815210 getBlockState2(int n, int n2, int n3) {
+   public BlockState getBlockState2(int n, int n2, int n3) {
       return this.bsi.get0(n, n2, n3);
    }
 
-   public C_15815210 m_77852500(C_32594356 pos) {
-      return this.bsi.get0(pos.m_32364273(), pos.m_62825721(), pos.m_23514936());
+   @Override
+   public BlockState getBlockState(BlockPos pos) {
+      return this.bsi.get0(pos.getX(), pos.getY(), pos.getZ());
    }
 
-   public C_40735137 m_40611090(C_32594356 pos) {
+   @Override
+   public BlockEntity getBlockEntity(BlockPos pos) {
       return null;
    }
 }

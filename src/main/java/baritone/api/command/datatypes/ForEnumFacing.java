@@ -4,19 +4,19 @@ import baritone.api.command.exception.CommandException;
 import baritone.api.command.helpers.TabCompleteHelper;
 import java.util.Locale;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_28786548;
+import net.minecraft.util.math.Direction;
 
 public enum ForEnumFacing implements IDatatypeFor {
    INSTANCE;
 
-   public C_28786548 get2(IDatatypeContext datatypeContext) throws CommandException {
-      return C_28786548.valueOf(datatypeContext.getConsumer().getString().toUpperCase(Locale.US));
+   public Direction get2(IDatatypeContext datatypeContext) throws CommandException {
+      return Direction.valueOf(datatypeContext.getConsumer().getString().toUpperCase(Locale.US));
    }
 
    @Override
    public Stream tabComplete(IDatatypeContext datatypeContext) throws CommandException {
       return new TabCompleteHelper()
-         .append(Stream.of(C_28786548.values()).<String>map(C_28786548::m_50212521).map(str -> str.toLowerCase()))
+         .append(Stream.of(Direction.values()).map(Direction::getSerializedName).map(String::toLowerCase))
          .filterPrefix(datatypeContext.getConsumer().getString())
          .getStream();
    }

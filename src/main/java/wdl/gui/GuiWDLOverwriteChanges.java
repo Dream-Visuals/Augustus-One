@@ -1,11 +1,10 @@
 package wdl.gui;
 
-import fr.augustusfabric.added.GuiElementStatics;
 import java.io.IOException;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.resource.language.I18n;
 import wdl.IBackupProgressMonitor;
 import wdl.WDL;
 
@@ -19,10 +18,10 @@ public class GuiWDLOverwriteChanges extends GuiTurningCameraBase implements IBac
    private int infoBoxY;
    private int infoBoxWidth;
    private int infoBoxHeight;
-   private C_85125467 backupAsZipButton;
-   private C_85125467 backupAsFolderButton;
-   private C_85125467 downloadNowButton;
-   private C_85125467 cancelButton;
+   private ButtonWidget backupAsZipButton;
+   private ButtonWidget backupAsFolderButton;
+   private ButtonWidget downloadNowButton;
+   private ButtonWidget cancelButton;
    private final long lastSaved;
    private final long lastPlayed;
    private String title;
@@ -34,42 +33,42 @@ public class GuiWDLOverwriteChanges extends GuiTurningCameraBase implements IBac
    private String backingUpTitle;
 
    @Override
-   public void m_41805697() {
+   public void init() {
       this.backingUp = false;
-      this.title = C_38554624.m_54126296("wdl.gui.overwriteChanges.title");
+      this.title = I18n.translate("wdl.gui.overwriteChanges.title", new Object[0]);
       if (this.lastSaved != -1L) {
-         this.footer = C_38554624.m_54126296("wdl.gui.overwriteChanges.footer", new Object[]{this.lastSaved, this.lastPlayed});
+         this.footer = I18n.translate("wdl.gui.overwriteChanges.footer", this.lastSaved, this.lastPlayed);
       } else {
-         this.footer = C_38554624.m_54126296("wdl.gui.overwriteChanges.footerNeverSaved", new Object[]{this.lastPlayed});
+         this.footer = I18n.translate("wdl.gui.overwriteChanges.footerNeverSaved", this.lastPlayed);
       }
 
-      this.captionTitle = C_38554624.m_54126296("wdl.gui.overwriteChanges.captionTitle");
-      this.captionSubtitle = C_38554624.m_54126296("wdl.gui.overwriteChanges.captionSubtitle");
-      this.overwriteWarning1 = C_38554624.m_54126296("wdl.gui.overwriteChanges.overwriteWarning1");
-      this.overwriteWarning2 = C_38554624.m_54126296("wdl.gui.overwriteChanges.overwriteWarning2");
-      this.backingUpTitle = C_38554624.m_54126296("wdl.gui.overwriteChanges.backingUp.title");
-      this.infoBoxWidth = this.f_11884601.m_09235706(this.overwriteWarning1);
+      this.captionTitle = I18n.translate("wdl.gui.overwriteChanges.captionTitle", new Object[0]);
+      this.captionSubtitle = I18n.translate("wdl.gui.overwriteChanges.captionSubtitle", new Object[0]);
+      this.overwriteWarning1 = I18n.translate("wdl.gui.overwriteChanges.overwriteWarning1", new Object[0]);
+      this.overwriteWarning2 = I18n.translate("wdl.gui.overwriteChanges.overwriteWarning2", new Object[0]);
+      this.backingUpTitle = I18n.translate("wdl.gui.overwriteChanges.backingUp.title", new Object[0]);
+      this.infoBoxWidth = this.textRenderer.getWidth(this.overwriteWarning1);
       this.infoBoxHeight = 132;
       if (this.infoBoxWidth < 200) {
          this.infoBoxWidth = 200;
       }
 
       this.infoBoxY = 48;
-      this.infoBoxX = this.f_05230747 / 2 - this.infoBoxWidth / 2;
-      int n = this.f_05230747 / 2 - 100;
+      this.infoBoxX = this.width / 2 - this.infoBoxWidth / 2;
+      int n = this.width / 2 - 100;
       int n2 = this.infoBoxY + 22;
-      this.backupAsZipButton = new C_85125467(0, n, n2, C_38554624.m_54126296("wdl.gui.overwriteChanges.asZip.name"));
-      this.f_78519977.add(this.backupAsZipButton);
+      this.backupAsZipButton = new ButtonWidget(0, n, n2, I18n.translate("wdl.gui.overwriteChanges.asZip.name", new Object[0]));
+      this.buttons.add(this.backupAsZipButton);
       n2 += 22;
-      this.backupAsFolderButton = new C_85125467(1, n, n2, C_38554624.m_54126296("wdl.gui.overwriteChanges.asFolder.name"));
-      this.f_78519977.add(this.backupAsFolderButton);
+      this.backupAsFolderButton = new ButtonWidget(1, n, n2, I18n.translate("wdl.gui.overwriteChanges.asFolder.name", new Object[0]));
+      this.buttons.add(this.backupAsFolderButton);
       n2 += 22;
-      this.downloadNowButton = new C_85125467(2, n, n2, C_38554624.m_54126296("wdl.gui.overwriteChanges.startNow.name"));
-      this.f_78519977.add(this.downloadNowButton);
+      this.downloadNowButton = new ButtonWidget(2, n, n2, I18n.translate("wdl.gui.overwriteChanges.startNow.name", new Object[0]));
+      this.buttons.add(this.downloadNowButton);
       n2 += 22;
-      this.cancelButton = new C_85125467(3, n, n2, C_38554624.m_54126296("wdl.gui.overwriteChanges.cancel.name"));
-      this.f_78519977.add(this.cancelButton);
-      super.m_41805697();
+      this.cancelButton = new ButtonWidget(3, n, n2, I18n.translate("wdl.gui.overwriteChanges.cancel.name", new Object[0]));
+      this.buttons.add(this.cancelButton);
+      super.init();
    }
 
    @Override
@@ -83,70 +82,67 @@ public class GuiWDLOverwriteChanges extends GuiTurningCameraBase implements IBac
    }
 
    public static Minecraft getMinecraft(GuiWDLOverwriteChanges guiWDLOverwriteChanges) {
-      return guiWDLOverwriteChanges.f_78495264;
+      return guiWDLOverwriteChanges.minecraft;
    }
 
-   public void m_30778170(C_85125467 button) {
+   @Override
+   public void buttonClicked(ButtonWidget button) throws IOException {
       if (!this.backingUp) {
-         if (button.f_92999450 == 0) {
+         if (button.id == 0) {
             this.backingUp = true;
             new GuiWDLOverwriteBackupThread(this, true).start();
          }
 
-         if (button.f_92999450 == 1) {
+         if (button.id == 1) {
             this.backingUp = true;
             new GuiWDLOverwriteBackupThread(this, false).start();
          }
 
-         if (button.f_92999450 == 2) {
+         if (button.id == 2) {
             WDL.overrideLastModifiedCheck = true;
-            this.f_78495264.m_52715402((C_85740840)null);
+            this.minecraft.openScreen((Screen)null);
             WDL.startDownload();
          }
 
-         if (button.f_92999450 == 3) {
-            this.f_78495264.m_52715402((C_85740840)null);
+         if (button.id == 3) {
+            this.minecraft.openScreen((Screen)null);
          }
       }
    }
 
    @Override
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
+   public void render(int mouseX, int mouseY, float partialTicks) {
       if (this.backingUp) {
-         this.m_28963996(0);
-         GuiElementStatics.drawCenteredString(this.f_11884601, this.backingUpTitle, this.f_05230747 / 2, this.f_07021018 / 4 - 40, 16777215);
-         GuiElementStatics.drawCenteredString(this.f_11884601, this.backupData, this.f_05230747 / 2, this.f_07021018 / 4 - 10, 16777215);
+         this.drawBackgroundTexture(0);
+         drawCenteredString(this.textRenderer, this.backingUpTitle, this.width / 2, this.height / 4 - 40, 16777215);
+         drawCenteredString(this.textRenderer, this.backupData, this.width / 2, this.height / 4 - 10, 16777215);
          if (this.backupFile != null) {
-            String str = C_38554624.m_54126296(
-               "wdl.gui.overwriteChanges.backingUp.progress", new Object[]{this.backupCurrent, this.backupCount, this.backupFile}
-            );
-            GuiElementStatics.drawCenteredString(this.f_11884601, str, this.f_05230747 / 2, this.f_07021018 / 4 + 10, 16777215);
+            String str = I18n.translate("wdl.gui.overwriteChanges.backingUp.progress", this.backupCurrent, this.backupCount, this.backupFile);
+            drawCenteredString(this.textRenderer, str, this.width / 2, this.height / 4 + 10, 16777215);
          }
       } else {
-         this.m_34695786();
-         Utils.drawBorder(32, 22, 0, 0, this.f_07021018, this.f_05230747);
-         GuiElementStatics.drawCenteredString(this.f_11884601, this.title, this.f_05230747 / 2, 8, 16777215);
-         GuiElementStatics.drawCenteredString(this.f_11884601, this.footer, this.f_05230747 / 2, this.f_07021018 - 8 - this.f_11884601.f_30706543, 16777215);
-         m_57734177(this.infoBoxX - 5, this.infoBoxY - 5, this.infoBoxX + this.infoBoxWidth + 5, this.infoBoxY + this.infoBoxHeight + 5, -1342177280);
-         GuiElementStatics.drawCenteredString(this.f_11884601, this.captionTitle, this.f_05230747 / 2, this.infoBoxY, 16777215);
-         GuiElementStatics.drawCenteredString(this.f_11884601, this.captionSubtitle, this.f_05230747 / 2, this.infoBoxY + this.f_11884601.f_30706543, 16777215);
-         GuiElementStatics.drawCenteredString(this.f_11884601, this.overwriteWarning1, this.f_05230747 / 2, this.infoBoxY + 115, 16777215);
-         GuiElementStatics.drawCenteredString(
-            this.f_11884601, this.overwriteWarning2, this.f_05230747 / 2, this.infoBoxY + 115 + this.f_11884601.f_30706543, 16777215
-         );
-         super.m_93956703(mouseX, mouseY, partialTicks);
+         this.renderBackground();
+         Utils.drawBorder(32, 22, 0, 0, this.height, this.width);
+         drawCenteredString(this.textRenderer, this.title, this.width / 2, 8, 16777215);
+         drawCenteredString(this.textRenderer, this.footer, this.width / 2, this.height - 8 - this.textRenderer.fontHeight, 16777215);
+         fill(this.infoBoxX - 5, this.infoBoxY - 5, this.infoBoxX + this.infoBoxWidth + 5, this.infoBoxY + this.infoBoxHeight + 5, -1342177280);
+         drawCenteredString(this.textRenderer, this.captionTitle, this.width / 2, this.infoBoxY, 16777215);
+         drawCenteredString(this.textRenderer, this.captionSubtitle, this.width / 2, this.infoBoxY + this.textRenderer.fontHeight, 16777215);
+         drawCenteredString(this.textRenderer, this.overwriteWarning1, this.width / 2, this.infoBoxY + 115, 16777215);
+         drawCenteredString(this.textRenderer, this.overwriteWarning2, this.width / 2, this.infoBoxY + 115 + this.textRenderer.fontHeight, 16777215);
+         super.render(mouseX, mouseY, partialTicks);
          String str2 = null;
-         if (this.backupAsZipButton.m_26949167()) {
-            str2 = C_38554624.m_54126296("wdl.gui.overwriteChanges.asZip.description");
-         } else if (this.backupAsFolderButton.m_26949167()) {
-            str2 = C_38554624.m_54126296("wdl.gui.overwriteChanges.asFolder.description");
-         } else if (this.downloadNowButton.m_26949167()) {
-            str2 = C_38554624.m_54126296("wdl.gui.overwriteChanges.startNow.description");
-         } else if (this.cancelButton.m_26949167()) {
-            str2 = C_38554624.m_54126296("wdl.gui.overwriteChanges.cancel.description");
+         if (this.backupAsZipButton.isHovered()) {
+            str2 = I18n.translate("wdl.gui.overwriteChanges.asZip.description", new Object[0]);
+         } else if (this.backupAsFolderButton.isHovered()) {
+            str2 = I18n.translate("wdl.gui.overwriteChanges.asFolder.description", new Object[0]);
+         } else if (this.downloadNowButton.isHovered()) {
+            str2 = I18n.translate("wdl.gui.overwriteChanges.startNow.description", new Object[0]);
+         } else if (this.cancelButton.isHovered()) {
+            str2 = I18n.translate("wdl.gui.overwriteChanges.cancel.description", new Object[0]);
          }
 
-         Utils.drawGuiInfoBox(str2, this.f_05230747, this.f_07021018, 48);
+         Utils.drawGuiInfoBox(str2, this.width, this.height, 48);
       }
    }
 
@@ -154,9 +150,10 @@ public class GuiWDLOverwriteChanges extends GuiTurningCameraBase implements IBac
       return guiWDLOverwriteChanges.backupData = str;
    }
 
-   public void m_29116903(char typedChar, int keyCode) {
+   @Override
+   public void keyPressed(char typedChar, int keyCode) throws IOException {
       if (keyCode != 1) {
-         super.m_29116903(typedChar, keyCode);
+         super.keyPressed(typedChar, keyCode);
       }
    }
 

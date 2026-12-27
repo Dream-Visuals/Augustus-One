@@ -7,7 +7,7 @@ import net.augustus.events.EventMouseMove;
 public interface MouseMoveListener {
    EventMouseMove MOUSE_MOVE_EVENT = new EventMouseMove();
 
-   void onMouseMove(EventMouseMove eventMouseMove);
+   void onMouseMove(EventMouseMove var1);
 
    static EventMouseMove onMouseMove(int n, int n2, float f, StateTypes stateTypes) {
       EventMouseMove.reset(MOUSE_MOVE_EVENT, n, n2, f, stateTypes);

@@ -7,6 +7,10 @@ import javazoom.jl.player.Player;
 import net.augustus.Augustus;
 import net.augustus.utils.file.ClientFileUtil;
 
+/**
+ * Port Fabric : JavaFX n'existe pas dans OneClient. Même API qu'avant, mais la lecture
+ * des mp3 passe par JLayer (javazoom), dans un fil à part. Le volume n'est pas géré par JLayer.
+ */
 public class JavaFxAudioPlayer {
    private volatile Player player = null;
    private volatile Thread thread = null;
@@ -54,33 +58,21 @@ public class JavaFxAudioPlayer {
       this.stop();
       this.currentFile = str;
       this.playing = true;
+      final String file = str;
       Thread t = new Thread(() -> {
-         for (int done = 0; this.playing && str.equals(this.currentFile) && (this.cycleCount <= 0 || done < this.cycleCount); done++) {
-            try {
-               InputStream in = new BufferedInputStream(new FileInputStream(str));
-
-               try {
-                  Player p = new Player(in);
-                  this.player = p;
-                  p.play();
-               } catch (Throwable e) {
-                  try {
-                     in.close();
-                  } catch (Throwable e2) {
-                     e2.addSuppressed(e2);
-                  }
-
-                  throw e;
-               }
-
-               in.close();
+         int done = 0;
+         while (this.playing && file.equals(this.currentFile) && (this.cycleCount <= 0 || done < this.cycleCount)) {
+            try (InputStream in = new BufferedInputStream(new FileInputStream(file))) {
+               Player p = new Player(in);
+               this.player = p;
+               p.play();
             } catch (Throwable e) {
-               System.err.println("Failed to play " + str + ": " + e);
+               System.err.println("Failed to play " + file + ": " + e);
                break;
             }
+            done++;
          }
-
-         if (str.equals(this.currentFile)) {
+         if (file.equals(this.currentFile)) {
             this.playing = false;
          }
       }, "Augustus-MusicPlayer");

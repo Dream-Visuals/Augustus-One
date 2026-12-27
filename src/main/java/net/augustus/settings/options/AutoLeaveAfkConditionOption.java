@@ -10,7 +10,7 @@ public enum AutoLeaveAfkConditionOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private AutoLeaveAfkConditionOption(String str) {
+   AutoLeaveAfkConditionOption(String str) {
       this.name = str;
    }
 

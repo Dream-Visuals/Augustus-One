@@ -3,8 +3,8 @@ package net.augustus.modules.modes.kbdisplacement;
 import java.util.function.BiFunction;
 import net.augustus.modules.combat.KBDisplacement;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Vec3d;
 
 public class NoneKBDisplacementMode extends KBDisplacementMode {
    public NoneKBDisplacementMode(KBDisplacement kbDisplacement, SettingGroup doubleValue) {
@@ -12,7 +12,7 @@ public class NoneKBDisplacementMode extends KBDisplacementMode {
    }
 
    @Override
-   public Float computeDisplacementYaw(C_74425583 entity, C_94584382 vec) {
+   public Float computeDisplacementYaw(LivingEntity entity, Vec3d vec) {
       return null;
    }
 

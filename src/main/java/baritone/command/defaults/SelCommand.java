@@ -38,60 +38,60 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_93816630;
-import net.minecraft.unmapped.C_28786548.C_08529626;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3i;
+import net.minecraft.util.math.Direction.Axis;
 
 public class SelCommand extends Command {
    private ISelectionManager manager = this.baritone.getSelectionManager();
    private BetterBlockPos pos1 = null;
    private ISchematic clipboard = null;
-   private C_93816630 clipboardOffset = null;
+   private Vec3i clipboardOffset = null;
 
    @Override
    public Stream tabComplete(String str, IArgConsumer argConsumer) throws CommandException {
       if (argConsumer.hasExactlyOne()) {
          return new TabCompleteHelper().append2(SelCommand.Action.getAllNames()).filterPrefix(argConsumer.getString()).sortAlphabetically().getStream();
-      } else {
-         SelCommand.Action byName = SelCommand.Action.getByName(argConsumer.getString());
-         if (byName != null) {
-            if (byName != SelCommand.Action.POS1 && byName != SelCommand.Action.POS2) {
-               if (byName.isFillAction()) {
-                  if (argConsumer.hasExactlyOne() || byName == SelCommand.Action.REPLACE) {
-                     while (argConsumer.has(2)) {
-                        argConsumer.get();
-                     }
-
-                     return argConsumer.tabCompleteDatatype(ForBlockOptionalMeta.INSTANCE);
-                  }
-
-                  if (argConsumer.hasExactly(2) && (byName == SelCommand.Action.CYLINDER || byName == SelCommand.Action.HCYLINDER)) {
-                     argConsumer.get();
-                     return argConsumer.tabCompleteDatatype(ForAxis.INSTANCE);
-                  }
-               } else if (byName == SelCommand.Action.EXPAND || byName == SelCommand.Action.CONTRACT || byName == SelCommand.Action.SHIFT) {
-                  if (argConsumer.hasExactlyOne()) {
-                     return new TabCompleteHelper()
-                        .append2(SelTransformTarget.getAllNames())
-                        .filterPrefix(argConsumer.getString())
-                        .sortAlphabetically()
-                        .getStream();
-                  }
-
-                  if (SelTransformTarget.getByName(argConsumer.getString()) != null && argConsumer.hasExactlyOne()) {
-                     return argConsumer.tabCompleteDatatype(ForEnumFacing.INSTANCE);
-                  }
-               }
-            } else if (argConsumer.hasAtMost(3)) {
-               return argConsumer.tabCompleteDatatype(RelativeBlockPos.INSTANCE);
-            }
-         }
-
-         return Stream.empty();
       }
+
+      SelCommand.Action byName = SelCommand.Action.getByName(argConsumer.getString());
+      if (byName != null) {
+         if (byName != SelCommand.Action.POS1 && byName != SelCommand.Action.POS2) {
+            if (byName.isFillAction()) {
+               if (argConsumer.hasExactlyOne() || byName == SelCommand.Action.REPLACE) {
+                  while (argConsumer.has(2)) {
+                     argConsumer.get();
+                  }
+
+                  return argConsumer.tabCompleteDatatype(ForBlockOptionalMeta.INSTANCE);
+               }
+
+               if (argConsumer.hasExactly(2) && (byName == SelCommand.Action.CYLINDER || byName == SelCommand.Action.HCYLINDER)) {
+                  argConsumer.get();
+                  return argConsumer.tabCompleteDatatype(ForAxis.INSTANCE);
+               }
+            } else if (byName == SelCommand.Action.EXPAND || byName == SelCommand.Action.CONTRACT || byName == SelCommand.Action.SHIFT) {
+               if (argConsumer.hasExactlyOne()) {
+                  return new TabCompleteHelper()
+                     .append2(SelTransformTarget.getAllNames())
+                     .filterPrefix(argConsumer.getString())
+                     .sortAlphabetically()
+                     .getStream();
+               }
+
+               if (SelTransformTarget.getByName(argConsumer.getString()) != null && argConsumer.hasExactlyOne()) {
+                  return argConsumer.tabCompleteDatatype(ForEnumFacing.INSTANCE);
+               }
+            }
+         } else if (argConsumer.hasAtMost(3)) {
+            return argConsumer.tabCompleteDatatype(RelativeBlockPos.INSTANCE);
+         }
+      }
+
+      return Stream.empty();
    }
 
    public static BetterBlockPos getPos1(SelCommand selCommand) {
@@ -103,217 +103,217 @@ public class SelCommand extends Command {
       SelCommand.Action byName = SelCommand.Action.getByName(argConsumer.getString());
       if (byName == null) {
          throw new CommandInvalidTypeException(argConsumer.consumed(), "an action");
-      } else {
-         if (byName != SelCommand.Action.POS1 && byName != SelCommand.Action.POS2) {
-            if (byName == SelCommand.Action.CLEAR) {
-               argConsumer.requireMax(0);
-               this.pos1 = null;
-               this.logDirect2(String.format("Removed %d selections", this.manager.removeAllSelections().length));
-            } else if (byName == SelCommand.Action.UNDO) {
-               argConsumer.requireMax(0);
-               if (this.pos1 != null) {
-                  this.pos1 = null;
-                  this.logDirect2("Undid pos1");
-               } else {
-                  ISelection[] selections = this.manager.getSelections();
-                  if (selections.length < 1) {
-                     throw new CommandInvalidStateException("Nothing to undo!");
-                  }
+      }
 
-                  this.pos1 = this.manager.removeSelection(selections[selections.length - 1]).pos1();
-                  this.logDirect2("Undid pos2");
-               }
-            } else if (byName.isFillAction()) {
-               BlockOptionalMeta blockOptionalMeta = byName == SelCommand.Action.CLEARAREA
-                  ? new BlockOptionalMeta(C_53524147.f_11276734)
-                  : (BlockOptionalMeta)argConsumer.getDatatypeFor(ForBlockOptionalMeta.INSTANCE);
-               C_08529626 axis;
-               BlockOptionalMetaLookup blockOptionalMetaLookup;
-               if (byName != SelCommand.Action.REPLACE) {
-                  if (byName != SelCommand.Action.CYLINDER && byName != SelCommand.Action.HCYLINDER) {
-                     argConsumer.requireMax(0);
-                     blockOptionalMetaLookup = null;
-                     axis = null;
-                  } else {
-                     argConsumer.requireMax(1);
-                     axis = argConsumer.hasAny() ? (C_08529626)argConsumer.getDatatypeFor(ForAxis.INSTANCE) : C_08529626.f_23042298;
-                     blockOptionalMetaLookup = null;
-                  }
-               } else {
-                  argConsumer.requireMin(1);
-                  ArrayList<BlockOptionalMeta> list = new ArrayList();
-                  list.add(blockOptionalMeta);
-
-                  while (argConsumer.has(2)) {
-                     list.add((BlockOptionalMeta)argConsumer.getDatatypeFor(ForBlockOptionalMeta.INSTANCE));
-                  }
-
-                  blockOptionalMeta = (BlockOptionalMeta)argConsumer.getDatatypeFor(ForBlockOptionalMeta.INSTANCE);
-                  blockOptionalMetaLookup = new BlockOptionalMetaLookup(list.toArray(new BlockOptionalMeta[0]));
-                  axis = null;
-               }
-
-               ISelection[] selections2 = this.manager.getSelections();
-               if (selections2.length == 0) {
-                  throw new CommandInvalidStateException("No selections");
-               }
-
-               BetterBlockPos betterBlockPos = selections2[0].min();
-               CompositeSchematic compositeSchematic = new CompositeSchematic(0, 0, 0);
-
-               for (ISelection selection : selections2) {
-                  BetterBlockPos betterBlockPos2 = selection.min();
-                  betterBlockPos = new BetterBlockPos(
-                     Math.min(betterBlockPos.x2, betterBlockPos2.x2),
-                     Math.min(betterBlockPos.y2, betterBlockPos2.y2),
-                     Math.min(betterBlockPos.z2, betterBlockPos2.z2)
-                  );
-               }
-
-               for (ISelection selection2 : selections2) {
-                  C_93816630 size = selection2.size();
-                  BetterBlockPos betterBlockPos3 = selection2.min();
-                  C_08529626 axis2 = axis;
-                  UnaryOperator<ISchematic> unaryOperator = obj -> {
-                     int n = ((ISchematic)obj).widthX();
-                     int n2 = ((ISchematic)obj).heightY();
-                     int n3 = ((ISchematic)obj).lengthZ();
-                     switch (byName) {
-                        case WALLS:
-                           return new WallsSchematic((ISchematic)obj);
-                        case SHELL:
-                           return new ShellSchematic((ISchematic)obj);
-                        case SPHERE:
-                           return MaskSchematic.create((ISchematic)obj, new SphereMask(n, n2, n3, true).compute());
-                        case HSPHERE:
-                           return MaskSchematic.create((ISchematic)obj, new SphereMask(n, n2, n3, false).compute());
-                        case CYLINDER:
-                           return MaskSchematic.create((ISchematic)obj, new CylinderMask(n, n2, n3, true, axis2).compute());
-                        case HCYLINDER:
-                           return MaskSchematic.create((ISchematic)obj, new CylinderMask(n, n2, n3, false, axis2).compute());
-                        case CLEARAREA:
-                        default:
-                           return obj;
-                        case REPLACE:
-                           return new ReplaceSchematic((ISchematic)obj, blockOptionalMetaLookup);
-                     }
-                  };
-                  compositeSchematic.put(
-                     unaryOperator.apply(new FillSchematic(size.m_32364273(), size.m_62825721(), size.m_23514936(), blockOptionalMeta)),
-                     betterBlockPos3.x2 - betterBlockPos.x2,
-                     betterBlockPos3.y2 - betterBlockPos.y2,
-                     betterBlockPos3.z2 - betterBlockPos.z2
-                  );
-               }
-
-               this.baritone.getBuilderProcess().build2("Fill", compositeSchematic, betterBlockPos);
-               this.logDirect2("Filling now");
-            } else if (byName == SelCommand.Action.COPY) {
-               BetterBlockPos betterBlockPos4 = this.ctx.viewerPos();
-               BetterBlockPos betterBlockPos5 = argConsumer.hasAny()
-                  ? (BetterBlockPos)argConsumer.getDatatypePost(RelativeBlockPos.INSTANCE, betterBlockPos4)
-                  : betterBlockPos4;
-               argConsumer.requireMax(0);
-               ISelection[] selections3 = this.manager.getSelections();
-               if (selections3.length < 1) {
-                  throw new CommandInvalidStateException("No selections");
-               }
-
-               BlockStateInterface blockStateInterface = new BlockStateInterface(this.ctx);
-               BetterBlockPos betterBlockPos6 = selections3[0].min();
-               CompositeSchematic compositeSchematic2 = new CompositeSchematic(0, 0, 0);
-
-               for (ISelection selection3 : selections3) {
-                  BetterBlockPos betterBlockPos7 = selection3.min();
-                  betterBlockPos6 = new BetterBlockPos(
-                     Math.min(betterBlockPos6.x2, betterBlockPos7.x2),
-                     Math.min(betterBlockPos6.y2, betterBlockPos7.y2),
-                     Math.min(betterBlockPos6.z2, betterBlockPos7.z2)
-                  );
-               }
-
-               for (ISelection selection4 : selections3) {
-                  C_93816630 size2 = selection4.size();
-                  BetterBlockPos betterBlockPos8 = selection4.min();
-                  C_15815210[][][] statesArrs = new C_15815210[size2.m_32364273()][size2.m_23514936()][size2.m_62825721()];
-
-                  for (int j = 0; j < size2.m_32364273(); j++) {
-                     for (int k = 0; k < size2.m_62825721(); k++) {
-                        for (int m = 0; m < size2.m_23514936(); m++) {
-                           statesArrs[j][m][k] = blockStateInterface.get0(betterBlockPos8.x2 + j, betterBlockPos8.y2 + k, betterBlockPos8.z2 + m);
-                        }
-                     }
-                  }
-
-                  compositeSchematic2.put(
-                     new SelCommand.DefaultStaticSchematic(this, statesArrs, size2),
-                     betterBlockPos8.x2 - betterBlockPos6.x2,
-                     betterBlockPos8.y2 - betterBlockPos6.y2,
-                     betterBlockPos8.z2 - betterBlockPos6.z2
-                  );
-               }
-
-               this.clipboard = compositeSchematic2;
-               this.clipboardOffset = betterBlockPos6.m_28074946(betterBlockPos5);
-               this.logDirect2("Selection copied");
-            } else if (byName == SelCommand.Action.PASTE) {
-               BetterBlockPos betterBlockPos9 = this.ctx.viewerPos();
-               BetterBlockPos betterBlockPos10 = argConsumer.hasAny()
-                  ? (BetterBlockPos)argConsumer.getDatatypePost(RelativeBlockPos.INSTANCE, betterBlockPos9)
-                  : betterBlockPos9;
-               argConsumer.requireMax(0);
-               if (this.clipboard == null) {
-                  throw new CommandInvalidStateException("You need to copy a selection first");
-               }
-
-               this.baritone.getBuilderProcess().build2("Fill", this.clipboard, betterBlockPos10.m_77833549(this.clipboardOffset));
-               this.logDirect2("Building now");
-            } else if (byName == SelCommand.Action.EXPAND || byName == SelCommand.Action.CONTRACT || byName == SelCommand.Action.SHIFT) {
-               argConsumer.requireExactly(3);
-               SelTransformTarget byName2 = SelTransformTarget.getByName(argConsumer.getString());
-               if (byName2 == null) {
-                  throw new CommandInvalidStateException("Invalid transform type");
-               }
-
-               C_28786548 datatypeFor = (C_28786548)argConsumer.getDatatypeFor(ForEnumFacing.INSTANCE);
-               int as = (Integer)argConsumer.getAs(Integer.class);
-               ISelection[] selections4 = this.manager.getSelections();
-               if (selections4.length < 1) {
-                  throw new CommandInvalidStateException("No selections found");
-               }
-
-               selections4 = byName2.transform(selections4);
-
-               for (ISelection selection5 : selections4) {
-                  if (byName == SelCommand.Action.EXPAND) {
-                     this.manager.expand(selection5, datatypeFor, as);
-                  } else if (byName == SelCommand.Action.CONTRACT) {
-                     this.manager.contract(selection5, datatypeFor, as);
-                  } else {
-                     this.manager.shift(selection5, datatypeFor, as);
-                  }
-               }
-
-               this.logDirect2(String.format("Transformed %d selections", selections4.length));
-            }
-         } else {
-            if (byName == SelCommand.Action.POS2 && this.pos1 == null) {
-               throw new CommandInvalidStateException("Set pos1 first before using pos2");
-            }
-
-            BetterBlockPos betterBlockPos11 = this.ctx.viewerPos();
-            BetterBlockPos betterBlockPos12 = argConsumer.hasAny()
-               ? (BetterBlockPos)argConsumer.getDatatypePost(RelativeBlockPos.INSTANCE, betterBlockPos11)
-               : betterBlockPos11;
+      if (byName != SelCommand.Action.POS1 && byName != SelCommand.Action.POS2) {
+         if (byName == SelCommand.Action.CLEAR) {
             argConsumer.requireMax(0);
-            if (byName == SelCommand.Action.POS1) {
-               this.pos1 = betterBlockPos12;
-               this.logDirect2("Position 1 has been set");
-            } else {
-               this.manager.addSelection(this.pos1, betterBlockPos12);
+            this.pos1 = null;
+            this.logDirect2(String.format("Removed %d selections", this.manager.removeAllSelections().length));
+         } else if (byName == SelCommand.Action.UNDO) {
+            argConsumer.requireMax(0);
+            if (this.pos1 != null) {
                this.pos1 = null;
-               this.logDirect2("Selection added");
+               this.logDirect2("Undid pos1");
+            } else {
+               ISelection[] selections = this.manager.getSelections();
+               if (selections.length < 1) {
+                  throw new CommandInvalidStateException("Nothing to undo!");
+               }
+
+               this.pos1 = this.manager.removeSelection(selections[selections.length - 1]).pos1();
+               this.logDirect2("Undid pos2");
             }
+         } else if (byName.isFillAction()) {
+            BlockOptionalMeta blockOptionalMeta = byName == SelCommand.Action.CLEARAREA
+               ? new BlockOptionalMeta(Blocks.AIR)
+               : (BlockOptionalMeta)argConsumer.getDatatypeFor(ForBlockOptionalMeta.INSTANCE);
+            BlockOptionalMetaLookup blockOptionalMetaLookup;
+            Axis axis;
+            if (byName != SelCommand.Action.REPLACE) {
+               if (byName != SelCommand.Action.CYLINDER && byName != SelCommand.Action.HCYLINDER) {
+                  argConsumer.requireMax(0);
+                  blockOptionalMetaLookup = null;
+                  axis = null;
+               } else {
+                  argConsumer.requireMax(1);
+                  axis = argConsumer.hasAny() ? (Axis)argConsumer.getDatatypeFor(ForAxis.INSTANCE) : Axis.Y;
+                  blockOptionalMetaLookup = null;
+               }
+            } else {
+               argConsumer.requireMin(1);
+               ArrayList list = new ArrayList();
+               list.add(blockOptionalMeta);
+
+               while (argConsumer.has(2)) {
+                  list.add(argConsumer.getDatatypeFor(ForBlockOptionalMeta.INSTANCE));
+               }
+
+               blockOptionalMeta = (BlockOptionalMeta)argConsumer.getDatatypeFor(ForBlockOptionalMeta.INSTANCE);
+               blockOptionalMetaLookup = new BlockOptionalMetaLookup((BlockOptionalMeta[])list.toArray(new BlockOptionalMeta[0]));
+               axis = null;
+            }
+
+            ISelection[] selections2 = this.manager.getSelections();
+            if (selections2.length == 0) {
+               throw new CommandInvalidStateException("No selections");
+            }
+
+            BetterBlockPos betterBlockPos = selections2[0].min();
+            CompositeSchematic compositeSchematic = new CompositeSchematic(0, 0, 0);
+
+            for (ISelection selection : selections2) {
+               BetterBlockPos betterBlockPos2 = selection.min();
+               betterBlockPos = new BetterBlockPos(
+                  Math.min(betterBlockPos.x2, betterBlockPos2.x2),
+                  Math.min(betterBlockPos.y2, betterBlockPos2.y2),
+                  Math.min(betterBlockPos.z2, betterBlockPos2.z2)
+               );
+            }
+
+            for (ISelection selection2 : selections2) {
+               Vec3i size = selection2.size();
+               BetterBlockPos betterBlockPos3 = selection2.min();
+               Axis axis2 = axis;
+               BlockOptionalMetaLookup blockOptionalMetaLookup2 = blockOptionalMetaLookup;
+               UnaryOperator unaryOperator = obj -> {
+                  int n = ((ISchematic)obj).widthX();
+                  int n2 = ((ISchematic)obj).heightY();
+                  int n3 = ((ISchematic)obj).lengthZ();
+                  switch (byName) {
+                     case WALLS:
+                        return new WallsSchematic((ISchematic)obj);
+                     case SHELL:
+                        return new ShellSchematic((ISchematic)obj);
+                     case REPLACE:
+                        return new ReplaceSchematic((ISchematic)obj, blockOptionalMetaLookup2);
+                     case SPHERE:
+                        return MaskSchematic.create((ISchematic)obj, new SphereMask(n, n2, n3, true).compute());
+                     case HSPHERE:
+                        return MaskSchematic.create((ISchematic)obj, new SphereMask(n, n2, n3, false).compute());
+                     case CYLINDER:
+                        return MaskSchematic.create((ISchematic)obj, new CylinderMask(n, n2, n3, true, axis2).compute());
+                     case HCYLINDER:
+                        return MaskSchematic.create((ISchematic)obj, new CylinderMask(n, n2, n3, false, axis2).compute());
+                     default:
+                        return obj;
+                  }
+               };
+               compositeSchematic.put(
+                  (ISchematic)unaryOperator.apply(new FillSchematic(size.getX(), size.getY(), size.getZ(), blockOptionalMeta)),
+                  betterBlockPos3.x2 - betterBlockPos.x2,
+                  betterBlockPos3.y2 - betterBlockPos.y2,
+                  betterBlockPos3.z2 - betterBlockPos.z2
+               );
+            }
+
+            this.baritone.getBuilderProcess().build2("Fill", compositeSchematic, betterBlockPos);
+            this.logDirect2("Filling now");
+         } else if (byName == SelCommand.Action.COPY) {
+            BetterBlockPos betterBlockPos4 = this.ctx.viewerPos();
+            BetterBlockPos betterBlockPos5 = argConsumer.hasAny()
+               ? (BetterBlockPos)argConsumer.getDatatypePost(RelativeBlockPos.INSTANCE, betterBlockPos4)
+               : betterBlockPos4;
+            argConsumer.requireMax(0);
+            ISelection[] selections3 = this.manager.getSelections();
+            if (selections3.length < 1) {
+               throw new CommandInvalidStateException("No selections");
+            }
+
+            BlockStateInterface blockStateInterface = new BlockStateInterface(this.ctx);
+            BetterBlockPos betterBlockPos6 = selections3[0].min();
+            CompositeSchematic compositeSchematic2 = new CompositeSchematic(0, 0, 0);
+
+            for (ISelection selection3 : selections3) {
+               BetterBlockPos betterBlockPos7 = selection3.min();
+               betterBlockPos6 = new BetterBlockPos(
+                  Math.min(betterBlockPos6.x2, betterBlockPos7.x2),
+                  Math.min(betterBlockPos6.y2, betterBlockPos7.y2),
+                  Math.min(betterBlockPos6.z2, betterBlockPos7.z2)
+               );
+            }
+
+            for (ISelection selection4 : selections3) {
+               Vec3i size2 = selection4.size();
+               BetterBlockPos betterBlockPos8 = selection4.min();
+               BlockState[][][] statesArrs = new BlockState[size2.getX()][size2.getZ()][size2.getY()];
+
+               for (int j = 0; j < size2.getX(); j++) {
+                  for (int k = 0; k < size2.getY(); k++) {
+                     for (int m = 0; m < size2.getZ(); m++) {
+                        statesArrs[j][m][k] = blockStateInterface.get0(betterBlockPos8.x2 + j, betterBlockPos8.y2 + k, betterBlockPos8.z2 + m);
+                     }
+                  }
+               }
+
+               compositeSchematic2.put(
+                  new SelCommand.DefaultStaticSchematic(this, statesArrs, size2),
+                  betterBlockPos8.x2 - betterBlockPos6.x2,
+                  betterBlockPos8.y2 - betterBlockPos6.y2,
+                  betterBlockPos8.z2 - betterBlockPos6.z2
+               );
+            }
+
+            this.clipboard = compositeSchematic2;
+            this.clipboardOffset = betterBlockPos6.subtract(betterBlockPos5);
+            this.logDirect2("Selection copied");
+         } else if (byName == SelCommand.Action.PASTE) {
+            BetterBlockPos betterBlockPos9 = this.ctx.viewerPos();
+            BetterBlockPos betterBlockPos10 = argConsumer.hasAny()
+               ? (BetterBlockPos)argConsumer.getDatatypePost(RelativeBlockPos.INSTANCE, betterBlockPos9)
+               : betterBlockPos9;
+            argConsumer.requireMax(0);
+            if (this.clipboard == null) {
+               throw new CommandInvalidStateException("You need to copy a selection first");
+            }
+
+            this.baritone.getBuilderProcess().build2("Fill", this.clipboard, betterBlockPos10.add(this.clipboardOffset));
+            this.logDirect2("Building now");
+         } else if (byName == SelCommand.Action.EXPAND || byName == SelCommand.Action.CONTRACT || byName == SelCommand.Action.SHIFT) {
+            argConsumer.requireExactly(3);
+            SelTransformTarget byName2 = SelTransformTarget.getByName(argConsumer.getString());
+            if (byName2 == null) {
+               throw new CommandInvalidStateException("Invalid transform type");
+            }
+
+            Direction datatypeFor = (Direction)argConsumer.getDatatypeFor(ForEnumFacing.INSTANCE);
+            int as = (Integer)argConsumer.getAs(Integer.class);
+            ISelection[] selections4 = this.manager.getSelections();
+            if (selections4.length < 1) {
+               throw new CommandInvalidStateException("No selections found");
+            }
+
+            selections4 = byName2.transform(selections4);
+
+            for (ISelection selection5 : selections4) {
+               if (byName == SelCommand.Action.EXPAND) {
+                  this.manager.expand(selection5, datatypeFor, as);
+               } else if (byName == SelCommand.Action.CONTRACT) {
+                  this.manager.contract(selection5, datatypeFor, as);
+               } else {
+                  this.manager.shift(selection5, datatypeFor, as);
+               }
+            }
+
+            this.logDirect2(String.format("Transformed %d selections", selections4.length));
+         }
+      } else {
+         if (byName == SelCommand.Action.POS2 && this.pos1 == null) {
+            throw new CommandInvalidStateException("Set pos1 first before using pos2");
+         }
+
+         BetterBlockPos betterBlockPos11 = this.ctx.viewerPos();
+         BetterBlockPos betterBlockPos12 = argConsumer.hasAny()
+            ? (BetterBlockPos)argConsumer.getDatatypePost(RelativeBlockPos.INSTANCE, betterBlockPos11)
+            : betterBlockPos11;
+         argConsumer.requireMax(0);
+         if (byName == SelCommand.Action.POS1) {
+            this.pos1 = betterBlockPos12;
+            this.logDirect2("Position 1 has been set");
+         } else {
+            this.manager.addSelection(this.pos1, betterBlockPos12);
+            this.pos1 = null;
+            this.logDirect2("Selection added");
          }
       }
    }
@@ -363,7 +363,7 @@ public class SelCommand extends Command {
       baritone2.getGameEventHandler().registerEventListener(new SelCommand.DefaultAbstractGameEventListener(this));
    }
 
-   public static enum Action {
+   public enum Action {
       POS1(new String[]{"pos1", "p1", "1"}),
       POS2(new String[]{"pos2", "p2", "2"}),
       CLEAR(new String[]{"clear", "c"}),
@@ -398,16 +398,16 @@ public class SelCommand extends Command {
       }
 
       public static String[] getAllNames() {
-         HashSet<String> set = new HashSet();
+         HashSet set = new HashSet();
 
          for (SelCommand.Action action : values()) {
             set.addAll(Arrays.asList(action.names));
          }
 
-         return set.toArray(new String[0]);
+         return (String[])set.toArray(new String[0]);
       }
 
-      private Action(String[] strings) {
+      Action(String[] strings) {
          this.names = strings;
       }
 
@@ -435,7 +435,7 @@ public class SelCommand extends Command {
             float value3 = (Float)Baritone.settings().selectionLineWidth.value;
             boolean value4 = (Boolean)Baritone.settings().renderSelectionIgnoreDepth.value;
             IRenderer.startLines(value, value2, value3, value4);
-            IRenderer.emitAABB(new C_82690114(SelCommand.getPos1(this.parent), SelCommand.getPos1(this.parent).m_78204897(1, 1, 1)));
+            IRenderer.emitAABB(new Box(SelCommand.getPos1(this.parent), SelCommand.getPos1(this.parent).add(1, 1, 1)));
             IRenderer.endLines(value4);
          }
       }
@@ -446,18 +446,18 @@ public class SelCommand extends Command {
    }
 
    public static class DefaultStaticSchematic extends StaticSchematic {
-      public final C_15815210[][][] blocks;
-      public final C_93816630 size;
+      public final BlockState[][][] blocks;
+      public final Vec3i size;
       public final SelCommand parent;
 
-      public DefaultStaticSchematic(SelCommand selCommand, C_15815210[][][] statesArrs, C_93816630 vec) {
+      public DefaultStaticSchematic(SelCommand selCommand, BlockState[][][] statesArrs, Vec3i vec) {
          this.parent = selCommand;
          this.blocks = statesArrs;
          this.size = vec;
          this.states = this.blocks;
-         this.x = this.size.m_32364273();
-         this.y = this.size.m_62825721();
-         this.z = this.size.m_23514936();
+         this.x = this.size.getX();
+         this.y = this.size.getY();
+         this.z = this.size.getZ();
       }
    }
 }

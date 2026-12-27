@@ -1,22 +1,22 @@
 package net.augustus.utils.simulation;
 
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Vec3d;
 
 public class EntityMotionSnapshot {
-   public C_94584382 prevPrevPos;
-   public C_94584382 currentPos;
+   public Vec3d prevPrevPos;
+   public Vec3d currentPos;
    public float prevRotationYawHead;
-   public C_94584382 prevPos;
+   public Vec3d prevPos;
    public boolean sneaking;
    public boolean onGround;
 
-   public EntityMotionSnapshot(C_74425583 entity) {
-      this.currentPos = (C_94584382)entity.positionHistory.getFromEnd(0);
-      this.prevPos = (C_94584382)entity.positionHistory.getFromEnd(1);
-      this.prevPrevPos = (C_94584382)entity.positionHistory.getFromEnd(2);
-      this.onGround = entity.f_47825615;
-      this.sneaking = entity.m_40164672();
-      this.prevRotationYawHead = entity.f_28781883;
+   public EntityMotionSnapshot(LivingEntity entity) {
+      this.currentPos = (Vec3d)entity.positionHistory.getFromEnd(0);
+      this.prevPos = (Vec3d)entity.positionHistory.getFromEnd(1);
+      this.prevPrevPos = (Vec3d)entity.positionHistory.getFromEnd(2);
+      this.onGround = entity.onGround;
+      this.sneaking = entity.isSneaking();
+      this.prevRotationYawHead = entity.lastHeadYaw;
    }
 }

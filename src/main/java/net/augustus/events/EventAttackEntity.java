@@ -3,14 +3,14 @@ package net.augustus.events;
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import de.florianmichael.dietrichevents2.StateTypes;
 import net.augustus.events.listeners.AttackEntityListener;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class EventAttackEntity extends AbstractEvent<AttackEntityListener> {
    public static final int ID = 1;
    private StateTypes state;
-   private C_42232651 target;
+   private Entity target;
 
-   public C_42232651 getTarget() {
+   public Entity getTarget() {
       return this.target;
    }
 
@@ -22,11 +22,11 @@ public class EventAttackEntity extends AbstractEvent<AttackEntityListener> {
       }
    }
 
-   public static void reset(EventAttackEntity event, C_42232651 entity, StateTypes stateTypes) {
+   public static void reset(EventAttackEntity event, Entity entity, StateTypes stateTypes) {
       event.reset(entity, stateTypes);
    }
 
-   private void reset(C_42232651 entity, StateTypes stateTypes) {
+   private void reset(Entity entity, StateTypes stateTypes) {
       this.state = stateTypes;
       this.target = entity;
    }

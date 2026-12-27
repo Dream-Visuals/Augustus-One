@@ -3,7 +3,6 @@ package net.augustus.modules.misc;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
-import fr.augustusfabric.added.BoxStatics;
 import java.awt.Color;
 import java.awt.FileDialog;
 import java.awt.Frame;
@@ -29,10 +28,10 @@ import net.augustus.utils.rotation.EntityBoundsUtil;
 import net.augustus.utils.rotation.HitboxAngleUtil;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.PlayerTickSnapshot;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.opengl.GL11;
 
 public class RotationRenderer extends Module implements RenderListener, TickListener {
@@ -42,7 +41,7 @@ public class RotationRenderer extends Module implements RenderListener, TickList
    private ArrayList targetPositions = new ArrayList();
    public ArrayList recordedRotations = new ArrayList();
    public double playbackIndex = 0.0;
-   private C_94584382 originOffset;
+   private Vec3d originOffset;
    private long lastRenderTimeMs;
    private int lastFlooredTickIndex = 0;
 
@@ -58,7 +57,7 @@ public class RotationRenderer extends Module implements RenderListener, TickList
 
    @Override
    public void onEnable() {
-      if (mc.f_26407825 == null) {
+      if (mc.world == null) {
          this.toggle();
       } else {
          FileDialog fileDialog = new FileDialog((Frame)null);
@@ -71,19 +70,19 @@ public class RotationRenderer extends Module implements RenderListener, TickList
             this.targetPositions.clear();
             JsonArray array = this.loadRecordingJson(file);
             Gson gson = new Gson();
-            ArrayList<RecordedTickFrame> list = new ArrayList();
+            ArrayList list = new ArrayList();
 
             for (int i = 0; i < array.size(); i++) {
                list.add(gson.fromJson(array.get(i).getAsJsonObject(), RecordedTickFrame.class));
             }
 
-            for (RecordedTickFrame recordedTickFrame : list) {
+            for (RecordedTickFrame recordedTickFrame : (Iterable<RecordedTickFrame>)(Iterable)list) {
                this.recordedRotations.add(new double[]{recordedTickFrame.yaw, recordedTickFrame.pitch});
-               this.playerPositions.add(new C_94584382(recordedTickFrame.playerX, recordedTickFrame.playerY, recordedTickFrame.playerZ));
-               this.targetPositions.add(new C_94584382(recordedTickFrame.targetX, recordedTickFrame.targetY, recordedTickFrame.targetZ));
+               this.playerPositions.add(new Vec3d(recordedTickFrame.playerX, recordedTickFrame.playerY, recordedTickFrame.playerZ));
+               this.targetPositions.add(new Vec3d(recordedTickFrame.targetX, recordedTickFrame.targetY, recordedTickFrame.targetZ));
             }
 
-            this.originOffset = ((C_94584382)this.targetPositions.get(0)).m_88858529(0.0, -100.0, 0.0);
+            this.originOffset = ((Vec3d)this.targetPositions.get(0)).add(0.0, -100.0, 0.0);
             this.playbackIndex = 0.0;
             this.sendChatMessage("Loaded " + this.recordedRotations.size() + " ticks!");
          } catch (Throwable e) {
@@ -95,7 +94,7 @@ public class RotationRenderer extends Module implements RenderListener, TickList
 
    private JsonArray loadRecordingJson(File file) throws IOException {
       byte[] bytes = RotationRecorder.decompressData(Files.readAllBytes(file.toPath()));
-      return new JsonParser().parse(new String(bytes, StandardCharsets.UTF_8)).getAsJsonArray();
+      return JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonArray();
    }
 
    @Override
@@ -113,19 +112,19 @@ public class RotationRenderer extends Module implements RenderListener, TickList
 
    @Override
    public void onEarlyTick() {
-      if (mc.f_70816363 != null) {
-         mc.f_28396371.f_35148123 = 0.0;
+      if (mc.screen != null) {
+         mc.player.velocityY = 0.0;
       } else {
-         mc.f_58088711.f_15607202.setPressed(false);
-         mc.f_58088711.f_46759128.setPressed(false);
-         mc.f_58088711.f_20678369.setPressed(false);
-         mc.f_58088711.f_25268871.setPressed(false);
-         mc.f_58088711.f_89071996.setPressed(false);
-         mc.f_58088711.f_94470987.setPressed(false);
-         double d = mc.f_28396371.f_80130373 + 90.0F;
+         mc.options.forwardKey.setPressed(false);
+         mc.options.backKey.setPressed(false);
+         mc.options.leftKey.setPressed(false);
+         mc.options.rightKey.setPressed(false);
+         mc.options.sneakKey.setPressed(false);
+         mc.options.jumpKey.setPressed(false);
+         double d = mc.player.yaw + 90.0F;
          boolean flag = false;
-         boolean isKeyDown = KeyboardInputUtil.isKeyDown(mc.f_58088711.f_15607202.m_31350030());
-         boolean isKeyDown2 = KeyboardInputUtil.isKeyDown(mc.f_58088711.f_46759128.m_31350030());
+         boolean isKeyDown = KeyboardInputUtil.isKeyDown(mc.options.forwardKey.getKeyCode());
+         boolean isKeyDown2 = KeyboardInputUtil.isKeyDown(mc.options.backKey.getKeyCode());
          if (isKeyDown) {
             flag = true;
          }
@@ -135,7 +134,7 @@ public class RotationRenderer extends Module implements RenderListener, TickList
             flag = true;
          }
 
-         if (KeyboardInputUtil.isKeyDown(mc.f_58088711.f_20678369.m_31350030())) {
+         if (KeyboardInputUtil.isKeyDown(mc.options.leftKey.getKeyCode())) {
             if (!isKeyDown2) {
                d -= isKeyDown ? 45.0 : 90.0;
             } else {
@@ -145,7 +144,7 @@ public class RotationRenderer extends Module implements RenderListener, TickList
             flag = true;
          }
 
-         if (KeyboardInputUtil.isKeyDown(mc.f_58088711.f_25268871.m_31350030())) {
+         if (KeyboardInputUtil.isKeyDown(mc.options.rightKey.getKeyCode())) {
             if (!isKeyDown2) {
                d += isKeyDown ? 45.0 : 90.0;
             } else {
@@ -155,23 +154,23 @@ public class RotationRenderer extends Module implements RenderListener, TickList
             flag = true;
          }
 
-         mc.f_28396371.f_35148123 = 0.0;
-         if (KeyboardInputUtil.isKeyDown(mc.f_58088711.f_89071996.m_31350030())) {
-            mc.f_28396371.f_35148123 -= 0.05;
+         mc.player.velocityY = 0.0;
+         if (KeyboardInputUtil.isKeyDown(mc.options.sneakKey.getKeyCode())) {
+            mc.player.velocityY -= 0.05;
          }
 
-         if (KeyboardInputUtil.isKeyDown(mc.f_58088711.f_94470987.m_31350030())) {
-            mc.f_28396371.f_35148123 += 0.05;
+         if (KeyboardInputUtil.isKeyDown(mc.options.jumpKey.getKeyCode())) {
+            mc.player.velocityY += 0.05;
          }
 
          if (flag) {
             double d2 = Math.cos(Math.toRadians(d)) * 0.8944271909999159 / 10.0;
             double d3 = Math.sin(Math.toRadians(d)) * 0.8944271909999159 / 10.0;
-            mc.f_28396371.f_24826402 = d2;
-            mc.f_28396371.f_21201587 = d3;
+            mc.player.velocityX = d2;
+            mc.player.velocityZ = d3;
          } else {
-            mc.f_28396371.f_24826402 = 0.0;
-            mc.f_28396371.f_21201587 = 0.0;
+            mc.player.velocityX = 0.0;
+            mc.player.velocityZ = 0.0;
          }
       }
    }
@@ -187,14 +186,16 @@ public class RotationRenderer extends Module implements RenderListener, TickList
          this.playbackIndex = this.playbackIndex + (currentTimeMs - this.lastRenderTimeMs) / 200.0;
       }
 
-      this.playbackIndex = C_45510667.m_07556073(this.playbackIndex, 0.0, this.playerPositions.size() - 1);
+      this.playbackIndex = MathHelper.clamp(this.playbackIndex, 0.0, this.playerPositions.size() - 1);
       boolean flag = this.lastFlooredTickIndex != Math.floor(this.playbackIndex);
       this.lastFlooredTickIndex = (int)Math.floor(this.playbackIndex);
       this.lastRenderTimeMs = currentTimeMs;
       RenderUtil.begin3DRender();
       GL11.glPushMatrix();
-      GL11.glTranslated(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
-      C_37925375.m_64365553(0.0F, 0.0F, 0.0F, 1.0F);
+      GL11.glTranslated(
+         -mc.getEntityRenderDispatcher().getRenderPosX(), -mc.getEntityRenderDispatcher().getRenderPosY(), -mc.getEntityRenderDispatcher().getRenderPosZ()
+      );
+      GlStateManager.color4f(0.0F, 0.0F, 0.0F, 1.0F);
       GL11.glBegin(7);
       GL11.glVertex3d(-100.0, 90.0, -100.0);
       GL11.glVertex3d(-100.0, 90.0, 100.0);
@@ -203,14 +204,14 @@ public class RotationRenderer extends Module implements RenderListener, TickList
       GL11.glEnd();
       int n = 0;
 
-      for (int i = Math.max((int)this.playbackIndex - 10, 0); i < Math.min(Math.ceil(this.playbackIndex) - 1.0, (double)this.recordedRotations.size()); i++) {
+      for (int i = Math.max((int)this.playbackIndex - 10, 0); i < Math.min(Math.ceil(this.playbackIndex) - 1.0, this.recordedRotations.size()); i++) {
          double[] doubles = (double[])this.recordedRotations.get(i);
-         C_94584382 lookVector = RotationUtil.getLookVector((float)doubles[1], (float)doubles[0]);
-         C_94584382 vec = ((C_94584382)this.playerPositions.get(i)).m_70240096(this.originOffset).m_88858529(0.0, 1.62, 0.0);
-         C_94584382 vec2 = ((C_94584382)this.targetPositions.get(i)).m_70240096(this.originOffset);
-         C_94584382 vec3 = vec.m_88217972(lookVector.scale(6.0));
-         C_94584382 vec4 = vec.m_88217972(lookVector.scale(0.1));
-         C_82690114 box = EntityBoundsUtil.createPlayerBoundingBox(vec2, true);
+         Vec3d lookVector = RotationUtil.getLookVector((float)doubles[1], (float)doubles[0]);
+         Vec3d vec = ((Vec3d)this.playerPositions.get(i)).subtract(this.originOffset).add(0.0, 1.62, 0.0);
+         Vec3d vec2 = ((Vec3d)this.targetPositions.get(i)).subtract(this.originOffset);
+         Vec3d vec3 = vec.add(lookVector.scale(6.0));
+         Vec3d vec4 = vec.add(lookVector.scale(0.1));
+         Box box = EntityBoundsUtil.createPlayerBoundingBox(vec2, true);
          float f2 = n / 20.0F;
          if (n >= 18) {
             f2 *= 0.1F;
@@ -224,30 +225,30 @@ public class RotationRenderer extends Module implements RenderListener, TickList
             f2 *= 0.01F;
          }
 
-         C_37925375.m_64365553(1.0F, 1.0F, 1.0F, f2);
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, f2);
          GL11.glBegin(3);
-         GL11.glVertex3d(vec.f_96140729, vec.f_95060918, vec.f_88390642);
-         GL11.glVertex3d(vec3.f_96140729, vec3.f_95060918, vec3.f_88390642);
+         GL11.glVertex3d(vec.x, vec.y, vec.z);
+         GL11.glVertex3d(vec3.x, vec3.y, vec3.z);
          GL11.glEnd();
-         C_37925375.m_64365553(1.0F, 0.0F, 0.0F, f2);
+         GlStateManager.color4f(1.0F, 0.0F, 0.0F, f2);
          GL11.glBegin(3);
-         GL11.glVertex3d(vec.f_96140729, vec.f_95060918, vec.f_88390642);
-         GL11.glVertex3d(vec4.f_96140729, vec4.f_95060918, vec4.f_88390642);
+         GL11.glVertex3d(vec.x, vec.y, vec.z);
+         GL11.glVertex3d(vec4.x, vec4.y, vec4.z);
          GL11.glEnd();
-         C_37925375.m_64365553(1.0F, 1.0F, 1.0F, f2);
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, f2);
          RenderUtil.drawOutlinedBoundingBox(box);
          n++;
       }
 
-      int n2 = C_45510667.m_42950628((int)(Math.ceil(this.playbackIndex) - 1.0), 0, this.recordedRotations.size());
-      int n3 = (int)Math.min(Math.ceil(this.playbackIndex), (double)this.recordedRotations.size());
+      int n2 = MathHelper.clamp((int)(Math.ceil(this.playbackIndex) - 1.0), 0, this.recordedRotations.size());
+      int n3 = (int)Math.min(Math.ceil(this.playbackIndex), this.recordedRotations.size());
       double d = this.playbackIndex % 1.0;
-      C_94584382 vec5 = ((C_94584382)this.targetPositions.get(n2)).lerp((C_94584382)this.targetPositions.get(n3), d).m_70240096(this.originOffset);
-      C_82690114 box2 = EntityBoundsUtil.createPlayerBoundingBox(vec5, true);
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-      RenderUtil.drawOutlinedBoundingBox(BoxStatics.fromCenter(vec5.m_88858529(0.0, 1.62, 0.0), 0.05));
-      C_37925375.m_64365553(0.0F, 1.0F, 0.0F, 1.0F);
-      RenderUtil.drawOutlinedBoundingBox(BoxStatics.fromCenter(vec5.m_88858529(0.0, 1.62, 0.0), 0.4));
+      Vec3d vec5 = ((Vec3d)this.targetPositions.get(n2)).lerp((Vec3d)this.targetPositions.get(n3), d).subtract(this.originOffset);
+      Box box2 = EntityBoundsUtil.createPlayerBoundingBox(vec5, true);
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+      RenderUtil.drawOutlinedBoundingBox(Box.fromCenter(vec5.add(0.0, 1.62, 0.0), 0.05));
+      GlStateManager.color4f(0.0F, 1.0F, 0.0F, 1.0F);
+      RenderUtil.drawOutlinedBoundingBox(Box.fromCenter(vec5.add(0.0, 1.62, 0.0), 0.4));
       double[] doubles2 = (double[])this.recordedRotations.get(n2);
       double[] doubles3 = (double[])this.recordedRotations.get(n3);
       double[] doubles4 = null;
@@ -258,7 +259,7 @@ public class RotationRenderer extends Module implements RenderListener, TickList
          double[] doubles5 = (double[])this.recordedRotations.get(j);
          if (doubles4 != null) {
             double shortestSignedAngleDelta = EntityBoundsUtil.getShortestSignedAngleDelta(
-               C_45510667.m_26112402(doubles4[0]), C_45510667.m_26112402(doubles5[0])
+               MathHelper.wrapDegrees(doubles4[0]), MathHelper.wrapDegrees(doubles5[0])
             );
             if (Math.abs(shortestSignedAngleDelta) <= 0.15) {
                d3 = doubles5[0];
@@ -266,7 +267,7 @@ public class RotationRenderer extends Module implements RenderListener, TickList
             }
 
             if (Double.isFinite(d2) && Math.signum(d2) != Math.signum(shortestSignedAngleDelta)) {
-               d3 = C_45510667.m_26112402(doubles5[0] + d2 / (shortestSignedAngleDelta - d2) * shortestSignedAngleDelta);
+               d3 = MathHelper.wrapDegrees(doubles5[0] + d2 / (shortestSignedAngleDelta - d2) * shortestSignedAngleDelta);
                break;
             }
 
@@ -279,24 +280,24 @@ public class RotationRenderer extends Module implements RenderListener, TickList
       BoundedHistoryList boundedHistoryList = new BoundedHistoryList(10);
       BoundedHistoryList boundedHistoryList2 = new BoundedHistoryList(10);
 
-      for (int k = Math.max((int)this.playbackIndex - 10, 0); k < Math.min(Math.ceil(this.playbackIndex) - 1.0, (double)this.playerPositions.size()); k++) {
-         boundedHistoryList.add(new PlayerTickSnapshot((C_94584382)this.playerPositions.get(k), k));
+      for (int k = Math.max((int)this.playbackIndex - 10, 0); k < Math.min(Math.ceil(this.playbackIndex) - 1.0, this.playerPositions.size()); k++) {
+         boundedHistoryList.add(new PlayerTickSnapshot((Vec3d)this.playerPositions.get(k), k));
       }
 
-      for (int m = Math.max((int)this.playbackIndex - 10, 0); m < Math.min(Math.ceil(this.playbackIndex) - 1.0, (double)this.targetPositions.size()); m++) {
+      for (int m = Math.max((int)this.playbackIndex - 10, 0); m < Math.min(Math.ceil(this.playbackIndex) - 1.0, this.targetPositions.size()); m++) {
          boundedHistoryList2.add(this.targetPositions.get(m));
       }
 
       if (boundedHistoryList.isFull()) {
          double d5 = this.predictLinearRegressionAngle(boundedHistoryList, boundedHistoryList2, 0, flag);
          double d6 = this.predictLinearRegressionAngle(boundedHistoryList, boundedHistoryList2, 1, flag);
-         C_94584382 vec6 = vec5.m_88858529(0.0, 1.62, 0.0);
+         Vec3d vec6 = vec5.add(0.0, 1.62, 0.0);
          double[] doubles6 = new double[]{d5, doubles2[1]};
          double[] doubles7 = new double[]{d5, doubles3[1]};
          float f3 = 0.0F;
          float f4 = 1.0F;
          this.renderInterpolatedLookRay(vec6, doubles6, doubles7, d, n2, n3, 1.0F, f4, f3);
-         vec6 = vec5.m_88858529(0.0, 1.62, 0.0);
+         vec6 = vec5.add(0.0, 1.62, 0.0);
          doubles6 = new double[]{d6, doubles2[1]};
          doubles7 = new double[]{d6, doubles3[1]};
          float f6 = 0.0F;
@@ -304,21 +305,21 @@ public class RotationRenderer extends Module implements RenderListener, TickList
          this.renderInterpolatedLookRay(vec6, doubles6, doubles7, d, n2, n3, 1.0F, f7, f6);
       }
 
-      C_94584382 vec9 = vec5.m_88858529(0.0, 1.62, 0.0);
+      Vec3d vec9 = vec5.add(0.0, 1.62, 0.0);
       float f9 = 1.0F;
       float f10 = 1.0F;
       this.renderInterpolatedLookRay(vec9, doubles2, doubles3, d, n2, n3, 1.0F, f10, f9);
-      vec9 = vec5.m_88858529(0.0, 1.62, 0.0);
+      vec9 = vec5.add(0.0, 1.62, 0.0);
       double[] doubles12 = new double[]{d3, doubles2[1]};
       double[] doubles13 = new double[]{d3, doubles3[1]};
       float f12 = 0.4F;
       float f13 = 0.5F;
       this.renderInterpolatedLookRay(vec9, doubles12, doubles13, d, n2, n3, 0.8F, f13, f12);
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       RenderUtil.drawOutlinedBoundingBox(box2);
       RenderUtil.end3DRender();
       GL11.glPopMatrix();
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
    }
 
    private double predictLinearRegressionAngle(BoundedHistoryList boundedHistoryList, BoundedHistoryList boundedHistoryList2, int n, boolean flag) {
@@ -331,15 +332,15 @@ public class RotationRenderer extends Module implements RenderListener, TickList
       for (int i = 3; i > 0; i--) {
          PlayerTickSnapshot fromEnd = (PlayerTickSnapshot)boundedHistoryList.getFromEnd(i + 4);
          double[] yawRange = HitboxAngleUtil.getYawRange(
-            fromEnd.position, EntityBoundsUtil.createPlayerBoundingBox((C_94584382)boundedHistoryList2.getFromEnd(i + 4), true)
+            fromEnd.position, EntityBoundsUtil.createPlayerBoundingBox((Vec3d)boundedHistoryList2.getFromEnd(i + 4), true)
          );
          if (Double.isNaN(d)) {
-            d = C_45510667.m_26112402(yawRange[n]);
+            d = MathHelper.wrapDegrees(yawRange[n]);
             doubleSampleWindow.add(0.0);
             d2 = d;
             n2 = ((PlayerTickSnapshot)boundedHistoryList.getFromEnd(0)).ticksExisted - fromEnd.ticksExisted;
          } else {
-            double d5 = EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_26112402(d2), C_45510667.m_26112402(yawRange[n])) + d3;
+            double d5 = EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees(d2), MathHelper.wrapDegrees(yawRange[n])) + d3;
             doubleSampleWindow.add(d5);
             d2 = yawRange[n];
             d3 = d5;
@@ -359,20 +360,20 @@ public class RotationRenderer extends Module implements RenderListener, TickList
          d10 += Math.pow(d11 - (doubles[0] * j + doubles[1]), 2.0);
       }
 
-      C_94584382 position2 = ((PlayerTickSnapshot)boundedHistoryList.getFromEnd(0)).position;
-      C_94584382 fromEnd3 = (C_94584382)boundedHistoryList2.getFromEnd(0);
+      Vec3d position2 = ((PlayerTickSnapshot)boundedHistoryList.getFromEnd(0)).position;
+      Vec3d fromEnd3 = (Vec3d)boundedHistoryList2.getFromEnd(0);
       double d12 = Math.abs(
          EntityBoundsUtil.getShortestSignedAngleDelta(
-            C_45510667.m_26112402(HitboxAngleUtil.getYawRange(position2, EntityBoundsUtil.createPlayerBoundingBox(fromEnd3, true))[n]),
-            C_45510667.m_26112402(d6 + d)
+            MathHelper.wrapDegrees(HitboxAngleUtil.getYawRange(position2, EntityBoundsUtil.createPlayerBoundingBox(fromEnd3, true))[n]),
+            MathHelper.wrapDegrees(d6 + d)
          )
       );
       position2 = ((PlayerTickSnapshot)boundedHistoryList.getFromEnd(0)).position;
-      fromEnd3 = (C_94584382)boundedHistoryList2.getFromEnd(0);
+      fromEnd3 = (Vec3d)boundedHistoryList2.getFromEnd(0);
       double d13 = Math.abs(
          EntityBoundsUtil.getShortestSignedAngleDelta(
-            C_45510667.m_26112402(HitboxAngleUtil.getYawRange(position2, EntityBoundsUtil.createPlayerBoundingBox(fromEnd3, true))[n]),
-            C_45510667.m_26112402(d7 + d)
+            MathHelper.wrapDegrees(HitboxAngleUtil.getYawRange(position2, EntityBoundsUtil.createPlayerBoundingBox(fromEnd3, true))[n]),
+            MathHelper.wrapDegrees(d7 + d)
          )
       );
       if (flag) {
@@ -395,29 +396,26 @@ public class RotationRenderer extends Module implements RenderListener, TickList
          this.sendChatMessage(str);
       }
 
-      return C_45510667.m_26112402(d6 + d);
+      return MathHelper.wrapDegrees(d6 + d);
    }
 
-   private void renderInterpolatedLookRay(C_94584382 vec, double[] doubles, double[] doubles2, double d, int n, int n2, float f, float f2, float f3) {
-      double shortestSignedAngleDelta = EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_26112402(doubles[0]), C_45510667.m_26112402(doubles2[0]));
+   private void renderInterpolatedLookRay(Vec3d vec, double[] doubles, double[] doubles2, double d, int n, int n2, float f, float f2, float f3) {
+      double shortestSignedAngleDelta = EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees(doubles[0]), MathHelper.wrapDegrees(doubles2[0]));
       double d3 = doubles2[1] - doubles[1];
-      C_94584382 lookVector = RotationUtil.getLookVector((float)(doubles[1] + d3 * d), (float)(doubles[0] + shortestSignedAngleDelta * d));
-      C_94584382 vec2 = ((C_94584382)this.playerPositions.get(n))
-         .lerp((C_94584382)this.playerPositions.get(n2), d)
-         .m_70240096(this.originOffset)
-         .m_88858529(0.0, 1.62, 0.0);
-      C_94584382 vec3 = vec2.m_88217972(lookVector.scale(6.0));
-      C_94584382 vec4 = vec2.m_88217972(lookVector.scale(0.1));
-      C_37925375.m_64365553(f, f2, f3, 1.0F);
+      Vec3d lookVector = RotationUtil.getLookVector((float)(doubles[1] + d3 * d), (float)(doubles[0] + shortestSignedAngleDelta * d));
+      Vec3d vec2 = ((Vec3d)this.playerPositions.get(n)).lerp((Vec3d)this.playerPositions.get(n2), d).subtract(this.originOffset).add(0.0, 1.62, 0.0);
+      Vec3d vec3 = vec2.add(lookVector.scale(6.0));
+      Vec3d vec4 = vec2.add(lookVector.scale(0.1));
+      GlStateManager.color4f(f, f2, f3, 1.0F);
       GL11.glBegin(3);
-      GL11.glVertex3d(vec2.f_96140729, vec2.f_95060918, vec2.f_88390642);
-      GL11.glVertex3d(vec3.f_96140729, vec3.f_95060918, vec3.f_88390642);
+      GL11.glVertex3d(vec2.x, vec2.y, vec2.z);
+      GL11.glVertex3d(vec3.x, vec3.y, vec3.z);
       GL11.glEnd();
-      C_37925375.m_64365553(1.0F, 0.0F, 0.0F, 1.0F);
+      GlStateManager.color4f(1.0F, 0.0F, 0.0F, 1.0F);
       GL11.glBegin(3);
-      GL11.glVertex3d(vec2.f_96140729, vec2.f_95060918, vec2.f_88390642);
-      GL11.glVertex3d(vec4.f_96140729, vec4.f_95060918, vec4.f_88390642);
+      GL11.glVertex3d(vec2.x, vec2.y, vec2.z);
+      GL11.glVertex3d(vec4.x, vec4.y, vec4.z);
       GL11.glEnd();
-      C_37925375.m_64365553(0.0F, 0.0F, 1.0F, 1.0F);
+      GlStateManager.color4f(0.0F, 0.0F, 1.0F, 1.0F);
    }
 }

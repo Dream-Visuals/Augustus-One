@@ -19,10 +19,10 @@ import net.augustus.utils.math.RandomNumberGenerator;
 import net.augustus.utils.rotation.MoveFixMode;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public abstract class EntityRotationModule extends Module implements MoveListener, MoveInputListener {
    public final RangeSetting yawSpeedInRotationModule;
@@ -268,45 +268,44 @@ public abstract class EntityRotationModule extends Module implements MoveListene
       this.rotationUtil = new RotationUtil();
    }
 
-   public Rotation calculateRotationToEntity(C_42232651 entity) {
-      C_94584382 targetHitVec = this.getTargetHitVec(entity);
+   public Rotation calculateRotationToEntity(Entity entity) {
+      Vec3d targetHitVec = this.getTargetHitVec(entity);
       if (targetHitVec != null) {
-         double zCoord = targetHitVec.f_88390642;
-         double yCoord = targetHitVec.f_95060918;
-         return this.calculateRotationToPos(targetHitVec.f_96140729, yCoord, zCoord);
+         double zCoord = targetHitVec.z;
+         double yCoord = targetHitVec.y;
+         return this.calculateRotationToPos(targetHitVec.x, yCoord, zCoord);
       } else {
          return null;
       }
    }
 
-   public Rotation calculateInterpolatedRotationToEntity(C_42232651 entity, float f) {
-      C_94584382 vec = this.getInterpolatedTargetHitVec(entity, f, ClientManagers.rotationController.getPreviousRotation());
+   public Rotation calculateInterpolatedRotationToEntity(Entity entity, float f) {
+      Vec3d vec = this.getInterpolatedTargetHitVec(entity, f, ClientManagers.rotationController.getPreviousRotation());
       if (vec != null) {
-         double zCoord = vec.f_88390642;
-         double yCoord = vec.f_95060918;
-         return this.calculateInterpolatedRotationToPos(vec.f_96140729, yCoord, zCoord, f);
+         double zCoord = vec.z;
+         double yCoord = vec.y;
+         return this.calculateInterpolatedRotationToPos(vec.x, yCoord, zCoord, f);
       } else {
          return null;
       }
    }
 
-   public Rotation calculateSmoothRotationToEntity(C_42232651 entity, Rotation rotation, float f, float f2, float f3) {
-      C_94584382 vec = this.getInterpolatedTargetHitVec(entity, f, rotation);
+   public Rotation calculateSmoothRotationToEntity(Entity entity, Rotation rotation, float f, float f2, float f3) {
+      Vec3d vec = this.getInterpolatedTargetHitVec(entity, f, rotation);
       if (vec != null) {
-         double zCoord = vec.f_88390642;
-         double yCoord = vec.f_95060918;
-         return this.calculateSmoothRotationToEntityPos(entity, vec.f_96140729, yCoord, zCoord, rotation, f2, f3, f);
+         double zCoord = vec.z;
+         double yCoord = vec.y;
+         return this.calculateSmoothRotationToEntityPos(entity, vec.x, yCoord, zCoord, rotation, f2, f3, f);
       } else {
          return null;
       }
    }
 
-   private C_94584382 getTargetHitVec(C_42232651 entity) {
-      C_94584382 vec = null;
-      String str = this.rotationModeInEntityRotationModule.getSelectedValue();
-      switch (str) {
+   private Vec3d getTargetHitVec(Entity entity) {
+      Vec3d vec = null;
+      switch (this.rotationModeInEntityRotationModule.getSelectedValue()) {
          case "Head":
-            vec = new C_94584382(entity.f_78826675, entity.f_31030949 + entity.m_75246573(), entity.f_97691941);
+            vec = new Vec3d(entity.x, entity.y + entity.getEyeHeight(), entity.z);
             break;
          case "BestHitVec":
             vec = RotationUtil.getBestHitVec(
@@ -327,15 +326,14 @@ public abstract class EntityRotationModule extends Module implements MoveListene
       return vec;
    }
 
-   private C_94584382 getInterpolatedTargetHitVec(C_42232651 entity, float f, Rotation rotation) {
-      C_94584382 vec = null;
-      String str = this.rotationModeInEntityRotationModule.getSelectedValue();
-      switch (str) {
+   private Vec3d getInterpolatedTargetHitVec(Entity entity, float f, Rotation rotation) {
+      Vec3d vec = null;
+      switch (this.rotationModeInEntityRotationModule.getSelectedValue()) {
          case "Head":
-            vec = new C_94584382(
-               entity.f_09368719 + (entity.f_78826675 - entity.f_09368719) * mc.getTimer().f_09102819,
-               entity.f_93723721 + (entity.f_31030949 - entity.f_93723721) * mc.getTimer().f_09102819 + entity.m_75246573(),
-               entity.f_84066837 + (entity.f_97691941 - entity.f_84066837) * mc.getTimer().f_09102819
+            vec = new Vec3d(
+               entity.prevX + (entity.x - entity.prevX) * mc.getTimer().partialTick,
+               entity.prevY + (entity.y - entity.prevY) * mc.getTimer().partialTick + entity.getEyeHeight(),
+               entity.prevZ + (entity.z - entity.prevZ) * mc.getTimer().partialTick
             );
             break;
          case "BestHitVec":
@@ -368,33 +366,33 @@ public abstract class EntityRotationModule extends Module implements MoveListene
       return this.applyRotation(rotation.yaw, pitch);
    }
 
-   public Rotation calculateRotationToVec(C_94584382 vec) {
-      double zCoord = vec.f_88390642;
-      double yCoord = vec.f_95060918;
-      return this.calculateRotationToPos(vec.f_96140729, yCoord, zCoord);
+   public Rotation calculateRotationToVec(Vec3d vec) {
+      double zCoord = vec.z;
+      double yCoord = vec.y;
+      return this.calculateRotationToPos(vec.x, yCoord, zCoord);
    }
 
    public Rotation calculateRotationToPos(double d, double d2, double d3) {
-      double d4 = d - mc.f_28396371.f_78826675;
-      double d5 = d2 - (mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573());
-      double d6 = d3 - mc.f_28396371.f_97691941;
+      double d4 = d - mc.player.x;
+      double d5 = d2 - (mc.player.y + mc.player.getEyeHeight());
+      double d6 = d3 - mc.player.z;
       return this.applyRotation(
-         (float)(C_45510667.m_25598974(d6, d4) * 180.0 / Math.PI - 90.0),
-         (float)(-(C_45510667.m_25598974(d5, C_45510667.m_14578936(d4 * d4 + d6 * d6)) * 180.0 / Math.PI))
+         (float)(MathHelper.fastAtan2(d6, d4) * 180.0 / Math.PI - 90.0),
+         (float)(-(MathHelper.fastAtan2(d5, MathHelper.sqrt(d4 * d4 + d6 * d6)) * 180.0 / Math.PI))
       );
    }
 
-   public Rotation calculateSmoothRotationToEntityPos(C_42232651 entity, double d, double d2, double d3, Rotation rotation, float f, float f2, float f3) {
-      double d4 = mc.f_28396371.f_09368719 + (mc.f_28396371.f_78826675 - mc.f_28396371.f_09368719) * f3;
-      double d5 = mc.f_28396371.f_93723721 + (mc.f_28396371.f_31030949 - mc.f_28396371.f_93723721) * f3;
-      double d6 = mc.f_28396371.f_84066837 + (mc.f_28396371.f_97691941 - mc.f_28396371.f_84066837) * f3;
+   public Rotation calculateSmoothRotationToEntityPos(Entity entity, double d, double d2, double d3, Rotation rotation, float f, float f2, float f3) {
+      double d4 = mc.player.prevX + (mc.player.x - mc.player.prevX) * f3;
+      double d5 = mc.player.prevY + (mc.player.y - mc.player.prevY) * f3;
+      double d6 = mc.player.prevZ + (mc.player.z - mc.player.prevZ) * f3;
       double d7 = d - d4;
-      double d8 = d2 - (d5 + mc.f_28396371.m_75246573());
+      double d8 = d2 - (d5 + mc.player.getEyeHeight());
       double d9 = d3 - d6;
       return this.computeSmoothedRotation(
          entity,
-         (float)(C_45510667.m_25598974(d9, d7) * 180.0 / Math.PI - 90.0),
-         (float)(-(C_45510667.m_25598974(d8, C_45510667.m_14578936(d7 * d7 + d9 * d9)) * 180.0 / Math.PI)),
+         (float)(MathHelper.fastAtan2(d9, d7) * 180.0 / Math.PI - 90.0),
+         (float)(-(MathHelper.fastAtan2(d8, MathHelper.sqrt(d7 * d7 + d9 * d9)) * 180.0 / Math.PI)),
          rotation,
          f,
          f2
@@ -402,24 +400,24 @@ public abstract class EntityRotationModule extends Module implements MoveListene
    }
 
    public Rotation calculateInterpolatedRotationToPos(double d, double d2, double d3, float f) {
-      double d4 = mc.f_28396371.f_09368719 + (mc.f_28396371.f_78826675 - mc.f_28396371.f_09368719) * f;
-      double d5 = mc.f_28396371.f_93723721 + (mc.f_28396371.f_31030949 - mc.f_28396371.f_93723721) * f;
-      double d6 = mc.f_28396371.f_84066837 + (mc.f_28396371.f_97691941 - mc.f_28396371.f_84066837) * f;
+      double d4 = mc.player.prevX + (mc.player.x - mc.player.prevX) * f;
+      double d5 = mc.player.prevY + (mc.player.y - mc.player.prevY) * f;
+      double d6 = mc.player.prevZ + (mc.player.z - mc.player.prevZ) * f;
       double d7 = d - d4;
-      double d8 = d2 - (d5 + mc.f_28396371.m_75246573());
+      double d8 = d2 - (d5 + mc.player.getEyeHeight());
       double d9 = d3 - d6;
       return this.applyRotation(
-         (float)(C_45510667.m_25598974(d9, d7) * 180.0 / Math.PI - 90.0),
-         (float)(-(C_45510667.m_25598974(d8, C_45510667.m_14578936(d7 * d7 + d9 * d9)) * 180.0 / Math.PI))
+         (float)(MathHelper.fastAtan2(d9, d7) * 180.0 / Math.PI - 90.0),
+         (float)(-(MathHelper.fastAtan2(d8, MathHelper.sqrt(d7 * d7 + d9 * d9)) * 180.0 / Math.PI))
       );
    }
 
    public Rotation applyRotation(float f, float f2) {
       Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
-      return this.applyRotationWithRandomSpeed((C_74425583)null, f, f2, previousRotation);
+      return this.applyRotationWithRandomSpeed((LivingEntity)null, f, f2, previousRotation);
    }
 
-   public Rotation applyRotationWithRandomSpeed(C_74425583 entity, float f, float f2, Rotation rotation) {
+   public Rotation applyRotationWithRandomSpeed(LivingEntity entity, float f, float f2, Rotation rotation) {
       RandomNumberGenerator instance = DefaultRandomGenerator.instance;
       double minValue = this.yawSpeedInRotationModule.getMinValue();
       float f3 = instance.nextSecureFloat(minValue, this.yawSpeedInRotationModule.getMaxValue());
@@ -428,7 +426,7 @@ public abstract class EntityRotationModule extends Module implements MoveListene
       return this.computeSmoothedRotation(entity, f, f2, rotation, f3, instance.nextSecureFloat(minValue, this.pitchSpeedInRotationModule.getMaxValue()));
    }
 
-   public Rotation computeSmoothedRotation(C_42232651 entity, float f, float f2, Rotation rotation, float f3, float f4) {
+   public Rotation computeSmoothedRotation(Entity entity, float f, float f2, Rotation rotation, float f3, float f4) {
       float f5;
       float f6;
       if (this.interpolationInRotationModule.getValue()) {
@@ -439,15 +437,14 @@ public abstract class EntityRotationModule extends Module implements MoveListene
          f6 = RotationUtil.updateAngle(rotation.pitch, f2, f4);
       }
 
-      String str = this.randomizeInRotationModule.getSelectedValue();
-      switch (str) {
+      switch (this.randomizeInRotationModule.getSelectedValue()) {
          case "Basic":
             f5 += this.computeRandomOffset(f6);
             f6 += this.computeRandomOffset(f5);
             break;
          case "OnlyRotation":
-            double d = C_45510667.m_83449261(f - rotation.yaw);
-            double d2 = C_45510667.m_83449261(f2 - rotation.pitch);
+            double d = MathHelper.wrapDegrees(f - rotation.yaw);
+            double d2 = MathHelper.wrapDegrees(f2 - rotation.pitch);
             if (!(-f3 <= d) || !(d <= f3) || !(-f4 <= d2) || !(d2 <= f4)) {
                f5 += this.computeRandomOffset(f6);
                f6 += this.computeRandomOffset(f5);
@@ -480,10 +477,10 @@ public abstract class EntityRotationModule extends Module implements MoveListene
             f6 += instance.nextSecureFloat(d10, d9);
             break;
          case "Advanced":
-            if (entity instanceof C_74425583) {
+            if (entity instanceof LivingEntity) {
                RotationUtil rotationUtil2 = this.rotationUtil;
                boolean firstRotationTick2 = this.firstRotationTick;
-               C_74425583 entity2 = (C_74425583)entity;
+               LivingEntity entity2 = (LivingEntity)entity;
                float yaw = rotation.yaw;
                float pitch = rotation.pitch;
                String selectedValue2 = this.randomTypeInRotationModule.getSelectedValue();
@@ -542,8 +539,7 @@ public abstract class EntityRotationModule extends Module implements MoveListene
 
    private float computeRandomOffset(float f) {
       double value = this.randomStrengthInRotationModule.getValue();
-      String str = this.randomTypeInRotationModule.getSelectedValue();
-      switch (str) {
+      switch (this.randomTypeInRotationModule.getSelectedValue()) {
          case "Random":
             double d = -value;
             return DefaultRandomGenerator.instance.nextFloat(d, value);

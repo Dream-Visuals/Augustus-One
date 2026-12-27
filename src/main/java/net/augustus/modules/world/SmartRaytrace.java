@@ -6,10 +6,10 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.player.PlayerUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class SmartRaytrace extends Module {
    public SmartRaytrace() {
@@ -29,38 +29,38 @@ public class SmartRaytrace extends Module {
    }
 
    public void updateSmartRaytrace() {
-      if (mc.f_28396371 != null && mc.f_19113424 != null) {
-         C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-         if (!PlayerUtil.canPlaceHeldItemAtMouseOver(currentEquippedItem) && (mc.f_81460813 == null || mc.f_81460813.f_92820457 != C_25850426.f_19478796)) {
+      if (mc.player != null && mc.gameRenderer != null) {
+         ItemStack currentEquippedItem = mc.player.getItemInHand();
+         if (!PlayerUtil.canPlaceHeldItemAtMouseOver(currentEquippedItem) && (mc.crosshairTarget == null || mc.crosshairTarget.type != Type.ENTITY)) {
             boolean flag = false;
             ArrayList list = new ArrayList();
-            C_24654288 hit = null;
+            HitResult hit = null;
 
             for (float i = 0.05F; i < 1.0F; i += 0.05F) {
-               mc.f_19113424.getMouseOver(i, false);
-               currentEquippedItem = mc.f_28396371.m_01577449();
+               mc.gameRenderer.getMouseOver(i, false);
+               currentEquippedItem = mc.player.getItemInHand();
                if (PlayerUtil.canPlaceHeldItemAtMouseOver(currentEquippedItem)) {
                   if (hit == null) {
-                     hit = mc.f_81460813;
+                     hit = mc.crosshairTarget;
                   }
 
-                  if (mc.f_81460813.f_72698539 != C_28786548.f_59813843) {
+                  if (mc.crosshairTarget.face != Direction.UP) {
                      flag = true;
-                     list.add(mc.f_81460813);
+                     list.add(mc.crosshairTarget);
                   }
                }
             }
 
             if (flag) {
-               mc.f_81460813 = (C_24654288)list.get(DefaultRandomGenerator.instance.nextInt(0, list.size() - 1));
+               mc.crosshairTarget = (HitResult)list.get(DefaultRandomGenerator.instance.nextInt(0, list.size() - 1));
             }
 
             if (hit != null && !flag) {
-               mc.f_81460813 = hit;
+               mc.crosshairTarget = hit;
             }
 
             if (!flag && hit == null) {
-               mc.f_19113424.getMouseOver(1.0F, false);
+               mc.gameRenderer.getMouseOver(1.0F, false);
             }
          }
       }

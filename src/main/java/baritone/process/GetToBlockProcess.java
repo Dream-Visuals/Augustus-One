@@ -22,32 +22,32 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.unmapped.C_09553359;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.inventory.menu.PlayerMenu;
+import net.minecraft.util.math.BlockPos;
 
 public final class GetToBlockProcess extends BaritoneProcessHelper implements IGetToBlockProcess {
    private BlockOptionalMeta gettingTo;
-   private List<C_32594356> knownLocations;
+   private List knownLocations;
    private List blacklist;
-   private C_32594356 start;
+   private BlockPos start;
    private int tickCount = 0;
    private int arrivalTickCount = 0;
 
-   private boolean walkIntoBlock(C_81592558 block) {
-      return !(Boolean)Baritone.settings().enterPortal.value ? false : block == C_53524147.f_30578792;
+   private boolean walkIntoBlock(Block block) {
+      return !(Boolean)Baritone.settings().enterPortal.value ? false : block == Blocks.NETHER_PORTAL;
    }
 
-   private boolean rightClickOnArrival(C_81592558 block) {
+   private boolean rightClickOnArrival(Block block) {
       return !(Boolean)Baritone.settings().rightClickContainerOnArrival.value
          ? false
-         : block == C_53524147.f_99351527
-            || block == C_53524147.f_59963875
-            || block == C_53524147.f_97410861
-            || block == C_53524147.f_11987800
-            || block == C_53524147.f_00206270
-            || block == C_53524147.f_01692748;
+         : block == Blocks.CRAFTING_TABLE
+            || block == Blocks.FURNACE
+            || block == Blocks.LIT_FURNACE
+            || block == Blocks.ENDER_CHEST
+            || block == Blocks.CHEST
+            || block == Blocks.TRAPPED_CHEST;
    }
 
    @Override
@@ -64,47 +64,47 @@ public final class GetToBlockProcess extends BaritoneProcessHelper implements IG
       if (this.knownLocations.isEmpty()) {
          if ((Boolean)Baritone.settings().exploreForBlocks.value && !flag) {
             return new PathingCommand(
-               new GetToBlockProcess.DefaultGoalRunAway(this, 1.0, new C_32594356[]{this.start}), PathingCommandType.FORCE_REVALIDATE_GOAL_AND_PATH
+               new GetToBlockProcess.DefaultGoalRunAway(this, 1.0, new BlockPos[]{this.start}), PathingCommandType.FORCE_REVALIDATE_GOAL_AND_PATH
             );
-         } else {
-            this.logDirect2("No known locations of " + this.gettingTo + ", canceling GetToBlock");
-            if (flag2) {
-               this.onLostControl();
-            }
-
-            return new PathingCommand(null, PathingCommandType.CANCEL_AND_SET_GOAL);
          }
+
+         this.logDirect2("No known locations of " + this.gettingTo + ", canceling GetToBlock");
+         if (flag2) {
+            this.onLostControl();
+         }
+
+         return new PathingCommand(null, PathingCommandType.CANCEL_AND_SET_GOAL);
       } else {
          GoalComposite goalComposite = new GoalComposite(
-            this.knownLocations
+            (Goal[])this.knownLocations
                .stream()
                .map(
                   obj -> {
                      if (this.walkIntoBlock(this.gettingTo.getBlock())) {
-                        return new GoalTwoBlocks((C_32594356)obj);
+                        return new GoalTwoBlocks((BlockPos)obj);
                      } else {
                         return this.blockOnTopMustBeRemoved(this.gettingTo.getBlock())
-                              && this.baritone.bsi.get0(((C_32594356)obj).m_61542932()).m_41958956().m_70034106()
-                           ? new GoalBlock(((C_32594356)obj).m_61542932())
-                           : new GoalGetToBlock((C_32594356)obj);
+                              && this.baritone.bsi.get0(((BlockPos)obj).up()).getBlock().blocksAmbientLight()
+                           ? new GoalBlock(((BlockPos)obj).up())
+                           : new GoalGetToBlock((BlockPos)obj);
                      }
                   }
                )
-               .toArray(size -> new Goal[size])
+               .toArray(x$0 -> new Goal[x$0])
          );
          if (flag) {
             if ((Boolean)Baritone.settings().blacklistClosestOnFailure.value) {
                this.logDirect2("Unable to find any path to " + this.gettingTo + ", blacklisting presumably unreachable closest instances...");
                this.blacklistClosest();
                return this.onTick(false, flag2);
-            } else {
-               this.logDirect2("Unable to find any path to " + this.gettingTo + ", canceling GetToBlock");
-               if (flag2) {
-                  this.onLostControl();
-               }
-
-               return new PathingCommand(goalComposite, PathingCommandType.CANCEL_AND_SET_GOAL);
             }
+
+            this.logDirect2("Unable to find any path to " + this.gettingTo + ", canceling GetToBlock");
+            if (flag2) {
+               this.onLostControl();
+            }
+
+            return new PathingCommand(goalComposite, PathingCommandType.CANCEL_AND_SET_GOAL);
          } else {
             int value = (Integer)Baritone.settings().mineGoalUpdateInterval.value;
             if (value != 0 && this.tickCount++ % value == 0) {
@@ -141,17 +141,17 @@ public final class GetToBlockProcess extends BaritoneProcessHelper implements IG
 
    @Override
    public synchronized boolean blacklistClosest() {
-      ArrayList<C_32594356> list = new ArrayList();
-      this.knownLocations.stream().min(Comparator.comparingDouble(obj -> this.ctx.player().m_46150961((C_32594356)obj))).ifPresent(list::add);
+      ArrayList list = new ArrayList();
+      this.knownLocations.stream().min(Comparator.comparingDouble(obj -> this.ctx.player().getSquaredDistanceTo((BlockPos)obj))).ifPresent(list::add);
 
-      expand:
+      label31:
       while (true) {
-         for (C_32594356 pos : this.knownLocations) {
-            for (C_32594356 pos2 : list) {
+         for (BlockPos pos : (Iterable<BlockPos>)(Iterable)this.knownLocations) {
+            for (BlockPos pos2 : (Iterable<BlockPos>)(Iterable)list) {
                if (this.areAdjacent(pos, pos2)) {
                   list.add(pos);
                   this.knownLocations.remove(pos);
-                  continue expand;
+                  continue label31;
                }
             }
          }
@@ -191,9 +191,8 @@ public final class GetToBlockProcess extends BaritoneProcessHelper implements IG
       this.knownLocations = list2;
    }
 
-   private boolean areAdjacent(C_32594356 pos, C_32594356 pos2) {
-      return Math.abs(pos.m_32364273() - pos2.m_32364273()) + Math.abs(pos.m_62825721() - pos2.m_62825721()) + Math.abs(pos.m_23514936() - pos2.m_23514936())
-         == 1;
+   private boolean areAdjacent(BlockPos pos, BlockPos pos2) {
+      return Math.abs(pos.getX() - pos2.getX()) + Math.abs(pos.getY() - pos2.getY()) + Math.abs(pos.getZ() - pos2.getZ()) == 1;
    }
 
    @Override
@@ -203,19 +202,19 @@ public final class GetToBlockProcess extends BaritoneProcessHelper implements IG
          : "Get To " + this.gettingTo + ", " + this.knownLocations.size() + " known locations";
    }
 
-   private boolean blockOnTopMustBeRemoved(C_81592558 block) {
-      return !this.rightClickOnArrival(block) ? false : block == C_53524147.f_11987800 || block == C_53524147.f_00206270 || block == C_53524147.f_01692748;
+   private boolean blockOnTopMustBeRemoved(Block block) {
+      return !this.rightClickOnArrival(block) ? false : block == Blocks.ENDER_CHEST || block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST;
    }
 
    private boolean rightClick() {
-      for (C_32594356 pos : this.knownLocations) {
+      for (BlockPos pos : (Iterable<BlockPos>)(Iterable)this.knownLocations) {
          Optional optional = RotationUtils.reachable3(this.ctx, pos, this.ctx.playerController().getBlockReachDistance());
          if (optional.isPresent()) {
             this.baritone.getLookBehavior2().updateTarget((Rotation)optional.get(), true);
             if (this.knownLocations.contains(this.ctx.getSelectedBlock().orElse(null))) {
                this.baritone.getInputOverrideHandler2().setInputForceState(Input.CLICK_RIGHT, true);
-               System.out.println(this.ctx.player().f_25936683);
-               if (!(this.ctx.player().f_25936683 instanceof C_09553359)) {
+               System.out.println(this.ctx.player().menu);
+               if (!(this.ctx.player().menu instanceof PlayerMenu)) {
                   return true;
                }
             }
@@ -236,7 +235,7 @@ public final class GetToBlockProcess extends BaritoneProcessHelper implements IG
    public static class DefaultGoalRunAway extends GoalRunAway {
       public final GetToBlockProcess getToBlockProcess;
 
-      public DefaultGoalRunAway(GetToBlockProcess getToBlockProcess2, double d, C_32594356[] posArr) {
+      public DefaultGoalRunAway(GetToBlockProcess getToBlockProcess2, double d, BlockPos[] posArr) {
          super(d, posArr);
          this.getToBlockProcess = getToBlockProcess2;
       }

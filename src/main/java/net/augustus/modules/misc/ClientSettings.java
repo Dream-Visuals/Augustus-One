@@ -1,6 +1,5 @@
 package net.augustus.modules.misc;
 
-import fr.augustusfabric.added.GameRendererStatics;
 import java.awt.Color;
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
@@ -22,18 +21,18 @@ import net.augustus.utils.audio.ClientSounds;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.network.ProxyEntry;
 import net.augustus.utils.render.BlurShadowManager;
-import net.minecraft.unmapped.C_02777445;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_47749898;
-import net.minecraft.unmapped.C_49122968;
-import net.minecraft.unmapped.C_50927867;
-import net.minecraft.unmapped.C_63482794;
-import net.minecraft.unmapped.C_69136080;
-import net.minecraft.unmapped.C_70106630;
-import net.minecraft.unmapped.C_47749898.C_56863378;
-import net.minecraft.unmapped.C_63482794.C_03200280;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.sound.instance.SimpleSoundInstance;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.resource.Identifier;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.StringUtils;
+import net.minecraft.text.Style;
+import net.minecraft.text.HoverEvent.Action;
 
 public class ClientSettings extends Module implements TickListener, PacketListener {
    private final SettingGroup guiButtons = (SettingGroup)new SettingGroup(this, "GuiButtons", true).markVisualOnly();
@@ -101,39 +100,37 @@ public class ClientSettings extends Module implements TickListener, PacketListen
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_47185453 && this.chatCopySymbol.getValue()) {
-         C_47185453 chatPacket = (C_47185453)packet;
-         if (chatPacket.m_75486485() == 2) {
+      Packet packet = event.getPacket();
+      if (packet instanceof ChatMessageS2CPacket && this.chatCopySymbol.getValue()) {
+         ChatMessageS2CPacket chatPacket = (ChatMessageS2CPacket)packet;
+         if (chatPacket.getType() == 2) {
             return;
          }
 
-         String stripped = C_02777445.m_45487430(chatPacket.m_02570234().m_30058393());
+         String stripped = StringUtils.stripFormatting(chatPacket.getMessage().getString());
          if (!stripped.replace(" ", "").isEmpty()) {
-            C_69136080 copySymbol = new C_69136080(C_49122968.f_66329312 + "✍");
-            C_50927867 style = new C_50927867()
-               .m_34059425(new C_47749898(C_56863378.f_02587035, new C_69136080(C_49122968.f_63112394 + "Copy message")))
-               .m_77998104(new C_63482794(C_03200280.f_77525978, stripped));
-            copySymbol.m_37197707(style);
-            chatPacket.m_02570234().m_17670681(new C_69136080(C_49122968.f_97748739 + " "));
-            chatPacket.m_02570234().m_17670681(copySymbol);
+            LiteralText copySymbol = new LiteralText(Formatting.DARK_GRAY + "✍");
+            Style style = new Style()
+               .setHoverEvent(new HoverEvent(Action.SHOW_TEXT, new LiteralText(Formatting.GRAY + "Copy message")))
+               .setClickEvent(new ClickEvent(net.minecraft.text.ClickEvent.Action.SUGGEST_COMMAND, stripped));
+            copySymbol.setStyle(style);
+            chatPacket.getMessage().append(new LiteralText(Formatting.RESET + " "));
+            chatPacket.getMessage().append(copySymbol);
          }
       }
    }
 
    @Override
    public void onLateTick() {
-      GameRendererStatics.shaderProgramSwitchEnabled = this.tryFixingRendermodulesWithOptifineShaders.getValue();
-      GameRendererStatics.shaderNameTagFix = this.tryFixingNametagsWithOptifineShaders.getValue();
-      if (HolidayDetector.getCurrentHoliday() == ClientHoliday.HALLOWEEN && mc.f_28396371 != null && this.holidaySoundTimer.reached(this.halloweenSoundDelay)) {
+      GameRenderer.shaderProgramSwitchEnabled = this.tryFixingRendermodulesWithOptifineShaders.getValue();
+      GameRenderer.shaderNameTagFix = this.tryFixingNametagsWithOptifineShaders.getValue();
+      if (HolidayDetector.getCurrentHoliday() == ClientHoliday.HALLOWEEN && mc.player != null && this.holidaySoundTimer.reached(this.halloweenSoundDelay)) {
          ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE14);
          this.halloweenSoundDelay = DefaultRandomGenerator.instance.nextLong(220000L, 500000L);
          this.holidaySoundTimer.reset();
       }
 
-      if (HolidayDetector.getCurrentHoliday() == ClientHoliday.FIRST_APRIL
-         && mc.f_28396371 != null
-         && this.holidaySoundTimer.reached(this.aprilFoolsSoundDelay)) {
+      if (HolidayDetector.getCurrentHoliday() == ClientHoliday.FIRST_APRIL && mc.player != null && this.holidaySoundTimer.reached(this.aprilFoolsSoundDelay)) {
          ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE12);
          this.aprilFoolsSoundDelay = DefaultRandomGenerator.instance.nextLong(800000L, 1000000L);
          this.holidaySoundTimer.reset();
@@ -144,7 +141,7 @@ public class ClientSettings extends Module implements TickListener, PacketListen
    public void onPreTick() {
       boolean shadersCompatible = BlurShadowManager.isShadersCompatible();
       if (this.lastBlurState != shadersCompatible) {
-         WindowResizeListener.postWindowResize(mc.f_31800787, mc.f_74192110);
+         WindowResizeListener.postWindowResize(mc.width, mc.height);
          this.lastBlurState = shadersCompatible;
       }
    }
@@ -152,17 +149,16 @@ public class ClientSettings extends Module implements TickListener, PacketListen
    public static void renderMainMenuAccountInfo() {
       if (!ClientManagers.moduleManager.clientSettings.hideMainMenuAccountInfos.getValue()) {
          ProxyEntry proxy = Augustus.getInstance().getProxy();
-         String statusColor = mc.f_69329575.m_50076801().length() < 5 ? "§c" : "§a";
-         mc.f_21497584.m_27673420("Account: " + statusColor + mc.m_69521290().m_46001946(), 2.0F, 2.0F, -1);
-         mc.f_21497584.m_27673420("Proxy: " + (proxy == null ? "§cNot connected!" : "§7" + proxy.getHost() + ":" + proxy.getPort()), 2.0F, 12.0F, -1);
+         String statusColor = mc.session.getAccessToken().length() < 5 ? "§c" : "§a";
+         mc.textRenderer.drawWithShadow("Account: " + statusColor + mc.getSession().getUsername(), 2.0F, 2.0F, -1);
+         mc.textRenderer.drawWithShadow("Proxy: " + (proxy == null ? "§cNot connected!" : "§7" + proxy.getHost() + ":" + proxy.getPort()), 2.0F, 12.0F, -1);
       }
    }
 
    public static void playButtonClickSound() {
-      String str = Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue();
-      switch (str) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue()) {
          case "Vanilla":
-            mc.m_08508000().m_76360080(C_70106630.m_45291123(new C_22168528("gui.button.press"), 1.0F));
+            mc.getSoundManager().play(SimpleSoundInstance.of(new Identifier("gui.button.press"), 1.0F));
             break;
          case "Piano":
          case "Sigma":
@@ -171,10 +167,9 @@ public class ClientSettings extends Module implements TickListener, PacketListen
    }
 
    public static void playModuleEnableSound() {
-      String str = Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue();
-      switch (str) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue()) {
          case "Vanilla":
-            mc.m_08508000().m_76360080(C_70106630.m_45291123(ClientSounds.GUI_TEXTURE, 1.0F));
+            mc.getSoundManager().play(SimpleSoundInstance.of(ClientSounds.GUI_TEXTURE, 1.0F));
             break;
          case "Piano":
             ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE5);
@@ -185,10 +180,9 @@ public class ClientSettings extends Module implements TickListener, PacketListen
    }
 
    public static void playModuleDisableSound() {
-      String str = Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue();
-      switch (str) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue()) {
          case "Vanilla":
-            mc.m_08508000().m_76360080(C_70106630.m_45291123(ClientSounds.GUI_TEXTURE, 1.0F));
+            mc.getSoundManager().play(SimpleSoundInstance.of(ClientSounds.GUI_TEXTURE, 1.0F));
             break;
          case "Piano":
             ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE13);

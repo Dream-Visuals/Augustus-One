@@ -2,24 +2,26 @@ package net.augustus.utils;
 
 import net.augustus.modules.misc.RawMouseInput;
 import net.augustus.utils.input.RawMouseInputThread;
-import net.minecraft.unmapped.C_49760106;
+import net.minecraft.client.Mouse;
 
-public class RawMouseHelper extends C_49760106 {
-   public void m_40457858() {
-      super.m_40457858();
+public class RawMouseHelper extends Mouse {
+   @Override
+   public void lock() {
+      super.lock();
       RawMouseInputThread.deltaX = 0;
       RawMouseInputThread.deltaY = 0;
    }
 
-   public void m_33715851() {
+   @Override
+   public void tick() {
       if (!RawMouseInput.isActive()) {
-         super.m_33715851();
+         super.tick();
          RawMouseInputThread.deltaX = 0;
          RawMouseInputThread.deltaY = 0;
       } else {
-         this.f_95796491 = RawMouseInputThread.deltaX;
+         this.x = RawMouseInputThread.deltaX;
          RawMouseInputThread.deltaX = 0;
-         this.f_78011092 = -RawMouseInputThread.deltaY;
+         this.y = -RawMouseInputThread.deltaY;
          RawMouseInputThread.deltaY = 0;
       }
    }

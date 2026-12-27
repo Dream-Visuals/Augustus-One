@@ -32,21 +32,21 @@ public class Intave1477NoWebMode extends AbstractNoWebMode implements UpdateList
 
    @Override
    public void onPreUpdate() {
-      if (!mc.f_28396371.isInWeb()) {
+      if (!mc.player.isInWeb()) {
          this.timeHelper.reset();
       }
 
-      if (!mc.f_28396371.isInWeb() && this.wasInWeb) {
-         mc.f_28396371.setSpeedInAir(0.02F);
-      } else if (MoveUtil.isMoving() && mc.f_28396371.f_41909716 % 4 != 0 && this.timeHelper.reached(250L)) {
-         if (mc.f_28396371.f_51635995 > 0) {
+      if (!mc.player.isInWeb() && this.wasInWeb) {
+         mc.player.setSpeedInAir(0.02F);
+      } else if (MoveUtil.isMoving() && mc.player.ticks % 4 != 0 && this.timeHelper.reached(250L)) {
+         if (mc.player.damagedTimer > 0) {
             if (!this.intave1477StopOnHit.getValue()) {
                MoveUtil.setSpeed(0.2F, false);
-               mc.f_28396371.setSpeedInAir(0.02F);
+               mc.player.setSpeedInAir(0.02F);
             }
          } else {
             MoveUtil.setSpeed(0.3F, false);
-            mc.f_28396371.setSpeedInAir(0.08F);
+            mc.player.setSpeedInAir(0.08F);
          }
       }
    }

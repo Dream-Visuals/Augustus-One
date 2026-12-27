@@ -15,13 +15,13 @@ public enum WaypointTag {
    public final String[] names;
 
    public static String[] getAllNames() {
-      HashSet<String> set = new HashSet();
+      HashSet set = new HashSet();
 
       for (WaypointTag waypointTag : values()) {
          set.addAll(Arrays.asList(waypointTag.names));
       }
 
-      return set.toArray(new String[0]);
+      return (String[])set.toArray(new String[0]);
    }
 
    public String getName() {
@@ -40,7 +40,7 @@ public enum WaypointTag {
       return null;
    }
 
-   private WaypointTag(String[] strings) {
+   WaypointTag(String[] strings) {
       this.names = strings;
    }
 }

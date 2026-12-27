@@ -3,7 +3,7 @@ package net.augustus.render;
 import java.awt.image.BufferedImage;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
-import net.minecraft.unmapped.C_37925375;
+import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
@@ -24,8 +24,8 @@ public class BufferedImageTextureUtil {
       }
 
       ((Buffer)buf).flip();
-      int n2 = C_37925375.m_58462799();
-      C_37925375.m_20466433(n2);
+      int n2 = GlStateManager.genTextures();
+      GlStateManager.bindTexture(n2);
       GL11.glTexParameteri(3553, 10241, 9729);
       GL11.glTexParameteri(3553, 10240, 9729);
       GL11.glTexImage2D(3553, 0, 32856, image.getWidth(), image.getHeight(), 0, 6408, 5121, buf);

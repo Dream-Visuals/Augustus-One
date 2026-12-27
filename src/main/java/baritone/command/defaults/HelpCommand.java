@@ -13,13 +13,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_47749898;
-import net.minecraft.unmapped.C_49122968;
-import net.minecraft.unmapped.C_63482794;
-import net.minecraft.unmapped.C_69136080;
-import net.minecraft.unmapped.C_95231345;
-import net.minecraft.unmapped.C_47749898.C_56863378;
-import net.minecraft.unmapped.C_63482794.C_03200280;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Text;
+import net.minecraft.text.ClickEvent.Action;
 
 public class HelpCommand extends Command {
    @Override
@@ -36,14 +35,14 @@ public class HelpCommand extends Command {
          this.logDirect2("");
          command.getLongDesc().forEach(obj -> this.logDirect2((String)obj));
          this.logDirect2("");
-         C_69136080 chatComponentText = new C_69136080("Click to return to the help menu");
-         chatComponentText.m_07293437().m_77998104(new C_63482794(C_03200280.f_01872002, IBaritoneChatControl.FORCE_COMMAND_PREFIX + str));
-         this.logDirect(new C_95231345[]{chatComponentText});
+         LiteralText chatComponentText = new LiteralText("Click to return to the help menu");
+         chatComponentText.getStyle().setClickEvent(new ClickEvent(Action.RUN_COMMAND, IBaritoneChatControl.FORCE_COMMAND_PREFIX + str));
+         this.logDirect(new Text[]{chatComponentText});
       } else {
          Paginator.paginate3(
             argConsumer,
             new Paginator(
-               this.baritone
+               (List)this.baritone
                   .getCommandManager()
                   .getRegistry()
                   .descendingStream()
@@ -55,22 +54,22 @@ public class HelpCommand extends Command {
                ICommand var1c = (ICommand)obj3;
                String str3 = String.join("/", var1c.getNames());
                String str4 = (String)var1c.getNames().get(0);
-               C_69136080 chatComponentText2 = new C_69136080(" - " + var1c.getShortDesc());
-               chatComponentText2.m_07293437().m_28212849(C_49122968.f_66329312);
-               C_69136080 chatComponentText3 = new C_69136080(str3);
-               chatComponentText3.m_07293437().m_28212849(C_49122968.f_39651411);
-               C_69136080 chatComponentText4 = new C_69136080("");
-               chatComponentText4.m_07293437().m_28212849(C_49122968.f_63112394);
-               chatComponentText4.m_17670681(chatComponentText3);
-               chatComponentText4.m_37287536("\n" + var1c.getShortDesc());
-               chatComponentText4.m_37287536("\n\nClick to view full help");
+               LiteralText chatComponentText2 = new LiteralText(" - " + var1c.getShortDesc());
+               chatComponentText2.getStyle().setColor(Formatting.DARK_GRAY);
+               LiteralText chatComponentText3 = new LiteralText(str3);
+               chatComponentText3.getStyle().setColor(Formatting.WHITE);
+               LiteralText chatComponentText4 = new LiteralText("");
+               chatComponentText4.getStyle().setColor(Formatting.GRAY);
+               chatComponentText4.append(chatComponentText3);
+               chatComponentText4.append("\n" + var1c.getShortDesc());
+               chatComponentText4.append("\n\nClick to view full help");
                String str5 = IBaritoneChatControl.FORCE_COMMAND_PREFIX + String.format("%s %s", str, var1c.getNames().get(0));
-               C_69136080 chatComponentText5 = new C_69136080(str4);
-               chatComponentText5.m_07293437().m_28212849(C_49122968.f_63112394);
-               chatComponentText5.m_17670681(chatComponentText2);
-               chatComponentText5.m_07293437()
-                  .m_34059425(new C_47749898(C_56863378.f_02587035, chatComponentText4))
-                  .m_77998104(new C_63482794(C_03200280.f_01872002, str5));
+               LiteralText chatComponentText5 = new LiteralText(str4);
+               chatComponentText5.getStyle().setColor(Formatting.GRAY);
+               chatComponentText5.append(chatComponentText2);
+               chatComponentText5.getStyle()
+                  .setHoverEvent(new HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT, chatComponentText4))
+                  .setClickEvent(new ClickEvent(Action.RUN_COMMAND, str5));
                return chatComponentText5;
             },
             IBaritoneChatControl.FORCE_COMMAND_PREFIX + str

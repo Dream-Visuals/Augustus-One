@@ -1,8 +1,6 @@
 package net.augustus.modules.render;
 
 import com.mojang.authlib.GameProfile;
-import fr.augustusfabric.added.PlayerTabOverlayStatics;
-import fr.augustusfabric.compat.Ctors;
 import java.awt.Color;
 import java.util.List;
 import net.augustus.ClientManagers;
@@ -16,20 +14,19 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_16311865;
-import net.minecraft.unmapped.C_29058632;
-import net.minecraft.unmapped.C_30593188;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_49122968;
-import net.minecraft.unmapped.C_73166169;
-import net.minecraft.unmapped.C_88014908;
-import net.minecraft.unmapped.C_88812351;
-import net.minecraft.unmapped.C_95231345;
-import net.minecraft.unmapped.C_97147141;
-import net.minecraft.unmapped.C_06007608.C_36868821;
-import net.minecraft.unmapped.C_66561723.C_12475464;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.gui.overlay.PlayerTabOverlay;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.model.PlayerModelPart;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.scoreboard.criterion.ScoreboardCriterion.RenderType;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.Text;
+import net.minecraft.world.WorldSettings.GameMode;
 import org.lwjgl.opengl.GL11;
 
 public class TabList extends Module implements RenderListener {
@@ -73,27 +70,26 @@ public class TabList extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      if ((mc.f_58088711.f_34423269.m_70603120() || this.alwaysOpen.getValue())
-         && !mc.m_16222516()
-         && !mc.f_28396371.f_92520382.m_14477822().isEmpty()
+   public void onRender2DPost(float partialTicks, Window sr) {
+      if ((mc.options.playerListKey.isPressed() || this.alwaysOpen.getValue())
+         && !mc.isIntegratedServerRunning()
+         && !mc.player.networkHandler.getOnlinePlayers().isEmpty()
          && !ClientManagers.moduleManager.antiStrike.shouldHideTabList()
          && (!ClientManagers.moduleManager.tabList.isToggled() || !ClientManagers.moduleManager.tabList.remove.getValue())) {
          GL11.glPushMatrix();
-         int scaledWidth = this.applyCustomScale(sr).m_39119333();
-         C_73166169 scoreboard = mc.f_26407825.m_63054104();
-         C_30593188 objectiveInDisplaySlot = scoreboard.m_63794212(0);
-         C_88014908 sendQueue = mc.f_28396371.f_92520382;
-         List<C_97147141> list = C_16311865.f_95575611.sortedCopy(sendQueue.m_14477822());
+         int scaledWidth = this.applyCustomScale(sr).getWidth();
+         net.minecraft.scoreboard.Scoreboard scoreboard = mc.world.getScoreboard();
+         ScoreboardObjective objectiveInDisplaySlot = scoreboard.getDisplayObjective(0);
+         ClientPlayNetworkHandler sendQueue = mc.player.networkHandler;
+         List list = PlayerTabOverlay.PLAYER_ORDERING.sortedCopy(sendQueue.getOnlinePlayers());
          int n = 0;
          int n2 = 0;
 
-         for (C_97147141 networkPlayerInfo : list) {
-            int stringWidth = mc.f_21497584.m_09235706(PlayerTabOverlayStatics.getDisplayName(networkPlayerInfo) + " " + networkPlayerInfo.m_77971615());
+         for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)list) {
+            int stringWidth = mc.textRenderer.getWidth(PlayerTabOverlay.getDisplayName(networkPlayerInfo) + " " + networkPlayerInfo.getPing());
             n = Math.max(n, stringWidth);
-            if (objectiveInDisplaySlot != null && objectiveInDisplaySlot.m_40717454() != C_12475464.f_37604264) {
-               stringWidth = mc.f_21497584
-                  .m_09235706(" " + scoreboard.m_82461954(networkPlayerInfo.m_15269411().getName(), objectiveInDisplaySlot).m_68168285());
+            if (objectiveInDisplaySlot != null && objectiveInDisplaySlot.getRenderType() != RenderType.HEARTS) {
+               stringWidth = mc.textRenderer.getWidth(" " + scoreboard.getScore(networkPlayerInfo.getProfile().getName(), objectiveInDisplaySlot).get());
                n2 = Math.max(n2, stringWidth);
             }
          }
@@ -108,10 +104,10 @@ public class TabList extends Module implements RenderListener {
             n4++;
          }
 
-         boolean flag = mc.m_16222516() || mc.m_55181026().m_35397109().m_82295725() || this.forceRenderHeads.getValue();
+         boolean flag = mc.isIntegratedServerRunning() || mc.getNetworkHandler().getConnection().isEncrypted() || this.forceRenderHeads.getValue();
          int n5;
          if (objectiveInDisplaySlot != null) {
-            if (objectiveInDisplaySlot.m_40717454() == C_12475464.f_37604264) {
+            if (objectiveInDisplaySlot.getRenderType() == RenderType.HEARTS) {
                n5 = 90;
             } else {
                n5 = n2;
@@ -124,23 +120,23 @@ public class TabList extends Module implements RenderListener {
          int n7 = scaledWidth / 2 - (n6 * n4 + (n4 - 1) * 5) / 2;
          int n8 = 10;
          int n9 = n6 * n4 + (n4 - 1) * 5;
-         List<String> list2 = null;
-         List<String> list3 = null;
-         C_95231345 header = mc.ingameGUI.m_27426891().getHeader();
-         C_95231345 footer = mc.ingameGUI.m_27426891().getFooter();
+         List list2 = null;
+         List list3 = null;
+         Text header = mc.ingameGUI.getPlayerTabOverlay().getHeader();
+         Text footer = mc.ingameGUI.getPlayerTabOverlay().getFooter();
          if (header != null) {
-            list2 = mc.f_21497584.m_99776868(header.m_42269114(), scaledWidth - 50);
+            list2 = mc.textRenderer.split(header.getFormattedString(), scaledWidth - 50);
 
-            for (String str : list2) {
-               n9 = Math.max(n9, mc.f_21497584.m_09235706(str));
+            for (String str : (Iterable<String>)(Iterable)list2) {
+               n9 = Math.max(n9, mc.textRenderer.getWidth(str));
             }
          }
 
          if (footer != null) {
-            list3 = mc.f_21497584.m_99776868(footer.m_42269114(), scaledWidth - 50);
+            list3 = mc.textRenderer.split(footer.getFormattedString(), scaledWidth - 50);
 
-            for (String str2 : list3) {
-               n9 = Math.max(n9, mc.f_21497584.m_09235706(str2));
+            for (String str2 : (Iterable<String>)(Iterable)list3) {
+               n9 = Math.max(n9, mc.textRenderer.getWidth(str2));
             }
          }
 
@@ -158,13 +154,13 @@ public class TabList extends Module implements RenderListener {
          );
          if (list2 != null) {
             RenderUtil.drawRect(
-               scaledWidth / 2 - n9 / 2 - 1, n8 - 1, scaledWidth / 2 + n9 / 2 + 1, n8 + list2.size() * mc.f_21497584.f_30706543, Integer.MIN_VALUE
+               scaledWidth / 2 - n9 / 2 - 1, n8 - 1, scaledWidth / 2 + n9 / 2 + 1, n8 + list2.size() * mc.textRenderer.fontHeight, Integer.MIN_VALUE
             );
 
-            for (String str3 : list2) {
-               int stringWidth2 = mc.f_21497584.m_09235706(str3);
-               mc.f_21497584.m_11445413(str3, scaledWidth / 2 - stringWidth2 / 2, n8, -1, this.fontShadow.getValue());
-               n8 += mc.f_21497584.f_30706543;
+            for (String str3 : (Iterable<String>)(Iterable)list2) {
+               int stringWidth2 = mc.textRenderer.getWidth(str3);
+               mc.textRenderer.draw(str3, scaledWidth / 2 - stringWidth2 / 2, n8, -1, this.fontShadow.getValue());
+               n8 += mc.textRenderer.fontHeight;
             }
 
             n8++;
@@ -178,61 +174,61 @@ public class TabList extends Module implements RenderListener {
             int n16 = n7 + n14 * n6 + n14 * 5;
             int n17 = n8 + n15 * 9;
             RenderUtil.drawRect(n16, n17, n16 + n6, n17 + 8, 553648127);
-            C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-            C_37925375.m_65692258();
-            C_37925375.m_94088189();
-            C_37925375.m_55656894(770, 771, 1, 0);
+            GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+            GlStateManager.enableAlphaTest();
+            GlStateManager.enableBlend();
+            GlStateManager.blendFuncSeparate(770, 771, 1, 0);
             if (i < list.size()) {
-               C_97147141 networkPlayerInfo2 = (C_97147141)list.get(i);
-               Object playerName = PlayerTabOverlayStatics.getDisplayName(networkPlayerInfo2);
-               GameProfile gameProfile = networkPlayerInfo2.m_15269411();
+               PlayerInfo networkPlayerInfo2 = (PlayerInfo)list.get(i);
+               Object playerName = PlayerTabOverlay.getDisplayName(networkPlayerInfo2);
+               GameProfile gameProfile = networkPlayerInfo2.getProfile();
                if (flag) {
-                  C_40996800 playerEntityByUUID = mc.f_26407825.m_25677377(gameProfile.getId());
+                  PlayerEntity playerEntityByUUID = mc.world.getPlayer(gameProfile.getId());
                   boolean flag2 = playerEntityByUUID != null
-                     && playerEntityByUUID.m_05104748(C_88812351.f_22798232)
+                     && playerEntityByUUID.isModelPartVisible(PlayerModelPart.CAPE)
                      && (gameProfile.getName().equals("Dinnerbone") || gameProfile.getName().equals("Grumm"));
-                  mc.m_65924382().m_69671809(networkPlayerInfo2.m_29959732());
+                  mc.getTextureManager().bind(networkPlayerInfo2.getSkinTexture());
                   int n18 = 8 + (flag2 ? 8 : 0);
                   int n19 = 8 * (flag2 ? -1 : 1);
-                  C_29058632.m_83816474(n16, n17, 8.0F, n18, 8, n19, 8, 8, 64.0F, 64.0F);
-                  if (playerEntityByUUID != null && playerEntityByUUID.m_05104748(C_88812351.f_90857227)) {
+                  GuiElement.drawTexture(n16, n17, 8.0F, n18, 8, n19, 8, 8, 64.0F, 64.0F);
+                  if (playerEntityByUUID != null && playerEntityByUUID.isModelPartVisible(PlayerModelPart.HAT)) {
                      int n20 = 8 + (flag2 ? 8 : 0);
                      int n21 = 8 * (flag2 ? -1 : 1);
-                     C_29058632.m_83816474(n16, n17, 40.0F, n20, 8, n21, 8, 8, 64.0F, 64.0F);
+                     GuiElement.drawTexture(n16, n17, 40.0F, n20, 8, n21, 8, 8, 64.0F, 64.0F);
                   }
 
                   n16 += 9;
                }
 
-               if (networkPlayerInfo2.m_10134581() == C_36868821.f_72834269) {
-                  playerName = C_49122968.f_64299428.toString() + playerName;
-                  mc.f_21497584.m_11445413((String)playerName, n16, n17, -1862270977, this.fontShadow.getValue());
+               if (networkPlayerInfo2.getGameMode() == GameMode.SPECTATOR) {
+                  playerName = Formatting.ITALIC.toString() + playerName;
+                  mc.textRenderer.draw((String)playerName, n16, n17, -1862270977, this.fontShadow.getValue());
                } else {
-                  mc.f_21497584.m_11445413((String)playerName, n16, n17, -1, this.fontShadow.getValue());
+                  mc.textRenderer.draw((String)playerName, n16, n17, -1, this.fontShadow.getValue());
                }
 
-               if (objectiveInDisplaySlot != null && networkPlayerInfo2.m_10134581() != C_36868821.f_72834269) {
+               if (objectiveInDisplaySlot != null && networkPlayerInfo2.getGameMode() != GameMode.SPECTATOR) {
                   int n22 = n16 + n + 1;
                   int n23 = n22 + n5;
                   if (n23 - n22 > 5) {
-                     mc.ingameGUI.m_27426891().m_27215196(objectiveInDisplaySlot, n17, gameProfile.getName(), n22, n23, networkPlayerInfo2);
+                     mc.ingameGUI.getPlayerTabOverlay().renderDisplayScore(objectiveInDisplaySlot, n17, gameProfile.getName(), n22, n23, networkPlayerInfo2);
                   }
                }
 
-               mc.ingameGUI.m_27426891().m_68575845(n6, n16 - (flag ? 9 : 0), n17, networkPlayerInfo2);
+               mc.ingameGUI.getPlayerTabOverlay().renderPing(n6, n16 - (flag ? 9 : 0), n17, networkPlayerInfo2);
             }
          }
 
-         C_37925375.m_72824863();
+         GlStateManager.disableBlend();
          if (list3 != null) {
             n8 = n8 + n3 * 9 + 1;
             n10 = scaledWidth / 2 - n9 / 2 - 1;
-            RenderUtil.drawRect(n10, n8 - 1, scaledWidth / 2 + n9 / 2 + 1, n8 + list3.size() * mc.f_21497584.f_30706543, Integer.MIN_VALUE);
+            RenderUtil.drawRect(n10, n8 - 1, scaledWidth / 2 + n9 / 2 + 1, n8 + list3.size() * mc.textRenderer.fontHeight, Integer.MIN_VALUE);
 
-            for (String str4 : list3) {
-               int stringWidth3 = mc.f_21497584.m_09235706(str4);
-               mc.f_21497584.m_11445413(str4, scaledWidth / 2 - stringWidth3 / 2, n8, -1, this.fontShadow.getValue());
-               n8 += mc.f_21497584.f_30706543;
+            for (String str4 : (Iterable<String>)(Iterable)list3) {
+               int stringWidth3 = mc.textRenderer.getWidth(str4);
+               mc.textRenderer.draw(str4, scaledWidth / 2 - stringWidth3 / 2, n8, -1, this.fontShadow.getValue());
+               n8 += mc.textRenderer.fontHeight;
             }
          }
 
@@ -241,17 +237,17 @@ public class TabList extends Module implements RenderListener {
       }
    }
 
-   private C_43718703 applyCustomScale(C_43718703 sr) {
-      GL11.glScaled(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0);
+   private Window applyCustomScale(Window sr) {
+      GL11.glScaled(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0);
       GL11.glScaled(this.scale.getValue(), this.scale.getValue(), 1.0);
-      return Ctors.new_Window(mc.f_31800787 * (1.0 / this.scale.getValue()), mc.f_74192110 * (1.0 / this.scale.getValue()), (int)this.scale.getValue());
+      return new Window(mc.width * (1.0 / this.scale.getValue()), mc.height * (1.0 / this.scale.getValue()), (int)this.scale.getValue());
    }
 
    private void renderBlurMask(int n, int n2, int n3, int n4, int n5, int n6, int n7, List list, List list2) {
       if (list2 != null) {
          int n8 = n3;
-         RenderUtil.drawRect(n / 2 - n2 / 2 - 1, n8 - 1, n / 2 + n2 / 2 + 1, n8 + list2.size() * mc.f_21497584.f_30706543, Integer.MIN_VALUE);
-         n3 = n8 + mc.f_21497584.f_30706543 * list2.size();
+         RenderUtil.drawRect(n / 2 - n2 / 2 - 1, n8 - 1, n / 2 + n2 / 2 + 1, n8 + list2.size() * mc.textRenderer.fontHeight, Integer.MIN_VALUE);
+         n3 = n8 + mc.textRenderer.fontHeight * list2.size();
          n3++;
       }
 
@@ -267,7 +263,7 @@ public class TabList extends Module implements RenderListener {
 
       if (list != null) {
          n3 = n3 + n4 * 9 + 1;
-         RenderUtil.drawRect(n / 2 - n2 / 2 - 1, n3 - 1, n / 2 + n2 / 2 + 1, n3 + list.size() * mc.f_21497584.f_30706543, Integer.MIN_VALUE);
+         RenderUtil.drawRect(n / 2 - n2 / 2 - 1, n3 - 1, n / 2 + n2 / 2 + 1, n3 + list.size() * mc.textRenderer.fontHeight, Integer.MIN_VALUE);
       }
    }
 
@@ -276,13 +272,9 @@ public class TabList extends Module implements RenderListener {
          int n5 = n / 2 - n2 / 2 - 1;
          int n6 = n3;
          RenderUtil.drawRect(
-            n5,
-            n6 - 1,
-            n / 2 + n2 / 2 + 1,
-            n6 + list2.size() * mc.f_21497584.f_30706543,
-            this.blurShadowSettings.resolveShadowColor(Color.black.getRGB())
+            n5, n6 - 1, n / 2 + n2 / 2 + 1, n6 + list2.size() * mc.textRenderer.fontHeight, this.blurShadowSettings.resolveShadowColor(Color.black.getRGB())
          );
-         n3 = n6 + mc.f_21497584.f_30706543 * list2.size();
+         n3 = n6 + mc.textRenderer.fontHeight * list2.size();
          n3++;
       }
 
@@ -297,7 +289,7 @@ public class TabList extends Module implements RenderListener {
          n10 = n / 2 - n2 / 2 - 1;
          n11 = n3 - 1;
          n12 = n / 2 + n2 / 2 + 1;
-         n13 = n3 + list.size() * mc.f_21497584.f_30706543;
+         n13 = n3 + list.size() * mc.textRenderer.fontHeight;
          rgb2 = this.blurShadowSettings.resolveShadowColor(Color.black.getRGB());
          RenderUtil.drawRect(n10, n11, n12, n13, rgb2);
       }

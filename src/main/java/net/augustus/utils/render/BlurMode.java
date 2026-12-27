@@ -1,7 +1,7 @@
 package net.augustus.utils.render;
 
 import net.augustus.utils.shader.ShaderProgram;
-import net.minecraft.unmapped.C_06196994;
+import net.minecraft.client.render.pipeline.RenderTarget;
 
 public enum BlurMode implements BlurPass {
    GAUSSIAN(
@@ -26,7 +26,7 @@ public enum BlurMode implements BlurPass {
    private final BlurPass blurPass;
 
    @Override
-   public C_06196994 applyBlurToFramebuffer(C_06196994 framebuffer, int n) {
+   public RenderTarget applyBlurToFramebuffer(RenderTarget framebuffer, int n) {
       return this.blurPass.applyBlurToFramebuffer(framebuffer, n);
    }
 
@@ -41,7 +41,7 @@ public enum BlurMode implements BlurPass {
    }
 
    @Override
-   public void applyMaskedBlur(C_06196994 framebuffer, C_06196994 framebuffer2, int n) {
+   public void applyMaskedBlur(RenderTarget framebuffer, RenderTarget framebuffer2, int n) {
       this.blurPass.applyMaskedBlur(framebuffer, framebuffer2, n);
    }
 
@@ -49,7 +49,7 @@ public enum BlurMode implements BlurPass {
       return this.displayName;
    }
 
-   private BlurMode(String str, BlurPass blurPass2) {
+   BlurMode(String str, BlurPass blurPass2) {
       this.displayName = str;
       this.blurPass = blurPass2;
    }

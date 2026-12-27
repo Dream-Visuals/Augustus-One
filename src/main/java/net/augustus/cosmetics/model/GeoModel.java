@@ -6,11 +6,11 @@ import java.util.Optional;
 import net.labymod.ModelProperties;
 
 public class GeoModel {
-   public List<GeoBone> topLevelBones = new ArrayList();
+   public List topLevelBones = new ArrayList();
    public ModelProperties properties;
 
    public Optional getBone(String str) {
-      for (GeoBone geoBone : this.topLevelBones) {
+      for (GeoBone geoBone : (Iterable<GeoBone>)(Iterable)this.topLevelBones) {
          GeoBone boneRecursively = this.getBoneRecursively(str, geoBone);
          if (boneRecursively != null) {
             return Optional.of(boneRecursively);
@@ -23,19 +23,19 @@ public class GeoModel {
    private GeoBone getBoneRecursively(String str, GeoBone geoBone) {
       if (geoBone.name.equals(str)) {
          return geoBone;
-      } else {
-         for (GeoBone geoBone2 : geoBone.childBones) {
-            if (geoBone2.name.equals(str)) {
-               return geoBone2;
-            }
+      }
 
-            GeoBone boneRecursively = this.getBoneRecursively(str, geoBone2);
-            if (boneRecursively != null) {
-               return boneRecursively;
-            }
+      for (GeoBone geoBone2 : (Iterable<GeoBone>)(Iterable)geoBone.childBones) {
+         if (geoBone2.name.equals(str)) {
+            return geoBone2;
          }
 
-         return null;
+         GeoBone boneRecursively = this.getBoneRecursively(str, geoBone2);
+         if (boneRecursively != null) {
+            return boneRecursively;
+         }
       }
+
+      return null;
    }
 }

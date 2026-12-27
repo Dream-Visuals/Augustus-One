@@ -111,7 +111,7 @@ public class TextFieldComponent extends GuiComponent {
             }
 
             int n11 = Color.HSBtoRGB(floats[0], floats[1], f3);
-            RenderUtil.drawRect((float)((int)d5 + 1), (float)n2, (float)((int)d5 + 2), n2 + customFontUtil.getFontHeight() - 2.0F, n11);
+            RenderUtil.drawRect((int)d5 + 1, n2, (int)d5 + 2, n2 + customFontUtil.getFontHeight() - 2.0F, n11);
          } else if (hasElapsed(this.cursorBlinkTime, 1000)) {
             this.cursorBlinkTime = System.currentTimeMillis();
          }
@@ -387,16 +387,16 @@ public class TextFieldComponent extends GuiComponent {
    public int getTextWidth() {
       if (this.textFont == null) {
          return this.textBuffer.getCachedWidth();
-      } else {
-         int n;
-         if (!this.focused && this.inputMode.hidden) {
-            String str = "**************";
-            n = (int)this.textFont.getStringWidth(str);
-         } else {
-            n = this.textBuffer.getCachedWidth();
-         }
-
-         return n;
       }
+
+      int n;
+      if (!this.focused && this.inputMode.hidden) {
+         String str = "**************";
+         n = (int)this.textFont.getStringWidth(str);
+      } else {
+         n = this.textBuffer.getCachedWidth();
+      }
+
+      return n;
    }
 }

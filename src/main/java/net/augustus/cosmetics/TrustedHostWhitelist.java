@@ -16,10 +16,10 @@ public class TrustedHostWhitelist {
       return matchesAnyPrefix(str, thirdPartyHosts) || matchesAnyPrefix(str, officialHosts);
    }
 
-   private static boolean matchesAnyPrefix(String str, Collection<String> items) {
+   private static boolean matchesAnyPrefix(String str, Collection items) {
       String str2 = str.toLowerCase();
 
-      for (String str3 : items) {
+      for (String str3 : (Iterable<String>)(Iterable)items) {
          if (str2.startsWith(str3)) {
             return true;
          }

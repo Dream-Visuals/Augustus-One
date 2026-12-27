@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class GeoAnimationEvent {
-   private final List<Object> extraData;
+   private final List extraData;
    public double animationTick;
    private final float limbSwingAmount;
    private final GeoAnimatable animatable;
@@ -34,7 +34,7 @@ public class GeoAnimationEvent {
    }
 
    public List getExtraDataOfType(Class clazz) {
-      return this.extraData.stream().filter(obj -> clazz.isAssignableFrom(obj.getClass())).map(obj2 -> clazz.cast(obj2)).collect(Collectors.toList());
+      return (List)this.extraData.stream().filter(obj -> clazz.isAssignableFrom(obj.getClass())).map(obj2 -> clazz.cast(obj2)).collect(Collectors.toList());
    }
 
    public GeoAnimatable getAnimatable() {

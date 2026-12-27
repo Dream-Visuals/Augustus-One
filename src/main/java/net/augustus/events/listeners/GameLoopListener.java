@@ -6,7 +6,7 @@ import net.augustus.events.EventManager;
 public interface GameLoopListener {
    EventGameLoop GAME_LOOP_EVENT = new EventGameLoop();
 
-   void onGameLoop(EventGameLoop eventGameLoop);
+   void onGameLoop(EventGameLoop var1);
 
    static EventGameLoop onGameLoop(int n, float f) {
       EventGameLoop.reset(GAME_LOOP_EVENT, n, f);

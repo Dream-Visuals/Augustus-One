@@ -6,7 +6,7 @@ import net.augustus.utils.TickCounter;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.StatisticalSampleBuffer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.world.HitResult.Type;
 
 public class EventClick extends CancellableEvent<ClickListener> {
    private boolean breakingBlock;
@@ -70,8 +70,8 @@ public class EventClick extends CancellableEvent<ClickListener> {
 
    public static boolean shouldBreakBlockAfterDelay(boolean flag) {
       if (pendingBlockBreakDelay && flag) {
-         Minecraft minecraft = Minecraft.m_20213497();
-         if (minecraft.f_70816363 == null && minecraft.f_92501186 && minecraft.f_81460813 != null && minecraft.f_81460813.f_92820457 == C_25850426.f_13890456) {
+         Minecraft minecraft = Minecraft.getInstance();
+         if (minecraft.screen == null && minecraft.focused && minecraft.crosshairTarget != null && minecraft.crosshairTarget.type == Type.BLOCK) {
             int n = blockBreakDelayTicks;
             if (tickCounter.hasReached(n)) {
                blockBreakDelayTicks = DefaultRandomGenerator.instance.nextInt(1, 5);
@@ -79,12 +79,12 @@ public class EventClick extends CancellableEvent<ClickListener> {
                pendingBlockBreakDelay = false;
                return true;
             } else {
-               return minecraft.f_70816363 == null && minecraft.f_92501186;
+               return minecraft.screen == null && minecraft.focused;
             }
          } else {
             tickCounter.reset();
             pendingBlockBreakDelay = false;
-            return minecraft.f_70816363 == null && minecraft.f_92501186;
+            return minecraft.screen == null && minecraft.focused;
          }
       } else {
          tickCounter.reset();

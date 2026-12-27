@@ -82,19 +82,19 @@ public class AbstractFeature extends FeatureBase implements ConfigProperty {
             if ((Boolean)unaryFunction.apply(configProperty)) {
                configProperty.deserialize(configSerializerProvider, json2, flag, unaryFunction);
             }
-         } catch (Throwable e) {
+         } catch (Throwable t) {
             String path = this.buildPropertyPath(configProperty);
             JsonElement rawElem = configProperty.getName() != null && json2.has(configProperty.getName()) ? json2.get(configProperty.getName()) : null;
             String detail = "Failed to deserialize" + (rawElem != null ? " (json=" + rawElem + ")" : "");
             if (report != null) {
                if (configProperty instanceof Module) {
-                  report.recordFailedModule(configProperty.getName(), detail, e);
+                  report.recordFailedModule(configProperty.getName(), detail, t);
                } else {
-                  report.recordFailedSetting(path, detail, e);
+                  report.recordFailedSetting(path, detail, t);
                }
             } else {
-               System.err.println("[OpenAugustus-Config] Error deserializing " + path + ": " + e);
-               e.printStackTrace();
+               System.err.println("[OpenAugustus-Config] Error deserializing " + path + ": " + t);
+               t.printStackTrace();
             }
 
             if (flag) {
@@ -104,7 +104,7 @@ public class AbstractFeature extends FeatureBase implements ConfigProperty {
                   } else if (configProperty instanceof Setting) {
                      ((Setting)configProperty).resetToDefault();
                   }
-               } catch (Throwable e2) {
+               } catch (Throwable var14) {
                }
             }
          }
@@ -112,11 +112,11 @@ public class AbstractFeature extends FeatureBase implements ConfigProperty {
 
       try {
          this.onAfterDeserialize();
-      } catch (Throwable e) {
+      } catch (Throwable t) {
          if (report != null) {
-            report.recordFailedSetting(this.buildFeaturePath(), "onAfterDeserialize failed", e);
+            report.recordFailedSetting(this.buildFeaturePath(), "onAfterDeserialize failed", t);
          } else {
-            e.printStackTrace();
+            t.printStackTrace();
          }
       }
    }

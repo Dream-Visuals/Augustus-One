@@ -2,9 +2,9 @@ package net.augustus.modules.modes.killaura.unoise3;
 
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.utils.rotation.RayTraceUtil;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.HitResult.Type;
 
 public class UNoise3RangeBasedAimMode extends UNoise3AimMode {
    private RandomizedRangeSettings reaimanyway;
@@ -79,7 +79,7 @@ public class UNoise3RangeBasedAimMode extends UNoise3AimMode {
 
    @Override
    public double computeTargetAngle(UNoise3AimContext uNoise3AimContext) {
-      double d = uNoise3AimContext.playerEyePos.m_74339345(uNoise3AimContext.closestTargetPoint);
+      double d = uNoise3AimContext.playerEyePos.distanceTo(uNoise3AimContext.closestTargetPoint);
       boolean flag = false;
       if (this.ticksUntilReaim > 0) {
          this.ticksUntilReaim--;
@@ -95,19 +95,14 @@ public class UNoise3RangeBasedAimMode extends UNoise3AimMode {
       }
 
       if (!flag && d <= 3.0) {
-         double d2 = uNoise3AimContext.closestTargetPoint.f_96140729 - uNoise3AimContext.playerEyePos.f_96140729;
-         float f = (float)(
-            C_45510667.m_25598974(uNoise3AimContext.closestTargetPoint.f_88390642 - uNoise3AimContext.playerEyePos.f_88390642, d2) * 180.0 / Math.PI - 90.0
-         );
+         double d2 = uNoise3AimContext.closestTargetPoint.x - uNoise3AimContext.playerEyePos.x;
+         float f = (float)(MathHelper.fastAtan2(uNoise3AimContext.closestTargetPoint.z - uNoise3AimContext.playerEyePos.z, d2) * 180.0 / Math.PI - 90.0);
          float lastGoalAngle = (float)uNoise3AimContext.lastGoalAngle;
-         double xCoord = uNoise3AimContext.playerEyePos.f_96140729;
-         double d4 = uNoise3AimContext.playerEyePos.f_95060918 - uNoise3AimContext.player.m_75246573();
-         C_74425583 target = uNoise3AimContext.target;
-         if (RayTraceUtil.rayTraceSingleBox(
-                  f, lastGoalAngle, 3.0, xCoord, d4, uNoise3AimContext.playerEyePos.f_88390642, uNoise3AimContext.targetBoundingBox, target
-               )
-               .f_92820457
-            == C_25850426.f_05942551) {
+         double xCoord = uNoise3AimContext.playerEyePos.x;
+         double d4 = uNoise3AimContext.playerEyePos.y - uNoise3AimContext.player.getEyeHeight();
+         LivingEntity target = uNoise3AimContext.target;
+         if (RayTraceUtil.rayTraceSingleBox(f, lastGoalAngle, 3.0, xCoord, d4, uNoise3AimContext.playerEyePos.z, uNoise3AimContext.targetBoundingBox, target).type
+            == Type.MISS) {
             this.ticksOffTarget++;
          } else {
             this.ticksOffTarget = 0;
@@ -123,10 +118,10 @@ public class UNoise3RangeBasedAimMode extends UNoise3AimMode {
       if (flag) {
          this.ticksOffTarget = 0;
          this.ticksUntilReaim = this.reaimanyway.nextInt();
-         double d5 = uNoise3AimContext.closestTargetPoint.f_96140729 - uNoise3AimContext.playerEyePos.f_96140729;
-         double d6 = uNoise3AimContext.closestTargetPoint.f_95060918 - uNoise3AimContext.playerEyePos.f_95060918;
-         double d7 = uNoise3AimContext.closestTargetPoint.f_88390642 - uNoise3AimContext.playerEyePos.f_88390642;
-         this.cachedPitch = (float)(-(C_45510667.m_25598974(d6, C_45510667.m_14578936(d5 * d5 + d7 * d7)) * 180.0 / Math.PI) + this.rotationoffset.nextValue());
+         double d5 = uNoise3AimContext.closestTargetPoint.x - uNoise3AimContext.playerEyePos.x;
+         double d6 = uNoise3AimContext.closestTargetPoint.y - uNoise3AimContext.playerEyePos.y;
+         double d7 = uNoise3AimContext.closestTargetPoint.z - uNoise3AimContext.playerEyePos.z;
+         this.cachedPitch = (float)(-(MathHelper.fastAtan2(d6, MathHelper.sqrt(d5 * d5 + d7 * d7)) * 180.0 / Math.PI) + this.rotationoffset.nextValue());
       }
 
       this.lastTargetDistance = d;

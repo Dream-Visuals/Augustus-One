@@ -6,7 +6,7 @@ import net.augustus.cosmetics.ui.CosmeticsMenuTab;
 import net.augustus.cosmetics.ui.CosmeticsWidgetList;
 
 public class CosmeticsMenuGui {
-   private ArrayList<CosmeticsMenuTab> tabs = new ArrayList();
+   private ArrayList tabs = new ArrayList();
    private boolean popupOpen;
    private int height;
    private static CosmeticsMenuHook menuHook;
@@ -93,7 +93,7 @@ public class CosmeticsMenuGui {
 
    public void refreshLayout() {
       if (this.tabs.size() - 1 >= this.selectedTabIndex) {
-         for (CosmeticsMenuTab cosmeticsMenuTab : this.tabs) {
+         for (CosmeticsMenuTab cosmeticsMenuTab : (Iterable<CosmeticsMenuTab>)(Iterable)this.tabs) {
             for (int i = 0; i < cosmeticsMenuTab.getElements().size(); i++) {
                ((CosmeticsMenuElement)cosmeticsMenuTab.getElements().get(i)).attachToGui(this, i);
             }
@@ -145,7 +145,7 @@ public class CosmeticsMenuGui {
    }
 
    public void handleMouseScroll(int n, int n2) {
-      int n3 = (int)Math.signum((float)MoreCosmeticsCore.getInstance().getMinecraftBridge().getScrollDelta());
+      int n3 = (int)Math.signum(MoreCosmeticsCore.getInstance().getMinecraftBridge().getScrollDelta());
       if (n3 != 0) {
          if (this.tabBarScrollable && n < this.getContentLeftX()) {
             this.tabScrollOffset = CosmeticMathHelper.clampInt(this.tabScrollOffset -= n3, 0, this.tabs.size() - this.visibleTabCount);
@@ -222,7 +222,7 @@ public class CosmeticsMenuGui {
 
       this.popupOpen = flag;
 
-      for (CosmeticsMenuElement cosmeticsMenuElement2 : ((CosmeticsMenuTab)this.tabs.get(this.selectedTabIndex)).getElements()) {
+      for (CosmeticsMenuElement cosmeticsMenuElement2 : (Iterable<CosmeticsMenuElement>)(Iterable)((CosmeticsMenuTab)this.tabs.get(this.selectedTabIndex)).getElements()) {
          cosmeticsMenuElement2.setInteractable(!this.popupOpen);
          if (!flag && cosmeticsMenuElement2 instanceof CosmeticsMenuEntry) {
             ((CosmeticsMenuEntry)cosmeticsMenuElement2).withPopupActive(false);

@@ -20,7 +20,7 @@ public abstract class AnimatedGeoModel implements IGeoAnimatableModel {
    public void registerBoneRecursively(GeoBone geoBone) {
       this.registerModelRenderer(geoBone);
 
-      for (GeoBone geoBone2 : geoBone.childBones) {
+      for (GeoBone geoBone2 : (Iterable<GeoBone>)(Iterable)geoBone.childBones) {
          this.registerBoneRecursively(geoBone2);
       }
    }
@@ -82,7 +82,7 @@ public abstract class AnimatedGeoModel implements IGeoAnimatableModel {
       this.animationProcessor = new GeoAnimationProcessor(this);
       this.animationProcessor.clearModelRendererList();
 
-      for (GeoBone geoBone : geoModel.topLevelBones) {
+      for (GeoBone geoBone : (Iterable<GeoBone>)(Iterable)geoModel.topLevelBones) {
          this.registerBoneRecursively(geoBone);
       }
 

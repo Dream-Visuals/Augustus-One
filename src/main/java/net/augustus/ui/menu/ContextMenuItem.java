@@ -15,5 +15,5 @@ public interface ContextMenuItem {
       return false;
    }
 
-   void onClick(String str);
+   void onClick(String var1);
 }

@@ -16,7 +16,7 @@ public enum CachedBlockType {
       return this.bits;
    }
 
-   private CachedBlockType(int n) {
+   CachedBlockType(int n) {
       this.bits = new boolean[]{(n & 2) != 0, (n & 1) != 0};
    }
 }

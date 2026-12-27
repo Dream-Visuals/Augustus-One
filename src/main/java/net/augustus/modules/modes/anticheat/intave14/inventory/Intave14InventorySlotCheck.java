@@ -9,8 +9,8 @@ import net.augustus.modules.modes.anticheat.AntiCheatCheckTracker;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.math.NumberFormatUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
 public class Intave14InventorySlotCheck extends ModuleMode {
    private int lastWindowId;
@@ -64,7 +64,7 @@ public class Intave14InventorySlotCheck extends ModuleMode {
 
    @Override
    public void onPacketEvent(EventPacket event) {
-      if (event.getPacket() instanceof C_20099658) {
+      if (event.getPacket() instanceof PlayerMoveC2SPacket) {
          this.recordPacketInterval();
       }
    }
@@ -107,7 +107,7 @@ public class Intave14InventorySlotCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    private double calculateStdDev(List list) {

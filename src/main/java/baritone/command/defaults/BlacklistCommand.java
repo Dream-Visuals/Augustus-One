@@ -33,7 +33,9 @@ public class BlacklistCommand extends Command {
       IGetToBlockProcess getToBlockProcess = this.baritone.getGetToBlockProcess();
       if (!getToBlockProcess.isActive()) {
          throw new CommandInvalidStateException("GetToBlockProcess is not currently active");
-      } else if (getToBlockProcess.blacklistClosest()) {
+      }
+
+      if (getToBlockProcess.blacklistClosest()) {
          this.logDirect2("Blacklisted closest instances");
       } else {
          throw new CommandInvalidStateException("No known locations, unable to blacklist");

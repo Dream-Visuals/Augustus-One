@@ -1,28 +1,26 @@
 package net.augustus.utils.rotation;
 
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class HitboxAngleUtil {
-   public static double[] getPitchRange(C_94584382 vec, C_82690114 box) {
-      C_94584382[] vecs = new C_94584382[]{
-         new C_94584382(box.f_87518512, box.f_80314167, box.f_85940458),
-         new C_94584382(box.f_87518512, box.f_80314167, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_80314167, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_80314167, box.f_85940458),
-         new C_94584382(box.f_87518512, box.f_98553650, box.f_85940458),
-         new C_94584382(box.f_87518512, box.f_98553650, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_98553650, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_98553650, box.f_85940458)
+   public static double[] getPitchRange(Vec3d vec, Box box) {
+      Vec3d[] vecs = new Vec3d[]{
+         new Vec3d(box.minX, box.minY, box.minZ),
+         new Vec3d(box.minX, box.minY, box.maxZ),
+         new Vec3d(box.maxX, box.minY, box.maxZ),
+         new Vec3d(box.maxX, box.minY, box.minZ),
+         new Vec3d(box.minX, box.maxY, box.minZ),
+         new Vec3d(box.minX, box.maxY, box.maxZ),
+         new Vec3d(box.maxX, box.maxY, box.maxZ),
+         new Vec3d(box.maxX, box.maxY, box.minZ)
       };
       double[] doubles = new double[8];
 
       for (int i = 0; i < vecs.length; i++) {
-         C_94584382 vec3 = vecs[i].m_70240096(vec);
-         doubles[i] = C_45510667.m_07556073(
-            -Math.toDegrees(Math.atan2(vec3.f_95060918, Math.sqrt(vec3.f_96140729 * vec3.f_96140729 + vec3.f_88390642 * vec3.f_88390642))), -90.0, 90.0
-         );
+         Vec3d vec3 = vecs[i].subtract(vec);
+         doubles[i] = MathHelper.clamp(-Math.toDegrees(Math.atan2(vec3.y, Math.sqrt(vec3.x * vec3.x + vec3.z * vec3.z))), -90.0, 90.0);
       }
 
       return findMinMaxWithIndices(doubles);
@@ -33,12 +31,12 @@ public class HitboxAngleUtil {
       return getNormalizedYawPosition(doubles[0], doubles[1], d3);
    }
 
-   public static double[] getYawRange(C_94584382 vec, C_82690114 box) {
+   public static double[] getYawRange(Vec3d vec, Box box) {
       double d = Double.NaN;
       return getExpandedYawRange(vec, box, 0.0, d);
    }
 
-   public static double getNormalizedYawInExpandedBox(C_82690114 box, C_94584382 vec, double d, double d2, double d3) {
+   public static double getNormalizedYawInExpandedBox(Box box, Vec3d vec, double d, double d2, double d3) {
       double[] expandedYawRange = getExpandedYawRange(vec, box, d2, d3);
       return getNormalizedYawPosition(expandedYawRange[0], expandedYawRange[1], d);
    }
@@ -47,18 +45,18 @@ public class HitboxAngleUtil {
       return start + (end - start) * progress;
    }
 
-   public static double[] getExtremeYawAngles(C_94584382 vec, C_82690114 box) {
-      C_94584382[] vecs = new C_94584382[]{
-         new C_94584382(box.f_87518512, box.f_80314167, box.f_85940458),
-         new C_94584382(box.f_87518512, box.f_80314167, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_80314167, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_80314167, box.f_85940458)
+   public static double[] getExtremeYawAngles(Vec3d vec, Box box) {
+      Vec3d[] vecs = new Vec3d[]{
+         new Vec3d(box.minX, box.minY, box.minZ),
+         new Vec3d(box.minX, box.minY, box.maxZ),
+         new Vec3d(box.maxX, box.minY, box.maxZ),
+         new Vec3d(box.maxX, box.minY, box.minZ)
       };
       double[] doubles = new double[4];
 
       for (int i = 0; i < vecs.length; i++) {
-         C_94584382 vec3 = vecs[i].m_70240096(vec);
-         doubles[i] = Math.toDegrees(Math.atan2(vec3.f_88390642, vec3.f_96140729));
+         Vec3d vec3 = vecs[i].subtract(vec);
+         doubles[i] = Math.toDegrees(Math.atan2(vec3.z, vec3.x));
       }
 
       double d2 = 0.0;
@@ -151,7 +149,7 @@ public class HitboxAngleUtil {
       return new double[]{d, d2, n, n2};
    }
 
-   public static double getNormalizedYawInBox(C_82690114 box, C_94584382 vec, double d) {
+   public static double getNormalizedYawInBox(Box box, Vec3d vec, double d) {
       double[] yawRange = getYawRange(vec, box);
       return getNormalizedYawPosition(yawRange[0], yawRange[1], d);
    }
@@ -174,12 +172,12 @@ public class HitboxAngleUtil {
       return d;
    }
 
-   public static final double getNormalizedPitchInBox(C_82690114 box, C_94584382 vec, double d) {
+   public static final double getNormalizedPitchInBox(Box box, Vec3d vec, double d) {
       double[] pitchRange = getPitchRange(vec, box);
       return (d - pitchRange[0]) / (pitchRange[1] - pitchRange[0]);
    }
 
-   public static double[] getExpandedYawRange(C_94584382 vec, C_82690114 box, double d, double d2) {
+   public static double[] getExpandedYawRange(Vec3d vec, Box box, double d, double d2) {
       double[] extremeYawAngles = getExtremeYawAngles(vec, box);
       double d3 = normalizeAngle360(extremeYawAngles[0]);
       double d4 = normalizeAngle360(extremeYawAngles[1]);

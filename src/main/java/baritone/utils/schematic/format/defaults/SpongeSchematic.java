@@ -3,26 +3,26 @@ package baritone.utils.schematic.format.defaults;
 import baritone.utils.schematic.StaticSchematic;
 import baritone.utils.type.VarInt;
 import it.unimi.dsi.fastutil.ints.Int2ObjectArrayMap;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_74087615;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.nbt.NbtCompound;
 
 public final class SpongeSchematic extends StaticSchematic {
-   public SpongeSchematic(C_74087615 tag) {
-      this.x = tag.m_35587574("Width");
-      this.y = tag.m_35587574("Height");
-      this.z = tag.m_35587574("Length");
-      this.states = new C_15815210[this.x][this.z][this.y];
+   public SpongeSchematic(NbtCompound tag) {
+      this.x = tag.getInt("Width");
+      this.y = tag.getInt("Height");
+      this.z = tag.getInt("Length");
+      this.states = new BlockState[this.x][this.z][this.y];
       Int2ObjectArrayMap int2ObjectArrayMap = new Int2ObjectArrayMap();
-      C_74087615 compoundTag = tag.m_81819352("Palette");
+      NbtCompound compoundTag = tag.getCompound("Palette");
 
-      for (String str : compoundTag.m_02596842()) {
-         int integer = compoundTag.m_35587574(str);
+      for (String str : (Iterable<String>)(Iterable)compoundTag.getKeys()) {
+         int integer = compoundTag.getInt(str);
          SerializedBlockState serializedBlockState = SerializedBlockState.fromString(str);
          if (serializedBlockState == null) {
             throw new IllegalArgumentException("Unable to parse palette tag");
          }
 
-         C_15815210 blockState = SerializedBlockState.getBlockState(serializedBlockState);
+         BlockState blockState = SerializedBlockState.getBlockState(serializedBlockState);
          if (blockState == null) {
             throw new IllegalArgumentException("Unable to deserialize palette tag");
          }
@@ -30,7 +30,7 @@ public final class SpongeSchematic extends StaticSchematic {
          int2ObjectArrayMap.put(integer, blockState);
       }
 
-      byte[] byteArray = tag.m_32985640("BlockData");
+      byte[] byteArray = tag.getByteArray("BlockData");
       int[] ints = new int[this.x * this.y * this.z];
       int n = 0;
 
@@ -48,7 +48,7 @@ public final class SpongeSchematic extends StaticSchematic {
          for (int k = 0; k < this.z; k++) {
             for (int m = 0; m < this.x; m++) {
                int n2 = (j * this.z + k) * this.x + m;
-               C_15815210 state = (C_15815210)int2ObjectArrayMap.get(ints[n2]);
+               BlockState state = (BlockState)int2ObjectArrayMap.get(ints[n2]);
                if (state == null) {
                   throw new IllegalArgumentException("Invalid Palette Index " + n2);
                }

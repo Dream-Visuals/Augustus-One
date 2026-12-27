@@ -79,29 +79,29 @@ public class VarianceNoiseSetting extends AbstractNoiseSetting {
       if (this.strengthSetting == null && !flag) {
          this.creationTrace.printStackTrace();
          return 0.0;
-      } else {
-         double d = 0.0;
-         double d2 = 0.0;
-
-         for (NoiseLayerSetting noiseLayerSetting : this.layers) {
-            double effectiveStrength = noiseLayerSetting.getEffectiveStrength();
-            if (effectiveStrength != 0.0) {
-               float f2 = noiseLayerSetting.getPhaseOffset() + f;
-               d += noiseLayerSetting.sampleAt(f2) * effectiveStrength;
-               d2 += effectiveStrength;
-            }
-         }
-
-         if (d2 == 0.0) {
-            d2 = 1.0;
-         }
-
-         double d3 = d / d2;
-         if (!flag) {
-            d3 *= this.strengthSetting.getValue(true);
-         }
-
-         return d3;
       }
+
+      double d = 0.0;
+      double d2 = 0.0;
+
+      for (NoiseLayerSetting noiseLayerSetting : (Iterable<NoiseLayerSetting>)(Iterable)this.layers) {
+         double effectiveStrength = noiseLayerSetting.getEffectiveStrength();
+         if (effectiveStrength != 0.0) {
+            float f2 = noiseLayerSetting.getPhaseOffset() + f;
+            d += noiseLayerSetting.sampleAt(f2) * effectiveStrength;
+            d2 += effectiveStrength;
+         }
+      }
+
+      if (d2 == 0.0) {
+         d2 = 1.0;
+      }
+
+      double d3 = d / d2;
+      if (!flag) {
+         d3 *= this.strengthSetting.getValue(true);
+      }
+
+      return d3;
    }
 }

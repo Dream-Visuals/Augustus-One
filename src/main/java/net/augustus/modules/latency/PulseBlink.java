@@ -38,26 +38,26 @@ import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.EntityMovementPredictor;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04411667;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_07273679;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_21412062;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45955098;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_71252617;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_88033048;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_98608386;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.entity.projectile.PotionEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.CloseInventoryMenuC2SPacket;
+import net.minecraft.network.packet.c2s.play.InventoryMenuClickSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.SelectSlotC2SPacket;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class PulseBlink extends Module implements PacketDelayListener, RenderListener, RenderEntityListener, TickListener, PacketListener, MotionListener {
    public final StringValue packetDirection = new StringValue(this, "PacketDirection", "OnlyOutgoing", new String[]{"OnlyIncoming", "OnlyOutgoing", "Both"});
@@ -83,7 +83,7 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
    private final DoubleValue lineWidthMe;
    private final BooleanValue onlyInThirdPerson;
    public final BlurShadowSettings player;
-   private final ArrayList<C_74425583> renderedTargets;
+   private final ArrayList renderedTargets;
    private int movePacketCounter;
    private boolean delayingPackets;
 
@@ -91,8 +91,9 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
       super("PulseBlink", "Vodafone", Color.black, Categorys.LATENCY);
       Color color2 = new Color(0, 255, 0, 255);
       SettingGroup targetESPs2 = this.targetESPs;
+      Color color3 = color2;
       String str2 = "ClassicColorTarget";
-      this.classicColor = (ColorSetting)((ColorSetting)new ColorSetting(this, str2, color2, targetESPs2).withDisplayName("ClassicColor"))
+      this.classicColor = (ColorSetting)((ColorSetting)new ColorSetting(this, str2, color3, targetESPs2).withDisplayName("ClassicColor"))
          .withVisibility(() -> this.isTargetClassicColorVisible());
       DoubleValue lineWidthTargetSetting = new DoubleValue(this, "LineWidthTarget", 3.0, 0.0, 10.0, 0, this.targetESPs).named("LineWidth");
       SettingVisibilityCondition condition3 = () -> this.targetESP.getSelectedValue().equals("Classic");
@@ -108,8 +109,9 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
       this.playerESP = new StringValue(this, "PlayerESP", "Classic", new String[]{"None", "Classic", "PlayerModel", "PlayerModelArmor"}, this.playerESPs);
       color2 = new Color(0, 255, 0, 255);
       targetESPs2 = this.playerESPs;
+      color3 = color2;
       str2 = "ClassicColorMe";
-      this.classicColor2 = (ColorSetting)((ColorSetting)new ColorSetting(this, str2, color2, targetESPs2).withDisplayName("ClassicColor"))
+      this.classicColor2 = (ColorSetting)((ColorSetting)new ColorSetting(this, str2, color3, targetESPs2).withDisplayName("ClassicColor"))
          .withVisibility(() -> this.isPlayerClassicColorVisible());
       this.lineWidthMe = new DoubleValue(this, "LineWidthMe", 3.0, 0.0, 10.0, 0, this.playerESPs)
          .named("LineWidth")
@@ -150,35 +152,35 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
    @Override
    public void onTick() {
       this.renderedTargets.clear();
-      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
       entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter());
-      entityTargetSelector.forEach(obj -> this.renderedTargets.add((C_74425583)obj));
+      entityTargetSelector.forEach(obj -> this.renderedTargets.add((LivingEntity)obj));
    }
 
    @Override
    public void onPreMotion(EventMotion event) {
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.SPRINT_RESET)
-            && mc.f_28396371.m_27780286() != mc.f_28396371.isServerSprintState()) {
+            && mc.player.isSprinting() != mc.player.isServerSprintState()) {
             this.flushAndResetPulse();
          }
 
          if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.SPLASH_POTION)) {
-            mc.f_26407825.f_97717459.stream().filter(obj -> obj instanceof C_45955098).forEach(obj2 -> this.checkNearbySplashPotion(obj2));
+            ((java.util.List<net.minecraft.entity.Entity>)(java.util.List)mc.world.entities).stream().filter(obj -> obj instanceof PotionEntity).forEach(obj2 -> this.checkNearbySplashPotion((Entity)obj2));
          }
       }
    }
 
    @Override
    public void onPreTick() {
-      if (mc.f_28396371 != null
+      if (mc.player != null
          && (!PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.STANDING_STILL) || MoveUtil.isMoving())
          && (!BlockUtil.isScaffoldActiveAndValid() || !PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.SCAFFOLD_TOGGLED))) {
          if (this.delayingPackets) {
             if (this.movePacketCounter >= this.lagTicks.getLastIntValue()) {
                this.delayingPackets = false;
-               if (mc.m_55181026() != null && mc.m_55181026().m_35397109() != null) {
-                  mc.m_55181026().m_35397109().receivePacketAsync(new PacketFlushMarker());
+               if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() != null) {
+                  mc.getNetworkHandler().getConnection().receivePacketAsync(new PacketFlushMarker());
                }
 
                this.rerollLagDurations();
@@ -189,8 +191,8 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
          }
 
          if (this.packetDirection.getSelectedValue().equals("OnlyOutgoing") && this.shouldFlushForCombatMode()) {
-            if (mc.m_55181026() != null && mc.m_55181026().m_35397109() != null) {
-               mc.m_55181026().m_35397109().receivePacketAsync(new PacketFlushMarker());
+            if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() != null) {
+               mc.getNetworkHandler().getConnection().receivePacketAsync(new PacketFlushMarker());
             }
 
             this.flushAndResetPulse();
@@ -203,17 +205,17 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
 
    @Override
    public void onPacketSend(EventPacket event) {
-      if (event.getPacket() instanceof C_20099658) {
+      if (event.getPacket() instanceof PlayerMoveC2SPacket) {
          this.movePacketCounter++;
       }
    }
 
    @Override
    public void onOutgoingPacketDelay(EventPacketDelay event) {
-      C_57778754 thePlayer = mc.f_28396371;
-      if (!this.packetDirection.getSelectedValue().equals("OnlyIncoming") && thePlayer != null && mc.f_26407825 != null) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_94816707
+      LocalClientPlayerEntity thePlayer = mc.player;
+      if (!this.packetDirection.getSelectedValue().equals("OnlyIncoming") && thePlayer != null && mc.world != null) {
+         Packet packet = event.getPacket();
+         if (packet instanceof PlayerInteractEntityC2SPacket
             && !this.modes.getSelectedValue().equals("Default")
             && this.packetDirection.getSelectedValue().equals("OnlyOutgoing")
             && this.delayingPackets) {
@@ -221,15 +223,15 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
          }
 
          if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.INVENTORY_ACTIONS)
-            && (packet instanceof C_88033048 || packet instanceof C_07273679)) {
+            && (packet instanceof InventoryMenuClickSlotC2SPacket || packet instanceof CloseInventoryMenuC2SPacket)) {
             this.flushAndResetPulse();
          }
 
-         if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.BREAK_BLOCKS) && packet instanceof C_98608386) {
+         if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.BREAK_BLOCKS) && packet instanceof PlayerHandActionC2SPacket) {
             this.flushAndResetPulse();
          }
 
-         if (PulseBlinkFlushConditionOption.USE_ITEM.isSelected() && thePlayer.m_14571956()) {
+         if (PulseBlinkFlushConditionOption.USE_ITEM.isSelected() && thePlayer.hasItemInUse()) {
             this.flushAndResetPulse();
          }
 
@@ -237,13 +239,13 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
             this.flushAndResetPulse();
          }
 
-         if (PulseBlinkFlushConditionOption.SLOT_SWITCH.isSelected() && packet instanceof C_21412062) {
+         if (PulseBlinkFlushConditionOption.SLOT_SWITCH.isSelected() && packet instanceof SelectSlotC2SPacket) {
             this.flushAndResetPulse();
          }
 
-         if (packet instanceof C_18902094 && PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.PLACE_BLOCK)) {
-            C_18902094 packet2 = (C_18902094)packet;
-            if (packet2.m_67084381() != 0.0F && packet2.m_65351486() != 0.0F && packet2.m_62926051() != 0.0F && packet2.m_16292275() != 255) {
+         if (packet instanceof PlayerUseC2SPacket && PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.PLACE_BLOCK)) {
+            PlayerUseC2SPacket packet2 = (PlayerUseC2SPacket)packet;
+            if (packet2.getFaceX() != 0.0F && packet2.getFaceY() != 0.0F && packet2.getFaceZ() != 0.0F && packet2.getFace() != 255) {
                this.flushAndResetPulse();
             }
          }
@@ -256,31 +258,31 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
-      C_03562565 packet = event.getPacket();
-      C_57778754 thePlayer = mc.f_28396371;
-      if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.VELOCITY) && packet instanceof C_27971442) {
-         C_27971442 packet2 = (C_27971442)packet;
-         if (thePlayer != null && packet2.m_74342766() == thePlayer.m_27036738()) {
+      Packet packet = event.getPacket();
+      LocalClientPlayerEntity thePlayer = mc.player;
+      if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.VELOCITY) && packet instanceof EntityVelocityS2CPacket) {
+         EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+         if (thePlayer != null && packet2.getId() == thePlayer.getNetworkId()) {
             this.flushAndResetPulse();
          }
       }
 
-      if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.EXPLOSION) && packet instanceof C_04411667) {
-         C_04411667 packet3 = (C_04411667)packet;
+      if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.EXPLOSION) && packet instanceof ExplosionS2CPacket) {
+         ExplosionS2CPacket packet3 = (ExplosionS2CPacket)packet;
          if (packet3.getMotionX() != 0.0F || packet3.getMotionY() != 0.0F || packet3.getMotionZ() != 0.0F) {
             this.flushAndResetPulse();
          }
       }
 
-      if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.TELEPORT) && packet instanceof C_24866764) {
+      if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.TELEPORT) && packet instanceof PlayerMoveS2CPacket) {
          this.flushAndResetPulse();
       }
 
-      if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.WORLD_CHANGE) && packet instanceof C_04694721) {
+      if (PulseBlinkFlushConditionOption.isOptionSelected(PulseBlinkFlushConditionOption.WORLD_CHANGE) && packet instanceof PlayerRespawnS2CPacket) {
          this.flushAndResetPulse();
       }
 
-      if (!this.packetDirection.getSelectedValue().equals("OnlyOutgoing") && thePlayer != null && mc.f_26407825 != null && this.delayingPackets) {
+      if (!this.packetDirection.getSelectedValue().equals("OnlyOutgoing") && thePlayer != null && mc.world != null && this.delayingPackets) {
          event.setDelayed(true);
       }
    }
@@ -296,8 +298,8 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
 
          if (ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()
             && this.playerESP.getSelectedValue().equals("Classic")
-            && mc.f_28396371 != null
-            && (mc.f_58088711.f_33865429 != 0 || !this.onlyInThirdPerson.getValue())) {
+            && mc.player != null
+            && (mc.options.perspective != 0 || !this.onlyInThirdPerson.getValue())) {
             BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderClassicPlayerBox(shaderRenderPass2));
          }
@@ -308,22 +310,22 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
 
    @Override
    public void onRenderEntity(EventRenderEntity event) {
-      C_74425583 entity = event.getEntity();
+      LivingEntity entity = event.getEntity();
       if (ClientManagers.moduleManager.packetHandler.isDelayingIncoming() && this.isValidEspTarget(entity) && this.isPlayerModelEspMode(this.targetESP)) {
          this.renderTargetModel(event, entity, this.targetESP.getSelectedValue().equals("PlayerModelArmor"));
       }
 
-      if (mc.f_28396371 != null
+      if (mc.player != null
          && ClientManagers.moduleManager.packetHandler.hasQueuedOutgoingPackets()
-         && mc.f_28396371.equals(event.getEntity())
+         && mc.player.equals(event.getEntity())
          && this.isPlayerModelEspMode(this.playerESP)
-         && (mc.f_58088711.f_33865429 != 0 || !this.onlyInThirdPerson.getValue())) {
-         this.renderPlayerModel(event, mc.f_28396371.getServerPos(), this.playerESP.getSelectedValue().equals("PlayerModelArmor"));
+         && (mc.options.perspective != 0 || !this.onlyInThirdPerson.getValue())) {
+         this.renderPlayerModel(event, mc.player.getServerPos(), this.playerESP.getSelectedValue().equals("PlayerModelArmor"));
       }
    }
 
    private boolean shouldFlushForCombatMode() {
-      C_74425583 currentCombatTarget = this.getCurrentCombatTarget();
+      LivingEntity currentCombatTarget = this.getCurrentCombatTarget();
       boolean flag;
       if (this.modes.getSelectedValue().equals("DefaultCombat")) {
          flag = this.shouldFlushDefaultCombat(currentCombatTarget);
@@ -338,28 +340,26 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
       return flag;
    }
 
-   private boolean shouldFlushDefaultCombat(C_74425583 entity) {
-      if (entity instanceof C_40996800 && !EntityMovementPredictor.hasInvalidPositionHistory(entity)) {
-         C_40996800 player2 = (C_40996800)entity;
-         float collisionBorderSize = player2.m_27118460();
-         C_82690114 box = player2.m_41837471().m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-         C_94584382 vec = new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941);
-         C_94584382 nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(player2);
-         double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.f_28396371);
-         C_94584382 vec2 = new C_94584382(doubles[0], doubles[1] + mc.f_28396371.m_75246573(), doubles[2]);
-         if (vec2.m_74339345(RotationUtil.clampPointToBox(vec2, box)) < vec.m_74339345(nearestPointOnEntity)
-            && mc.f_28396371.getDistanceToEntityBox(player2) > 3.0F
+   private boolean shouldFlushDefaultCombat(LivingEntity entity) {
+      if (entity instanceof PlayerEntity && !EntityMovementPredictor.hasInvalidPositionHistory(entity)) {
+         PlayerEntity player2 = (PlayerEntity)entity;
+         float collisionBorderSize = player2.getPickRadius();
+         Box box = player2.getShape().grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+         Vec3d vec = new Vec3d(mc.player.x, mc.player.y, mc.player.z);
+         Vec3d nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(player2);
+         double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.player);
+         Vec3d vec2 = new Vec3d(doubles[0], doubles[1] + mc.player.getEyeHeight(), doubles[2]);
+         if (vec2.distanceTo(RotationUtil.clampPointToBox(vec2, box)) < vec.distanceTo(nearestPointOnEntity)
+            && mc.player.getDistanceToEntityBox(player2) > 3.0F
             && !EntityMovementPredictor.hasInvalidPositionHistory(player2)) {
             for (int i = this.lagTicks.getLastIntValue(); i > 0; i--) {
-               double[] doubles2 = PlayerUtil.predictPlayerPosition(i - 1, mc.f_28396371);
-               C_94584382 vec4 = EntityMovementPredictor.predictConstantHorizontalPosition(player2, i);
-               C_94584382 vec5 = new C_94584382(doubles2[0], doubles2[1] + mc.f_28396371.m_75246573(), doubles2[2]);
-               float f = player2.f_89295741 / 2.0F;
-               C_82690114 box2 = new C_82690114(
-                     vec4.f_96140729 - f, vec4.f_95060918, vec4.f_88390642 - f, vec4.f_96140729 + f, vec4.f_95060918 + player2.f_80245663, vec4.f_88390642 + f
-                  )
-                  .m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-               if (vec5.m_74339345(RotationUtil.clampPointToBox(vec5, box2)) < 3.0) {
+               double[] doubles2 = PlayerUtil.predictPlayerPosition(i - 1, mc.player);
+               Vec3d vec4 = EntityMovementPredictor.predictConstantHorizontalPosition(player2, i);
+               Vec3d vec5 = new Vec3d(doubles2[0], doubles2[1] + mc.player.getEyeHeight(), doubles2[2]);
+               float f = player2.width / 2.0F;
+               Box box2 = new Box(vec4.x - f, vec4.y, vec4.z - f, vec4.x + f, vec4.y + player2.height, vec4.z + f)
+                  .grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+               if (vec5.distanceTo(RotationUtil.clampPointToBox(vec5, box2)) < 3.0) {
                   return false;
                }
             }
@@ -367,14 +367,14 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
 
          return true;
       } else {
-         for (C_42232651 entity2 : mc.f_26407825.f_97717459) {
-            if (entity2 instanceof C_40996800) {
-               C_40996800 player3 = (C_40996800)entity2;
-               if (!(player3 instanceof C_57778754)
+         for (Entity entity2 : (Iterable<Entity>)(Iterable)mc.world.entities) {
+            if (entity2 instanceof PlayerEntity) {
+               PlayerEntity player3 = (PlayerEntity)entity2;
+               if (!(player3 instanceof LocalClientPlayerEntity)
                   && !ClientManagers.moduleManager.midClick.isFriend(player3)
                   && !ClientManagers.moduleManager.antiBot.isBot(player3)
                   && !ClientManagers.moduleManager.teams.isTeammate(player3)
-                  && mc.f_28396371.getPrevServerPos().distanceTo(player3.f_78826675, player3.f_31030949, player3.f_97691941) < 6.1) {
+                  && mc.player.getPrevServerPos().distanceTo(player3.x, player3.y, player3.z) < 6.1) {
                   return true;
                }
             }
@@ -384,27 +384,25 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
       }
    }
 
-   private boolean shouldFlushCombatOnly(C_74425583 entity) {
-      if (entity instanceof C_40996800 && !EntityMovementPredictor.hasInvalidPositionHistory(entity)) {
-         C_40996800 player2 = (C_40996800)entity;
-         float collisionBorderSize = player2.m_27118460();
-         C_82690114 box = player2.m_41837471().m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-         C_94584382 vec = new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941);
-         C_94584382 nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(player2);
-         double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.f_28396371);
-         C_94584382 vec2 = new C_94584382(doubles[0], doubles[1] + mc.f_28396371.m_75246573(), doubles[2]);
-         if (vec2.m_74339345(RotationUtil.clampPointToBox(vec2, box)) < vec.m_74339345(nearestPointOnEntity)
-            && mc.f_28396371.getDistanceToEntityBox(player2) > 3.0F) {
+   private boolean shouldFlushCombatOnly(LivingEntity entity) {
+      if (entity instanceof PlayerEntity && !EntityMovementPredictor.hasInvalidPositionHistory(entity)) {
+         PlayerEntity player2 = (PlayerEntity)entity;
+         float collisionBorderSize = player2.getPickRadius();
+         Box box = player2.getShape().grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+         Vec3d vec = new Vec3d(mc.player.x, mc.player.y, mc.player.z);
+         Vec3d nearestPointOnEntity = RotationUtil.getNearestPointOnEntity(player2);
+         double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.player);
+         Vec3d vec2 = new Vec3d(doubles[0], doubles[1] + mc.player.getEyeHeight(), doubles[2]);
+         if (vec2.distanceTo(RotationUtil.clampPointToBox(vec2, box)) < vec.distanceTo(nearestPointOnEntity)
+            && mc.player.getDistanceToEntityBox(player2) > 3.0F) {
             for (int i = this.lagTicks.getLastIntValue(); i > 0; i--) {
-               double[] doubles2 = PlayerUtil.predictPlayerPosition(i - 1, mc.f_28396371);
-               C_94584382 vec4 = EntityMovementPredictor.predictConstantHorizontalPosition(player2, i);
-               C_94584382 vec5 = new C_94584382(doubles2[0], doubles2[1] + mc.f_28396371.m_75246573(), doubles2[2]);
-               float f = player2.f_89295741 / 2.0F;
-               C_82690114 box2 = new C_82690114(
-                     vec4.f_96140729 - f, vec4.f_95060918, vec4.f_88390642 - f, vec4.f_96140729 + f, vec4.f_95060918 + player2.f_80245663, vec4.f_88390642 + f
-                  )
-                  .m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-               if (vec5.m_74339345(RotationUtil.clampPointToBox(vec5, box2)) < 3.0) {
+               double[] doubles2 = PlayerUtil.predictPlayerPosition(i - 1, mc.player);
+               Vec3d vec4 = EntityMovementPredictor.predictConstantHorizontalPosition(player2, i);
+               Vec3d vec5 = new Vec3d(doubles2[0], doubles2[1] + mc.player.getEyeHeight(), doubles2[2]);
+               float f = player2.width / 2.0F;
+               Box box2 = new Box(vec4.x - f, vec4.y, vec4.z - f, vec4.x + f, vec4.y + player2.height, vec4.z + f)
+                  .grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+               if (vec5.distanceTo(RotationUtil.clampPointToBox(vec5, box2)) < 3.0) {
                   return false;
                }
             }
@@ -416,11 +414,11 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
       }
    }
 
-   private C_74425583 getCurrentCombatTarget() {
+   private LivingEntity getCurrentCombatTarget() {
       return CombatTargetUtil.getActiveTarget();
    }
 
-   private boolean isValidEspTarget(C_42232651 entity) {
+   private boolean isValidEspTarget(Entity entity) {
       return this.targetSelection.getTargetFilter().matches(entity);
    }
 
@@ -428,21 +426,18 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
       return booleansSetting.getSelectedValue().equals("PlayerModel") || booleansSetting.getSelectedValue().equals("PlayerModelArmor");
    }
 
-   public void renderTargetModel(EventRenderEntity event, C_74425583 entity, boolean flag) {
-      double d = entity.prevInterpolatedServerPos.f_96140729
-         + (entity.interpolatedServerPos.f_96140729 - entity.prevInterpolatedServerPos.f_96140729) * mc.getTimer().f_09102819;
-      double d2 = entity.prevInterpolatedServerPos.f_95060918
-         + (entity.interpolatedServerPos.f_95060918 - entity.prevInterpolatedServerPos.f_95060918) * mc.getTimer().f_09102819;
-      double d3 = entity.prevInterpolatedServerPos.f_88390642
-         + (entity.interpolatedServerPos.f_88390642 - entity.prevInterpolatedServerPos.f_88390642) * mc.getTimer().f_09102819;
+   public void renderTargetModel(EventRenderEntity event, LivingEntity entity, boolean flag) {
+      double d = entity.prevInterpolatedServerPos.x + (entity.interpolatedServerPos.x - entity.prevInterpolatedServerPos.x) * mc.getTimer().partialTick;
+      double d2 = entity.prevInterpolatedServerPos.y + (entity.interpolatedServerPos.y - entity.prevInterpolatedServerPos.y) * mc.getTimer().partialTick;
+      double d3 = entity.prevInterpolatedServerPos.z + (entity.interpolatedServerPos.z - entity.prevInterpolatedServerPos.z) * mc.getTimer().partialTick;
       BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
-      C_71252617 renderer = event.getRenderer();
+      LivingEntityRenderer renderer = event.getRenderer();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderTargetModelPass(event, entity, renderer, d, d2, d3, flag, shaderRenderPass));
    }
 
-   public void renderPlayerModel(EventRenderEntity event, C_94584382 vec, boolean flag) {
+   public void renderPlayerModel(EventRenderEntity event, Vec3d vec, boolean flag) {
       BlurShadowManager.enableOneShotPass(this.player.isBlurActive(), this.player.isShadowActive());
-      C_71252617 renderer = event.getRenderer();
+      LivingEntityRenderer renderer = event.getRenderer();
       BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderPlayerModelPass(event, renderer, vec, flag, shaderRenderPass));
    }
 
@@ -459,18 +454,18 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
    }
 
    private static void renderPlayerModelPass(
-      EventRenderEntity event, C_71252617 rendererLivingEntity, C_94584382 vec, boolean flag, ShaderRenderPass shaderRenderPass
+      EventRenderEntity event, LivingEntityRenderer rendererLivingEntity, Vec3d vec, boolean flag, ShaderRenderPass shaderRenderPass
    ) {
-      double zCoord = vec.f_88390642;
-      double yCoord = vec.f_95060918;
-      double xCoord = vec.f_96140729;
-      event.renderEntityModel(mc.f_28396371, rendererLivingEntity, xCoord, yCoord, zCoord, flag);
+      double zCoord = vec.z;
+      double yCoord = vec.y;
+      double xCoord = vec.x;
+      event.renderEntityModel(mc.player, rendererLivingEntity, xCoord, yCoord, zCoord, flag);
    }
 
    private static void renderTargetModelPass(
       EventRenderEntity event,
-      C_74425583 entity,
-      C_71252617 rendererLivingEntity,
+      LivingEntity entity,
+      LivingEntityRenderer rendererLivingEntity,
       double d,
       double d2,
       double d3,
@@ -481,21 +476,21 @@ public class PulseBlink extends Module implements PacketDelayListener, RenderLis
    }
 
    private void renderClassicPlayerBox(ShaderRenderPass shaderRenderPass) {
-      RenderUtil.drawEntityEspBox(mc.f_28396371, this.classicColor2, (float)this.lineWidthMe.getValue(), 255, false);
+      RenderUtil.drawEntityEspBox(mc.player, this.classicColor2, (float)this.lineWidthMe.getValue(), 255, false);
    }
 
    private void renderClassicTargetBoxes(ShaderRenderPass shaderRenderPass) {
-      for (C_74425583 entity : this.renderedTargets) {
-         if (!(entity instanceof C_57778754)) {
+      for (LivingEntity entity : (Iterable<LivingEntity>)(Iterable)this.renderedTargets) {
+         if (!(entity instanceof LocalClientPlayerEntity)) {
             RenderUtil.drawEntityEspBox(entity, this.classicColor, (float)this.lineWidthTarget.getValue(), 255, this.smoothRendering.getValue());
             BlurShadowManager.enableOneShotPass(this.target.isBlurActive(), this.target.isShadowActive());
          }
       }
    }
 
-   private void checkNearbySplashPotion(C_42232651 entity) {
-      double distanceToEntity = mc.f_28396371.m_22973163(entity);
-      double distance2DToEntity = mc.f_28396371.getDistance2DToEntity(entity);
+   private void checkNearbySplashPotion(Entity entity) {
+      double distanceToEntity = mc.player.distanceTo(entity);
+      double distance2DToEntity = mc.player.getDistance2DToEntity(entity);
       if (distanceToEntity < 2.0 && distance2DToEntity < 1.0) {
          this.flushAndResetPulse();
       }

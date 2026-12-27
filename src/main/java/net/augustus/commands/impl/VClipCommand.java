@@ -16,8 +16,8 @@ public class VClipCommand extends Command {
    public void commandAction(String[] args, String rawMessage) {
       if (args.length == 2) {
          double d = Double.parseDouble(args[1]);
-         if (mc.f_26407825 != null && mc.f_28396371 != null) {
-            mc.f_28396371.m_70517412(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + d, mc.f_28396371.f_97691941);
+         if (mc.world != null && mc.player != null) {
+            mc.player.setPosition(mc.player.x, mc.player.y + d, mc.player.z);
          }
 
          this.sendChat("vclipped");

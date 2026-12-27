@@ -9,7 +9,7 @@ public abstract class AbstractArraySetting extends Setting {
       ClientManagers.settingManager.getSettings().add(this);
    }
 
-   public abstract void setValues(Object[] objs);
+   public abstract void setValues(Object[] var1);
 
    @Override
    public void renderTooltip() {

@@ -20,7 +20,7 @@ public enum DebugInfoElementOption implements SelectableOption {
    private boolean selected = true;
    private final String name;
 
-   private DebugInfoElementOption(String str) {
+   DebugInfoElementOption(String str) {
       this.name = str;
    }
 

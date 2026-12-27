@@ -24,7 +24,7 @@ public abstract class AnimatedCosmeticPart {
       this.effects.put(cosmeticEffect.getType(), cosmeticEffect);
    }
 
-   public HashMap<CosmeticEffectType, CosmeticEffect> getEffects() {
+   public HashMap getEffects() {
       this.ensureEffectsMap();
       return this.effects;
    }

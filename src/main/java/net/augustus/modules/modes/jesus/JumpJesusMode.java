@@ -7,7 +7,7 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class JumpJesusMode extends AbstractJesusMode implements TickListener {
    public final DoubleValue motion = new DoubleValue(this.parentModule, "Motion", 0.6, 0.01, 2.0, 2, this.modeSetting).visibleWhen(() -> this.isSelected());
@@ -34,13 +34,13 @@ public class JumpJesusMode extends AbstractJesusMode implements TickListener {
 
    @Override
    public void onTick() {
-      if (this.shouldApplyJesus() && mc.f_28396371.m_26067036()) {
+      if (this.shouldApplyJesus() && mc.player.isInWater()) {
          if (!this.onlyMove.getValue() || MoveUtil.isMoving()) {
-            mc.f_28396371.f_35148123 = this.motion.getValue();
-            if (this.timeHelper.reached(200L) && mc.f_28396371.m_27780286()) {
-               float f = mc.f_28396371.f_80130373 * (float) (Math.PI / 180.0);
-               mc.f_28396371.f_24826402 = mc.f_28396371.f_24826402 - C_45510667.m_61414107(f) * 0.2F;
-               mc.f_28396371.f_21201587 = mc.f_28396371.f_21201587 + C_45510667.m_64246150(f) * 0.2F;
+            mc.player.velocityY = this.motion.getValue();
+            if (this.timeHelper.reached(200L) && mc.player.isSprinting()) {
+               float f = mc.player.yaw * (float) (Math.PI / 180.0);
+               mc.player.velocityX = mc.player.velocityX - MathHelper.sin(f) * 0.2F;
+               mc.player.velocityZ = mc.player.velocityZ + MathHelper.cos(f) * 0.2F;
                MoveUtil.strafe();
             }
          }

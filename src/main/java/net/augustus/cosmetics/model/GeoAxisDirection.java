@@ -16,7 +16,7 @@ public enum GeoAxisDirection {
       return this.description;
    }
 
-   private GeoAxisDirection(int n, String str) {
+   GeoAxisDirection(int n, String str) {
       this.offset = n;
       this.description = str;
    }

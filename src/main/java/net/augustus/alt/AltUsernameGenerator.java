@@ -5611,23 +5611,23 @@ public class AltUsernameGenerator {
    private static String toAlternatingCase(String str) {
       if (str.length() <= 1) {
          return str.toUpperCase();
-      } else {
-         StringBuilder sb = new StringBuilder();
-         boolean flag = random.nextBoolean();
-
-         for (int i = 0; i < str.length(); i++) {
-            char ch = str.charAt(i);
-            if (flag) {
-               sb.append(Character.toUpperCase(ch));
-               flag = false;
-            } else {
-               sb.append(Character.toLowerCase(ch));
-               flag = random.nextInt(5) == 0;
-            }
-         }
-
-         return sb.toString();
       }
+
+      StringBuilder sb = new StringBuilder();
+      boolean flag = random.nextBoolean();
+
+      for (int i = 0; i < str.length(); i++) {
+         char ch = str.charAt(i);
+         if (flag) {
+            sb.append(Character.toUpperCase(ch));
+            flag = false;
+         } else {
+            sb.append(Character.toLowerCase(ch));
+            flag = random.nextInt(5) == 0;
+         }
+      }
+
+      return sb.toString();
    }
 
    public AltUsernameGenerator() {

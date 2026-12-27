@@ -2,15 +2,15 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.CancellableEvent;
 import net.augustus.events.listeners.ItemGlintListener;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.item.ItemStack;
 
 public class EventItemGlint extends CancellableEvent<ItemGlintListener> {
    public static final int ID = 12;
    private int color;
-   private C_88708284 itemStack;
+   private ItemStack itemStack;
    private double speed;
 
-   public static void reset(EventItemGlint event, C_88708284 stack, int n, double d) {
+   public static void reset(EventItemGlint event, ItemStack stack, int n, double d) {
       event.reset(stack, n, d);
    }
 
@@ -18,7 +18,7 @@ public class EventItemGlint extends CancellableEvent<ItemGlintListener> {
       listener.onItemGlint(this);
    }
 
-   public C_88708284 getItemStack() {
+   public ItemStack getItemStack() {
       return this.itemStack;
    }
 
@@ -34,7 +34,7 @@ public class EventItemGlint extends CancellableEvent<ItemGlintListener> {
       this.color = n;
    }
 
-   private void reset(C_88708284 stack, int n, double d) {
+   private void reset(ItemStack stack, int n, double d) {
       this.setCancelled(false);
       this.itemStack = stack;
       this.color = n;

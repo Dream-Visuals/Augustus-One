@@ -1,6 +1,5 @@
 package net.augustus.settings;
 
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.ConcurrentHashMap;
@@ -12,6 +11,7 @@ import net.augustus.modules.Module;
 import net.augustus.render.RenderUtil;
 import net.augustus.settings.property.StringProperty;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.PacketUtils;
 
 public class StringValue extends Setting {
    private final ConcurrentHashMap optionWidthCache;
@@ -35,10 +35,10 @@ public class StringValue extends Setting {
    }
 
    public void setOptions(String[] strings) {
-      if (Minecraft.m_20213497().m_33616981()) {
+      if (Minecraft.getInstance().isOnSameThread()) {
          this.applyOptions(strings);
       } else {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.applyOptions(strings));
+         PacketUtils.runOnMainThreadImmediate(() -> this.applyOptions(strings));
       }
    }
 
@@ -100,7 +100,8 @@ public class StringValue extends Setting {
                      if (flag3) {
                         d = n7;
                         double d6 = n8;
-                        customFontUtil.drawString(", ", d, d6, colorInt);
+                        double d7 = d;
+                        customFontUtil.drawString(", ", d7, d6, colorInt);
                         n7 += SEPARATOR_WIDTH;
                      }
 
@@ -111,7 +112,7 @@ public class StringValue extends Setting {
                      n9++;
                   }
                } catch (Exception e) {
-                  String str4 = this.getName() + " " + this.getParentModuleName() + " " + Arrays.toString((Object[])this.getOptions()) + " " + customFontUtil;
+                  String str4 = this.getName() + " " + this.getParentModuleName() + " " + Arrays.toString(this.getOptions()) + " " + customFontUtil;
                   throw new RuntimeException(str4, e);
                }
             }
@@ -119,9 +120,9 @@ public class StringValue extends Setting {
             this.renderedHeight = (int)(n8 + customFontUtil.getFontHeight() + 12.0F - n4);
             this.contentWidth = 150;
          }
-      } catch (Exception e) {
-         String str5 = this.getName() + " " + this.getParentModuleName() + " " + Arrays.toString((Object[])this.getOptions()) + " " + customFontUtil;
-         throw new RuntimeException(str5, e);
+      } catch (Exception e2) {
+         String str5 = this.getName() + " " + this.getParentModuleName() + " " + Arrays.toString(this.getOptions()) + " " + customFontUtil;
+         throw new RuntimeException(str5, e2);
       }
    }
 

@@ -6,7 +6,7 @@ import net.augustus.events.EventManager;
 public interface LiquidPhysicsListener {
    EventLiquidPhysics LIQUID_PHYSICS_EVENT = new EventLiquidPhysics();
 
-   void onLiquidPhysics(EventLiquidPhysics eventLiquidPhysics);
+   void onLiquidPhysics(EventLiquidPhysics var1);
 
    static EventLiquidPhysics onLiquidPhysics(
       boolean flag, float f, double d, double d2, boolean flag2, double d3, double d4, double d5, boolean flag3, double d6

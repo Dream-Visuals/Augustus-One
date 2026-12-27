@@ -1,9 +1,9 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
 
 public interface IWDLModWithGui extends IWDLMod {
-   void openGui(C_85740840 value);
+   void openGui(Screen var1);
 
    String getButtonName();
 }

@@ -6,10 +6,10 @@ import net.augustus.events.EventMoveEntity;
 import net.augustus.events.EventPacket;
 import net.augustus.modules.movement.Fly;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_13860305;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_37334942;
+import net.minecraft.entity.vehicle.BoatEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.AttachEntityS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 
 public class BoatTeleportFlyMode extends FlyMode {
    private boolean attachedToBoat;
@@ -39,7 +39,7 @@ public class BoatTeleportFlyMode extends FlyMode {
 
    @Override
    public void onClick(EventClick event) {
-      if (mc.f_81460813 != null && mc.f_81460813.f_38514196 instanceof C_13860305 && this.teleportTicks > 2) {
+      if (mc.crosshairTarget != null && mc.crosshairTarget.entity instanceof BoatEntity && this.teleportTicks > 2) {
          event.addRightClicks(1);
          event.addLeftClicks(2);
       }
@@ -50,8 +50,8 @@ public class BoatTeleportFlyMode extends FlyMode {
       double d = Math.toRadians(MoveUtil.getDirectionDegrees(false));
       double d2 = -(Math.sin(d) * 4.0);
       double d3 = Math.cos(d) * 4.0;
-      if (mc.f_26407825 != null && mc.f_28396371 != null) {
-         mc.f_28396371.m_70517412(mc.f_28396371.f_78826675 + d2, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941 + d3);
+      if (mc.world != null && mc.player != null) {
+         mc.player.setPosition(mc.player.x + d2, mc.player.y, mc.player.z + d3);
       }
 
       this.teleportTicks++;
@@ -67,13 +67,13 @@ public class BoatTeleportFlyMode extends FlyMode {
 
    @Override
    public void onReadPacket(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_37334942 && ((C_37334942)packet).m_36732517() == mc.f_28396371.m_27036738()) {
+      Packet packet = event.getPacket();
+      if (packet instanceof AttachEntityS2CPacket && ((AttachEntityS2CPacket)packet).getId() == mc.player.getNetworkId()) {
          event.cancel();
          this.attachedToBoat = true;
       }
 
-      if (packet instanceof C_24866764 && this.attachedToBoat && this.teleportTicks < 1) {
+      if (packet instanceof PlayerMoveS2CPacket && this.attachedToBoat && this.teleportTicks < 1) {
          this.teleportTicks = 2;
       }
    }

@@ -2,14 +2,14 @@ package net.augustus.modules.render.pathfinder;
 
 import net.augustus.modules.render.Pathfinder;
 import net.augustus.utils.pathfinding.TimedAStarPathFinder;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class EntityPathJob {
    public TimedAStarPathFinder pathFinder;
-   public C_42232651 targetEntity;
+   public Entity targetEntity;
    public final Pathfinder pathfinder;
 
-   public EntityPathJob(Pathfinder pathfinder2, TimedAStarPathFinder timedAStarPathFinder, C_42232651 entity) {
+   public EntityPathJob(Pathfinder pathfinder2, TimedAStarPathFinder timedAStarPathFinder, Entity entity) {
       this.pathfinder = pathfinder2;
       this.pathFinder = timedAStarPathFinder;
       this.targetEntity = entity;

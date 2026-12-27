@@ -69,17 +69,17 @@ public class JsonFileStorageHandler {
    public boolean isEmpty(JsonElement elem) {
       if (elem == null) {
          return true;
-      } else {
-         if (elem instanceof JsonObject) {
-            if (((JsonObject)elem).entrySet().isEmpty()) {
-               return true;
-            }
-         } else if (elem instanceof JsonArray && ((JsonArray)elem).size() == 0) {
+      }
+
+      if (elem instanceof JsonObject) {
+         if (((JsonObject)elem).entrySet().isEmpty()) {
             return true;
          }
-
-         return false;
+      } else if (elem instanceof JsonArray && ((JsonArray)elem).isEmpty()) {
+         return true;
       }
+
+      return false;
    }
 
    public JsonFileStorageHandler(UnaryFunction unaryFunction, UnaryFunction unaryFunction2) {
@@ -98,39 +98,23 @@ public class JsonFileStorageHandler {
             byte[] bytes = (byte[])this.encoder.apply(str);
             Files.write(tmp, bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
          } else {
-            BufferedWriter writer = Files.newBufferedWriter(
-               tmp, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE
-            );
-
-            try {
+            try (BufferedWriter writer = Files.newBufferedWriter(
+                  tmp, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE
+               )) {
                writer.write(str);
                writer.flush();
-            } catch (Throwable e) {
-               if (writer != null) {
-                  try {
-                     writer.close();
-                  } catch (Throwable e2) {
-                     e2.addSuppressed(e2);
-                  }
-               }
-
-               throw e;
-            }
-
-            if (writer != null) {
-               writer.close();
             }
          }
 
          try {
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-         } catch (IOException e) {
+         } catch (IOException atomicEx) {
             Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
          }
       } catch (IOException e) {
          try {
             Files.deleteIfExists(tmp);
-         } catch (IOException e3) {
+         } catch (IOException var19) {
          }
 
          e.printStackTrace();

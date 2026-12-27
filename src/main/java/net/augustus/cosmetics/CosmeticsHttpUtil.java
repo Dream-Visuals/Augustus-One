@@ -67,15 +67,15 @@ public class CosmeticsHttpUtil {
    public static SSLSocketFactory getTrustAllSocketFactory() {
       if (trustAllSocketFactory != null) {
          return trustAllSocketFactory;
-      } else {
-         try {
-            SSLContext instance = SSLContext.getInstance("SSL");
-            instance.init((KeyManager[])null, new TrustManager[]{new TrustAllX509TrustManager()}, new SecureRandom());
-            return trustAllSocketFactory = instance.getSocketFactory();
-         } catch (NoSuchAlgorithmException | KeyManagementException e) {
-            MoreCosmeticsCore.logError(e);
-            return null;
-         }
+      }
+
+      try {
+         SSLContext instance = SSLContext.getInstance("SSL");
+         instance.init((KeyManager[])null, new TrustManager[]{new TrustAllX509TrustManager()}, new SecureRandom());
+         return trustAllSocketFactory = instance.getSocketFactory();
+      } catch (KeyManagementException | NoSuchAlgorithmException e) {
+         MoreCosmeticsCore.logError(e);
+         return null;
       }
    }
 
@@ -105,39 +105,12 @@ public class CosmeticsHttpUtil {
    }
 
    public static String getStackTraceString(Throwable t) {
-      try {
+      try (
          StringWriter stringWriter = new StringWriter();
-
-         String str;
-         try {
-            PrintWriter writer = new PrintWriter(stringWriter);
-
-            try {
-               t.printStackTrace(writer);
-               str = stringWriter.toString();
-            } catch (Throwable e) {
-               try {
-                  writer.close();
-               } catch (Throwable e2) {
-                  e2.addSuppressed(e2);
-               }
-
-               throw e;
-            }
-
-            writer.close();
-         } catch (Throwable e) {
-            try {
-               stringWriter.close();
-            } catch (Throwable e3) {
-               e3.addSuppressed(e3);
-            }
-
-            throw e;
-         }
-
-         stringWriter.close();
-         return str;
+         PrintWriter writer = new PrintWriter(stringWriter);
+      ) {
+         t.printStackTrace(writer);
+         return stringWriter.toString();
       } catch (IOException e) {
          throw new IllegalStateException(e);
       }

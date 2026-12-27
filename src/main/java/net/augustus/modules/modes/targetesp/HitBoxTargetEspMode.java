@@ -7,7 +7,7 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 import org.lwjgl.opengl.GL11;
 
 public class HitBoxTargetEspMode extends AbstractColoredTargetEspMode {
@@ -32,14 +32,14 @@ public class HitBoxTargetEspMode extends AbstractColoredTargetEspMode {
    }
 
    @Override
-   public void renderTargetEsp(C_74425583 entity) {
+   public void renderTargetEsp(LivingEntity entity) {
       float interpolatedRenderX = this.getInterpolatedRenderX(entity);
       float interpolatedRenderY = this.getInterpolatedRenderY(entity);
       float interpolatedRenderZ = this.getInterpolatedRenderZ(entity);
       int targetColor = this.getTargetColor(entity);
-      float collisionBorderSize = entity.m_27118460();
-      float f = entity.f_89295741 / 2.0F + collisionBorderSize;
-      float f2 = entity.f_80245663 + collisionBorderSize;
+      float collisionBorderSize = entity.getPickRadius();
+      float f = entity.width / 2.0F + collisionBorderSize;
+      float f2 = entity.height + collisionBorderSize;
       BlurShadowManager.enableOneShotPass(
          ((TargetESP)this.parentModule).blurShadowSettings.isBlurActive(), ((TargetESP)this.parentModule).blurShadowSettings.isShadowActive()
       );

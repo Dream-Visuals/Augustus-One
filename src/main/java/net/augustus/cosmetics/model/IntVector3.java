@@ -74,12 +74,14 @@ public class IntVector3 implements Comparable {
    public boolean equals(Object obj) {
       if (this == obj) {
          return true;
-      } else if (!(obj instanceof IntVector3)) {
-         return false;
-      } else {
-         IntVector3 intVector3 = (IntVector3)obj;
-         return this.getX() != intVector3.getX() ? false : (this.getY() != intVector3.getY() ? false : this.getZ() == intVector3.getZ());
       }
+
+      if (!(obj instanceof IntVector3)) {
+         return false;
+      }
+
+      IntVector3 intVector3 = (IntVector3)obj;
+      return this.getX() != intVector3.getX() ? false : (this.getY() != intVector3.getY() ? false : this.getZ() == intVector3.getZ());
    }
 
    public int getX() {

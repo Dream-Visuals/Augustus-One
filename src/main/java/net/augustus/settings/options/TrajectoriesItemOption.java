@@ -15,7 +15,7 @@ public enum TrajectoriesItemOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private TrajectoriesItemOption(String str) {
+   TrajectoriesItemOption(String str) {
       this.name = str;
    }
 

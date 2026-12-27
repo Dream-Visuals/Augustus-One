@@ -28,11 +28,11 @@ public class RenderCommand extends Command {
    public void execute(String str, IArgConsumer argConsumer) throws CommandException {
       argConsumer.requireMax(0);
       BetterBlockPos betterBlockPos = this.ctx.playerFeet();
-      int n = (this.ctx.getMc().f_58088711.f_97289845 + 1) * 16;
+      int n = (this.ctx.getMc().options.viewDistance + 1) * 16;
       int n2 = betterBlockPos.x2 - n;
       int n3 = betterBlockPos.z2 - n;
       int n4 = betterBlockPos.x2 + n;
-      this.ctx.getMc().f_48619021.m_83721126(n2, 0, n3, n4, 255, betterBlockPos.z2 + n);
+      this.ctx.getMc().worldRenderer.notifyRegionChanged(n2, 0, n3, n4, 255, betterBlockPos.z2 + n);
       this.logDirect2("Done");
    }
 

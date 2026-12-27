@@ -2,8 +2,8 @@ package wdl;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
-import net.minecraft.unmapped.C_32974152;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.ArmorStandEntity;
 import wdl.api.ISpecialEntityHandler;
 import wdl.api.IWDLModDescripted;
 
@@ -46,8 +46,8 @@ public class HologramHandler implements IWDLModDescripted, ISpecialEntityHandler
    }
 
    @Override
-   public String getSpecialEntityName(C_42232651 entity) {
-      return entity instanceof C_32974152 && entity.m_69151229() && entity.m_48744697() ? "Hologram" : null;
+   public String getSpecialEntityName(Entity entity) {
+      return entity instanceof ArmorStandEntity && entity.isInvisible() && entity.hasCustomName() ? "Hologram" : null;
    }
 
    @Override

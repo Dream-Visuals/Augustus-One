@@ -29,12 +29,12 @@ import net.augustus.utils.rotation.EntityBoundsUtil;
 import net.augustus.utils.rotation.HitboxAngleUtil;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult.Type;
 
 public class AimAssist extends Module implements LoadWorldListener, TickListener, MouseMoveListener {
    private final RandomizedRangeSettings preAimRange = new RandomizedRangeSettings(this, "Pre aim range", 5.0, 5.0, 0.0, 10.0, 1).withoutNotInARow();
@@ -80,7 +80,7 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
    private final LookDownDisableSettings lookDownDisableSettings;
    private final TickCounter tickCounter;
    private float lastPartialTicks;
-   public C_74425583 target;
+   public LivingEntity target;
    private final double[] assistDeltaRemainder;
    private final double[] ownDeltaRemainder;
    private int[] previousMouseDelta;
@@ -140,7 +140,7 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
    @Override
    public void onDisable() {
       this.target = null;
-      this.targetSelectionSettings.setCurrentTarget((C_42232651)null);
+      this.targetSelectionSettings.setCurrentTarget((Entity)null);
    }
 
    @Override
@@ -170,25 +170,25 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
    }
 
    private void applyExperimentalAimAssist(EventMouseMove event) {
-      C_94584382 vec = RotationUtil.getInterpolatedNearestPoint(this.target, event.getPartialTicks());
-      double xCoord = vec.f_96140729;
-      double yCoord = vec.f_95060918;
-      double zCoord = vec.f_88390642;
+      Vec3d vec = RotationUtil.getInterpolatedNearestPoint(this.target, event.getPartialTicks());
+      double xCoord = vec.x;
+      double yCoord = vec.y;
+      double zCoord = vec.z;
       Rotation rotation = new Rotation(this.getYaw(), this.getPitch());
       float partialTicks2 = event.getPartialTicks();
       float f = 180.0F;
       Rotation rotation3 = RotationUtil.getInterpolatedRotationsToPos(xCoord, yCoord, zCoord, rotation, 180.0F, f, false, partialTicks2);
       double shortestSignedAngleDelta = EntityBoundsUtil.getShortestSignedAngleDelta(
-         C_45510667.m_83449261(mc.f_28396371.f_80130373), C_45510667.m_26112402(rotation3.yaw)
+         MathHelper.wrapDegrees(mc.player.yaw), MathHelper.wrapDegrees((double)rotation3.yaw)
       );
-      double d2 = -(rotation3.pitch - mc.f_28396371.f_03549461);
-      if (mc.f_58088711.f_86849288 && !event.isIgnoreInvertMouse()) {
+      double d2 = -(rotation3.pitch - mc.player.pitch);
+      if (mc.options.invertMouseY && !event.isIgnoreInvertMouse()) {
          d2 *= -1.0;
       }
 
       double value = this.strength.getValue(true);
       double value2 = this.fasterMouseMovement.getValue(true);
-      if (Math.signum((float)event.getDeltaX()) == Math.signum(shortestSignedAngleDelta)
+      if (Math.signum(event.getDeltaX()) == Math.signum(shortestSignedAngleDelta)
          && (
             !(Math.abs(event.getDeltaX()) > Math.abs(shortestSignedAngleDelta))
                || !(Math.abs(event.getDeltaX() / value - shortestSignedAngleDelta) < Math.abs(shortestSignedAngleDelta - event.getDeltaX()))
@@ -200,7 +200,7 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
          event.setDeltaX((int)(event.getDeltaX() / value));
       }
 
-      if (Math.signum((float)event.getDeltaY()) == Math.signum(d2)
+      if (Math.signum(event.getDeltaY()) == Math.signum(d2)
          && (!(Math.abs(event.getDeltaY()) > Math.abs(d2)) || !(Math.abs(event.getDeltaY() / value - d2) < Math.abs(d2 - event.getDeltaY())))) {
          if ((int)(Math.abs(event.getDeltaY()) * value2) < Math.abs(d2)) {
             event.setDeltaY((int)(event.getDeltaY() * value2));
@@ -212,26 +212,29 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
 
    private void applyStableAimAssist(EventMouseMove event) {
       int n = (int)(System.currentTimeMillis() - this.lastFrameTimeMs);
-      C_94584382 vec = RotationUtil.getInterpolatedNearestPoint(this.target, event.getPartialTicks());
-      double xCoord = vec.f_96140729;
-      double yCoord = vec.f_95060918;
-      double zCoord = vec.f_88390642;
+      Vec3d vec = RotationUtil.getInterpolatedNearestPoint(this.target, event.getPartialTicks());
+      double xCoord = vec.x;
+      double yCoord = vec.y;
+      double zCoord = vec.z;
       Rotation rotation = new Rotation(this.getYaw(), this.getPitch());
       float partialTicks2 = event.getPartialTicks();
       boolean flag = false;
       float f = 180.0F;
       float f2 = 180.0F;
-      Rotation rotation3 = RotationUtil.getInterpolatedRotationsToPos(xCoord, yCoord, zCoord, rotation, f2, f, flag, partialTicks2);
+      Rotation rotation2 = rotation;
+      Rotation rotation3 = RotationUtil.getInterpolatedRotationsToPos(xCoord, yCoord, zCoord, rotation2, f2, f, flag, partialTicks2);
       int[] ints = RotationUtil.computeMouseDeltas(rotation3.yaw, rotation3.pitch, this.getYaw(), this.getPitch());
-      xCoord = vec.f_96140729;
-      yCoord = vec.f_95060918;
-      zCoord = vec.f_88390642;
+      xCoord = vec.x;
+      yCoord = vec.y;
+      zCoord = vec.z;
       rotation = new Rotation(this.getYaw(), this.getPitch());
       float f3 = 4.0F * (event.getPartialTicks() - this.lastPartialTicks);
       partialTicks2 = event.getPartialTicks();
       flag = false;
       f = 4.0F;
-      Rotation rotation4 = RotationUtil.getInterpolatedRotationsToPos(xCoord, yCoord, zCoord, rotation, f3, f, flag, partialTicks2);
+      f2 = f3;
+      rotation2 = rotation;
+      Rotation rotation4 = RotationUtil.getInterpolatedRotationsToPos(xCoord, yCoord, zCoord, rotation2, f2, f, flag, partialTicks2);
       int[] ints2 = RotationUtil.computeMouseDeltas(rotation4.yaw, rotation4.pitch, this.getYaw(), this.getPitch());
       double d = (double)this.targetMouseDelta[0] / this.tickDurationMs * n;
       double d2 = (double)this.targetMouseDelta[1] / this.tickDurationMs * n;
@@ -299,17 +302,17 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
    public void onLateTick() {
       this.tickCounter.increment();
       this.lastPartialTicks = 0.0F;
-      C_74425583 target2 = this.target;
+      LivingEntity target2 = this.target;
       this.targetSelectionSettings.setCurrentTarget(target2);
       this.target = null;
       if (mc.isNotInGui()
-         && (!this.click.getValue() || mc.f_58088711.f_16700522.m_70603120())
+         && (!this.click.getValue() || mc.options.attackKey.isPressed())
          && this.weaponFilterSettings.isHeldItemAllowed()
          && !this.lookDownDisableSettings.shouldDisable()) {
          this.target = this.findTarget();
          if (this.target != null) {
-            C_74425583 target3 = this.target;
-            C_94584382 bestHitVec = RotationUtil.getBestHitVec(target3, 100, (int)this.horizontalBoxSize.getValue());
+            LivingEntity target3 = this.target;
+            Vec3d bestHitVec = RotationUtil.getBestHitVec(target3, 100, (int)this.horizontalBoxSize.getValue());
             target3 = this.target;
             float[] floats = RotationUtil.getAngleDiffToEntityNearestPoint(target3, this.getYaw(), this.getPitch());
             float f2 = Math.abs(floats[0]);
@@ -326,16 +329,9 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
                   float f7 = (float)(this.noRotationHorizontal.getValue() / 2.0);
                   float f8 = (float)(this.noRotationVertical.getValue() / 2.0);
                   if (f7 > 0.0F && f8 > 0.0F) {
-                     C_94584382 center = this.target.m_41837471().getCenter();
-                     C_82690114 box = new C_82690114(
-                        center.f_96140729 - f7,
-                        bestHitVec.f_95060918 - f8,
-                        center.f_88390642 - f7,
-                        center.f_96140729 + f7,
-                        bestHitVec.f_95060918 + f8,
-                        center.f_88390642 + f7
-                     );
-                     C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
+                     Vec3d center = this.target.getShape().getCenter();
+                     Box box = new Box(center.x - f7, bestHitVec.y - f8, center.z - f7, center.x + f7, bestHitVec.y + f8, center.z + f7);
+                     Vec3d positionEyes = mc.player.getEyePosition(1.0F);
                      target3 = this.target;
                      float f9 = (float)HitboxAngleUtil.lerpRange(HitboxAngleUtil.getExtremeYawAngles(positionEyes, box), 1.0);
                      double[] pitchRange = HitboxAngleUtil.getPitchRange(positionEyes, box);
@@ -359,14 +355,14 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
                }
             }
 
-            float f15 = C_45510667.m_08389758((float)this.horizontalSpeed.nextValue(), 0.0F, 180.0F);
-            float f16 = C_45510667.m_08389758((float)this.verticalSpeed.nextValue(), 0.0F, 180.0F);
-            float f17 = C_45510667.m_08389758((float)this.horizontalSmoothness.getValue(), 1.0F, 10.0F);
-            float f18 = C_45510667.m_08389758((float)this.verticalSmoothness.getValue(), 1.0F, 10.0F);
-            float f19 = f15 == 0.0F ? 0.0F : f15 * (C_45510667.m_08389758(Math.abs(f5), f15, f15 * f17) / (f15 * f17));
-            float f20 = f16 == 0.0F ? 0.0F : f16 * (C_45510667.m_08389758(Math.abs(f6), f16, f16 * f18) / (f16 * f18));
+            float f15 = MathHelper.clamp((float)this.horizontalSpeed.nextValue(), 0.0F, 180.0F);
+            float f16 = MathHelper.clamp((float)this.verticalSpeed.nextValue(), 0.0F, 180.0F);
+            float f17 = MathHelper.clamp((float)this.horizontalSmoothness.getValue(), 1.0F, 10.0F);
+            float f18 = MathHelper.clamp((float)this.verticalSmoothness.getValue(), 1.0F, 10.0F);
+            float f19 = f15 == 0.0F ? 0.0F : f15 * (MathHelper.clamp(Math.abs(f5), f15, f15 * f17) / (f15 * f17));
+            float f20 = f16 == 0.0F ? 0.0F : f16 * (MathHelper.clamp(Math.abs(f6), f16, f16 * f18) / (f16 * f18));
             Rotation rotationsToPos = RotationUtil.getRotationsToPos(
-               bestHitVec.f_96140729, bestHitVec.f_95060918, bestHitVec.f_88390642, new Rotation(this.getYaw(), this.getPitch()), f19, f20, false
+               bestHitVec.x, bestHitVec.y, bestHitVec.z, new Rotation(this.getYaw(), this.getPitch()), f19, f20, false
             );
             this.targetMouseDelta = RotationUtil.computeMouseDeltas(rotationsToPos.yaw, rotationsToPos.pitch, this.getYaw(), this.getPitch());
             boolean flag2 = false;
@@ -386,16 +382,9 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
                float f22 = (float)(this.noRotationVertical.getValue() / 2.0);
                if (f21 > 0.0F && f22 > 0.0F) {
                   bestHitVec = RotationUtil.getBestHitVec(this.target, 100, 100);
-                  C_94584382 center2 = this.target.m_41837471().getCenter();
-                  C_82690114 box2 = new C_82690114(
-                     center2.f_96140729 - f21,
-                     bestHitVec.f_95060918 - f22,
-                     center2.f_88390642 - f21,
-                     center2.f_96140729 + f21,
-                     bestHitVec.f_95060918 + f22,
-                     center2.f_88390642 + f21
-                  );
-                  C_94584382 positionEyes2 = mc.f_28396371.m_53162711(1.0F);
+                  Vec3d center2 = this.target.getShape().getCenter();
+                  Box box2 = new Box(center2.x - f21, bestHitVec.y - f22, center2.z - f21, center2.x + f21, bestHitVec.y + f22, center2.z + f21);
+                  Vec3d positionEyes2 = mc.player.getEyePosition(1.0F);
                   double normalizedYawInBox = HitboxAngleUtil.getNormalizedYawInBox(box2, positionEyes2, rotationsToPos.yaw % 360.0F);
                   double normalizedPitchInBox = HitboxAngleUtil.getNormalizedPitchInBox(box2, positionEyes2, rotationsToPos.pitch);
                   if (normalizedYawInBox > 0.0 && normalizedYawInBox < 1.0) {
@@ -430,15 +419,11 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.target = null;
-      this.targetSelectionSettings.setCurrentTarget((C_42232651)null);
+      this.targetSelectionSettings.setCurrentTarget((Entity)null);
    }
 
    private boolean canAssist() {
-      if (!mc.f_28396371.f_42219270
-         && mc.f_28396371.f_41909716 > 20
-         && this.target != null
-         && mc.isNotInGui()
-         && (!this.click.getValue() || mc.f_58088711.f_16700522.m_70603120())) {
+      if (!mc.player.removed && mc.player.ticks > 20 && this.target != null && mc.isNotInGui() && (!this.click.getValue() || mc.options.attackKey.isPressed())) {
          AutoRod autoRod = ClientManagers.moduleManager.autoRod;
          if (!ClientManagers.rotationController.isOwnedBy(autoRod) && this.passesDiggingCheck()) {
             return true;
@@ -449,10 +434,7 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
    }
 
    private boolean passesDiggingCheck() {
-      boolean flag = this.diggingCheck.getValue()
-         && mc.f_58088711.f_16700522.m_70603120()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_13890456;
+      boolean flag = this.diggingCheck.getValue() && mc.options.attackKey.isPressed() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK;
       if (flag) {
          this.tickCounter.reset();
       }
@@ -468,19 +450,19 @@ public class AimAssist extends Module implements LoadWorldListener, TickListener
       return Augustus.getInstance().getYawPitchHelper().realPitch;
    }
 
-   private C_74425583 findTarget() {
-      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+   private LivingEntity findTarget() {
+      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
       entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelectionSettings.getTargetFilter());
       entityTargetSelector = entityTargetSelector.throughWalls(this.selectTargetThroughWalls.getValue());
       entityTargetSelector = entityTargetSelector.maxDistance(this.preAimRange.getLastValue());
       entityTargetSelector = entityTargetSelector.withinFov(this.horizontalFov.getValue(), this.verticalFov.getValue()).filterFocus();
       ToDoubleFunction toDoubleFunction = this.targetSelectionSettings
          .createTargetComparatorKey(
-            new Rotation(mc.f_28396371.f_80130373, mc.f_28396371.f_03549461),
+            new Rotation(mc.player.yaw, mc.player.pitch),
             ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0
          );
       Optional optional = entityTargetSelector.sortBy(toDoubleFunction).findBest();
-      return optional.isPresent() && optional.get() instanceof C_74425583 ? (C_74425583)optional.get() : null;
+      return optional.isPresent() && optional.get() instanceof LivingEntity ? (LivingEntity)optional.get() : null;
    }
 
    private boolean isRandomizationEnabled() {

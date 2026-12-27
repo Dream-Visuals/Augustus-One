@@ -22,21 +22,21 @@ public class OldNCPSpeedMode extends SpeedMode {
    @Override
    public void onPreUpdate() {
       if (MoveUtil.isMoving()) {
-         if (mc.f_28396371.f_47825615) {
-            mc.f_28396371.m_47773948();
-            mc.f_28396371.f_24826402 *= 1.01;
-            mc.f_28396371.f_21201587 *= 1.01;
-            mc.f_28396371.setSpeedInAir(0.022F);
+         if (mc.player.onGround) {
+            mc.player.jump();
+            mc.player.velocityX *= 1.01;
+            mc.player.velocityZ *= 1.01;
+            mc.player.setSpeedInAir(0.022F);
          }
 
-         mc.f_28396371.f_35148123 -= 9.9999E-4;
+         mc.player.velocityY -= 9.9999E-4;
          MoveUtil.strafe();
       } else {
-         mc.f_28396371.f_24826402 = 0.0;
-         mc.f_28396371.f_21201587 = 0.0;
+         mc.player.velocityX = 0.0;
+         mc.player.velocityZ = 0.0;
       }
 
-      mc.getTimer().f_18308006 = 1.0865F;
+      mc.getTimer().tpsScale = 1.0865F;
    }
 
    @Override

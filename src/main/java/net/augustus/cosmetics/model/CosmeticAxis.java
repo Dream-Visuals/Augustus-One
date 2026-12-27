@@ -10,7 +10,7 @@ public enum CosmeticAxis {
    private final int id;
    public final int y;
 
-   private CosmeticAxis(int n, int n2, int n3, int n4) {
+   CosmeticAxis(int n, int n2, int n3, int n4) {
       this.id = n;
       this.x = n2;
       this.y = n3;

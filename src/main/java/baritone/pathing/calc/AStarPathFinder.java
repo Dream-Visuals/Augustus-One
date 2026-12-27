@@ -10,14 +10,13 @@ import baritone.utils.pathing.BetterWorldBorder;
 import baritone.utils.pathing.Favoring;
 import baritone.utils.pathing.MutableMoveResult;
 import java.util.Optional;
-import baritone.api.pathing.calc.IPath;
 
 public final class AStarPathFinder extends AbstractNodeCostSearch {
    private final Favoring favoring;
    private final CalculationContext calcContext;
 
    @Override
-   public Optional<IPath> calculate0(long l, long l2) {
+   public Optional calculate0(long l, long l2) {
       this.startNode = this.getNodeAtPosition(this.startX, this.startY, this.startZ, BetterBlockPos.longHash(this.startX, this.startY, this.startZ));
       this.startNode.cost = 0.0;
       this.startNode.combinedCost = this.startNode.estimatedCostToGoal;
@@ -31,7 +30,7 @@ public final class AStarPathFinder extends AbstractNodeCostSearch {
       }
 
       MutableMoveResult mutableMoveResult = new MutableMoveResult();
-      BetterWorldBorder betterWorldBorder = new BetterWorldBorder(this.calcContext.world.m_03846112());
+      BetterWorldBorder betterWorldBorder = new BetterWorldBorder(this.calcContext.world.getWorldBorder());
       long l3 = System.currentTimeMillis();
       boolean value = (Boolean)Baritone.settings().slowPath.value;
       if (value) {
@@ -60,7 +59,7 @@ public final class AStarPathFinder extends AbstractNodeCostSearch {
          if (value) {
             try {
                Thread.sleep((Long)Baritone.settings().slowPathTimeDelayMS.value);
-            } catch (InterruptedException e) {
+            } catch (InterruptedException var42) {
             }
          }
 
@@ -134,18 +133,18 @@ public final class AStarPathFinder extends AbstractNodeCostSearch {
 
       if (this.cancelRequested) {
          return Optional.empty();
-      } else {
-         System.out.println(n2 + " movements considered");
-         System.out.println("Open set size: " + binaryHeapOpenSet.getSize());
-         System.out.println("PathNode map size: " + this.mapSize());
-         System.out.println((int)(n * 1.0 / ((float)(System.currentTimeMillis() - l3) / 1000.0F)) + " nodes per second");
-         Optional optional = this.bestSoFar(true, n);
-         if (optional.isPresent()) {
-            this.logDebug("Took " + (System.currentTimeMillis() - l3) + "ms, " + n2 + " movements considered");
-         }
-
-         return optional;
       }
+
+      System.out.println(n2 + " movements considered");
+      System.out.println("Open set size: " + binaryHeapOpenSet.getSize());
+      System.out.println("PathNode map size: " + this.mapSize());
+      System.out.println((int)(n * 1.0 / ((float)(System.currentTimeMillis() - l3) / 1000.0F)) + " nodes per second");
+      Optional optional = this.bestSoFar(true, n);
+      if (optional.isPresent()) {
+         this.logDebug("Took " + (System.currentTimeMillis() - l3) + "ms, " + n2 + " movements considered");
+      }
+
+      return optional;
    }
 
    public AStarPathFinder(int n, int n2, int n3, Goal goal2, Favoring favoring2, CalculationContext calculationContext) {

@@ -23,9 +23,9 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.item.BlockItem;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class AutoEagle extends Module implements ClickListener, SilentSlotListener {
    public final ModeSetting mode;
@@ -79,11 +79,13 @@ public class AutoEagle extends Module implements ClickListener, SilentSlotListen
       BooleanValue booleanValue6 = fastPlace2;
       this.delayClick = (BooleanValue)booleanValue5.withVisibility(() -> booleanValue6.getValue());
       BooleanValue booleanValue7 = new BooleanValue(this, "ClickPause", false);
-      final BooleanValue fastPlace3 = this.fastPlace;
-      this.clickPause = (BooleanValue)booleanValue7.withVisibility(() -> fastPlace3.getValue());
+      fastPlace2 = this.fastPlace;
+      BooleanValue booleanValue8 = fastPlace2;
+      this.clickPause = (BooleanValue)booleanValue7.withVisibility(() -> booleanValue8.getValue());
       BooleanValue booleanValue9 = new BooleanValue(this, "OneClick", false);
-      final BooleanValue fastPlace4 = this.fastPlace;
-      this.oneClick = (BooleanValue)booleanValue9.withVisibility(() -> fastPlace4.getValue());
+      fastPlace2 = this.fastPlace;
+      BooleanValue booleanValue10 = fastPlace2;
+      this.oneClick = (BooleanValue)booleanValue9.withVisibility(() -> booleanValue10.getValue());
       this.onlyWhileSneak = new BooleanValue(this, "OnlyWhileSneak", true);
       this.autoSwap = (BooleanValue)new BooleanValue(this, "AutoSwap", false).markVisualOnly();
       this.bridgeClickController = new BridgeClickController(this.cps, this.dcpsMode, this.dcps, this.alwaysPlaceWhenPossible, this.oneClick, this.delayClick);
@@ -111,10 +113,7 @@ public class AutoEagle extends Module implements ClickListener, SilentSlotListen
 
    @Override
    public void onClick(EventClick event) {
-      boolean isFullBlock = mc.f_26407825
-         .getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941)
-         .m_41958956()
-         .m_80741346();
+      boolean isFullBlock = mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().isOpaque();
       if (isFullBlock && !this.wasBlockBelow) {
          this.preEdgeLookaheadTicks = DefaultRandomGenerator.instance.nextInt(0, 1);
          this.postEdgeDelayTicks = DefaultRandomGenerator.instance.nextInt(0, 1);
@@ -126,8 +125,8 @@ public class AutoEagle extends Module implements ClickListener, SilentSlotListen
 
       boolean flag = (this.preEdgeLookaheadTicks >= 0 || !this.wasBlockBelow) && !isFullBlock;
       this.wasBlockBelow = isFullBlock;
-      double[] doubles = PlayerUtil.predictPlayerPosition(this.preEdgeLookaheadTicks - 1, mc.f_28396371);
-      if (isFullBlock && !mc.f_26407825.getBlockState(doubles[0], mc.f_28396371.f_31030949 - 1.0, doubles[2]).m_41958956().m_80741346()) {
+      double[] doubles = PlayerUtil.predictPlayerPosition(this.preEdgeLookaheadTicks - 1, mc.player);
+      if (isFullBlock && !mc.world.getBlockState(doubles[0], mc.player.y - 1.0, doubles[2]).getBlock().isOpaque()) {
          flag = true;
       }
 
@@ -136,21 +135,21 @@ public class AutoEagle extends Module implements ClickListener, SilentSlotListen
          this.postEdgeClickTicks--;
       }
 
-      if (!mc.f_58088711.f_49149367.m_70603120()) {
+      if (!mc.options.useKey.isPressed()) {
          this.firstPlaceAfterPress = true;
       }
 
-      if (mc.f_58088711.f_49149367.m_70603120()
+      if (mc.options.useKey.isPressed()
          && this.eagling
          && mc.isNotInGui()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_13890456
-         && mc.f_28396371.m_01577449() != null
-         && mc.f_28396371.m_01577449().m_23235460() instanceof C_71827890
-         && mc.f_81460813.m_76126067() != null) {
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.BLOCK
+         && mc.player.getItemInHand() != null
+         && mc.player.getItemInHand().getItem() instanceof BlockItem
+         && mc.crosshairTarget.getPos() != null) {
          if (flag || !this.clickPause.getValue()) {
             boolean firstPlaceAfterPress2 = this.firstPlaceAfterPress;
-            C_24654288 objectMouseOver = mc.f_81460813;
+            HitResult objectMouseOver = mc.crosshairTarget;
             this.bridgeClickController.handleDefaultBlockClick(objectMouseOver, event, firstPlaceAfterPress2);
             this.firstPlaceAfterPress = false;
          }
@@ -174,9 +173,9 @@ public class AutoEagle extends Module implements ClickListener, SilentSlotListen
          && this.fastPlace.getValue()
          && !this.timeHelper.reached(350L)
          && this.eagling
-         && !BlockUtil.isValidScaffoldBlock(mc.f_28396371.m_68650840())) {
+         && !BlockUtil.isValidScaffoldBlock(mc.player.getDisplayItemInHand())) {
          for (int i = 0; i < 9; i++) {
-            if (BlockUtil.isValidScaffoldBlock(mc.f_28396371.f_67740326.m_89372629(i + 36).m_96527510())) {
+            if (BlockUtil.isValidScaffoldBlock(mc.player.playerMenu.getSlot(i + 36).getItem())) {
                SilentSlotManager.requestSlot(this, -2, i, true);
                SilentSlotManager.realHotbarSlot = i;
                break;

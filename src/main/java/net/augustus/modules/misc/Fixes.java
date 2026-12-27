@@ -10,7 +10,7 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.IntervalNoiseSetting;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_24866764;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 
 public class Fixes extends Module implements DownloadTerrainListener, PacketListener {
    private final BooleanValue intave = new BooleanValue(this, "Intave", false);
@@ -77,7 +77,7 @@ public class Fixes extends Module implements DownloadTerrainListener, PacketList
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_24866764) {
+      if (event.getPacket() instanceof PlayerMoveS2CPacket) {
          this.lastTeleportTimer.reset();
       }
    }
@@ -109,16 +109,19 @@ public class Fixes extends Module implements DownloadTerrainListener, PacketList
    public boolean shouldApplyHitDelayFix(boolean flag) {
       if (!this.hitDelayFixMode.getSelectedValue().equals("OnlyAtTarget")) {
          return true;
-      } else if (flag && this.alwaysFixUrgentHits.getValue()) {
-         return true;
-      } else if (this.hitdelayfixNonliteChance.intervalRange.getMaxValue(true) == 100.0
-         && this.hitdelayfixNonliteChance.intervalRange.getMinValue(true) == 100.0) {
-         return true;
-      } else {
-         this.hitdelayfixNonliteChance.update();
-         double d = this.hitdelayfixNonliteChance.sample();
-         return Math.random() < d;
       }
+
+      if (flag && this.alwaysFixUrgentHits.getValue()) {
+         return true;
+      }
+
+      if (this.hitdelayfixNonliteChance.intervalRange.getMaxValue(true) == 100.0 && this.hitdelayfixNonliteChance.intervalRange.getMinValue(true) == 100.0) {
+         return true;
+      }
+
+      this.hitdelayfixNonliteChance.update();
+      double d = this.hitdelayfixNonliteChance.sample();
+      return Math.random() < d;
    }
 
    private boolean isAlwaysFixUrgentHitsVisible() {

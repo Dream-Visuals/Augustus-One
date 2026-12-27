@@ -6,58 +6,58 @@ import net.augustus.settings.SelectableOption;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.UnaryFunction;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_39385348.C_47412649;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
 
 public enum MoreKbModeOption implements SelectableOption {
    S_TAP("STap", obj -> {
-      MC.mc.f_28396371.sprintResetSTap = true;
+      MC.mc.player.sprintResetSTap = true;
       return false;
    }),
    LEGIT_SNEAK("LegitSneak", obj -> {
       if ((Boolean)obj) {
-         MC.mc.f_28396371.sprintResetWTap = true;
+         MC.mc.player.sprintResetWTap = true;
       }
 
       return false;
    }),
    LEGIT("Legit", true, obj -> {
-      MC.mc.f_28396371.sprintResetWTap = true;
+      MC.mc.player.sprintResetWTap = true;
       return false;
    }),
    LEGIT_FAST("LegitFast", obj -> {
-      MC.mc.f_28396371.sprintResetSilent = true;
+      MC.mc.player.sprintResetSilent = true;
       return false;
    }),
    FAST("Fast", obj -> {
-      MC.mc.f_28396371.setForceStopSprint(true);
+      MC.mc.player.setForceStopSprint(true);
       return false;
    }),
    LESS_PACKET("LessPacket", obj -> {
-      if (MC.mc.f_28396371.m_27780286()) {
-         MC.mc.f_28396371.m_48388745(false);
+      if (MC.mc.player.isSprinting()) {
+         MC.mc.player.setSprinting(false);
       }
 
-      MC.mc.f_28396371.f_92520382.m_43500316(new C_39385348(MC.mc.f_28396371, C_47412649.f_67198469));
-      MC.mc.f_28396371.setServerSprintState(true);
+      MC.mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(MC.mc.player, Action.START_SPRINTING));
+      MC.mc.player.setServerSprintState(true);
       return true;
    }),
    PACKET("Packet", obj -> {
-      MC.mc.f_28396371.f_92520382.m_43500316(new C_39385348(MC.mc.f_28396371, C_47412649.f_88255035));
-      MC.mc.f_28396371.f_92520382.m_43500316(new C_39385348(MC.mc.f_28396371, C_47412649.f_67198469));
-      MC.mc.f_28396371.setServerSprintState(true);
+      MC.mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(MC.mc.player, Action.STOP_SPRINTING));
+      MC.mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(MC.mc.player, Action.START_SPRINTING));
+      MC.mc.player.setServerSprintState(true);
       return true;
    }),
    DOUBLE_PACKET("DoublePacket", obj -> {
-      MC.mc.f_28396371.f_92520382.m_43500316(new C_39385348(MC.mc.f_28396371, C_47412649.f_88255035));
-      MC.mc.f_28396371.f_92520382.m_43500316(new C_39385348(MC.mc.f_28396371, C_47412649.f_67198469));
-      MC.mc.f_28396371.f_92520382.m_43500316(new C_39385348(MC.mc.f_28396371, C_47412649.f_88255035));
-      MC.mc.f_28396371.f_92520382.m_43500316(new C_39385348(MC.mc.f_28396371, C_47412649.f_67198469));
-      MC.mc.f_28396371.setServerSprintState(true);
+      MC.mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(MC.mc.player, Action.STOP_SPRINTING));
+      MC.mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(MC.mc.player, Action.START_SPRINTING));
+      MC.mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(MC.mc.player, Action.STOP_SPRINTING));
+      MC.mc.player.networkHandler.sendPacket(new PlayerMovementActionC2SPacket(MC.mc.player, Action.START_SPRINTING));
+      MC.mc.player.setServerSprintState(true);
       return true;
    }),
    ONE("One", obj -> {
-      MC.mc.f_28396371.setServerSprintState(false);
+      MC.mc.player.setServerSprintState(false);
       return false;
    });
 
@@ -67,12 +67,12 @@ public enum MoreKbModeOption implements SelectableOption {
    private DoubleValue chanceSetting;
    private UnaryFunction sprintResetAction;
 
-   private MoreKbModeOption(String str, UnaryFunction unaryFunction) {
+   MoreKbModeOption(String str, UnaryFunction unaryFunction) {
       this.name = str;
       this.sprintResetAction = unaryFunction;
    }
 
-   private MoreKbModeOption(String str, boolean flag, UnaryFunction unaryFunction) {
+   MoreKbModeOption(String str, boolean flag, UnaryFunction unaryFunction) {
       this.name = str;
       this.selected = flag;
       this.sprintResetAction = unaryFunction;

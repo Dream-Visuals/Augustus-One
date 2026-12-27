@@ -24,13 +24,13 @@ import net.augustus.utils.player.ContainerSlotQuery;
 import net.augustus.utils.player.ContainerUtil;
 import net.augustus.utils.player.InventoryUtil;
 import net.augustus.viaversion.ViaAugustus;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_46053237;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.client.render.Window;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 
 public class Refill extends Module implements SilentSlotListener, InventoryCloseListener, RenderListener {
    private final BooleanValue autoOpen = new BooleanValue(this, "AutoOpen", false);
@@ -85,11 +85,13 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
       this.craftGroup = ((SettingGroup)new SettingGroup(this, "CraftGroup", true).withDisplayName("Craft")).visibleWhen(RefillItemTypeOption.SOUPS::isSelected);
       this.craft = new BooleanValue(this, "Craft", true, this.craftGroup);
       DoubleValue reCraftIfSoupsLowerThan2 = new DoubleValue(this, "ReCraftIfSoupsLowerThan", 4.0, 0.0, 20.0, 0, this.craftGroup);
-      final BooleanValue craft2 = this.craft;
-      this.reCraftIfSoupsLowerThan = reCraftIfSoupsLowerThan2.visibleWhen(() -> craft2.getValue());
+      autoOpen2 = this.craft;
+      BooleanValue booleanValue3 = autoOpen2;
+      this.reCraftIfSoupsLowerThan = reCraftIfSoupsLowerThan2.visibleWhen(() -> booleanValue3.getValue());
       BooleanValue booleanValue4 = new BooleanValue(this, "CraftInstant", false, this.craftGroup);
-      final BooleanValue craft3 = this.craft;
-      this.craftInstant = (BooleanValue)booleanValue4.withVisibility(() -> craft3.getValue());
+      autoOpen2 = this.craft;
+      BooleanValue booleanValue5 = autoOpen2;
+      this.craftInstant = (BooleanValue)booleanValue4.withVisibility(() -> booleanValue5.getValue());
       this.maxMouseMoveSpeedCraft = new DoubleValue(this, "MaxMouseMoveSpeedCraft", 19.0, 0.0, 200.0, 0, this.craftGroup)
          .named("MaxMouseMoveSpeed")
          .visibleWhen(() -> this.isCraftMouseSpeedVisible());
@@ -143,11 +145,11 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
 
    @Override
    public void onPostSilentSlot() {
-      if (this.autoOpen.getValue() && mc.f_70816363 == null && !mc.f_17639899.m_87073809()) {
+      if (this.autoOpen.getValue() && mc.screen == null && !mc.interactionManager.hasCreativeInventory()) {
          RefillItemTypeOption soups = RefillItemTypeOption.SOUPS;
-         int size2 = soups.findMatchingSlots(36, mc.f_28396371.f_67740326.f_84566804.size()).size();
+         int size2 = soups.findMatchingSlots(36, mc.player.playerMenu.slots.size()).size();
          soups = RefillItemTypeOption.HEAL_POTS;
-         int size4 = soups.findMatchingSlots(36, mc.f_28396371.f_67740326.f_84566804.size()).size();
+         int size4 = soups.findMatchingSlots(36, mc.player.playerMenu.slots.size()).size();
          int n;
          if (RefillItemTypeOption.SOUPS.isSelected()) {
             n = RefillItemTypeOption.SOUPS.findMatchingSlots(9, 36).size();
@@ -155,6 +157,7 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
             n = 0;
          }
 
+         int n2 = n;
          int n3;
          if (RefillItemTypeOption.HEAL_POTS.isSelected()) {
             n3 = RefillItemTypeOption.HEAL_POTS.findMatchingSlots(9, 36).size();
@@ -162,41 +165,45 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
             n3 = 0;
          }
 
+         int n4 = n3;
          long l;
          if (RefillItemTypeOption.SOUPS.isSelected()) {
-            l = ContainerSlotQuery.of(mc.f_28396371.f_67740326).filterItemExact(C_97448347.f_08672642).count();
+            l = ContainerSlotQuery.of(mc.player.playerMenu).filterItemExact(Items.BOWL).count();
          } else {
             l = 0L;
          }
 
+         long l2 = l;
          long l3;
          if (RefillItemTypeOption.SOUPS.isSelected()) {
-            l3 = ContainerSlotQuery.of(mc.f_28396371.f_67740326).filterItemExact(C_98888256.m_06629599(40)).count();
+            l3 = ContainerSlotQuery.of(mc.player.playerMenu).filterItemExact(Item.byId(40)).count();
          } else {
             l3 = 0L;
          }
 
+         long l4 = l3;
          long l5;
          if (RefillItemTypeOption.SOUPS.isSelected()) {
-            l5 = ContainerSlotQuery.of(mc.f_28396371.f_67740326).filterItemExact(C_98888256.m_06629599(39)).count();
+            l5 = ContainerSlotQuery.of(mc.player.playerMenu).filterItemExact(Item.byId(39)).count();
          } else {
             l5 = 0L;
          }
 
-         if (size2 == 0 && (n > 0 || l5 > 0L && l3 > 0L && l > 0L && this.craft.getValue()) || size4 == 0 && n3 > 0) {
+         long l6 = l5;
+         if (size2 == 0 && (n2 > 0 || l6 > 0L && l4 > 0L && l2 > 0L && this.craft.getValue()) || size4 == 0 && n4 > 0) {
             boolean flag = false;
 
-            for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-               C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-               if (stack == null || stack.m_23235460() == C_97448347.f_08672642) {
+            for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+               ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+               if (stack == null || stack.getItem() == Items.BOWL) {
                   flag = true;
                   break;
                }
             }
 
-            if (flag && this.autoOpenTimer.reached((long)this.autoOpenDelay.getLastIntValue())) {
+            if (flag && this.autoOpenTimer.reached(this.autoOpenDelay.getLastIntValue())) {
                ViaAugustus.sendOpenInventoryPacketIfLegacy();
-               mc.m_52715402(new C_85589673(mc.f_28396371));
+               mc.openScreen(new SurvivalInventoryScreen(mc.player));
                this.autoOpenTimer.reset();
                this.autoOpenDelay.nextValue();
             }
@@ -221,10 +228,12 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
          }
 
          return false;
-      } else if (!this.inventoryOpenTimer.reached((long)this.startDelay.getLastIntValue())) {
-         this.lastInventoryActionTimer.reset();
-         return true;
       } else {
+         if (!this.inventoryOpenTimer.reached(this.startDelay.getLastIntValue())) {
+            this.lastInventoryActionTimer.reset();
+            return true;
+         }
+
          boolean flag = this.processRefill();
          if (flag) {
             this.lastInventoryActionTimer.reset();
@@ -237,7 +246,7 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
    @Override
    public void onPostInventoryClose(EventInventoryClose event) {
       if (!mc.isNotInGui() && this.autoClose.getValue() && this.performedAction && event.canCloseAfterDelay(this.autoCloseDelay.getLastIntValue())) {
-         mc.f_28396371.m_13107648();
+         mc.player.closeMenu();
          this.awaitingAutoCloseStart = true;
       }
    }
@@ -246,186 +255,187 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
       this.craftMouseMoveBudget = this.craftMouseMoveBudget + this.maxMouseMoveSpeedCraft.getValue();
       if (!this.processSoupCrafting()) {
          return true;
-      } else {
-         this.refillMouseMoveBudget = this.refillMouseMoveBudget + this.maxMouseMoveSpeedRefill.getValue();
-         boolean flag = false;
+      }
 
-         for (int i = 9; i < 36; i++) {
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-            if (stack == null || stack.m_23235460().equals(C_97448347.f_08672642) && stack.f_60602012 < stack.m_02549920()) {
-               flag = true;
-               break;
-            }
+      this.refillMouseMoveBudget = this.refillMouseMoveBudget + this.maxMouseMoveSpeedRefill.getValue();
+      boolean flag = false;
+
+      for (int i = 9; i < 36; i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack == null || stack.getItem().equals(Items.BOWL) && stack.size < stack.getMaxSize()) {
+            flag = true;
+            break;
          }
+      }
 
-         if (flag) {
-            for (int j = 36; j < mc.f_28396371.f_67740326.f_84566804.size(); j++) {
-               C_88708284 stack2 = mc.f_28396371.f_67740326.m_89372629(j).m_96527510();
-               if (stack2 != null && stack2.m_23235460().equals(C_97448347.f_08672642)) {
-                  if (this.isRefillClickDelayed(j)) {
-                     return true;
-                  }
-
-                  this.clickRefillSlot(j);
+      if (flag) {
+         for (int j = 36; j < mc.player.playerMenu.slots.size(); j++) {
+            ItemStack stack2 = mc.player.playerMenu.getSlot(j).getItem();
+            if (stack2 != null && stack2.getItem().equals(Items.BOWL)) {
+               if (this.isRefillClickDelayed(j)) {
+                  return true;
                }
+
+               this.clickRefillSlot(j);
             }
          }
+      }
 
-         int n = 0;
+      int n = 0;
 
-         for (int k = 36; k < mc.f_28396371.f_67740326.f_84566804.size(); k++) {
-            if (mc.f_28396371.f_67740326.m_89372629(k).m_96527510() == null) {
-               n++;
-            }
+      for (int k = 36; k < mc.player.playerMenu.slots.size(); k++) {
+         if (mc.player.playerMenu.getSlot(k).getItem() == null) {
+            n++;
+         }
+      }
+
+      ArrayList list = new ArrayList();
+      int n2 = n;
+
+      for (RefillItemTypeOption refillItemTypeOption : RefillItemTypeOption.values()) {
+         for (int n3 : (Iterable<Integer>)(Iterable)refillItemTypeOption.findMatchingSlots(9, 36)) {
+            n2--;
+            list.add(n3);
          }
 
-         ArrayList list = new ArrayList();
-         int n2 = n;
+         if (n2 != n) {
+            break;
+         }
+      }
 
-         for (RefillItemTypeOption refillItemTypeOption : RefillItemTypeOption.values()) {
-            for (int n3 : refillItemTypeOption.findMatchingSlots(9, 36)) {
-               n2--;
-               list.add(n3);
-            }
+      List list2 = InventoryUtil.sortSlotsByMode(mc.player.playerMenu, list, this.sequence.getSelectedValue());
 
-            if (n2 != n) {
-               break;
-            }
+      for (int m = 0; m < list2.size() && n > 0; m++) {
+         int n4 = (Integer)list2.get(m);
+         if (this.isRefillClickDelayed(n4)) {
+            return true;
          }
 
-         List list2 = InventoryUtil.sortSlotsByMode(mc.f_28396371.f_67740326, list, this.sequence.getSelectedValue());
+         this.clickRefillSlot(n4);
+         n--;
+      }
 
-         for (int m = 0; m < list2.size() && n > 0; m++) {
-            int n4 = (Integer)list2.get(m);
-            if (this.isRefillClickDelayed(n4)) {
-               return true;
-            }
-
-            this.clickRefillSlot(n4);
-            n--;
+      if (this.autoClose.getValue() && !mc.isNotInGui() && this.performedAction) {
+         if (this.awaitingAutoCloseStart) {
+            this.autoCloseTimer.reset();
+            this.awaitingAutoCloseStart = false;
+            this.autoCloseDelay.nextValue();
          }
 
-         if (this.autoClose.getValue() && !mc.isNotInGui() && this.performedAction) {
-            if (this.awaitingAutoCloseStart) {
-               this.autoCloseTimer.reset();
-               this.awaitingAutoCloseStart = false;
-               this.autoCloseDelay.nextValue();
-            }
-
-            return false;
-         } else {
-            return false;
-         }
+         return false;
+      } else {
+         return false;
       }
    }
 
    private boolean processSoupCrafting() {
       if (!RefillItemTypeOption.SOUPS.isSelected()) {
          return true;
-      } else if (mc.f_70816363 instanceof C_85589673 && this.craft.getValue()) {
-         int[] ints = this.countSoupIngredients(mc.f_28396371.f_67740326);
+      }
+
+      if (mc.screen instanceof SurvivalInventoryScreen && this.craft.getValue()) {
+         int[] ints = this.countSoupIngredients(mc.player.playerMenu);
          if (ints[1] != 0 && ints[2] != 0 && ints[3] != 0) {
             int n = Math.min(ints[1], Math.min(ints[2], ints[3]));
             int n2 = ints[0];
             if (n <= 0) {
                return true;
-            } else {
-               int n3 = n > n2 ? 1 : 0;
-               C_98888256[] items = new C_98888256[]{C_97448347.f_08672642, C_98888256.m_06629599(40), C_98888256.m_06629599(39)};
-               boolean[] flags = new boolean[]{false, false, false};
-               boolean flag = false;
+            }
 
-               for (int i = 1; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-                  if (i == 1) {
-                     flags = new boolean[]{false, false, false};
-                     n2 = this.countSoupIngredients(mc.f_28396371.f_67740326)[0];
-                  }
+            int n3 = n > n2 ? 1 : 0;
+            Item[] items = new Item[]{Items.BOWL, Item.byId(40), Item.byId(39)};
+            boolean[] flags = new boolean[]{false, false, false};
+            boolean flag = false;
 
-                  C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-                  if (stack != null) {
-                     C_98888256 item = stack.m_23235460();
-                     if (i < 5) {
-                        for (int j = 0; j < items.length; j++) {
-                           if (items[j].equals(item)) {
-                              flags[j] = true;
-                           }
+            for (int i = 1; i < mc.player.playerMenu.slots.size(); i++) {
+               if (i == 1) {
+                  flags = new boolean[]{false, false, false};
+                  n2 = this.countSoupIngredients(mc.player.playerMenu)[0];
+               }
+
+               ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+               if (stack != null) {
+                  Item item = stack.getItem();
+                  if (i < 5) {
+                     for (int j = 0; j < items.length; j++) {
+                        if (items[j].equals(item)) {
+                           flags[j] = true;
                         }
                      }
+                  }
 
-                     if (n2 > 0 && ints[4] <= this.reCraftIfSoupsLowerThan.getValue()) {
-                        if (mc.f_28396371.f_29439708.m_54140007() != null) {
-                           C_98888256 item2 = mc.f_28396371.f_29439708.m_54140007().m_23235460();
+                  if (n2 > 0 && ints[4] <= this.reCraftIfSoupsLowerThan.getValue()) {
+                     if (mc.player.inventory.getCursorItem() != null) {
+                        Item item2 = mc.player.inventory.getCursorItem().getItem();
 
-                           for (int k = 0; k < 3; k++) {
-                              if (item2.equals(items[k]) && !flags[k]) {
-                                 if (this.isCraftClickDelayed(k + 1)) {
+                        for (int k = 0; k < 3; k++) {
+                           if (item2.equals(items[k]) && !flags[k]) {
+                              if (this.isCraftClickDelayed(k + 1)) {
+                                 return false;
+                              }
+
+                              int n5 = k + 1;
+                              this.clickContainerSlot(mc.player.playerMenu, n5, 0);
+                              flag = true;
+                              i = 0;
+                           }
+                        }
+                     } else {
+                        if (i > 8 && (item.equals(items[0]) && !flags[0] || item.equals(items[1]) && !flags[1] || item.equals(items[2]) && !flags[2])) {
+                           if (this.isCraftClickDelayed(i)) {
+                              return false;
+                           }
+
+                           this.clickContainerSlot(mc.player.playerMenu, i, n3);
+                           flag = true;
+                           i = 0;
+                        }
+
+                        if (flags[0] && flags[1] && flags[2]) {
+                           if (this.isCraftClickDelayed(0)) {
+                              return false;
+                           }
+
+                           this.simulateInventorySlotClick(0);
+                           flag = true;
+                           i = 0;
+                        }
+                     }
+                  } else if (i > 5) {
+                     for (int m = 0; m < items.length; m++) {
+                        if (flags[m]) {
+                           ItemStack stack2 = null;
+                           int n7 = 0;
+
+                           for (int idx = 0; idx < 5; idx++) {
+                              ItemStack stack3 = mc.player.playerMenu.getSlot(idx).getItem();
+                              if (stack3 != null && stack3.getItem().equals(items[m])) {
+                                 stack2 = stack3;
+                                 n7 = idx;
+                                 break;
+                              }
+                           }
+
+                           for (int index = 9; index < mc.player.playerMenu.slots.size(); index++) {
+                              ItemStack stack4 = mc.player.playerMenu.getSlot(index).getItem();
+                              if (stack2 != null && (stack4 == null || stack4.getItem().equals(stack2.getItem()) && stack4.size < stack2.getMaxSize())) {
+                                 if (this.isCraftClickDelayed(n7)) {
                                     return false;
                                  }
 
-                                 int n5 = k + 1;
-                                 this.clickContainerSlot(mc.f_28396371.f_67740326, n5, 0);
+                                 this.simulateInventorySlotClick(n7);
                                  flag = true;
                                  i = 0;
-                              }
-                           }
-                        } else {
-                           if (i > 8 && (item.equals(items[0]) && !flags[0] || item.equals(items[1]) && !flags[1] || item.equals(items[2]) && !flags[2])) {
-                              if (this.isCraftClickDelayed(i)) {
-                                 return false;
-                              }
-
-                              this.clickContainerSlot(mc.f_28396371.f_67740326, i, n3);
-                              flag = true;
-                              i = 0;
-                           }
-
-                           if (flags[0] && flags[1] && flags[2]) {
-                              if (this.isCraftClickDelayed(0)) {
-                                 return false;
-                              }
-
-                              this.simulateInventorySlotClick(0);
-                              flag = true;
-                              i = 0;
-                           }
-                        }
-                     } else if (i > 5) {
-                        for (int m = 0; m < items.length; m++) {
-                           if (flags[m]) {
-                              C_88708284 stack2 = null;
-                              int n7 = 0;
-
-                              for (int idx = 0; idx < 5; idx++) {
-                                 C_88708284 stack3 = mc.f_28396371.f_67740326.m_89372629(idx).m_96527510();
-                                 if (stack3 != null && stack3.m_23235460().equals(items[m])) {
-                                    stack2 = stack3;
-                                    n7 = idx;
-                                    break;
-                                 }
-                              }
-
-                              for (int index = 9; index < mc.f_28396371.f_67740326.f_84566804.size(); index++) {
-                                 C_88708284 stack4 = mc.f_28396371.f_67740326.m_89372629(index).m_96527510();
-                                 if (stack2 != null
-                                    && (stack4 == null || stack4.m_23235460().equals(stack2.m_23235460()) && stack4.f_60602012 < stack2.m_02549920())) {
-                                    if (this.isCraftClickDelayed(n7)) {
-                                       return false;
-                                    }
-
-                                    this.simulateInventorySlotClick(n7);
-                                    flag = true;
-                                    i = 0;
-                                    break;
-                                 }
+                                 break;
                               }
                            }
                         }
                      }
                   }
                }
-
-               return !flag;
             }
+
+            return !flag;
          } else {
             return true;
          }
@@ -434,24 +444,24 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
       }
    }
 
-   private int[] countSoupIngredients(C_46053237 container) {
+   private int[] countSoupIngredients(InventoryMenu container) {
       int[] ints = new int[5];
 
-      for (int i = -1; i < container.f_84566804.size(); i++) {
-         C_88708284 stack = i == -1 ? mc.f_28396371.f_29439708.m_54140007() : container.m_89372629(i).m_96527510();
+      for (int i = -1; i < container.slots.size(); i++) {
+         ItemStack stack = i == -1 ? mc.player.inventory.getCursorItem() : container.getSlot(i).getItem();
          if (stack == null) {
             if (i > 8) {
                ints[0]++;
             }
          } else {
-            C_98888256 item = stack.m_23235460();
-            if (item.equals(C_97448347.f_08672642)) {
-               ints[1] += stack.f_60602012;
-            } else if (item.equals(C_98888256.m_06629599(40))) {
-               ints[2] += stack.f_60602012;
-            } else if (item.equals(C_98888256.m_06629599(39))) {
-               ints[3] += stack.f_60602012;
-            } else if (item.equals(C_97448347.f_92001576) && i != 0) {
+            Item item = stack.getItem();
+            if (item.equals(Items.BOWL)) {
+               ints[1] += stack.size;
+            } else if (item.equals(Item.byId(40))) {
+               ints[2] += stack.size;
+            } else if (item.equals(Item.byId(39))) {
+               ints[3] += stack.size;
+            } else if (item.equals(Items.MUSHROOM_STEW) && i != 0) {
                ints[4]++;
             }
          }
@@ -463,49 +473,49 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
    private boolean isCraftClickDelayed(int n) {
       if (this.craftInstant.getValue()) {
          return false;
-      } else {
-         int n2 = this.clickRateAccumulator.accumulate(this.craftCPS.getLastIntValue());
-         C_46053237 inventoryContainer = mc.f_28396371.f_67740326;
-         n2 = this.filterClicksByMouseSpeed(this.craftMouseMoveBudget, inventoryContainer, n, n2);
-         if (n2 > 0) {
-            this.craftCPS.nextValue();
-         }
-
-         return n2 <= 0;
       }
+
+      int n2 = this.clickRateAccumulator.accumulate(this.craftCPS.getLastIntValue());
+      InventoryMenu inventoryContainer = mc.player.playerMenu;
+      n2 = this.filterClicksByMouseSpeed(this.craftMouseMoveBudget, inventoryContainer, n, n2);
+      if (n2 > 0) {
+         this.craftCPS.nextValue();
+      }
+
+      return n2 <= 0;
    }
 
    private boolean isRefillClickDelayed(int n) {
       if (this.refillInstant.getValue()) {
          return false;
-      } else {
-         int n2 = this.clickRateAccumulator.accumulate(this.refillCPS.getLastIntValue());
-         C_46053237 inventoryContainer = mc.f_28396371.f_67740326;
-         n2 = this.filterClicksByMouseSpeed(this.refillMouseMoveBudget, inventoryContainer, n, n2);
-         if (n2 > 0) {
-            this.refillCPS.nextValue();
-         }
-
-         return n2 <= 0;
       }
+
+      int n2 = this.clickRateAccumulator.accumulate(this.refillCPS.getLastIntValue());
+      InventoryMenu inventoryContainer = mc.player.playerMenu;
+      n2 = this.filterClicksByMouseSpeed(this.refillMouseMoveBudget, inventoryContainer, n, n2);
+      if (n2 > 0) {
+         this.refillCPS.nextValue();
+      }
+
+      return n2 <= 0;
    }
 
-   private int filterClicksByMouseSpeed(double d, C_46053237 container, int n, int n2) {
-      C_12356698 slot = container.m_89372629(n);
-      C_43718703 sr = new C_43718703(mc);
-      int n3 = (sr.m_39119333() - 176) / 2;
-      int n4 = (sr.m_16103615() - this.getContainerGuiHeight(container)) / 2;
-      double d2 = Math.abs(slot.f_95205544 + 2 + n3 - InventoryUtil.getLastCursorPos().x);
-      double d3 = Math.abs(slot.f_40293340 + 2 + n4 - InventoryUtil.getLastCursorPos().y);
+   private int filterClicksByMouseSpeed(double d, InventoryMenu container, int n, int n2) {
+      InventorySlot slot = container.getSlot(n);
+      Window sr = new Window(mc);
+      int n3 = (sr.getWidth() - 176) / 2;
+      int n4 = (sr.getHeight() - this.getContainerGuiHeight(container)) / 2;
+      double d2 = Math.abs(slot.x + 2 + n3 - InventoryUtil.getLastCursorPos().x);
+      double d3 = Math.abs(slot.y + 2 + n4 - InventoryUtil.getLastCursorPos().y);
       return d > Math.sqrt(d2 * d2 + d3 * d3) ? n2 : 0;
    }
 
-   private int getContainerGuiHeight(C_46053237 container) {
-      return 114 + (container.f_84566804.size() - 36) / 9 * 18;
+   private int getContainerGuiHeight(InventoryMenu container) {
+      return 114 + (container.slots.size() - 36) / 9 * 18;
    }
 
-   private void clickContainerSlot(C_46053237 container, int n, int n2) {
-      mc.f_17639899.m_01117962(container.f_66294390, n, n2, 0, mc.f_28396371);
+   private void clickContainerSlot(InventoryMenu container, int n, int n2) {
+      mc.interactionManager.clickSlot(container.networkId, n, n2, 0, mc.player);
       this.updateVirtualCursorToSlot(container, n);
       this.performedAction = true;
    }
@@ -514,17 +524,17 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
       this.performedAction = true;
       if (!this.rollFailClick() || this.refillInstant.getValue()) {
          if (!this.refillInstant.getValue() && this.rollMissClick() && this.lastClickedSlot > 0) {
-            C_12356698 slot = mc.f_28396371.f_67740326.m_89372629(this.lastClickedSlot);
-            int xDisplayPosition = slot.f_95205544;
-            int yDisplayPosition = slot.f_40293340;
+            InventorySlot slot = mc.player.playerMenu.getSlot(this.lastClickedSlot);
+            int xDisplayPosition = slot.x;
+            int yDisplayPosition = slot.y;
             double maxvalue = Double.MAX_VALUE;
             int n2 = -1;
 
-            for (int i = 9; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-               if (mc.f_28396371.f_67740326.m_89372629(i).m_96527510() == null && i != this.lastClickedSlot && i != n2) {
-                  C_12356698 slot2 = mc.f_28396371.f_67740326.m_89372629(i);
-                  int n3 = xDisplayPosition - slot2.f_95205544;
-                  int n4 = yDisplayPosition - slot2.f_40293340;
+            for (int i = 9; i < mc.player.playerMenu.slots.size(); i++) {
+               if (mc.player.playerMenu.getSlot(i).getItem() == null && i != this.lastClickedSlot && i != n2) {
+                  InventorySlot slot2 = mc.player.playerMenu.getSlot(i);
+                  int n3 = xDisplayPosition - slot2.x;
+                  int n4 = yDisplayPosition - slot2.y;
                   double d = Math.sqrt(n3 * n3 + n4 * n4);
                   if (d < maxvalue) {
                      maxvalue = d;
@@ -548,14 +558,14 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
    }
 
    private void simulateInventorySlotClick(int n) {
-      this.updateVirtualCursorToSlot(mc.f_28396371.f_67740326, n);
+      this.updateVirtualCursorToSlot(mc.player.playerMenu, n);
 
       try {
-         C_12356698 slot = mc.f_28396371.f_67740326.m_89372629(n);
-         C_85589673 currentScreen = (C_85589673)mc.f_70816363;
+         InventorySlot slot = mc.player.playerMenu.getSlot(n);
+         SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
          currentScreen.forceShiftClick = true;
-         currentScreen.m_23755539(slot.f_95205544 + 2 + currentScreen.f_86721753, slot.f_40293340 + 2 + currentScreen.f_86953664, 0);
-      } catch (Exception e) {
+         currentScreen.mouseClicked(slot.x + 2 + currentScreen.x, slot.y + 2 + currentScreen.y, 0);
+      } catch (IOException e) {
          e.printStackTrace();
       }
 
@@ -594,23 +604,23 @@ public class Refill extends Module implements SilentSlotListener, InventoryClose
       this.refillMouseMoveBudget = 0.0;
    }
 
-   private void updateVirtualCursorToSlot(C_46053237 container, int n) {
+   private void updateVirtualCursorToSlot(InventoryMenu container, int n) {
       this.resetMouseMoveBudgets();
-      C_43718703 sr = new C_43718703(mc);
-      int n2 = (sr.m_39119333() - 176) / 2;
-      int n3 = (sr.m_16103615() - this.getContainerGuiHeight(container)) / 2;
-      C_12356698 slot = container.m_89372629(n);
-      InventoryUtil.setLastCursorPos(slot.f_95205544 + 2 + n2, slot.f_40293340 + 2 + n3);
+      Window sr = new Window(mc);
+      int n2 = (sr.getWidth() - 176) / 2;
+      int n3 = (sr.getHeight() - this.getContainerGuiHeight(container)) / 2;
+      InventorySlot slot = container.getSlot(n);
+      InventoryUtil.setLastCursorPos(slot.x + 2 + n2, slot.y + 2 + n3);
       InventoryUtil.setLastClickedSlot(n);
       this.lastInventoryActionTimer.reset();
    }
 
    public boolean shouldBlockInventoryActions() {
-      return mc.f_28396371 != null
-         && mc.f_26407825 != null
+      return mc.player != null
+         && mc.world != null
          && this.blockInvActions.getValue()
          && !this.lastInventoryActionTimer.reached(500L)
-         && mc.f_70816363 instanceof C_85589673;
+         && mc.screen instanceof SurvivalInventoryScreen;
    }
 
    private boolean isRefillCpsVisible() {

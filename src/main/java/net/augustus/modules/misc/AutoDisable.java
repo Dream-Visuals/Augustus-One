@@ -1,6 +1,5 @@
 package net.augustus.modules.misc;
 
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.awt.Color;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,7 +21,8 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.TupleTriple;
-import net.minecraft.unmapped.C_24866764;
+import net.minecraft.network.PacketUtils;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 
 public class AutoDisable extends Module implements TickListener, LoadWorldListener, PacketListener {
    private final BooleanValue disableOnTeleport = (BooleanValue)new BooleanValue(this, "Disable on Teleport", false).markVisualOnly();
@@ -61,7 +61,7 @@ public class AutoDisable extends Module implements TickListener, LoadWorldListen
             if (!categorys2.hidden) {
                SettingGroup settingGroup = (SettingGroup)new SettingGroup(this, categorys2.name()).markVisualOnly();
 
-               for (Module module : moduleManager.getModulesByCategory(categorys2)) {
+               for (Module module : (Iterable<Module>)(Iterable)moduleManager.getModulesByCategory(categorys2)) {
                   if (!(module instanceof AutoDisable)) {
                      BooleanValue booleanValue = (BooleanValue)new BooleanValue(this, module.getModuleName(), false, settingGroup).markVisualOnly();
                      SettingGroup settingGroup2 = (SettingGroup)new SettingGroup(this, module.getModuleName() + "Settings", settingGroup)
@@ -106,7 +106,7 @@ public class AutoDisable extends Module implements TickListener, LoadWorldListen
 
    @Override
    public void onPreTick() {
-      if (this.hasPendingRetoggles && mc.f_28396371 != null && mc.f_26407825 != null && !this.disabledModules.isEmpty()) {
+      if (this.hasPendingRetoggles && mc.player != null && mc.world != null && !this.disabledModules.isEmpty()) {
          boolean flag = false;
          Iterator it = this.disabledModules.iterator();
 
@@ -143,8 +143,8 @@ public class AutoDisable extends Module implements TickListener, LoadWorldListen
 
    @Override
    public void onPacketReceiveNetty(EventPacket event) {
-      if (event.getPacket() instanceof C_24866764) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.handleTeleportPacket(event));
+      if (event.getPacket() instanceof PlayerMoveS2CPacket) {
+         PacketUtils.runOnMainThreadImmediate(() -> this.handleTeleportPacket(event));
       }
    }
 
@@ -155,7 +155,7 @@ public class AutoDisable extends Module implements TickListener, LoadWorldListen
          flag = false;
       }
 
-      for (Module module : ClientManagers.moduleManager.getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
          if (module.isToggled()) {
             TupleTriple tupleTriple = (TupleTriple)this.moduleDisableSettings.get(module);
             if (tupleTriple != null) {
@@ -195,9 +195,8 @@ public class AutoDisable extends Module implements TickListener, LoadWorldListen
    }
 
    private void handleTeleportPacket(EventPacket event) {
-      C_24866764 packet = (C_24866764)event.getPacket();
-      if (mc.f_28396371 != null
-         && mc.f_28396371.m_65039111(packet.m_08637855(), packet.m_74552989(), packet.m_29318203()) > this.minTeleportDistance.getValue()) {
+      PlayerMoveS2CPacket packet = (PlayerMoveS2CPacket)event.getPacket();
+      if (mc.player != null && mc.player.distanceTo(packet.getX(), packet.getY(), packet.getZ()) > this.minTeleportDistance.getValue()) {
          boolean hasPendingRetoggles2 = this.hasPendingRetoggles;
          this.hasPendingRetoggles = this.disableConfiguredModules();
          if (this.hasPendingRetoggles && !hasPendingRetoggles2) {

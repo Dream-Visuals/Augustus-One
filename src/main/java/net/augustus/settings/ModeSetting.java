@@ -29,11 +29,11 @@ import net.augustus.utils.file.DirectoryWatchService;
 import net.augustus.utils.file.DirectoryWatcher;
 
 public class ModeSetting extends StringValue implements ModuleToggleListener {
-   private final ConcurrentHashMap<String, Object> modesByName;
+   private final ConcurrentHashMap modesByName;
    private final Set customModeNames;
    private final HashMap modesByClass;
    private AbstractSubMode abstractSubMode;
-   private final List<String> builtInModeNames;
+   private final List builtInModeNames;
    private SettingGroup modeValuesGroup;
    private final HashMap builtInModes = new HashMap();
    private final String customModesDir;
@@ -102,7 +102,7 @@ public class ModeSetting extends StringValue implements ModuleToggleListener {
          this.builtInModes.put(subMode.getName(), subMode);
          this.modesByClass.put(subMode.getClass(), subMode);
       });
-      this.setOptions(this.builtInModeNames.toArray(new String[0]));
+      this.setOptions((String[])this.builtInModeNames.toArray(new String[0]));
       this.abstractSubMode = this.resolveSubMode(str2);
       module.getToggleListeners().add(this);
       this.customModesDir = ClientFileUtil.WORKING_DIR
@@ -133,7 +133,7 @@ public class ModeSetting extends StringValue implements ModuleToggleListener {
          this.builtInModes.put(subMode.getName(), subMode);
          this.modesByClass.put(subMode.getClass(), subMode);
       });
-      this.setOptions(this.builtInModeNames.toArray(new String[0]));
+      this.setOptions((String[])this.builtInModeNames.toArray(new String[0]));
       this.abstractSubMode = this.resolveSubMode(str2);
       module.getToggleListeners().add(this);
       this.customModesDir = ClientFileUtil.WORKING_DIR
@@ -179,7 +179,7 @@ public class ModeSetting extends StringValue implements ModuleToggleListener {
          this.setSelectedValue((String)this.modesByName.keySet().iterator().next());
       }
 
-      String[] strings = this.modesByName.keySet().stream().sorted(Comparator.comparing(str -> ((String)str).toLowerCase())).toArray(String[]::new);
+      String[] strings = ((java.util.Set<String>)this.modesByName.keySet()).stream().sorted(Comparator.comparing(String::toLowerCase)).toArray(String[]::new);
       this.setOptions(strings);
    }
 

@@ -9,7 +9,7 @@ import net.augustus.settings.graph.GraphPoint;
 import net.augustus.utils.UnaryFunction;
 
 public class GraphPointListProperty extends AbstractConfigProperty {
-   private final List<double[]> defaultPointCoords;
+   private final List defaultPointCoords;
    private final GraphSetting graphSetting;
 
    public GraphPointListProperty(GraphSetting graphSetting2, String str, List list) {
@@ -58,18 +58,18 @@ public class GraphPointListProperty extends AbstractConfigProperty {
       JsonArray array = new JsonArray();
       if (this.defaultPointCoords == null) {
          return array;
-      } else {
-         for (double[] doubles : this.defaultPointCoords) {
-            if (doubles != null && doubles.length >= 2) {
-               JsonObject json = new JsonObject();
-               json.addProperty("X", doubles[0]);
-               json.addProperty("Y", doubles[1]);
-               array.add(json);
-            }
-         }
-
-         return array;
       }
+
+      for (double[] doubles : (Iterable<double[]>)(Iterable)this.defaultPointCoords) {
+         if (doubles != null && doubles.length >= 2) {
+            JsonObject json = new JsonObject();
+            json.addProperty("X", doubles[0]);
+            json.addProperty("Y", doubles[1]);
+            array.add(json);
+         }
+      }
+
+      return array;
    }
 
    @Override
@@ -97,7 +97,7 @@ public class GraphPointListProperty extends AbstractConfigProperty {
    private JsonArray serializeCurrentPoints() {
       JsonArray array = new JsonArray();
 
-      for (GraphPoint graphPoint : this.graphSetting.getPoints()) {
+      for (GraphPoint graphPoint : (Iterable<GraphPoint>)(Iterable)this.graphSetting.getPoints()) {
          JsonObject json = new JsonObject();
          json.addProperty("X", graphPoint.getX());
          json.addProperty("Y", graphPoint.getY());

@@ -18,19 +18,19 @@ public class WorldBackup {
    private static int countFilesInFolder(File file) {
       if (!file.isDirectory()) {
          return 0;
-      } else {
-         int n = 0;
-
-         for (File file2 : file.listFiles()) {
-            if (file2.isDirectory()) {
-               n += countFilesInFolder(file2);
-            } else {
-               n++;
-            }
-         }
-
-         return n;
       }
+
+      int n = 0;
+
+      for (File file2 : file.listFiles()) {
+         if (file2.isDirectory()) {
+            n += countFilesInFolder(file2);
+         } else {
+            n++;
+         }
+      }
+
+      return n;
    }
 
    private WorldBackup() {

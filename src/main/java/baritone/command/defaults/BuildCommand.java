@@ -20,7 +20,7 @@ public class BuildCommand extends Command {
 
    public BuildCommand(IBaritone baritone2) {
       super(baritone2, new String[]{"build"});
-      this.schematicsDir = new File(baritone2.getPlayerContext().getMc().f_25803373, "schematics");
+      this.schematicsDir = new File(baritone2.getPlayerContext().getMc().gameDir, "schematics");
    }
 
    @Override
@@ -44,9 +44,9 @@ public class BuildCommand extends Command {
          throw new CommandInvalidStateException(
             "Couldn't load the schematic. Make sure to use the FULL file name, including the extension (e.g. blah.schematic)."
          );
-      } else {
-         this.logDirect2(String.format("Successfully loaded schematic for building\nOrigin: %s", betterBlockPos2));
       }
+
+      this.logDirect2(String.format("Successfully loaded schematic for building\nOrigin: %s", betterBlockPos2));
    }
 
    @Override

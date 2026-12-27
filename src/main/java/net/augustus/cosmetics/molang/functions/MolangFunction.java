@@ -16,10 +16,10 @@ public abstract class MolangFunction implements MolangValue {
             "Function '%s' requires at least %s arguments. %s are given!", this.getName(), this.getRequiredArguments(), molangValues.length
          );
          throw new Exception(str2);
-      } else {
-         this.args = molangValues;
-         this.name = str;
       }
+
+      this.args = molangValues;
+      this.name = str;
    }
 
    public int getRequiredArguments() {

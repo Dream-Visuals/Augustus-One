@@ -2,7 +2,7 @@ package baritone.cache;
 
 import baritone.Baritone;
 import baritone.utils.ChunkPos;
-import net.minecraft.unmapped.C_14917579;
+import net.minecraft.world.chunk.WorldChunk;
 
 public class CachedWorldPacker implements Runnable {
    public final CachedWorld cachedWorld;
@@ -12,7 +12,7 @@ public class CachedWorldPacker implements Runnable {
       while (true) {
          try {
             ChunkPos chunkPos = (ChunkPos)CachedWorld.getToPackQueue(this.cachedWorld).take();
-            C_14917579 chunk = (C_14917579)CachedWorld.getChunkMap(this.cachedWorld).remove(chunkPos);
+            WorldChunk chunk = (WorldChunk)CachedWorld.getChunkMap(this.cachedWorld).remove(chunkPos);
             if (CachedWorld.getToPackQueue(this.cachedWorld).size() <= (Integer)Baritone.settings().chunkPackerQueueMaxSize.value) {
                CachedChunk cachedChunk = ChunkPacker.pack(chunk);
                CachedWorld.putChunk(this.cachedWorld, cachedChunk);
@@ -20,8 +20,8 @@ public class CachedWorldPacker implements Runnable {
          } catch (InterruptedException e) {
             e.printStackTrace();
             return;
-         } catch (Throwable e) {
-            e.printStackTrace();
+         } catch (Throwable e2) {
+            e2.printStackTrace();
          }
       }
    }

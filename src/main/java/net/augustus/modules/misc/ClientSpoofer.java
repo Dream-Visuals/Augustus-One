@@ -12,11 +12,11 @@ import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.TextInputSetting;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04635774;
-import net.minecraft.unmapped.C_10517052;
-import net.minecraft.unmapped.C_19596493;
-import net.minecraft.unmapped.C_55476890;
+import net.minecraft.client.resource.language.Language;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ClientSettingsC2SPacket;
+import net.minecraft.network.packet.c2s.play.CustomPayloadC2SPacket;
 
 public class ClientSpoofer extends Module implements PacketListener {
    private final StringValue clients = (StringValue)new StringValue(
@@ -30,17 +30,19 @@ public class ClientSpoofer extends Module implements PacketListener {
    private final BooleanValue generateNewRandomizationOnlyAfterAccountchange;
    private final RandomizedRangeSettings randomViewDistance;
    private String lastPlayerUuid;
-   private C_10517052 cachedClientSettingsPacket;
+   private ClientSettingsC2SPacket cachedClientSettingsPacket;
 
    public ClientSpoofer() {
       super("ClientSpoofer", "KundenVernebler", new Color(163, 240, 223), Categorys.MISC);
       BooleanValue booleanValue = new BooleanValue(this, "GenerateNewRandomizationOnlyAfterAccountchange", false);
-      final BooleanValue booleanValue2 = this.randomizeClientSettings;
-      this.generateNewRandomizationOnlyAfterAccountchange = (BooleanValue)((BooleanValue)booleanValue.withVisibility(() -> booleanValue2.getValue()))
+      BooleanValue booleanValue2 = this.randomizeClientSettings;
+      BooleanValue booleanValue3 = booleanValue2;
+      this.generateNewRandomizationOnlyAfterAccountchange = (BooleanValue)((BooleanValue)booleanValue.withVisibility(() -> booleanValue3.getValue()))
          .markVisualOnly();
       RandomizedRangeSettings randomizedRangeSettings = new RandomizedRangeSettings(this, "RandomViewDistance", 10.0, 12.0, 2.0, 16.0, 0);
-      final BooleanValue randomizeClientSettings2 = this.randomizeClientSettings;
-      this.randomViewDistance = (RandomizedRangeSettings)((RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> randomizeClientSettings2.getValue()))
+      booleanValue2 = this.randomizeClientSettings;
+      BooleanValue booleanValue4 = booleanValue2;
+      this.randomViewDistance = (RandomizedRangeSettings)((RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> booleanValue4.getValue()))
          .markAllVisualOnly();
       this.lastPlayerUuid = "";
       this.cachedClientSettingsPacket = null;
@@ -61,33 +63,33 @@ public class ClientSpoofer extends Module implements PacketListener {
 
    @Override
    public void onPacketSendNetty(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if ((packet instanceof C_19596493 || packet instanceof C_10517052) && !mc.m_16222516()) {
-         if (packet instanceof C_19596493) {
-            this.spoofBrandPayload((C_19596493)packet, event);
+      Packet packet = event.getPacket();
+      if ((packet instanceof CustomPayloadC2SPacket || packet instanceof ClientSettingsC2SPacket) && !mc.isIntegratedServerRunning()) {
+         if (packet instanceof CustomPayloadC2SPacket) {
+            this.spoofBrandPayload((CustomPayloadC2SPacket)packet, event);
          }
 
-         if (packet instanceof C_10517052 && this.randomizeClientSettings.getValue()) {
-            C_10517052 packet3 = (C_10517052)packet;
-            Object[] array = mc.m_38958848().getLanguageMap().values().toArray();
-            if (array.length > 0 && array[0] instanceof C_55476890[]) {
-               String str = mc.m_69521290() == null ? "" : mc.m_69521290().m_27174212();
+         if (packet instanceof ClientSettingsC2SPacket && this.randomizeClientSettings.getValue()) {
+            ClientSettingsC2SPacket packet3 = (ClientSettingsC2SPacket)packet;
+            Object[] array = mc.getLanguageManager().getLanguageMap().values().toArray();
+            if (array.length > 0 && array[0] instanceof Language[]) {
+               String str = mc.getSession() == null ? "" : mc.getSession().getUuid();
                if (!this.generateNewRandomizationOnlyAfterAccountchange.getValue()
                   || !this.lastPlayerUuid.equals(str)
                   || this.cachedClientSettingsPacket == null) {
                   packet3.setLang(
-                     ((C_55476890[])array)[DefaultRandomGenerator.instance.nextInt(0, mc.m_38958848().getLanguageMap().values().size() - 1)].m_88805198()
+                     ((Language[])array)[DefaultRandomGenerator.instance.nextInt(0, mc.getLanguageManager().getLanguageMap().values().size() - 1)].getCode()
                   );
                   int n2 = (int)this.randomViewDistance.nextValue();
-                  mc.f_58088711.f_97289845 = n2;
+                  mc.options.viewDistance = n2;
                   packet3.setView(n2);
                   packet3.setEnableColors(new Random().nextBoolean());
                } else if (this.generateNewRandomizationOnlyAfterAccountchange.getValue() && this.lastPlayerUuid.equals(str)) {
-                  packet3.setLang(this.cachedClientSettingsPacket.m_09942914());
+                  packet3.setLang(this.cachedClientSettingsPacket.getLanguage());
                   int view = this.cachedClientSettingsPacket.getView();
-                  mc.f_58088711.f_97289845 = view;
+                  mc.options.viewDistance = view;
                   packet3.setView(view);
-                  packet3.setEnableColors(this.cachedClientSettingsPacket.m_25507852());
+                  packet3.setEnableColors(this.cachedClientSettingsPacket.getChatColors());
                }
 
                this.lastPlayerUuid = str;
@@ -97,10 +99,9 @@ public class ClientSpoofer extends Module implements PacketListener {
       }
    }
 
-   private void spoofBrandPayload(C_19596493 packet, EventPacket event) {
-      if (packet.m_02069773().equals("MC|Brand")) {
-         String str = this.clients.getSelectedValue();
-         switch (str) {
+   private void spoofBrandPayload(CustomPayloadC2SPacket packet, EventPacket event) {
+      if (packet.getChannel().equals("MC|Brand")) {
+         switch (this.clients.getSelectedValue()) {
             case "LabyMod":
                this.setBrandPayloadData(packet, "LMC");
                break;
@@ -125,8 +126,8 @@ public class ClientSpoofer extends Module implements PacketListener {
       }
    }
 
-   private void setBrandPayloadData(C_19596493 packet, String str) {
-      packet.setData(new C_04635774(Unpooled.buffer()).m_67283893(str));
+   private void setBrandPayloadData(CustomPayloadC2SPacket packet, String str) {
+      packet.setData(new PacketByteBuf(Unpooled.buffer()).writeString(str));
    }
 
    private boolean isCustomClientMode() {

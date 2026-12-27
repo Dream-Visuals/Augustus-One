@@ -1,45 +1,39 @@
 package net.augustus.cosmetics.render;
 
 import net.augustus.cosmetics.CosmeticMathHelper;
-import net.minecraft.unmapped.C_06682593;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_23527099;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_82920792;
-import net.minecraft.unmapped.C_94760802;
+import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.render.model.ModelPart;
+import net.minecraft.client.render.model.entity.PlayerModel;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.texture.TextureManager;
+import net.minecraft.resource.Identifier;
 
 public class CloakRenderer {
-   private C_94760802 cloakModel;
+   private ModelPart cloakModel;
 
-   private void initCloakModel(C_06682593 modelPlayer) {
-      this.cloakModel = new C_94760802(modelPlayer, 0, 0);
-      this.cloakModel.m_92004176(22, 17);
-      this.cloakModel.m_31532571(-5.0F, 0.0F, -1.0F, 10, 16, 1, false);
+   private void initCloakModel(PlayerModel modelPlayer) {
+      this.cloakModel = new ModelPart(modelPlayer, 0, 0);
+      this.cloakModel.setTextureCoords(22, 17);
+      this.cloakModel.addBox(-5.0F, 0.0F, -1.0F, 10, 16, 1, false);
    }
 
-   public void renderCloak(C_23527099 clientPlayer, C_82920792 textureManager, C_06682593 modelPlayer, C_22168528 location, float f) {
+   public void renderCloak(ClientPlayerEntity clientPlayer, TextureManager textureManager, PlayerModel modelPlayer, Identifier location, float f) {
       if (this.cloakModel == null) {
          this.initCloakModel(modelPlayer);
       }
 
-      C_37925375.m_55305366();
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-      textureManager.m_69671809(location);
-      if (clientPlayer.m_40164672()) {
-         C_37925375.m_36201038(0.0F, 0.2F, 0.0F);
+      GlStateManager.pushMatrix();
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+      textureManager.bind(location);
+      if (clientPlayer.isSneaking()) {
+         GlStateManager.translatef(0.0F, 0.2F, 0.0F);
       }
 
-      C_37925375.m_36201038(0.0F, 0.0F, 0.125F);
-      double d = clientPlayer.f_99890177
-         + (clientPlayer.f_22466577 - clientPlayer.f_99890177) * f
-         - (clientPlayer.f_59999765 + (clientPlayer.f_78826675 - clientPlayer.f_59999765) * f);
-      double d2 = clientPlayer.f_62909408
-         + (clientPlayer.f_60272612 - clientPlayer.f_62909408) * f
-         - (clientPlayer.f_90348373 + (clientPlayer.f_31030949 - clientPlayer.f_90348373) * f);
-      double d3 = clientPlayer.f_49011524
-         + (clientPlayer.f_22361063 - clientPlayer.f_49011524) * f
-         - (clientPlayer.f_88346412 + (clientPlayer.f_97691941 - clientPlayer.f_88346412) * f);
-      float f2 = clientPlayer.f_14416847 + (clientPlayer.f_21972499 - clientPlayer.f_14416847) * f;
+      GlStateManager.translatef(0.0F, 0.0F, 0.125F);
+      double d = clientPlayer.lastCapeX + (clientPlayer.capeX - clientPlayer.lastCapeX) * f - (clientPlayer.lastX + (clientPlayer.x - clientPlayer.lastX) * f);
+      double d2 = clientPlayer.lastCapeY + (clientPlayer.capeY - clientPlayer.lastCapeY) * f - (clientPlayer.lastY + (clientPlayer.y - clientPlayer.lastY) * f);
+      double d3 = clientPlayer.lastCapeZ + (clientPlayer.capeZ - clientPlayer.lastCapeZ) * f - (clientPlayer.lastZ + (clientPlayer.z - clientPlayer.lastZ) * f);
+      float f2 = clientPlayer.lastBodyYaw + (clientPlayer.bodyYaw - clientPlayer.lastBodyYaw) * f;
       double d4 = CosmeticMathHelper.sin(f2 * (float) Math.PI / 180.0F);
       double d5 = -CosmeticMathHelper.cos(f2 * (float) Math.PI / 180.0F);
       float f3 = (float)d2 * 10.0F;
@@ -54,23 +48,23 @@ public class CloakRenderer {
          f4 = 130.0F + (f4 - 180.0F) * 0.2F;
       }
 
-      float f6 = clientPlayer.f_50213638 + (clientPlayer.f_03780072 - clientPlayer.f_50213638) * f;
-      f3 += CosmeticMathHelper.sin((clientPlayer.f_47980428 + (clientPlayer.f_37851489 - clientPlayer.f_47980428) * f) * 6.0F) * 32.0F * f6;
-      if (clientPlayer.m_40164672()) {
+      float f6 = clientPlayer.lastBob + (clientPlayer.bob - clientPlayer.lastBob) * f;
+      f3 += CosmeticMathHelper.sin((clientPlayer.lastWalkDistance + (clientPlayer.walkDistance - clientPlayer.lastWalkDistance) * f) * 6.0F) * 32.0F * f6;
+      if (clientPlayer.isSneaking()) {
          f3 += 25.0F;
       }
 
-      C_37925375.m_51248307(6.0F + f4 / 2.0F + f3, 1.0F, 0.0F, 0.0F);
-      C_37925375.m_51248307(f5 / 2.0F, 0.0F, 0.0F, 1.0F);
-      C_37925375.m_51248307(-f5 / 2.0F, 0.0F, 1.0F, 0.0F);
-      C_37925375.m_51248307(180.0F, 0.0F, 1.0F, 0.0F);
-      if (clientPlayer.m_40164672()) {
-         C_37925375.m_77345436(1.0F, 1.0F, 1.11F);
-         C_37925375.m_36201038(0.0F, -0.06F, 0.0F);
+      GlStateManager.rotatef(6.0F + f4 / 2.0F + f3, 1.0F, 0.0F, 0.0F);
+      GlStateManager.rotatef(f5 / 2.0F, 0.0F, 0.0F, 1.0F);
+      GlStateManager.rotatef(-f5 / 2.0F, 0.0F, 1.0F, 0.0F);
+      GlStateManager.rotatef(180.0F, 0.0F, 1.0F, 0.0F);
+      if (clientPlayer.isSneaking()) {
+         GlStateManager.scalef(1.0F, 1.0F, 1.11F);
+         GlStateManager.translatef(0.0F, -0.06F, 0.0F);
       }
 
-      C_37925375.m_77345436(1.01F, 1.01F, 1.01F);
-      this.cloakModel.m_71968273(0.0625F);
-      C_37925375.m_23590488();
+      GlStateManager.scalef(1.01F, 1.01F, 1.01F);
+      this.cloakModel.render(0.0625F);
+      GlStateManager.popMatrix();
    }
 }

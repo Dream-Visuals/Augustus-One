@@ -22,7 +22,7 @@ public class OldCubeCraftLongJumpMode extends AbstractLongJumpMode implements Up
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null && mc.f_28396371.f_47825615) {
+      if (mc.player != null && mc.player.onGround) {
          PlayerUtil.damageSelfPacket();
       }
    }
@@ -37,11 +37,11 @@ public class OldCubeCraftLongJumpMode extends AbstractLongJumpMode implements Up
 
    @Override
    public void onPreUpdate() {
-      mc.f_28396371.f_12506421 = 0.028F;
-      if (mc.f_28396371.f_47825615) {
-         if (mc.f_28396371.f_51635995 != 0) {
+      mc.player.speedInAir = 0.028F;
+      if (mc.player.onGround) {
+         if (mc.player.damagedTimer != 0) {
             this.airTicks = 0;
-            mc.f_28396371.f_35148123 = 0.6;
+            mc.player.velocityY = 0.6;
             MoveUtil.addMotion(0.3, false);
          }
       } else {
@@ -49,11 +49,11 @@ public class OldCubeCraftLongJumpMode extends AbstractLongJumpMode implements Up
             MoveUtil.addMotion(0.2, false);
          }
 
-         mc.getTimer().f_18308006 = 0.7F;
-         if (mc.f_28396371.f_35148123 > 0.0) {
-            mc.f_28396371.f_35148123 += 0.06F;
-         } else if (mc.f_28396371.f_35148123 > -0.4) {
-            mc.f_28396371.f_35148123 += 0.042;
+         mc.getTimer().tpsScale = 0.7F;
+         if (mc.player.velocityY > 0.0) {
+            mc.player.velocityY += 0.06F;
+         } else if (mc.player.velocityY > -0.4) {
+            mc.player.velocityY += 0.042;
          }
       }
 

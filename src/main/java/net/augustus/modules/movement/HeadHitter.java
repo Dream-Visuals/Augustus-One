@@ -45,16 +45,16 @@ public class HeadHitter extends Module implements MoveInputListener, UpdateListe
    @Override
    public void onPreUpdate() {
       if (this.shouldHeadHit()) {
-         mc.f_28396371.setJumpTicks(0);
+         mc.player.setJumpTicks(0);
       }
    }
 
    private boolean shouldHeadHit() {
-      return (mc.f_70816363 == null || this.inInventory.getValue())
+      return (mc.screen == null || this.inInventory.getValue())
          && (!ClientManagers.moduleManager.scaffold.isToggled() || !this.notWhileScaffold.getValue())
-         && (!mc.f_58088711.f_89071996.m_70603120() || !this.notWhileSneaking.getValue())
-         && (mc.f_58088711.f_94470987.m_70603120() || !this.onlyWhileJumping.getValue())
+         && (!mc.options.sneakKey.isPressed() || !this.notWhileSneaking.getValue())
+         && (mc.options.jumpKey.isPressed() || !this.onlyWhileJumping.getValue())
          && (MoveUtil.isMoving() || !this.onlyWhileMoving.getValue())
-         && mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.lastGroundY + 2.0, mc.f_28396371.f_97691941).m_41958956().m_80741346();
+         && mc.world.getBlockState(mc.player.x, mc.player.lastGroundY + 2.0, mc.player.z).getBlock().isOpaque();
    }
 }

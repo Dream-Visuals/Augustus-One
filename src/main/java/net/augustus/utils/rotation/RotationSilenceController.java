@@ -43,38 +43,40 @@ public class RotationSilenceController {
    public double computeSilenceFactor(double d) {
       if (this.allowforsilence != null && !this.allowforsilence.getValue()) {
          return 0.0;
-      } else if (this.allowforsilence != null && this.synchronizesilence.getValue()) {
-         return d;
-      } else {
-         if (this.remainingIntervalTicks > 0) {
-            this.remainingIntervalTicks--;
-         }
-
-         if (this.remainingIntervalTicks == 0) {
-            this.silentActive = !this.silentActive;
-            boolean flag = false;
-            if (this.silentActive) {
-               flag = true;
-            } else {
-               this.remainingIntervalTicks = this.nonsilentinterval.nextInt(true);
-               if (this.remainingIntervalTicks == 0) {
-                  flag = true;
-                  this.silentActive = true;
-               }
-            }
-
-            if (flag) {
-               this.remainingIntervalTicks = this.silentinterval.nextInt(true);
-               this.currentDecreaseFactor = this.silencedecreasefactor.nextValue(true);
-               this.silencestrength.nextValue(true);
-            }
-         }
-
-         return !this.silentActive
-            ? 0.0
-            : (1.0 - (double)this.remainingIntervalTicks / this.silentinterval.getLastIntValue() * this.currentDecreaseFactor)
-               * this.silencestrength.getLastValue();
       }
+
+      if (this.allowforsilence != null && this.synchronizesilence.getValue()) {
+         return d;
+      }
+
+      if (this.remainingIntervalTicks > 0) {
+         this.remainingIntervalTicks--;
+      }
+
+      if (this.remainingIntervalTicks == 0) {
+         this.silentActive = !this.silentActive;
+         boolean flag = false;
+         if (this.silentActive) {
+            flag = true;
+         } else {
+            this.remainingIntervalTicks = this.nonsilentinterval.nextInt(true);
+            if (this.remainingIntervalTicks == 0) {
+               flag = true;
+               this.silentActive = true;
+            }
+         }
+
+         if (flag) {
+            this.remainingIntervalTicks = this.silentinterval.nextInt(true);
+            this.currentDecreaseFactor = this.silencedecreasefactor.nextValue(true);
+            this.silencestrength.nextValue(true);
+         }
+      }
+
+      return !this.silentActive
+         ? 0.0
+         : (1.0 - (double)this.remainingIntervalTicks / this.silentinterval.getLastIntValue() * this.currentDecreaseFactor)
+            * this.silencestrength.getLastValue();
    }
 
    public RotationSilenceController(UNoise3SettingContext uNoise3SettingContext, boolean flag) {

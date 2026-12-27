@@ -25,8 +25,8 @@ public class UnlegitFastStopMode extends FastStopMode {
    @Override
    public void onUpdate() {
       if (this.isNotInLiquid() && this.justStoppedMoving() && this.isPlayerMoving()) {
-         mc.f_28396371.f_24826402 = 0.0;
-         mc.f_28396371.f_21201587 = 0.0;
+         mc.player.velocityX = 0.0;
+         mc.player.velocityZ = 0.0;
       }
    }
 

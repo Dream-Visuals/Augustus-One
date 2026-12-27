@@ -1,10 +1,8 @@
 package net.augustus.modules.misc;
 
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.awt.Color;
 import java.awt.Desktop;
 import java.io.File;
@@ -26,11 +24,12 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.file.ClientPaths;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.network.PacketUtils;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.opengl.GL11;
 
 public class CombatRotationTracker extends Module implements TickListener, RenderListener {
@@ -41,13 +40,13 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
    private final ActionSetting openFolder = new ActionSetting(this, "OpenFolder", () -> {
       try {
          Desktop.getDesktop().open(new File(ClientPaths.CLIENT_DIR + File.separator + "rotationdata"));
-      } catch (Exception var2x) {
+      } catch (Exception e) {
          if (this.consoleDebug.getValue()) {
-            System.err.println("[CombatRotationTracker] Failed to open folder: " + var2x.getMessage());
+            System.err.println("[CombatRotationTracker] Failed to open folder: " + e.getMessage());
          }
 
          if (this.chatDebug.getValue()) {
-            ChatUtil.sendChat("§cFailed to open folder: " + var2x.getMessage());
+            ChatUtil.sendChat("§cFailed to open folder: " + e.getMessage());
          }
       }
    });
@@ -64,7 +63,7 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
    private double lastBestHitZ;
    private boolean sessionActive;
    private int sessionTickCount;
-   private C_40996800 currentTarget;
+   private PlayerEntity currentTarget;
    private JsonArray recordedTicks;
    private String sessionStartTimestamp;
    private long sessionStartMillis;
@@ -91,12 +90,14 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
       this.visualization = visualizationGroup.visibleWhen(() -> showAimPoints2.getValue());
       Color color2 = new Color(0, 255, 0);
       SettingGroup visualization2 = this.visualization;
+      Color color3 = color2;
       String str = "MidpointColor";
-      this.midpointColor = new ColorSetting(this, str, color2, visualization2);
+      this.midpointColor = new ColorSetting(this, str, color3, visualization2);
       color2 = new Color(255, 0, 0);
       visualization2 = this.visualization;
+      color3 = color2;
       str = "BestHitColor";
-      this.bestHitColor = new ColorSetting(this, str, color2, visualization2);
+      this.bestHitColor = new ColorSetting(this, str, color3, visualization2);
       this.dotSize = new DoubleValue(this, "DotSize", 6.0, 2.0, 15.0, 1, this.visualization);
       this.markHidden();
    }
@@ -121,39 +122,39 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
 
    @Override
    public void onTick() {
-      if (mc.f_28396371 != null && mc.f_26407825 != null) {
-         C_40996800 player = this.findNearestPlayer();
+      if (mc.player != null && mc.world != null) {
+         PlayerEntity player = this.findNearestPlayer();
          if (player == null) {
             if (this.sessionActive) {
                this.endAndSaveSession();
             }
          } else {
-            ArrayList<String> list = new ArrayList();
+            ArrayList list = new ArrayList();
             if (!this.sessionActive) {
                this.startSession(player);
                list.add("TARGET_SWITCH");
-               String str = "new: " + player.m_98997855();
+               String str = "new: " + player.getName();
                this.logEvent("TARGET_SWITCH", str);
             } else if (player != this.currentTarget) {
                this.endAndSaveSession();
                this.startSession(player);
                list.add("TARGET_SWITCH");
-               String str3 = "new: " + player.m_98997855();
+               String str3 = "new: " + player.getName();
                this.logEvent("TARGET_SWITCH", str3);
             }
 
-            double posX = mc.f_28396371.f_78826675;
-            double posY = mc.f_28396371.f_31030949;
-            double posZ = mc.f_28396371.f_97691941;
-            double motionX = mc.f_28396371.f_24826402;
-            double motionY = mc.f_28396371.f_35148123;
-            double motionZ = mc.f_28396371.f_21201587;
-            float rotationYaw = mc.f_28396371.f_80130373;
-            float rotationPitch = mc.f_28396371.f_03549461;
-            float f = C_45510667.m_83449261(rotationYaw - this.prevYaw);
+            double posX = mc.player.x;
+            double posY = mc.player.y;
+            double posZ = mc.player.z;
+            double motionX = mc.player.velocityX;
+            double motionY = mc.player.velocityY;
+            double motionZ = mc.player.velocityZ;
+            float rotationYaw = mc.player.yaw;
+            float rotationPitch = mc.player.pitch;
+            float f = MathHelper.wrapDegrees(rotationYaw - this.prevYaw);
             float f2 = rotationPitch - this.prevPitch;
-            int hurtTime = mc.f_28396371.f_51635995;
-            boolean onGround = mc.f_28396371.f_47825615;
+            int hurtTime = mc.player.damagedTimer;
+            boolean onGround = mc.player.onGround;
             if (onGround && !this.prevOnGround) {
                this.jumpPhase = "ground";
                list.add("LAND");
@@ -190,15 +191,15 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
                this.logEvent("MY_KNOCKBACK", str8);
             }
 
-            double posX2 = player.f_78826675;
-            double posY2 = player.f_31030949;
-            double d = posY2 + player.m_75246573();
-            double posZ2 = player.f_97691941;
-            double d2 = player.f_78826675 - this.prevTargetX;
-            double d3 = player.f_31030949 - this.prevTargetY;
-            double d4 = player.f_97691941 - this.prevTargetZ;
-            int hurtTime2 = player.f_51635995;
-            boolean onGround2 = player.f_47825615;
+            double posX2 = player.x;
+            double posY2 = player.y;
+            double d = posY2 + player.getEyeHeight();
+            double posZ2 = player.z;
+            double d2 = player.x - this.prevTargetX;
+            double d3 = player.y - this.prevTargetY;
+            double d4 = player.z - this.prevTargetZ;
+            int hurtTime2 = player.damagedTimer;
+            boolean onGround2 = player.onGround;
             this.currentTarget = player;
             boolean flag2 = hurtTime2 > this.prevTargetHurtTime;
             if (flag2) {
@@ -210,14 +211,14 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
                this.logEvent("TARGET_HIT", str10);
             }
 
-            double d5 = posY + mc.f_28396371.m_75246573();
+            double d5 = posY + mc.player.getEyeHeight();
             double d6 = posX2 - posX;
             double d7 = d - d5;
             double d8 = posZ2 - posZ;
             double d9 = Math.sqrt(d6 * d6 + d8 * d8);
             double d10 = Math.sqrt(d6 * d6 + d7 * d7 + d8 * d8);
             this.sumHorizontalDistance += d9;
-            C_94584382 look = mc.f_28396371.m_95361306(1.0F);
+            Vec3d look = mc.player.getRotationVector(1.0F);
             double d11;
             if (d10 < 1.0E-6) {
                d11 = 0.0;
@@ -225,7 +226,7 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
                double d12 = d6 / d10;
                double d13 = d7 / d10;
                double d14 = d8 / d10;
-               double d15 = look.f_96140729 * d12 + look.f_95060918 * d13 + look.f_88390642 * d14;
+               double d15 = look.x * d12 + look.y * d13 + look.z * d14;
                if (d15 > 1.0) {
                   d15 = 1.0;
                } else if (d15 < -1.0) {
@@ -235,19 +236,19 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
                d11 = Math.toDegrees(Math.acos(d15));
             }
 
-            boolean isKeyDown = mc.f_58088711.f_15607202.m_70603120();
-            boolean isKeyDown2 = mc.f_58088711.f_20678369.m_70603120();
-            boolean isKeyDown3 = mc.f_58088711.f_25268871.m_70603120();
-            boolean isKeyDown4 = mc.f_58088711.f_46759128.m_70603120();
-            boolean isKeyDown5 = mc.f_58088711.f_94470987.m_70603120();
+            boolean isKeyDown = mc.options.forwardKey.isPressed();
+            boolean isKeyDown2 = mc.options.leftKey.isPressed();
+            boolean isKeyDown3 = mc.options.rightKey.isPressed();
+            boolean isKeyDown4 = mc.options.backKey.isPressed();
+            boolean isKeyDown5 = mc.options.jumpKey.isPressed();
             float f3 = calculateYaw(d6, d8);
             float f4 = calculatePitch(d7, d9);
-            float f5 = C_45510667.m_83449261(rotationYaw - f3);
+            float f5 = MathHelper.wrapDegrees(rotationYaw - f3);
             float f6 = rotationPitch - f4;
-            C_82690114 box = this.currentTarget.m_41837471().m_76425512(0.1, 0.1, 0.1);
-            double d16 = clamp(posX, box.f_87518512, box.f_89130367);
-            double d17 = clamp(d5, box.f_80314167, box.f_98553650);
-            double d18 = clamp(posZ, box.f_85940458, box.f_24562106);
+            Box box = this.currentTarget.getShape().grown(0.1, 0.1, 0.1);
+            double d16 = clamp(posX, box.minX, box.maxX);
+            double d17 = clamp(d5, box.minY, box.maxY);
+            double d18 = clamp(posZ, box.minZ, box.maxZ);
             float f7;
             float f8;
             float f9;
@@ -273,10 +274,10 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
                } else {
                   f7 = calculateYaw(d20, d22);
                   f8 = calculatePitch(d21, d23);
-                  f9 = C_45510667.m_83449261(rotationYaw - f7);
+                  f9 = MathHelper.wrapDegrees(rotationYaw - f7);
                   f10 = rotationPitch - f8;
                   double d24 = Math.sqrt(d20 * d20 + d21 * d21 + d22 * d22);
-                  double d25 = look.f_96140729 * (d20 / d24) + look.f_95060918 * (d21 / d24) + look.f_88390642 * (d22 / d24);
+                  double d25 = look.x * (d20 / d24) + look.y * (d21 / d24) + look.z * (d22 / d24);
                   d25 = Math.max(-1.0, Math.min(1.0, d25));
                   d19 = Math.toDegrees(Math.acos(d25));
                }
@@ -375,8 +376,8 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
             json.add("context", json8);
             JsonArray array = new JsonArray();
 
-            for (String str12 : list) {
-               array.add(new JsonPrimitive(str12));
+            for (String str12 : (Iterable<String>)(Iterable)list) {
+               array.add(str12);
             }
 
             json.add("events", array);
@@ -387,9 +388,9 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
             this.prevMotionY = motionY;
             this.prevYaw = rotationYaw;
             this.prevPitch = rotationPitch;
-            this.prevTargetX = player.f_78826675;
-            this.prevTargetY = player.f_31030949;
-            this.prevTargetZ = player.f_97691941;
+            this.prevTargetX = player.x;
+            this.prevTargetY = player.y;
+            this.prevTargetZ = player.z;
             this.ticksSinceLastHit++;
             this.ticksSinceTargetHurt++;
             this.sessionTickCount++;
@@ -402,9 +403,9 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
    @Override
    public void onRender3D(float partialTicks) {
       if (this.showAimPoints.getValue() && this.sessionActive && this.currentTarget != null) {
-         double renderPosX = mc.m_64046137().getRenderPosX();
-         double renderPosY = mc.m_64046137().getRenderPosY();
-         double renderPosZ = mc.m_64046137().getRenderPosZ();
+         double renderPosX = mc.getEntityRenderDispatcher().getRenderPosX();
+         double renderPosY = mc.getEntityRenderDispatcher().getRenderPosY();
+         double renderPosZ = mc.getEntityRenderDispatcher().getRenderPosZ();
          float value = (float)this.dotSize.getValue();
          int colorInt = this.midpointColor.getColorInt(0);
          int colorInt2 = this.bestHitColor.getColorInt(0);
@@ -413,12 +414,12 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
          GL11.glDisable(3553);
          GL11.glDisable(2929);
          GL11.glEnable(3042);
-         C_37925375.m_55656894(770, 771, 1, 0);
+         GlStateManager.blendFuncSeparate(770, 771, 1, 0);
          GL11.glPointSize(value);
          GL11.glBegin(0);
-         C_37925375.m_64365553((colorInt >> 16 & 0xFF) / 255.0F, (colorInt >> 8 & 0xFF) / 255.0F, (colorInt & 0xFF) / 255.0F, (colorInt >> 24 & 0xFF) / 255.0F);
+         GlStateManager.color4f((colorInt >> 16 & 0xFF) / 255.0F, (colorInt >> 8 & 0xFF) / 255.0F, (colorInt & 0xFF) / 255.0F, (colorInt >> 24 & 0xFF) / 255.0F);
          GL11.glVertex3d(this.lastMidpointX, this.lastMidpointY, this.lastMidpointZ);
-         C_37925375.m_64365553(
+         GlStateManager.color4f(
             (colorInt2 >> 16 & 0xFF) / 255.0F, (colorInt2 >> 8 & 0xFF) / 255.0F, (colorInt2 & 0xFF) / 255.0F, (colorInt2 >> 24 & 0xFF) / 255.0F
          );
          GL11.glVertex3d(this.lastBestHitX, this.lastBestHitY, this.lastBestHitZ);
@@ -430,14 +431,14 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
       }
    }
 
-   private C_40996800 findNearestPlayer() {
+   private PlayerEntity findNearestPlayer() {
       double value = this.radius.getValue();
-      C_40996800 player = null;
+      PlayerEntity player = null;
       double maxvalue = Double.MAX_VALUE;
 
-      for (C_40996800 player2 : mc.f_26407825.f_51003174) {
-         if (player2 != mc.f_28396371) {
-            double distanceToEntity = mc.f_28396371.m_22973163(player2);
+      for (PlayerEntity player2 : (Iterable<PlayerEntity>)(Iterable)mc.world.players) {
+         if (player2 != mc.player) {
+            double distanceToEntity = mc.player.distanceTo(player2);
             if (distanceToEntity <= value && distanceToEntity < maxvalue) {
                maxvalue = distanceToEntity;
                player = player2;
@@ -448,7 +449,7 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
       return player;
    }
 
-   private void startSession(C_40996800 player) {
+   private void startSession(PlayerEntity player) {
       this.sessionActive = true;
       this.sessionTickCount = 0;
       this.currentTarget = player;
@@ -457,20 +458,20 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
       this.sessionStartMillis = System.currentTimeMillis();
       this.totalHits = 0;
       this.sumHorizontalDistance = 0.0;
-      this.prevOwnHurtTime = mc.f_28396371.f_51635995;
+      this.prevOwnHurtTime = mc.player.damagedTimer;
       this.prevTargetHurtTime = 0;
-      this.prevOnGround = mc.f_28396371.f_47825615;
-      this.prevMotionY = mc.f_28396371.f_35148123;
-      this.prevYaw = mc.f_28396371.f_80130373;
-      this.prevPitch = mc.f_28396371.f_03549461;
-      this.prevTargetX = player.f_78826675;
-      this.prevTargetY = player.f_31030949;
-      this.prevTargetZ = player.f_97691941;
+      this.prevOnGround = mc.player.onGround;
+      this.prevMotionY = mc.player.velocityY;
+      this.prevYaw = mc.player.yaw;
+      this.prevPitch = mc.player.pitch;
+      this.prevTargetX = player.x;
+      this.prevTargetY = player.y;
+      this.prevTargetZ = player.z;
       this.ticksSinceLastHit = 0;
       this.ticksSinceTargetHurt = 0;
       this.ticksSinceJumpStart = 0;
       String str;
-      if (mc.f_28396371.f_47825615) {
+      if (mc.player.onGround) {
          str = "ground";
       } else {
          short s = 3090;
@@ -479,11 +480,11 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
 
       this.jumpPhase = str;
       if (this.consoleDebug.getValue()) {
-         System.out.println("[CombatRotationTracker] Session started — target: " + player.m_98997855());
+         System.out.println("[CombatRotationTracker] Session started — target: " + player.getName());
       }
 
       if (this.chatDebug.getValue()) {
-         ChatUtil.sendChat("Session started — target: " + player.m_98997855());
+         ChatUtil.sendChat("Session started — target: " + player.getName());
       }
    }
 
@@ -491,14 +492,14 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
       if (this.recordedTicks != null && this.recordedTicks.size() != 0) {
          JsonObject json = new JsonObject();
          json.addProperty("version", 2);
-         json.addProperty("mouseSensitivity", roundFloat(mc.f_58088711.f_92231362, 4));
+         json.addProperty("mouseSensitivity", roundFloat(mc.options.mouseSensitivity, 4));
          json.addProperty("sessionStart", this.sessionStartTimestamp);
          json.addProperty("tickCount", this.sessionTickCount);
          json.addProperty("sessionDurationTicks", this.sessionTickCount);
          json.addProperty("totalHits", this.totalHits);
          json.addProperty("avgHorizontalDist", this.sessionTickCount > 0 ? roundDouble(this.sumHorizontalDistance / this.sessionTickCount, 4) : 0.0);
-         json.addProperty("player", mc.f_28396371.m_98997855());
-         json.addProperty("target", this.currentTarget != null ? this.currentTarget.m_98997855() : "unknown");
+         json.addProperty("player", mc.player.getName());
+         json.addProperty("target", this.currentTarget != null ? this.currentTarget.getName() : "unknown");
          json.add("ticks", this.recordedTicks);
          String str = ClientPaths.CLIENT_DIR + File.separator + "rotationdata";
          new File(str).mkdirs();
@@ -512,30 +513,16 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
          this.recordedTicks = null;
          this.currentTarget = null;
          CompletableFuture.runAsync(() -> {
-            try {
-               FileWriter fileWriter = new FileWriter(file);
-
-               try {
-                  new GsonBuilder().setPrettyPrinting().create().toJson(json, fileWriter);
-                  String str3 = "Session saved: " + str2 + " (" + sessionTickCount2 + " ticks, " + totalHits2 + " hits)";
-                  if (value) {
-                     System.out.println("[CombatRotationTracker] " + str3);
-                  }
-
-                  if (value2) {
-                     PacketUtilsStatics.runOnMainThreadImmediate(() -> sendInfoChat(str3));
-                  }
-               } catch (Throwable e) {
-                  try {
-                     fileWriter.close();
-                  } catch (Throwable e2) {
-                     e2.addSuppressed(e2);
-                  }
-
-                  throw e;
+            try (FileWriter fileWriter = new FileWriter(file)) {
+               new GsonBuilder().setPrettyPrinting().create().toJson(json, fileWriter);
+               String str3 = "Session saved: " + str2 + " (" + sessionTickCount2 + " ticks, " + totalHits2 + " hits)";
+               if (value) {
+                  System.out.println("[CombatRotationTracker] " + str3);
                }
 
-               fileWriter.close();
+               if (value2) {
+                  PacketUtils.runOnMainThreadImmediate(() -> sendInfoChat(str3));
+               }
             } catch (Exception e) {
                String str4 = "Failed to save session: " + e.getMessage();
                if (value) {
@@ -544,7 +531,7 @@ public class CombatRotationTracker extends Module implements TickListener, Rende
                }
 
                if (value2) {
-                  PacketUtilsStatics.runOnMainThreadImmediate(() -> sendErrorChat(str4));
+                  PacketUtils.runOnMainThreadImmediate(() -> sendErrorChat(str4));
                }
             }
          });

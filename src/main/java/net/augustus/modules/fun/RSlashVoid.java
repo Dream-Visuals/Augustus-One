@@ -19,13 +19,13 @@ import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.material.Material;
+import net.minecraft.item.Item;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class RSlashVoid extends Module implements TickListener, ClickListener, MoveInputListener {
    private final DoubleValue numberOfBlocksToReplace = new DoubleValue(this, "Number of blocks to replace", 1000.0, 0.0, 5000.0, 0);
@@ -36,10 +36,10 @@ public class RSlashVoid extends Module implements TickListener, ClickListener, M
    private final BooleanValue leftClick;
    private final BooleanValue rightClick;
    private final BooleanValue lookDown;
-   private C_94584382 originPos;
-   private C_94584382 walkTargetPos;
+   private Vec3d originPos;
+   private Vec3d walkTargetPos;
    private int replaceStep;
-   private List<GridCoord2I> spiralCoords;
+   private List spiralCoords;
    private final TimeHelper teleportTimer;
    private final TimeHelper walkTargetTimer;
    private final TimeHelper clickTimer;
@@ -66,13 +66,13 @@ public class RSlashVoid extends Module implements TickListener, ClickListener, M
 
    @Override
    public void onEnable() {
-      if (mc.f_26407825 != null && mc.f_28396371 != null) {
+      if (mc.world != null && mc.player != null) {
          this.sendChatMessage("How to grief r/place on gomme:");
          this.sendChatMessage("1. Get a coal block into your hotbar");
          this.sendChatMessage("2. Select the coal block");
          this.sendChatMessage("3. Enable autoplay to tab out and chill");
-         this.originPos = mc.f_28396371.getInterpolatedPos(1.0F);
-         this.spiralCoords = generateSpiralCoords((int)this.originPos.f_96140729, (int)this.originPos.f_88390642, (int)this.numberOfBlocksToReplace.getValue());
+         this.originPos = mc.player.getInterpolatedPos(1.0F);
+         this.spiralCoords = generateSpiralCoords((int)this.originPos.x, (int)this.originPos.z, (int)this.numberOfBlocksToReplace.getValue());
          this.replaceStep = 0;
       }
 
@@ -100,29 +100,29 @@ public class RSlashVoid extends Module implements TickListener, ClickListener, M
 
          if (this.replaceStep == 0 || !this.teleport.getValue()) {
             TimeHelper teleportTimer2 = this.teleportTimer;
-            if (teleportTimer2.reached((long)this.tpDelay.getLastIntValue()) || !this.teleport.getValue()) {
+            if (teleportTimer2.reached(this.tpDelay.getLastIntValue()) || !this.teleport.getValue()) {
                this.tpDelay.nextValue();
                this.teleportTimer.reset();
 
-               for (GridCoord2I gridCoord2I : this.spiralCoords) {
-                  if (!mc.f_26407825.getBlockState(gridCoord2I.x, mc.f_28396371.lastGroundY - 1.0, gridCoord2I.z).m_41958956().equals(C_53524147.f_45360289)) {
+               for (GridCoord2I gridCoord2I : (Iterable<GridCoord2I>)(Iterable)this.spiralCoords) {
+                  if (!mc.world.getBlockState(gridCoord2I.x, mc.player.lastGroundY - 1.0, gridCoord2I.z).getBlock().equals(Blocks.COAL_BLOCK)) {
                      double d = gridCoord2I.x + 0.5;
                      double d2 = gridCoord2I.z + 0.5;
                      if (this.teleport.getValue()) {
-                        double d3 = C_45510667.m_07556073(mc.f_28396371.f_78826675 - d, -5.0, 5.0);
-                        double d4 = C_45510667.m_07556073(mc.f_28396371.f_97691941 - d2, -5.0, 5.0);
-                        mc.f_28396371.m_70517412(mc.f_28396371.f_78826675 - d3, this.originPos.f_95060918 + 0.2, mc.f_28396371.f_97691941 - d4);
+                        double d3 = MathHelper.clamp(mc.player.x - d, -5.0, 5.0);
+                        double d4 = MathHelper.clamp(mc.player.z - d2, -5.0, 5.0);
+                        mc.player.setPosition(mc.player.x - d3, this.originPos.y + 0.2, mc.player.z - d4);
                      } else {
                         teleportTimer2 = this.walkTargetTimer;
-                        if (teleportTimer2.reached((long)this.walkingPointUpdateDelay.getLastIntValue())) {
-                           this.walkTargetPos = new C_94584382(d, mc.f_28396371.f_31030949, d2);
+                        if (teleportTimer2.reached(this.walkingPointUpdateDelay.getLastIntValue())) {
+                           this.walkTargetPos = new Vec3d(d, mc.player.y, d2);
                            this.walkTargetTimer.reset();
                            this.walkingPointUpdateDelay.nextValue();
                         }
 
-                        double xCoord = this.walkTargetPos.f_96140729;
-                        double d5 = this.walkTargetPos.f_95060918 + mc.f_28396371.m_75246573();
-                        double zCoord = this.walkTargetPos.f_88390642;
+                        double xCoord = this.walkTargetPos.x;
+                        double d5 = this.walkTargetPos.y + mc.player.getEyeHeight();
+                        double zCoord = this.walkTargetPos.z;
                         Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
                         float f2 = 30.0F;
                         float f3 = 20.0F;
@@ -133,8 +133,7 @@ public class RSlashVoid extends Module implements TickListener, ClickListener, M
                            xCoord, d5, zCoord, previousRotation, f4, DefaultRandomGenerator.instance.nextFloat(f6, f5), false
                         );
                         rotationsToPos = new Rotation(
-                           rotationsToPos.yaw,
-                           this.lookDown.getValue() && mc.f_28396371.getDistanceToVec(this.walkTargetPos) < 3.0 ? 90.0F : rotationsToPos.pitch
+                           rotationsToPos.yaw, this.lookDown.getValue() && mc.player.getDistanceToVec(this.walkTargetPos) < 3.0 ? 90.0F : rotationsToPos.pitch
                         );
                         if (Math.abs(rotationsToPos.yaw - ClientManagers.rotationController.getPreviousRotation().yaw) > 2.0F
                            || Math.abs(rotationsToPos.pitch - ClientManagers.rotationController.getPreviousRotation().pitch) > 2.0F) {
@@ -175,10 +174,10 @@ public class RSlashVoid extends Module implements TickListener, ClickListener, M
       if (!this.isInactiveOrMissingCoalBlock()) {
          if (this.replaceStep == 1 && this.teleport.getValue()) {
             this.replaceStep = 2;
-         } else if (this.clickTimer.reached((long)this.clickDelay.getLastIntValue())) {
-            C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, this.originPos.f_95060918 - 0.7, mc.f_28396371.f_97691941);
+         } else if (this.clickTimer.reached(this.clickDelay.getLastIntValue())) {
+            BlockPos pos = new BlockPos(mc.player.x, this.originPos.y - 0.7, mc.player.z);
             if (this.replaceStep < 2 && this.teleport.getValue()
-               || mc.f_26407825.m_77852500(pos).m_41958956().equals(C_53524147.f_45360289)
+               || mc.world.getBlockState(pos).getBlock().equals(Blocks.COAL_BLOCK)
                || this.lookDown.getValue() && !(ClientManagers.rotationController.getPreviousRotation().pitch > 80.0F)) {
                this.replaceStep++;
                if (this.replaceStep > 4) {
@@ -188,27 +187,22 @@ public class RSlashVoid extends Module implements TickListener, ClickListener, M
                this.clickDelay.nextValue();
                this.clickTimer.reset();
                if (this.leftClick.getValue()) {
-                  mc.f_28396371.m_68509015();
-                  if (mc.f_26407825.m_77852500(pos).m_41958956().m_80029306() != C_89604096.f_74758574) {
-                     mc.f_17639899.m_60676490(pos, C_28786548.f_59813843);
+                  mc.player.swingArm();
+                  if (mc.world.getBlockState(pos).getBlock().getMaterial() != Material.AIR) {
+                     mc.interactionManager.startMiningBlock(pos, Direction.UP);
                   }
                }
 
                if (this.rightClick.getValue()) {
-                  if (mc.f_26407825.m_77852500(pos).m_41958956().m_80029306() == C_89604096.f_74758574) {
-                     pos = pos.m_23145905();
+                  if (mc.world.getBlockState(pos).getBlock().getMaterial() == Material.AIR) {
+                     pos = pos.down();
                   }
 
-                  if (mc.f_17639899
-                     .m_10759796(
-                        mc.f_28396371,
-                        mc.f_26407825,
-                        mc.f_28396371.m_01577449(),
-                        pos,
-                        C_28786548.f_59813843,
-                        new C_94584382(pos.m_32364273() + 0.5, pos.m_62825721() + 0.5, pos.m_23514936() + 0.5)
+                  if (mc.interactionManager
+                     .useBlock(
+                        mc.player, mc.world, mc.player.getItemInHand(), pos, Direction.UP, new Vec3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)
                      )) {
-                     mc.f_28396371.m_68509015();
+                     mc.player.swingArm();
                   }
                }
 
@@ -221,7 +215,7 @@ public class RSlashVoid extends Module implements TickListener, ClickListener, M
    @Override
    public void onPreMoveInput(EventMoveInput event) {
       if (!this.isInactiveOrMissingCoalBlock() && !this.teleport.getValue() && this.walkTargetPos != null) {
-         double distance = mc.f_28396371.m_65039111(this.walkTargetPos.f_96140729, this.walkTargetPos.f_95060918, this.walkTargetPos.f_88390642);
+         double distance = mc.player.distanceTo(this.walkTargetPos.x, this.walkTargetPos.y, this.walkTargetPos.z);
          if (distance > 0.2) {
             event.setMoveForward(1.0F);
             if (distance > 6.0) {
@@ -240,9 +234,9 @@ public class RSlashVoid extends Module implements TickListener, ClickListener, M
    private boolean isInactiveOrMissingCoalBlock() {
       return this.originPos == null
          || this.spiralCoords == null
-         || mc.f_70816363 != null
-         || mc.f_28396371.m_01577449() == null
-         || !mc.f_28396371.m_01577449().m_23235460().equals(C_98888256.m_06629599(173));
+         || mc.screen != null
+         || mc.player.getItemInHand() == null
+         || !mc.player.getItemInHand().getItem().equals(Item.byId(173));
    }
 
    public static List generateSpiralCoords(int n, int n2, int n3) {

@@ -21,9 +21,9 @@ import net.augustus.settings.StringValue;
 import net.augustus.settings.TextInputSetting;
 import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_10931475;
-import net.minecraft.unmapped.C_47185453;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitlesS2CPacket;
 import org.apache.commons.lang3.StringUtils;
 
 public class AutoRegister extends Module implements PacketListener, TickListener {
@@ -40,7 +40,7 @@ public class AutoRegister extends Module implements PacketListener, TickListener
    private final BooleanValue getPasswordFromTxtIfPresent = (BooleanValue)new BooleanValue(this, "Get password from txt if present", false).markVisualOnly();
    private final BooleanValue printOnRegister = (BooleanValue)new BooleanValue(this, "Print on register", false).markVisualOnly();
    private final BooleanValue printOnLogin = (BooleanValue)new BooleanValue(this, "Print on login", false).markVisualOnly();
-   private final HashMap<Double, Object> scheduledCommands = new HashMap();
+   private final HashMap scheduledCommands = new HashMap();
    private final HashMap filePasswords = new HashMap();
 
    public AutoRegister() {
@@ -80,9 +80,9 @@ public class AutoRegister extends Module implements PacketListener, TickListener
    @Override
    public void onTick() {
       if (!this.scheduledCommands.isEmpty()) {
-         for (Double d : this.scheduledCommands.keySet()) {
+         for (Double d : (Iterable<Double>)(Iterable)this.scheduledCommands.keySet()) {
             if (!(d > System.currentTimeMillis())) {
-               mc.f_28396371.m_83442988((String)this.scheduledCommands.get(d));
+               mc.player.sendChat((String)this.scheduledCommands.get(d));
                this.scheduledCommands.remove(d);
                break;
             }
@@ -90,19 +90,19 @@ public class AutoRegister extends Module implements PacketListener, TickListener
       }
    }
 
-   private String extractMessageText(C_03562565 packet) {
-      if (packet instanceof C_47185453) {
-         return ((C_47185453)packet).m_02570234().m_30058393();
-      } else {
-         if (packet instanceof C_10931475) {
-            C_10931475 packet3 = (C_10931475)packet;
-            if (packet3.m_10572881() != null) {
-               return packet3.m_10572881().m_30058393();
-            }
-         }
-
-         return null;
+   private String extractMessageText(Packet packet) {
+      if (packet instanceof ChatMessageS2CPacket) {
+         return ((ChatMessageS2CPacket)packet).getMessage().getString();
       }
+
+      if (packet instanceof TitlesS2CPacket) {
+         TitlesS2CPacket packet3 = (TitlesS2CPacket)packet;
+         if (packet3.getText() != null) {
+            return packet3.getText().getString();
+         }
+      }
+
+      return null;
    }
 
    private void scheduleAuthCommand(boolean flag) {
@@ -125,34 +125,36 @@ public class AutoRegister extends Module implements PacketListener, TickListener
    }
 
    public String resolvePassword(String str, boolean flag) {
-      String username = mc.m_69521290().m_46001946();
+      String username = mc.getSession().getUsername();
       if (flag && this.filePasswords.containsKey(username)) {
          return (String)this.filePasswords.get(username);
-      } else if (str.equalsIgnoreCase("Custom")) {
+      }
+
+      if (str.equalsIgnoreCase("Custom")) {
          return this.customPassword.getValue();
-      } else {
-         byte[] bytes = username.getBytes(StandardCharsets.UTF_8);
-         if (str.equalsIgnoreCase("private2")) {
-            for (int i = 0; i < bytes.length; i++) {
-               bytes[i] = (byte)(bytes[i] ^ 5);
-            }
-         }
+      }
 
-         if (str.equalsIgnoreCase("generated")) {
-            byte[] digest = sha256(bytes);
-            return Base64.getEncoder().encodeToString(digest).substring(0, 12);
-         } else {
-            byte[] digest = sha256(bytes);
-            int hash = Augustus.getInstance().getUsername().hashCode();
-
-            for (int j = 0; j < digest.length; j++) {
-               digest[j] = (byte)(digest[j] ^ (byte)(j ^ 267 ^ bytes[j % bytes.length]) ^ (byte)(hash >> j % 5 & 0xFF));
-            }
-
-            Random rand = str.equalsIgnoreCase("Private") ? new Random(hash) : new Random(hash ^ username.hashCode());
-            return Base64.getEncoder().encodeToString(digest).substring(0, rand.nextInt(3) + 10);
+      byte[] bytes = username.getBytes(StandardCharsets.UTF_8);
+      if (str.equalsIgnoreCase("private2")) {
+         for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte)(bytes[i] ^ 5);
          }
       }
+
+      if (str.equalsIgnoreCase("generated")) {
+         byte[] digest = sha256(bytes);
+         return Base64.getEncoder().encodeToString(digest).substring(0, 12);
+      }
+
+      byte[] digest = sha256(bytes);
+      int hash = Augustus.getInstance().getUsername().hashCode();
+
+      for (int j = 0; j < digest.length; j++) {
+         digest[j] = (byte)(digest[j] ^ (byte)(j ^ 267 ^ bytes[j % bytes.length]) ^ (byte)(hash >> j % 5 & 0xFF));
+      }
+
+      Random rand = str.equalsIgnoreCase("Private") ? new Random(hash) : new Random(hash ^ username.hashCode());
+      return Base64.getEncoder().encodeToString(digest).substring(0, rand.nextInt(3) + 10);
    }
 
    private static byte[] sha256(byte[] data) {
@@ -190,7 +192,7 @@ public class AutoRegister extends Module implements PacketListener, TickListener
                }
             }
          }
-      } catch (Throwable e) {
+      } catch (Throwable var7) {
       }
    }
 

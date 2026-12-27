@@ -29,7 +29,7 @@ public class NoBob extends Module implements UpdateListener {
    @Override
    public void onPostUpdate() {
       if (this.mode.getSelectedValue().equals("Normal")) {
-         mc.f_28396371.f_37851489 = 0.0F;
+         mc.player.walkDistance = 0.0F;
       }
    }
 }

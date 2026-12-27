@@ -20,14 +20,14 @@ import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.input.MouseInputUtil;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_54810664;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.entity.living.player.RemoteClientPlayerEntity;
+import net.minecraft.client.render.Window;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class TimeManipulation extends Module implements RenderListener, LoadWorldListener, TimerListener {
    private final TimeHelper idleChargeTimer = new TimeHelper();
@@ -87,13 +87,13 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
       if (this.timerRangeBool.getValue()
          && !BlockUtil.isScaffoldActiveAndValid()
          && mc.isNotInGui()
-         && mc.f_26407825 != null
-         && mc.f_28396371 != null
+         && mc.world != null
+         && mc.player != null
          && !ClientManagers.moduleManager.airStuck.isToggled()
          && (!ClientManagers.moduleManager.bugUp.buggingUp || !ClientManagers.moduleManager.bugUp.isToggled())
-         && (!this.forbiddenSneak.getValue() || !mc.f_28396371.m_40164672())
-         && (!this.clickCheck.getValue() || mc.f_58088711.f_16700522.m_70603120())
-         && (!this.onlyOnGround.getValue() || mc.f_28396371.f_47825615)
+         && (!this.forbiddenSneak.getValue() || !mc.player.isSneaking())
+         && (!this.clickCheck.getValue() || mc.options.attackKey.isPressed())
+         && (!this.onlyOnGround.getValue() || mc.player.onGround)
          && this.timerRangeCooldown.reached((long)this.delay.getValue())
          && (
             ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
@@ -101,66 +101,63 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
                || !this.onlyKillAura.getValue()
          )) {
          for (int i = (int)this.timerTicksForward.getValue(); i >= 1; i--) {
-            for (Object obj : mc.f_26407825.f_97717459) {
-               if (obj instanceof C_74425583) {
+            for (Object obj : mc.world.entities) {
+               if (obj instanceof LivingEntity) {
                   if (this.onlyKillAura.getValue()) {
-                     obj = CombatTargetUtil.getActiveTargetOrDefault((C_74425583)obj);
+                     obj = CombatTargetUtil.getActiveTargetOrDefault((LivingEntity)obj);
                   }
 
-                  if (obj instanceof C_54810664) {
-                     C_54810664 entityOtherPlayerMP = (C_54810664)obj;
-                     float f = entityOtherPlayerMP.f_89295741 / 2.0F;
-                     float height = entityOtherPlayerMP.f_80245663;
-                     int n = entityOtherPlayerMP.f_00652100;
-                     double d = entityOtherPlayerMP.f_78826675 + (entityOtherPlayerMP.f_13718234 - entityOtherPlayerMP.f_78826675) / Math.max(1, n);
-                     double d2 = entityOtherPlayerMP.f_31030949 + (entityOtherPlayerMP.f_98729689 - entityOtherPlayerMP.f_31030949) / Math.max(1, n);
-                     double d3 = entityOtherPlayerMP.f_97691941 + (entityOtherPlayerMP.f_25686687 - entityOtherPlayerMP.f_97691941) / Math.max(1, n);
+                  if (obj instanceof RemoteClientPlayerEntity) {
+                     RemoteClientPlayerEntity entityOtherPlayerMP = (RemoteClientPlayerEntity)obj;
+                     float f = entityOtherPlayerMP.width / 2.0F;
+                     float height = entityOtherPlayerMP.height;
+                     int n = entityOtherPlayerMP.lerpSteps;
+                     double d = entityOtherPlayerMP.x + (entityOtherPlayerMP.lerpX - entityOtherPlayerMP.x) / Math.max(1, n);
+                     double d2 = entityOtherPlayerMP.y + (entityOtherPlayerMP.lerpY - entityOtherPlayerMP.y) / Math.max(1, n);
+                     double d3 = entityOtherPlayerMP.z + (entityOtherPlayerMP.lerpZ - entityOtherPlayerMP.z) / Math.max(1, n);
                      n--;
 
                      for (int j = 0; j < i; j++) {
-                        d = entityOtherPlayerMP.f_78826675 + (entityOtherPlayerMP.f_13718234 - entityOtherPlayerMP.f_78826675) / Math.max(1, n);
-                        d2 = entityOtherPlayerMP.f_31030949 + (entityOtherPlayerMP.f_98729689 - entityOtherPlayerMP.f_31030949) / Math.max(1, n);
-                        d3 = entityOtherPlayerMP.f_97691941 + (entityOtherPlayerMP.f_25686687 - entityOtherPlayerMP.f_97691941) / Math.max(1, n);
+                        d = entityOtherPlayerMP.x + (entityOtherPlayerMP.lerpX - entityOtherPlayerMP.x) / Math.max(1, n);
+                        d2 = entityOtherPlayerMP.y + (entityOtherPlayerMP.lerpY - entityOtherPlayerMP.y) / Math.max(1, n);
+                        d3 = entityOtherPlayerMP.z + (entityOtherPlayerMP.lerpZ - entityOtherPlayerMP.z) / Math.max(1, n);
                         n--;
                      }
 
-                     float collisionBorderSize = ((C_42232651)obj).m_27118460();
-                     C_82690114 box = new C_82690114(d - f, d2, d3 - f, d + f, d2 + height, d3 + f);
-                     box = box.m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-                     double[] doubles = PlayerUtil.predictPlayerPosition(i, mc.f_28396371);
-                     double d4 = mc.f_28396371.getServerPos().f_96140729 + (doubles[0] - mc.f_28396371.getServerPos().f_96140729) / 3.0;
-                     double d5 = mc.f_28396371.getServerPos().f_95060918 + (doubles[1] - mc.f_28396371.getServerPos().f_95060918) / 3.0;
-                     double d6 = mc.f_28396371.getServerPos().f_88390642 + (doubles[2] - mc.f_28396371.getServerPos().f_88390642) / 3.0;
-                     C_94584382 vec = new C_94584382(doubles[3], doubles[4] + mc.f_28396371.m_75246573(), doubles[5]);
-                     C_94584382 vec2 = new C_94584382(
-                        C_45510667.m_07556073(vec.f_96140729, box.f_87518512, box.f_89130367),
-                        C_45510667.m_07556073(vec.f_95060918, box.f_80314167, box.f_98553650),
-                        C_45510667.m_07556073(vec.f_88390642, box.f_85940458, box.f_24562106)
+                     float collisionBorderSize = ((Entity)obj).getPickRadius();
+                     Box box = new Box(d - f, d2, d3 - f, d + f, d2 + height, d3 + f);
+                     box = box.grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+                     double[] doubles = PlayerUtil.predictPlayerPosition(i, mc.player);
+                     double d4 = mc.player.getServerPos().x + (doubles[0] - mc.player.getServerPos().x) / 3.0;
+                     double d5 = mc.player.getServerPos().y + (doubles[1] - mc.player.getServerPos().y) / 3.0;
+                     double d6 = mc.player.getServerPos().z + (doubles[2] - mc.player.getServerPos().z) / 3.0;
+                     Vec3d vec = new Vec3d(doubles[3], doubles[4] + mc.player.getEyeHeight(), doubles[5]);
+                     Vec3d vec2 = new Vec3d(
+                        MathHelper.clamp(vec.x, box.minX, box.maxX), MathHelper.clamp(vec.y, box.minY, box.maxY), MathHelper.clamp(vec.z, box.minZ, box.maxZ)
                      );
-                     C_82690114 box2 = entityOtherPlayerMP.m_41837471().m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-                     C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
-                     C_94584382 vec3 = new C_94584382(
-                        C_45510667.m_07556073(positionEyes.f_96140729, box2.f_87518512, box2.f_89130367),
-                        C_45510667.m_07556073(positionEyes.f_95060918, box2.f_80314167, box2.f_98553650),
-                        C_45510667.m_07556073(positionEyes.f_88390642, box2.f_85940458, box2.f_24562106)
+                     Box box2 = entityOtherPlayerMP.getShape().grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+                     Vec3d positionEyes = mc.player.getEyePosition(1.0F);
+                     Vec3d vec3 = new Vec3d(
+                        MathHelper.clamp(positionEyes.x, box2.minX, box2.maxX),
+                        MathHelper.clamp(positionEyes.y, box2.minY, box2.maxY),
+                        MathHelper.clamp(positionEyes.z, box2.minZ, box2.maxZ)
                      );
-                     C_94584382 vec4 = new C_94584382(
-                        entityOtherPlayerMP.f_13718234, entityOtherPlayerMP.f_98729689 + entityOtherPlayerMP.m_75246573(), entityOtherPlayerMP.f_25686687
+                     Vec3d vec4 = new Vec3d(
+                        entityOtherPlayerMP.lerpX, entityOtherPlayerMP.lerpY + entityOtherPlayerMP.getEyeHeight(), entityOtherPlayerMP.lerpZ
                      );
                      double d7 = ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
                         ? ClientManagers.moduleManager.killAura.currentRange
                         : (ClientManagers.moduleManager.range.isCombatRangeActive() ? ClientManagers.moduleManager.range.getCurrentRange() : 3.0);
-                     C_82690114 box3 = new C_82690114(d4 - f, d5, d6 - f, d4 + f, d5 + height, d6 + f)
-                        .m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
-                     C_94584382 vec5 = new C_94584382(
-                        C_45510667.m_07556073(vec4.f_96140729, box3.f_87518512, box3.f_89130367),
-                        C_45510667.m_07556073(vec4.f_95060918, box3.f_80314167, box3.f_98553650),
-                        C_45510667.m_07556073(vec4.f_88390642, box3.f_85940458, box3.f_24562106)
+                     Box box3 = new Box(d4 - f, d5, d6 - f, d4 + f, d5 + height, d6 + f).grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+                     Vec3d vec5 = new Vec3d(
+                        MathHelper.clamp(vec4.x, box3.minX, box3.maxX),
+                        MathHelper.clamp(vec4.y, box3.minY, box3.maxY),
+                        MathHelper.clamp(vec4.z, box3.minZ, box3.maxZ)
                      );
-                     if (vec.m_74339345(vec2) < d7 && vec4.m_74339345(vec5) > 3.0 - this.tolerance.getValue() && positionEyes.m_74339345(vec3) > 3.0) {
+                     if (vec.distanceTo(vec2) < d7 && vec4.distanceTo(vec5) > 3.0 - this.tolerance.getValue() && positionEyes.distanceTo(vec3) > 3.0) {
                         event.setExtraTicks(i);
                         if (ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timerRangeDebug.getValue()) {
-                           ClientManagers.moduleManager.debug.outputDebugMessage("Timered:  " + vec4.m_74339345(vec5) + "  " + vec.m_74339345(vec2));
+                           ClientManagers.moduleManager.debug.outputDebugMessage("Timered:  " + vec4.distanceTo(vec5) + "  " + vec.distanceTo(vec2));
                         }
 
                         this.timerRangeCooldown.reset();
@@ -181,7 +178,7 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
 
    public boolean shouldChargeTick(int n) {
       boolean flag;
-      if (mc.f_28396371 != null && this.isChargeConditionMet()) {
+      if (mc.player != null && this.isChargeConditionMet()) {
          if (n < this.maxChargingTicks.getValue(true)) {
             flag = true;
          } else {
@@ -191,12 +188,13 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
          flag = false;
       }
 
-      if (mc.f_28396371 != null && ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timeManipulation.getValue()) {
+      boolean flag3 = flag;
+      if (mc.player != null && ClientManagers.moduleManager.debug.isToggled() && ClientManagers.moduleManager.debug.timeManipulation.getValue()) {
          String str = "TickBuffer: " + n;
          ClientManagers.moduleManager.debug.outputDebugMessage(str);
       }
 
-      return flag;
+      return flag3;
    }
 
    @Override
@@ -208,20 +206,20 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       int n = (int)(mc.realElapsedTicks - mc.gameElapsedTicks);
-      mc.f_21497584.m_72964882("" + n, sr.m_39119333() - mc.f_21497584.m_09235706("" + n), sr.m_16103615() - 30, -1);
+      mc.textRenderer.draw("" + n, sr.getWidth() - mc.textRenderer.getWidth("" + n), sr.getHeight() - 30, -1);
       RenderUtil.resetGlColorState();
    }
 
    private boolean isChargeConditionMet() {
-      boolean flag = this.sneakCharge.getValue() && KeyboardInputUtil.isKeyDown(mc.f_58088711.f_89071996.m_31350030()) && mc.isNotInGui();
+      boolean flag = this.sneakCharge.getValue() && KeyboardInputUtil.isKeyDown(mc.options.sneakKey.getKeyCode()) && mc.isNotInGui();
       if (this.autoCharge.getValue()) {
-         if (mc.f_70816363 == null
-            && mc.f_28396371 != null
-            && mc.f_26407825 != null
+         if (mc.screen == null
+            && mc.player != null
+            && mc.world != null
             && !MoveUtil.hasHorizontalMotion()
-            && mc.f_28396371.f_41909716 > 20
+            && mc.player.ticks > 20
             && !MouseInputUtil.isButtonDown(0)
             && !MouseInputUtil.isButtonDown(1)) {
             for (int i = 0; i < 223; i++) {
@@ -243,11 +241,11 @@ public class TimeManipulation extends Module implements RenderListener, LoadWorl
    }
 
    public void updateOtherEntities() {
-      if (mc.f_26407825 != null) {
-         for (int i = 0; i < mc.f_26407825.f_97717459.size(); i++) {
-            C_42232651 entity = (C_42232651)mc.f_26407825.f_97717459.get(i);
-            if (!(entity instanceof C_57778754)) {
-               mc.f_26407825.m_96495453(entity);
+      if (mc.world != null) {
+         for (int i = 0; i < mc.world.entities.size(); i++) {
+            Entity entity = (Entity)mc.world.entities.get(i);
+            if (!(entity instanceof LocalClientPlayerEntity)) {
+               mc.world.tickEntity(entity);
             }
          }
       }

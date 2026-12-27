@@ -19,12 +19,12 @@ public enum Categorys {
    public final boolean special;
    public final boolean hidden;
 
-   private Categorys() {
+   Categorys() {
       this.special = false;
       this.hidden = false;
    }
 
-   private Categorys(int n, boolean flag) {
+   Categorys(int n, boolean flag) {
       this.special = flag;
       this.hidden = flag;
    }

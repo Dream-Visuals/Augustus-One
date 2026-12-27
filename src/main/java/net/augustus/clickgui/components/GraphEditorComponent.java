@@ -37,7 +37,9 @@ public class GraphEditorComponent extends GuiComponent {
    public boolean dragPoint(int n, int n2, int n3, GraphSetting graphSetting) {
       if (n3 != 0) {
          return false;
-      } else if (this.draggedPointIndex >= 0 && this.draggedPointIndex < graphSetting.getPoints().size()) {
+      }
+
+      if (this.draggedPointIndex >= 0 && this.draggedPointIndex < graphSetting.getPoints().size()) {
          GraphPoint graphPoint = (GraphPoint)graphSetting.getPoints().get(this.draggedPointIndex);
          double x2 = graphPoint.getX();
          double y2 = graphPoint.getY();
@@ -89,22 +91,22 @@ public class GraphEditorComponent extends GuiComponent {
    private static double niceStepNumber(double d) {
       if (!(d > 0.0)) {
          return 1.0;
-      } else {
-         double d2 = Math.floor(Math.log10(d));
-         double d3 = d / Math.pow(10.0, d2);
-         double d4;
-         if (d3 <= 1.0) {
-            d4 = 1.0;
-         } else if (d3 <= 2.0) {
-            d4 = 2.0;
-         } else if (d3 <= 5.0) {
-            d4 = 5.0;
-         } else {
-            d4 = 10.0;
-         }
-
-         return d4 * Math.pow(10.0, d2);
       }
+
+      double d2 = Math.floor(Math.log10(d));
+      double d3 = d / Math.pow(10.0, d2);
+      double d4;
+      if (d3 <= 1.0) {
+         d4 = 1.0;
+      } else if (d3 <= 2.0) {
+         d4 = 2.0;
+      } else if (d3 <= 5.0) {
+         d4 = 5.0;
+      } else {
+         d4 = 10.0;
+      }
+
+      return d4 * Math.pow(10.0, d2);
    }
 
    private double screenXToValueX(GraphSetting graphSetting, int n) {
@@ -118,11 +120,11 @@ public class GraphEditorComponent extends GuiComponent {
       double d2 = graphSetting.getMaxX() - minX;
       if (d2 == 0.0) {
          return this.canvasX;
-      } else {
-         double d3 = (d - minX) / d2;
-         d3 = clamp(d3, 0.0, 1.0);
-         return (int)Math.round(this.canvasX + d3 * 799.0);
       }
+
+      double d3 = (d - minX) / d2;
+      d3 = clamp(d3, 0.0, 1.0);
+      return (int)Math.round(this.canvasX + d3 * 799.0);
    }
 
    private int drawYAxisLabels(GraphSetting graphSetting, CustomFontUtil customFontUtil, int n) {
@@ -130,32 +132,32 @@ public class GraphEditorComponent extends GuiComponent {
       double maxY = graphSetting.getMaxY();
       if (!(maxY > minY)) {
          return 0;
-      } else {
-         double d = computeTickStep(minY, maxY, 200, 22);
-         if (!(d > 0.0)) {
-            return 0;
-         } else {
-            float fontHeight = customFontUtil.getFontHeight();
-            int n2 = this.canvasX + 800 + 4;
-            int n3 = 0;
-            double d2 = Double.NaN;
+      }
 
-            for (double i = firstTickValue(minY, d); i <= maxY; i += d) {
-               double d3 = snapNearZero(i, d);
-               int n4 = this.valueYToScreenY(graphSetting, d3);
-               if (Double.isNaN(d2) || !(Math.abs(n4 - d2) < fontHeight + 2.0F)) {
-                  String str = formatAxisValue(d3, d);
-                  n3 = Math.max(n3, (int)Math.ceil(customFontUtil.getStringWidth(str)));
-                  float f = n4 - fontHeight / 2.0F;
-                  f = (float)clamp(f, this.canvasY + 1, this.canvasY + 200 - 1 - fontHeight);
-                  customFontUtil.drawString(str, n2, (int)f, n);
-                  d2 = n4;
-               }
-            }
+      double d = computeTickStep(minY, maxY, 200, 22);
+      if (!(d > 0.0)) {
+         return 0;
+      }
 
-            return n3 + 6;
+      float fontHeight = customFontUtil.getFontHeight();
+      int n2 = this.canvasX + 800 + 4;
+      int n3 = 0;
+      double d2 = Double.NaN;
+
+      for (double i = firstTickValue(minY, d); i <= maxY; i += d) {
+         double d3 = snapNearZero(i, d);
+         int n4 = this.valueYToScreenY(graphSetting, d3);
+         if (Double.isNaN(d2) || !(Math.abs(n4 - d2) < fontHeight + 2.0F)) {
+            String str = formatAxisValue(d3, d);
+            n3 = Math.max(n3, (int)Math.ceil(customFontUtil.getStringWidth(str)));
+            float f = n4 - fontHeight / 2.0F;
+            f = (float)clamp(f, this.canvasY + 1, this.canvasY + 200 - 1 - fontHeight);
+            customFontUtil.drawString(str, n2, (int)f, n);
+            d2 = n4;
          }
       }
+
+      return n3 + 6;
    }
 
    private double screenYToValueY(GraphSetting graphSetting, int n) {
@@ -191,33 +193,35 @@ public class GraphEditorComponent extends GuiComponent {
    public boolean selectPointAt(int n, int n2, int n3, GraphSetting graphSetting) {
       if (n3 != 0) {
          return false;
-      } else if (!RenderUtil.isHovered(this.canvasX, this.canvasY, 800.0F, 200.0F, n, n2)) {
+      }
+
+      if (!RenderUtil.isHovered(this.canvasX, this.canvasY, 800.0F, 200.0F, n, n2)) {
          return false;
+      }
+
+      int n4 = -1;
+      double d = Double.MAX_VALUE;
+      List points = graphSetting.getPoints();
+
+      for (int i = 0; i < points.size(); i++) {
+         GraphPoint graphPoint = (GraphPoint)points.get(i);
+         int n5 = this.valueXToScreenX(graphSetting, graphPoint.getX());
+         int n6 = this.valueYToScreenY(graphSetting, graphPoint.getY());
+         double d3 = n - n5;
+         double d4 = n2 - n6;
+         double d5 = d3 * d3 + d4 * d4;
+         double d6 = 7.0;
+         if (d5 <= d6 * d6 && d5 < d) {
+            d = d5;
+            n4 = i;
+         }
+      }
+
+      if (n4 != -1) {
+         this.draggedPointIndex = n4;
+         return true;
       } else {
-         int n4 = -1;
-         double d = Double.MAX_VALUE;
-         List points = graphSetting.getPoints();
-
-         for (int i = 0; i < points.size(); i++) {
-            GraphPoint graphPoint = (GraphPoint)points.get(i);
-            int n5 = this.valueXToScreenX(graphSetting, graphPoint.getX());
-            int n6 = this.valueYToScreenY(graphSetting, graphPoint.getY());
-            double d3 = n - n5;
-            double d4 = n2 - n6;
-            double d5 = d3 * d3 + d4 * d4;
-            double d6 = 7.0;
-            if (d5 <= d6 * d6 && d5 < d) {
-               d = d5;
-               n4 = i;
-            }
-         }
-
-         if (n4 != -1) {
-            this.draggedPointIndex = n4;
-            return true;
-         } else {
-            return false;
-         }
+         return false;
       }
    }
 
@@ -266,14 +270,14 @@ public class GraphEditorComponent extends GuiComponent {
    private static double firstTickValue(double d, double d2) {
       if (!(d2 > 0.0)) {
          return d;
-      } else {
-         double d3 = Math.ceil(d / d2) * d2;
-         if (d3 < d) {
-            d3 += d2;
-         }
-
-         return d3;
       }
+
+      double d3 = Math.ceil(d / d2) * d2;
+      if (d3 < d) {
+         d3 += d2;
+      }
+
+      return d3;
    }
 
    private int valueYToScreenY(GraphSetting graphSetting, double d) {
@@ -281,11 +285,11 @@ public class GraphEditorComponent extends GuiComponent {
       double d2 = graphSetting.getMaxY() - minY;
       if (d2 == 0.0) {
          return this.canvasY + 200;
-      } else {
-         double d3 = (d - minY) / d2;
-         d3 = clamp(d3, 0.0, 1.0);
-         return (int)Math.round(this.canvasY + (1.0 - d3) * 199.0);
       }
+
+      double d3 = (d - minY) / d2;
+      d3 = clamp(d3, 0.0, 1.0);
+      return (int)Math.round(this.canvasY + (1.0 - d3) * 199.0);
    }
 
    private static String formatAxisValue(double d, double d2) {

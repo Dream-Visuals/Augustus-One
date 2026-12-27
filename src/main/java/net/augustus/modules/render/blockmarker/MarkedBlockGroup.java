@@ -6,15 +6,15 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
 import net.augustus.modules.render.BlockMarker;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
 
 public class MarkedBlockGroup {
    private final String blockName;
-   private final C_81592558 block;
-   private final List<MarkedBlockCoord> coords;
+   private final Block block;
+   private final List coords;
    public final BlockMarker blockMarker;
 
-   public MarkedBlockGroup(BlockMarker blockMarker2, String str, C_81592558 block2) {
+   public MarkedBlockGroup(BlockMarker blockMarker2, String str, Block block2) {
       this.blockMarker = blockMarker2;
       this.coords = new ArrayList();
       this.blockName = str;
@@ -24,7 +24,7 @@ public class MarkedBlockGroup {
    public void serializeToJson(JsonObject json) {
       JsonArray array = new JsonArray();
 
-      for (MarkedBlockCoord markedBlockCoord : this.coords) {
+      for (MarkedBlockCoord markedBlockCoord : (Iterable<MarkedBlockCoord>)(Iterable)this.coords) {
          MarkedBlockCoord.writeToJsonArray(markedBlockCoord, array);
       }
 
@@ -39,7 +39,7 @@ public class MarkedBlockGroup {
       }
    }
 
-   public static C_81592558 getBlock(MarkedBlockGroup markedBlockGroup) {
+   public static Block getBlock(MarkedBlockGroup markedBlockGroup) {
       return markedBlockGroup.block;
    }
 

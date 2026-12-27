@@ -1,32 +1,32 @@
 package net.augustus.render;
 
-import net.minecraft.unmapped.C_36076665;
-import net.minecraft.unmapped.C_45792724;
-import net.minecraft.unmapped.C_94760802;
+import net.minecraft.client.render.model.Model;
+import net.minecraft.client.render.model.ModelPart;
+import net.minecraft.client.render.model.entity.VillagerModel;
 
 public class VillagerSkeletonRenderer extends AbstractSkeletonRenderer {
-   public C_94760802 getHead2(C_45792724 modelVillager) {
-      return modelVillager.f_79536173;
+   public ModelPart getHead2(VillagerModel modelVillager) {
+      return modelVillager.head;
    }
 
-   public C_94760802 getBody2(C_45792724 modelVillager) {
-      return modelVillager.f_85306552;
+   public ModelPart getBody2(VillagerModel modelVillager) {
+      return modelVillager.body;
    }
 
-   public C_94760802 getRightLeg2(C_45792724 modelVillager) {
-      return modelVillager.f_22706836;
+   public ModelPart getRightLeg2(VillagerModel modelVillager) {
+      return modelVillager.rightLeg;
    }
 
-   public C_94760802 getLeftLeg2(C_45792724 modelVillager) {
-      return modelVillager.f_43233860;
+   public ModelPart getLeftLeg2(VillagerModel modelVillager) {
+      return modelVillager.leftLeg;
    }
 
-   public C_94760802 getRightArm2(C_45792724 modelVillager) {
-      return modelVillager.f_07694132;
+   public ModelPart getRightArm2(VillagerModel modelVillager) {
+      return modelVillager.arms;
    }
 
-   public C_94760802 getLeftArm2(C_45792724 modelVillager) {
-      return modelVillager.f_07694132;
+   public ModelPart getLeftArm2(VillagerModel modelVillager) {
+      return modelVillager.arms;
    }
 
    @Override
@@ -45,32 +45,32 @@ public class VillagerSkeletonRenderer extends AbstractSkeletonRenderer {
    }
 
    @Override
-   public C_94760802 getLeftArm(C_36076665 modelBase) {
-      return this.getLeftArm2((C_45792724)modelBase);
+   public ModelPart getLeftArm(Model modelBase) {
+      return this.getLeftArm2((VillagerModel)modelBase);
    }
 
    @Override
-   public C_94760802 getRightArm(C_36076665 modelBase) {
-      return this.getRightArm2((C_45792724)modelBase);
+   public ModelPart getRightArm(Model modelBase) {
+      return this.getRightArm2((VillagerModel)modelBase);
    }
 
    @Override
-   public C_94760802 getLeftLeg(C_36076665 modelBase) {
-      return this.getLeftLeg2((C_45792724)modelBase);
+   public ModelPart getLeftLeg(Model modelBase) {
+      return this.getLeftLeg2((VillagerModel)modelBase);
    }
 
    @Override
-   public C_94760802 getRightLeg(C_36076665 modelBase) {
-      return this.getRightLeg2((C_45792724)modelBase);
+   public ModelPart getRightLeg(Model modelBase) {
+      return this.getRightLeg2((VillagerModel)modelBase);
    }
 
    @Override
-   public C_94760802 getBody(C_36076665 modelBase) {
-      return this.getBody2((C_45792724)modelBase);
+   public ModelPart getBody(Model modelBase) {
+      return this.getBody2((VillagerModel)modelBase);
    }
 
    @Override
-   public C_94760802 getHead(C_36076665 modelBase) {
-      return this.getHead2((C_45792724)modelBase);
+   public ModelPart getHead(Model modelBase) {
+      return this.getHead2((VillagerModel)modelBase);
    }
 }

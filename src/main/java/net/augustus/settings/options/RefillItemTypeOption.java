@@ -7,10 +7,10 @@ import java.util.stream.Collectors;
 import net.augustus.settings.SelectableOption;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.player.ContainerSlotQuery;
-import net.minecraft.unmapped.C_30281404;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_92086655;
-import net.minecraft.unmapped.C_97448347;
+import net.minecraft.entity.living.effect.StatusEffectInstance;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.PotionItem;
 
 public enum RefillItemTypeOption implements SelectableOption {
    SOUPS("Soups", true, (obj, obj2) -> findSoupSlots((Integer)obj, (Integer)obj2)),
@@ -20,7 +20,7 @@ public enum RefillItemTypeOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private RefillItemTypeOption(String str, boolean flag, BiFunction biFunction) {
+   RefillItemTypeOption(String str, boolean flag, BiFunction biFunction) {
       this.name = str;
       this.slotFinder = biFunction;
       this.selected = flag;
@@ -41,31 +41,31 @@ public enum RefillItemTypeOption implements SelectableOption {
       this.selected = flag;
    }
 
-   public List<Integer> findMatchingSlots(int n, int n2) {
+   public List findMatchingSlots(int n, int n2) {
       return (List)this.slotFinder.apply(n, n2);
    }
 
    private static List findHealPotionSlots(Integer num, Integer num2) {
-      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(MC.mc.f_28396371.f_67740326);
+      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(MC.mc.player.playerMenu);
       int n = num;
       containerSlotQuery = containerSlotQuery.fromSlot(n);
       int n2 = num2;
       containerSlotQuery = containerSlotQuery.toSlot(n2);
-      return containerSlotQuery.filterItemExact(C_97448347.f_31382395).toSlotIndexList().stream().filter(obj -> {
-         C_88708284 stack = MC.mc.f_28396371.f_67740326.m_89372629((Integer)obj).m_96527510();
-         if (stack != null && stack.m_23235460() instanceof C_92086655) {
-            List effects = ((C_92086655)stack.m_23235460()).m_91904504(stack);
-            return effects != null && !effects.isEmpty() ? ((C_30281404)effects.get(0)).m_18765928() == 6 : false;
+      return (List)containerSlotQuery.filterItemExact(Items.POTION).toSlotIndexList().stream().filter(obj -> {
+         ItemStack stack = MC.mc.player.playerMenu.getSlot((Integer)obj).getItem();
+         if (stack != null && stack.getItem() instanceof PotionItem) {
+            List effects = ((PotionItem)stack.getItem()).getPotionEffects(stack);
+            return effects != null && !effects.isEmpty() ? ((StatusEffectInstance)effects.get(0)).getId() == 6 : false;
          } else {
             return false;
          }
       }).sorted(Comparator.comparingDouble(obj2 -> {
-         C_88708284 stack2 = MC.mc.f_28396371.f_67740326.m_89372629((Integer)obj2).m_96527510();
-         if (stack2 != null && stack2.m_23235460() instanceof C_92086655) {
-            List effects2 = ((C_92086655)stack2.m_23235460()).m_91904504(stack2);
+         ItemStack stack2 = MC.mc.player.playerMenu.getSlot((Integer)obj2).getItem();
+         if (stack2 != null && stack2.getItem() instanceof PotionItem) {
+            List effects2 = ((PotionItem)stack2.getItem()).getPotionEffects(stack2);
             if (effects2 != null && !effects2.isEmpty()) {
-               C_30281404 potionEffect2 = (C_30281404)effects2.get(0);
-               return potionEffect2.m_18765928() != 6 ? -10.0 : potionEffect2.m_93377630();
+               StatusEffectInstance potionEffect2 = (StatusEffectInstance)effects2.get(0);
+               return potionEffect2.getId() != 6 ? -10.0 : potionEffect2.getAmplifier();
             } else {
                return -10.0;
             }
@@ -76,11 +76,11 @@ public enum RefillItemTypeOption implements SelectableOption {
    }
 
    private static List findSoupSlots(Integer num, Integer num2) {
-      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(MC.mc.f_28396371.f_67740326);
+      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(MC.mc.player.playerMenu);
       int n = num;
       containerSlotQuery = containerSlotQuery.fromSlot(n);
       int n2 = num2;
       containerSlotQuery = containerSlotQuery.toSlot(n2);
-      return containerSlotQuery.filterItemExact(C_97448347.f_92001576).toSlotIndexList();
+      return containerSlotQuery.filterItemExact(Items.MUSHROOM_STEW).toSlotIndexList();
    }
 }

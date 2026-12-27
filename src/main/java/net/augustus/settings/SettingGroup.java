@@ -13,7 +13,7 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.property.BooleanProperty;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.audio.ClientSounds;
-import net.minecraft.unmapped.C_37925375;
+import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.opengl.GL11;
 
 public class SettingGroup extends Setting {
@@ -25,7 +25,7 @@ public class SettingGroup extends Setting {
    private int renderedHeight;
    private static final Color HEADER_COLOR = new Color(217, 156, 46);
    private int visibleChildCount;
-   private final ArrayList<Setting> children = new ArrayList();
+   private final ArrayList children = new ArrayList();
 
    @Override
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
@@ -279,9 +279,9 @@ public class SettingGroup extends Setting {
             GL11.glPushMatrix();
             float f = n3 + this.labelWidth + 11.0F;
             float f2 = n4 + 8;
-            C_37925375.m_36201038(f, f2, 0.0F);
-            C_37925375.m_51248307(180.0F, 0.0F, 0.0F, 1.0F);
-            C_37925375.m_36201038(-f, -f2, 0.0F);
+            GlStateManager.translatef(f, f2, 0.0F);
+            GlStateManager.rotatef(180.0F, 0.0F, 0.0F, 1.0F);
+            GlStateManager.translatef(-f, -f2, 0.0F);
             RenderUtil.drawFilledTriangle(f, f2, 10.0F, hoveredColor);
             GL11.glPopMatrix();
          }
@@ -299,33 +299,29 @@ public class SettingGroup extends Setting {
                setting.render(n, n2, n7, n4 + this.renderedHeight, n5 - 10, n6, customFontUtil, flag4 && flag);
                if (setting.equals((Setting)this.visibleChildren.get(this.visibleChildCount - 1))) {
                   RenderUtil.drawRect(
-                     (float)(n3 + 5),
+                     n3 + 5,
                      n4 + customFontUtil.getFontHeight() / 2.0F + this.renderedHeight,
-                     (float)(n3 + 8),
+                     n3 + 8,
                      n4 + customFontUtil.getFontHeight() / 2.0F + this.renderedHeight - 2.0F,
                      TREE_LINE_COLOR.getRGB()
                   );
                   RenderUtil.drawRect(
-                     (float)(n3 + 3),
+                     n3 + 3,
                      n4 + customFontUtil.getFontHeight(),
-                     (float)(n3 + 5),
+                     n3 + 5,
                      n4 + customFontUtil.getFontHeight() / 2.0F + this.renderedHeight,
                      TREE_LINE_COLOR.getRGB()
                   );
                } else {
                   RenderUtil.drawRect(
-                     (float)(n3 + 5),
+                     n3 + 5,
                      n4 + customFontUtil.getFontHeight() / 2.0F + this.renderedHeight,
-                     (float)(n3 + 7),
+                     n3 + 7,
                      n4 + customFontUtil.getFontHeight() / 2.0F + this.renderedHeight - 2.0F,
                      TREE_LINE_COLOR.getRGB()
                   );
                   RenderUtil.drawRect(
-                     (float)(n3 + 3),
-                     n4 + customFontUtil.getFontHeight(),
-                     (float)(n3 + 5),
-                     n4 + customFontUtil.getFontHeight() + this.renderedHeight,
-                     TREE_LINE_COLOR.getRGB()
+                     n3 + 3, n4 + customFontUtil.getFontHeight(), n3 + 5, n4 + customFontUtil.getFontHeight() + this.renderedHeight, TREE_LINE_COLOR.getRGB()
                   );
                }
 
@@ -364,7 +360,7 @@ public class SettingGroup extends Setting {
       }
    }
 
-   public ArrayList<Setting> getChildren() {
+   public ArrayList getChildren() {
       return this.children;
    }
 
@@ -382,7 +378,7 @@ public class SettingGroup extends Setting {
       super.updateVisibility();
       this.visibleChildCount = 0;
 
-      for (Setting setting : this.children) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)this.children) {
          setting.setCachedVisible(setting.isVisible());
          setting.setRenderFont(this.renderFont);
          if (setting.isVisible()
@@ -398,7 +394,7 @@ public class SettingGroup extends Setting {
          }
       }
 
-      for (Setting setting2 : this.children) {
+      for (Setting setting2 : (Iterable<Setting>)(Iterable)this.children) {
          setting2.updateVisibility();
       }
    }

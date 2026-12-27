@@ -18,13 +18,13 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.TupleTriple;
 import net.labymod.ModelData;
-import net.minecraft.unmapped.C_23527099;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_57778754;
+import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 public class Cosmetics extends Module implements TickListener {
    private final HashMap remotePlayerCosmetics = new HashMap();
-   private final java.util.ArrayList<CosmeticSettingEntry> localCosmeticEntries = new java.util.ArrayList();
+   private final java.util.ArrayList localCosmeticEntries = new java.util.ArrayList();
    private final TimeHelper timeHelper = new TimeHelper();
    private boolean pendingSyncOnEnable = false;
    private boolean pendingSyncOnDisable = false;
@@ -65,13 +65,13 @@ public class Cosmetics extends Module implements TickListener {
    public void onLateTick() {
    }
 
-   public void applyPlayerCosmetics(C_23527099 clientPlayer) {
-      if (clientPlayer instanceof C_57778754) {
+   public void applyPlayerCosmetics(ClientPlayerEntity clientPlayer) {
+      if (clientPlayer instanceof LocalClientPlayerEntity) {
          this.applyLocalPlayerCosmetics(clientPlayer);
       }
    }
 
-   public void applyLocalPlayerCosmetics(C_23527099 clientPlayer) {
+   public void applyLocalPlayerCosmetics(ClientPlayerEntity clientPlayer) {
       if (this.isToggled()) {
          this.applyCosmeticEntries(this.localCosmeticEntries, clientPlayer);
       }
@@ -103,9 +103,9 @@ public class Cosmetics extends Module implements TickListener {
       TupleTriple tupleTriple = (TupleTriple)this.remotePlayerCosmetics.get(str);
       if (tupleTriple != null) {
          HashMap third = (HashMap)tupleTriple.getThird();
-         C_40996800 player = this.findWorldPlayerByName(str);
-         if (player instanceof C_23527099) {
-            this.updateCosmeticEntries(third.values(), (C_23527099)player, true);
+         PlayerEntity player = this.findWorldPlayerByName(str);
+         if (player instanceof ClientPlayerEntity) {
+            this.updateCosmeticEntries(third.values(), (ClientPlayerEntity)player, true);
             this.remotePlayerCosmetics.remove(str);
          }
       }
@@ -116,13 +116,13 @@ public class Cosmetics extends Module implements TickListener {
       this.remotePlayerCosmetics.clear();
    }
 
-   private void applyCosmeticEntries(Collection items, C_23527099 clientPlayer) {
+   private void applyCosmeticEntries(Collection items, ClientPlayerEntity clientPlayer) {
       this.updateCosmeticEntries(items, clientPlayer, false);
    }
 
-   private void updateCosmeticEntries(Collection<CosmeticSettingEntry> items, C_23527099 clientPlayer, boolean flag) {
+   private void updateCosmeticEntries(Collection items, ClientPlayerEntity clientPlayer, boolean flag) {
       if (clientPlayer != null && items != null) {
-         for (CosmeticSettingEntry cosmeticSettingEntry : items) {
+         for (CosmeticSettingEntry cosmeticSettingEntry : (Iterable<CosmeticSettingEntry>)(Iterable)items) {
             MoreCosmeticsCore.getInstance()
                .getCosmeticDataManager()
                .applyCosmeticToPlayer(
@@ -137,9 +137,9 @@ public class Cosmetics extends Module implements TickListener {
       }
    }
 
-   private C_40996800 findWorldPlayerByName(String str) {
-      return mc.f_26407825 != null && !mc.f_26407825.f_51003174.isEmpty()
-         ? mc.f_26407825.f_51003174.stream().filter(obj -> obj.m_37763343() != null && obj.m_37763343().getName().equals(str)).findFirst().orElse(null)
+   private PlayerEntity findWorldPlayerByName(String str) {
+      return mc.world != null && !mc.world.players.isEmpty()
+         ? ((java.util.List<net.minecraft.entity.living.player.PlayerEntity>)(java.util.List)mc.world.players).stream().filter(obj -> obj.getGameProfile() != null && obj.getGameProfile().getName().equals(str)).findFirst().orElse(null)
          : null;
    }
 
@@ -152,28 +152,28 @@ public class Cosmetics extends Module implements TickListener {
    }
 
    public void initLocalPlayerModelData() {
-      for (CosmeticSettingEntry cosmeticSettingEntry : this.localCosmeticEntries) {
+      for (CosmeticSettingEntry cosmeticSettingEntry : (Iterable<CosmeticSettingEntry>)(Iterable)this.localCosmeticEntries) {
          CosmeticModel model = cosmeticSettingEntry.getModel();
          ModelData orCreateModelData = MoreCosmeticsCore.getInstance().getCosmeticDataManager().getOrCreateModelData(cosmeticSettingEntry.getModel(), true);
-         mc.f_28396371.getCosmetics().putIfAbsent(model.getId(), orCreateModelData.clone_m1());
+         mc.player.getCosmetics().putIfAbsent(model.getId(), orCreateModelData.clone_m1());
       }
    }
 
    public void clearLocalPlayerCosmetics() {
-      C_57778754 thePlayer = mc.f_28396371;
+      LocalClientPlayerEntity thePlayer = mc.player;
       this.updateCosmeticEntries(this.localCosmeticEntries, thePlayer, true);
    }
 
-   private static boolean matchesPlayerName(String str, C_40996800 player) {
-      return player.m_37763343() != null && player.m_37763343().getName().equals(str);
+   private static boolean matchesPlayerName(String str, PlayerEntity player) {
+      return player.getGameProfile() != null && player.getGameProfile().getName().equals(str);
    }
 
    private void disableRemotePlayerEntry(String str, TupleTriple tupleTriple) {
       if (tupleTriple != null && str != null) {
          HashMap third = (HashMap)tupleTriple.getThird();
-         C_40996800 player = this.findWorldPlayerByName(str);
-         if (player instanceof C_23527099) {
-            this.updateCosmeticEntries(third.values(), (C_23527099)player, true);
+         PlayerEntity player = this.findWorldPlayerByName(str);
+         if (player instanceof ClientPlayerEntity) {
+            this.updateCosmeticEntries(third.values(), (ClientPlayerEntity)player, true);
          }
       }
    }

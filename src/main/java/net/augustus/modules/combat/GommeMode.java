@@ -11,14 +11,14 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.utils.TuplePair;
 import net.augustus.utils.player.InventoryUtil;
 import net.augustus.utils.player.SilentSlotManager;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
 
 public class GommeMode extends Module implements AttackEntityListener, SilentSlotListener {
    private final BooleanValue silentSlotSwitching = new BooleanValue(this, "SilentSlotSwitching", true);
-   private C_42232651 lastAttackedEntity = null;
+   private Entity lastAttackedEntity = null;
 
    public GommeMode() {
       super("GommeMode", "GommeModus", new Color(167, 85, 250), Categorys.COMBAT);
@@ -45,17 +45,17 @@ public class GommeMode extends Module implements AttackEntityListener, SilentSlo
 
    @Override
    public void onPostSilentSlot() {
-      if (this.lastAttackedEntity != null && this.lastAttackedEntity instanceof C_74425583) {
-         if (((C_74425583)this.lastAttackedEntity).f_51635995 < 6) {
+      if (this.lastAttackedEntity != null && this.lastAttackedEntity instanceof LivingEntity) {
+         if (((LivingEntity)this.lastAttackedEntity).damagedTimer < 6) {
             this.lastAttackedEntity = null;
          } else {
-            C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-            if ((currentEquippedItem == null || currentEquippedItem.m_23235460() instanceof C_64104387 || !mc.f_28396371.m_14571956())
-               && !mc.f_17639899.f_02920086) {
-               ArrayList sortedWeapons = InventoryUtil.getSortedWeapons(mc.f_28396371.f_67740326, 36);
+            ItemStack currentEquippedItem = mc.player.getItemInHand();
+            if ((currentEquippedItem == null || currentEquippedItem.getItem() instanceof SwordItem || !mc.player.hasItemInUse())
+               && !mc.interactionManager.isMiningBlock) {
+               ArrayList sortedWeapons = InventoryUtil.getSortedWeapons(mc.player.playerMenu, 36);
                if (!sortedWeapons.isEmpty()) {
                   TuplePair tuplePair = (TuplePair)sortedWeapons.get(0);
-                  if ((Integer)tuplePair.getSecond() - 36 != mc.f_28396371.f_29439708.f_13682807) {
+                  if ((Integer)tuplePair.getSecond() - 36 != mc.player.inventory.selectedSlot) {
                      SilentSlotManager.requestSlot(this, 8, (Integer)tuplePair.getSecond() - 36, this.silentSlotSwitching.getValue());
                   }
                }

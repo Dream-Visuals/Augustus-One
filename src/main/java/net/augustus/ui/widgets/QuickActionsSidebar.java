@@ -12,12 +12,12 @@ import net.augustus.ui.sidebar.HeaderSidebarItem;
 import net.augustus.utils.animation.AnimationUtil;
 import net.augustus.utils.animation.EasingType;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
 import org.lwjgl.input.Mouse;
 
 public final class QuickActionsSidebar implements MC {
    private ScrollBar scrollBar;
-   private final List<ContextMenuItem> menuItems;
+   private final List menuItems;
    private static final int BACKGROUND_COLOR = -939524096;
    private static final int HORIZONTAL_PADDING = 20;
    private boolean expanded;
@@ -31,23 +31,23 @@ public final class QuickActionsSidebar implements MC {
    }
 
    public void initSidebar() {
-      C_43718703 sr = new C_43718703(mc);
-      this.scrollBar = new ScrollBar(mc.f_21497584.f_30706543 + 1);
-      this.scrollBar.setBounds(sr.m_39119333() - 4, 0, sr.m_39119333() - 2, sr.m_16103615());
-      List<String> list = this.collectDisplayLines();
+      Window sr = new Window(mc);
+      this.scrollBar = new ScrollBar(mc.textRenderer.fontHeight + 1);
+      this.scrollBar.setBounds(sr.getWidth() - 4, 0, sr.getWidth() - 2, sr.getHeight());
+      List list = this.collectDisplayLines();
       this.scrollBar.setItemCount(list.size());
       this.sidebarWidth = 0;
 
-      for (String str : list) {
-         this.sidebarWidth = 20 + Math.max(this.sidebarWidth - 20, mc.f_21497584.m_09235706(str));
+      for (String str : (Iterable<String>)(Iterable)list) {
+         this.sidebarWidth = 20 + Math.max(this.sidebarWidth - 20, mc.textRenderer.getWidth(str));
       }
 
       this.sidebarWidth += 4;
-      this.slideAnimation = new AnimationUtil(sr.m_39119333(), 0.0F, sr.m_39119333() - this.sidebarWidth, 0.0F);
+      this.slideAnimation = new AnimationUtil(sr.getWidth(), 0.0F, sr.getWidth() - this.sidebarWidth, 0.0F);
    }
 
    public boolean handleMouseWheel() {
-      boolean flag = this.visible && Mouse.getX() > new C_43718703(mc).m_39119333() - this.sidebarWidth;
+      boolean flag = this.visible && Mouse.getX() > new Window(mc).getWidth() - this.sidebarWidth;
       if (flag) {
          this.scrollBar.handleMouseWheel();
       }
@@ -56,9 +56,9 @@ public final class QuickActionsSidebar implements MC {
    }
 
    private void updateSlideState(int n) {
-      int scaledWidth = new C_43718703(mc).m_39119333();
+      int scaledWidth = new Window(mc).getWidth();
       this.slideAnimation.setBounds(scaledWidth, 0.0F, scaledWidth - this.sidebarWidth, 0.0F);
-      if (!(n > Math.max(this.slideAnimation.updateX(), (float)(scaledWidth - this.sidebarWidth))) && n <= scaledWidth - 40) {
+      if (!(n > Math.max(this.slideAnimation.updateX(), scaledWidth - this.sidebarWidth)) && n <= scaledWidth - 40) {
          if (this.expanded) {
             this.slideAnimation.start(200, EasingType.easeOutQuad, 0, false);
          }
@@ -80,7 +80,7 @@ public final class QuickActionsSidebar implements MC {
    }
 
    private ContextMenuItem findItemByText(String str) {
-      for (ContextMenuItem contextMenuItem : this.menuItems) {
+      for (ContextMenuItem contextMenuItem : (Iterable<ContextMenuItem>)(Iterable)this.menuItems) {
          String displayText = contextMenuItem.getDisplayText();
          if (displayText != null && displayText.equals(str)) {
             return contextMenuItem;
@@ -103,61 +103,61 @@ public final class QuickActionsSidebar implements MC {
    public boolean mouseClicked(int mouseX, int mouseY, int mouseButton) {
       if (!this.visible) {
          return false;
-      } else {
-         double d = mouseX;
-         double d3 = mouseY;
-         this.scrollBar.handleMouseClick(d, d3);
-         C_43718703 sr = new C_43718703(mc);
-         int clampedScrollOffset = (int)this.scrollBar.getClampedScrollOffset();
+      }
 
-         for (String str : this.collectDisplayLines()) {
-            boolean flag = mouseX >= sr.m_39119333() - this.sidebarWidth - 2
-               && mouseX < sr.m_39119333() - 4
-               && mouseY >= clampedScrollOffset - 1
-               && mouseY <= clampedScrollOffset + mc.f_21497584.f_30706543 - 1;
-            if (flag) {
-               ContextMenuItem contextMenuItem = this.findItemByText(str);
-               if (contextMenuItem != null) {
-                  ClientSettings.playButtonClickSound();
-                  contextMenuItem.onClick(str);
-                  return true;
-               }
+      double d = mouseX;
+      double d3 = mouseY;
+      this.scrollBar.handleMouseClick(d, d3);
+      Window sr = new Window(mc);
+      int clampedScrollOffset = (int)this.scrollBar.getClampedScrollOffset();
+
+      for (String str : (Iterable<String>)(Iterable)this.collectDisplayLines()) {
+         boolean flag = mouseX >= sr.getWidth() - this.sidebarWidth - 2
+            && mouseX < sr.getWidth() - 4
+            && mouseY >= clampedScrollOffset - 1
+            && mouseY <= clampedScrollOffset + mc.textRenderer.fontHeight - 1;
+         if (flag) {
+            ContextMenuItem contextMenuItem = this.findItemByText(str);
+            if (contextMenuItem != null) {
+               ClientSettings.playButtonClickSound();
+               contextMenuItem.onClick(str);
+               return true;
             }
-
-            clampedScrollOffset += mc.f_21497584.f_30706543 + 1;
          }
 
-         return false;
+         clampedScrollOffset += mc.textRenderer.fontHeight + 1;
       }
+
+      return false;
    }
 
    public void drawSidebar(int n, int n2, float f) {
       this.updateSlideState(n);
       int n3 = (int)this.slideAnimation.updateX();
-      C_43718703 sr = new C_43718703(mc);
+      Window sr = new Window(mc);
       if (!this.visible) {
-         mc.f_21497584.m_27673420("§l->", n3 - mc.f_21497584.m_09235706("§l->"), sr.m_16103615() / 2.0F - mc.f_21497584.f_30706543 / 2.0F, -1);
+         mc.textRenderer.drawWithShadow("§l->", n3 - mc.textRenderer.getWidth("§l->"), sr.getHeight() / 2.0F - mc.textRenderer.fontHeight / 2.0F, -1);
       } else {
-         int n4 = sr.m_39119333() - n3;
-         RenderUtil.drawRect(n3, 0, sr.m_39119333(), sr.m_16103615(), -939524096);
+         int n4 = sr.getWidth() - n3;
+         RenderUtil.drawRect(n3, 0, sr.getWidth(), sr.getHeight(), -939524096);
          int clampedScrollOffset = (int)this.scrollBar.getClampedScrollOffset();
 
-         for (String str : this.collectDisplayLines()) {
+         for (String str : (Iterable<String>)(Iterable)this.collectDisplayLines()) {
             ContextMenuItem contextMenuItem = this.findItemByText(str);
-            boolean flag = n >= sr.m_39119333() - this.sidebarWidth - 2
-               && n < sr.m_39119333() - 4
+            boolean flag = n >= sr.getWidth() - this.sidebarWidth - 2
+               && n < sr.getWidth() - 4
                && n2 >= clampedScrollOffset - 1
-               && n2 <= clampedScrollOffset + mc.f_21497584.f_30706543 - 1;
+               && n2 <= clampedScrollOffset + mc.textRenderer.fontHeight - 1;
             int n5 = flag ? -4144960 : -1;
             if (contextMenuItem != null && contextMenuItem.isCentered()) {
-               int n6 = n3 + this.sidebarWidth / 2 - mc.f_21497584.m_09235706(str) / 2 - 2;
-               mc.f_21497584
-                  .m_27673420(str, n6, clampedScrollOffset, contextMenuItem instanceof HeaderSidebarItem ? Augustus.getInstance().getClientColor() : n5);
+               int n6 = n3 + this.sidebarWidth / 2 - mc.textRenderer.getWidth(str) / 2 - 2;
+               mc.textRenderer
+                  .drawWithShadow(str, n6, clampedScrollOffset, contextMenuItem instanceof HeaderSidebarItem ? Augustus.getInstance().getClientColor() : n5);
             } else {
-               mc.f_21497584.m_27673420(str, n3 + 2, clampedScrollOffset, n5);
+               mc.textRenderer.drawWithShadow(str, n3 + 2, clampedScrollOffset, n5);
             }
 
-            clampedScrollOffset += mc.f_21497584.f_30706543 + 1;
+            clampedScrollOffset += mc.textRenderer.fontHeight + 1;
          }
 
          if (n4 >= this.sidebarWidth - 2) {
@@ -166,10 +166,10 @@ public final class QuickActionsSidebar implements MC {
       }
    }
 
-   private List<String> collectDisplayLines() {
+   private List collectDisplayLines() {
       LinkedList list = new LinkedList();
 
-      for (ContextMenuItem contextMenuItem : this.menuItems) {
+      for (ContextMenuItem contextMenuItem : (Iterable<ContextMenuItem>)(Iterable)this.menuItems) {
          Set displayOptions = contextMenuItem.getDisplayOptions();
          if (displayOptions != null) {
             list.addAll(displayOptions);

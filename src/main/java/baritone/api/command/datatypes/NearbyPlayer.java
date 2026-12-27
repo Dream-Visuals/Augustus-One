@@ -4,18 +4,18 @@ import baritone.api.command.exception.CommandException;
 import baritone.api.command.helpers.TabCompleteHelper;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_40996800;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 public enum NearbyPlayer implements IDatatypeFor {
    INSTANCE;
 
-   public C_40996800 get2(IDatatypeContext datatypeContext) throws CommandException {
+   public PlayerEntity get2(IDatatypeContext datatypeContext) throws CommandException {
       String string = datatypeContext.getConsumer().getString();
-      return getPlayers(datatypeContext).stream().filter(obj -> obj.m_98997855().equalsIgnoreCase(string)).findFirst().orElse(null);
+      return (PlayerEntity)getPlayers(datatypeContext).stream().filter(obj -> ((PlayerEntity)obj).getName().equalsIgnoreCase(string)).findFirst().orElse(null);
    }
 
-   private static List<C_40996800> getPlayers(IDatatypeContext datatypeContext) {
-      return datatypeContext.getBaritone().getPlayerContext().world().f_51003174;
+   private static List getPlayers(IDatatypeContext datatypeContext) {
+      return datatypeContext.getBaritone().getPlayerContext().world().players;
    }
 
    @Override
@@ -26,7 +26,7 @@ public enum NearbyPlayer implements IDatatypeFor {
    @Override
    public Stream tabComplete(IDatatypeContext datatypeContext) throws CommandException {
       return new TabCompleteHelper()
-         .append(getPlayers(datatypeContext).stream().map(obj -> ((C_40996800)obj).m_98997855()))
+         .append(getPlayers(datatypeContext).stream().map(obj -> ((PlayerEntity)obj).getName()))
          .filterPrefix(datatypeContext.getConsumer().getString())
          .sortAlphabetically()
          .getStream();

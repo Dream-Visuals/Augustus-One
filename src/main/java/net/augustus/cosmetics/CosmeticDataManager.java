@@ -10,11 +10,11 @@ import net.labymod.ConfigAccessor;
 import net.labymod.ModelConfig;
 import net.labymod.ModelData;
 import net.labymod.SettingOverlay;
-import net.minecraft.unmapped.C_23527099;
-import net.minecraft.unmapped.C_57778754;
+import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
 
 public class CosmeticDataManager implements CosmeticTickListener {
-   private HashMap<CosmeticModel, ModelData> modelDataCache = new HashMap();
+   private HashMap modelDataCache = new HashMap();
    private static long lastHintTimestamp = 0L;
 
    private SettingOverlay[] createSettingOverlays(int n) {
@@ -35,8 +35,8 @@ public class CosmeticDataManager implements CosmeticTickListener {
    }
 
    public ModelData getOrCreateModelData(CosmeticModel cosmeticModel, boolean flag) {
-      return this.modelDataCache
-         .getOrDefault(cosmeticModel, this.modelDataCache.computeIfAbsent(cosmeticModel, obj -> this.createModelDataCallback(cosmeticModel, flag, obj)));
+      return (ModelData)this.modelDataCache
+         .getOrDefault(cosmeticModel, this.modelDataCache.computeIfAbsent(cosmeticModel, obj -> this.createModelDataCallback(cosmeticModel, flag, (CosmeticModel)obj)));
    }
 
    private ModelData buildModelData(CosmeticModel cosmeticModel, boolean flag) {
@@ -76,10 +76,12 @@ public class CosmeticDataManager implements CosmeticTickListener {
       return modelData;
    }
 
-   public void applyCosmeticToPlayer(boolean flag, CosmeticModel cosmeticModel, C_23527099 clientPlayer, float f, float f2, ColorSetting[] colorSettings) {
+   public void applyCosmeticToPlayer(
+      boolean flag, CosmeticModel cosmeticModel, ClientPlayerEntity clientPlayer, float f, float f2, ColorSetting[] colorSettings
+   ) {
       ModelData modelData = (ModelData)clientPlayer.getCosmetics().get(cosmeticModel.getId());
       if (flag
-         && !(clientPlayer instanceof C_57778754)
+         && !(clientPlayer instanceof LocalClientPlayerEntity)
          && (clientPlayer.getCosmetics().size() > 3 || f > 1.5)
          && System.currentTimeMillis() - lastHintTimestamp > 108000000L
          && !ClientManagers.moduleManager.cosmetics.hideCosmeticsOfOtherUsers.getValue()

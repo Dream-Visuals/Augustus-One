@@ -11,5 +11,5 @@ public interface LeftClickListener {
       return LEFT_CLICK_EVENT;
    }
 
-   void onLeftClick(EventLeftClick eventLeftClick);
+   void onLeftClick(EventLeftClick var1);
 }

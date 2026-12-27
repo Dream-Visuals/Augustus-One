@@ -43,14 +43,14 @@ public class Parkour extends Module implements MoveInputListener, TickListener {
    public void onEarlyTick() {
       if (this.diagonal.getValue() && this.canPerformParkour()) {
          if (this.shouldJumpAtEdge()
-            || mc.f_28396371.f_47825615
-               && KeyboardInputUtil.isValidKeyCode(mc.f_58088711.f_94470987.m_31350030())
-               && KeyboardInputUtil.isKeyDown(mc.f_58088711.f_94470987.m_31350030())) {
+            || mc.player.onGround
+               && KeyboardInputUtil.isValidKeyCode(mc.options.jumpKey.getKeyCode())
+               && KeyboardInputUtil.isKeyDown(mc.options.jumpKey.getKeyCode())) {
             ClientManagers.rotationController
                .requestYaw(
                   this.mouseSensi.getValue()
-                     ? RotationUtil.applyYawGcd(mc.f_28396371.f_80130373, ClientManagers.rotationController.getPreviousRotation().yaw)
-                     : mc.f_28396371.f_80130373,
+                     ? RotationUtil.applyYawGcd(mc.player.yaw, ClientManagers.rotationController.getPreviousRotation().yaw)
+                     : mc.player.yaw,
                   11,
                   this
                );
@@ -58,8 +58,8 @@ public class Parkour extends Module implements MoveInputListener, TickListener {
             int strafeDirectionSign = this.getStrafeDirectionSign();
             RotationController rotationController2 = ClientManagers.rotationController;
             float f3 = this.mouseSensi.getValue()
-               ? RotationUtil.applyYawGcd(mc.f_28396371.f_80130373 - 45 * strafeDirectionSign, ClientManagers.rotationController.getPreviousRotation().yaw)
-               : mc.f_28396371.f_80130373 - 45 * strafeDirectionSign;
+               ? RotationUtil.applyYawGcd(mc.player.yaw - 45 * strafeDirectionSign, ClientManagers.rotationController.getPreviousRotation().yaw)
+               : mc.player.yaw - 45 * strafeDirectionSign;
             rotationController2.requestYaw(f3, 11, this);
          }
       }
@@ -77,13 +77,13 @@ public class Parkour extends Module implements MoveInputListener, TickListener {
    }
 
    private boolean canPerformParkour() {
-      return mc.isNotInGui() && MoveUtil.isMoving() && !mc.f_58088711.f_89071996.m_70603120();
+      return mc.isNotInGui() && MoveUtil.isMoving() && !mc.options.sneakKey.isPressed();
    }
 
    private boolean shouldJumpAtEdge() {
       return this.canPerformParkour()
-         && mc.f_28396371.f_47825615
-         && mc.f_26407825.m_96987242(mc.f_28396371, mc.f_28396371.m_41837471().m_64578311(0.0, -0.5, 0.0).m_76425512(-0.001, 0.0, -0.001)).isEmpty();
+         && mc.player.onGround
+         && mc.world.getCollisions(mc.player, mc.player.getShape().moved(0.0, -0.5, 0.0).grown(-0.001, 0.0, -0.001)).isEmpty();
    }
 
    private int getStrafeDirectionSign() {

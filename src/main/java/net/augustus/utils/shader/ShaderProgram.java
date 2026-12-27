@@ -5,8 +5,8 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.nio.FloatBuffer;
-import net.minecraft.unmapped.C_06196994;
-import net.minecraft.unmapped.C_37925375;
+import net.minecraft.client.render.pipeline.RenderTarget;
+import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
@@ -31,12 +31,12 @@ public class ShaderProgram {
 
    public void unbind() {
       for (int i = 0; i < this.savedTextureBindings.size(); i++) {
-         C_37925375.m_79158255(33984 + i);
-         C_37925375.m_20466433(this.savedTextureBindings.getInt(i));
+         GlStateManager.activeTexture(33984 + i);
+         GlStateManager.bindTexture(this.savedTextureBindings.getInt(i));
       }
 
       this.savedTextureBindings.clear();
-      C_37925375.m_79158255(33984);
+      GlStateManager.activeTexture(33984);
       GL20.glUseProgram(this.previousProgramId);
    }
 
@@ -54,31 +54,33 @@ public class ShaderProgram {
       GL20.glCompileShader(n2);
       if (GL20.glGetShaderi(n, 35713) != 1) {
          throw new RuntimeException("Failed to compile vertex shader: " + GL20.glGetShaderInfoLog(n, 2048));
-      } else if (GL20.glGetShaderi(n2, 35713) != 1) {
-         throw new RuntimeException("Failed to compile fragment shader: " + GL20.glGetShaderInfoLog(n2, 2048));
-      } else {
-         this.programId = GL20.glCreateProgram();
-         GL20.glAttachShader(this.programId, n);
-         GL20.glAttachShader(this.programId, n2);
-         GL20.glLinkProgram(this.programId);
-         if (GL20.glGetProgrami(this.programId, 35714) != 1) {
-            throw new RuntimeException("Failed to link shader program: " + GL20.glGetShaderInfoLog(this.programId, 2048));
-         } else {
-            GL20.glDeleteShader(n);
-            GL20.glDeleteShader(n2);
-         }
       }
+
+      if (GL20.glGetShaderi(n2, 35713) != 1) {
+         throw new RuntimeException("Failed to compile fragment shader: " + GL20.glGetShaderInfoLog(n2, 2048));
+      }
+
+      this.programId = GL20.glCreateProgram();
+      GL20.glAttachShader(this.programId, n);
+      GL20.glAttachShader(this.programId, n2);
+      GL20.glLinkProgram(this.programId);
+      if (GL20.glGetProgrami(this.programId, 35714) != 1) {
+         throw new RuntimeException("Failed to link shader program: " + GL20.glGetShaderInfoLog(this.programId, 2048));
+      }
+
+      GL20.glDeleteShader(n);
+      GL20.glDeleteShader(n2);
    }
 
    public void setUniform1i(String str, int n) {
       GL20.glUniform1i(this.getUniformLocation(str), n);
    }
 
-   public void bindTextureUniform(String str, C_06196994 framebuffer) {
+   public void bindTextureUniform(String str, RenderTarget framebuffer) {
       this.setUniform1i(str, this.savedTextureBindings.size());
-      C_37925375.m_79158255(33984 + this.savedTextureBindings.size());
+      GlStateManager.activeTexture(33984 + this.savedTextureBindings.size());
       this.savedTextureBindings.add(GL11.glGetInteger(32873));
-      C_37925375.m_20466433(framebuffer.f_20238287);
+      GlStateManager.bindTexture(framebuffer.colorTextureId);
    }
 
    public void setUniform1fv(String str, FloatBuffer floatBuffer) {

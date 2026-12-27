@@ -3,7 +3,7 @@ package net.augustus.clickgui.components;
 import java.io.IOException;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.render.RenderUtil;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class SliderComponent extends GuiComponent {
    public int sliderWidth;
@@ -35,13 +35,11 @@ public class SliderComponent extends GuiComponent {
       }
 
       if (this.dragging && RenderUtil.isHovered(n, n2, n3, n4, this.clickX, this.clickY)) {
-         d = d2 + C_45510667.m_07556073((double)(n5 - n) / n3, 0.0, 1.0) * (d3 - d2);
+         d = d2 + MathHelper.clamp((double)(n5 - n) / n3, 0.0, 1.0) * (d3 - d2);
       }
 
       d = this.roundToDecimalPlaces(d, n7);
-      RenderUtil.drawRect(
-         (double)(n + 2), (double)(n2 + 2), n + 2 + C_45510667.m_07556073((d - d2) / (d3 - d2), 0.0, 1.0) * (n3 - 3), (double)(n2 + n4 - 2), n9
-      );
+      RenderUtil.drawRect(n + 2, n2 + 2, n + 2 + MathHelper.clamp((d - d2) / (d3 - d2), 0.0, 1.0) * (n3 - 3), n2 + n4 - 2, n9);
       return d;
    }
 
@@ -70,10 +68,10 @@ public class SliderComponent extends GuiComponent {
    private double roundToDecimalPlaces(double d, int n) {
       if (n == 0) {
          return (int)d;
-      } else {
-         double d2 = Math.pow(10.0, n);
-         return Math.round(d * d2) / d2;
       }
+
+      double d2 = Math.pow(10.0, n);
+      return Math.round(d * d2) / d2;
    }
 
    @Override

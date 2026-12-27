@@ -2,7 +2,7 @@ package net.augustus.modules.modes.killaura.unoise3;
 
 import net.augustus.settings.BooleanValue;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public class UNoise3BestVecAimMode extends UNoise3AimMode {
    private BooleanValue onlyifnotaimingatcorner;
@@ -23,16 +23,16 @@ public class UNoise3BestVecAimMode extends UNoise3AimMode {
 
    @Override
    public double computeTargetAngle(UNoise3AimContext uNoise3AimContext) {
-      C_94584382 vec = uNoise3AimContext.closestTargetPoint.m_70240096(uNoise3AimContext.playerEyePos);
+      Vec3d vec = uNoise3AimContext.closestTargetPoint.subtract(uNoise3AimContext.playerEyePos);
       if (uNoise3AimContext.vertical) {
-         double d = -Math.atan2(vec.f_95060918, vec.horizontalLength()) / Math.PI * 180.0;
+         double d = -Math.atan2(vec.y, vec.horizontalLength()) / Math.PI * 180.0;
          if (this.isSurfaceRestrictionActive()) {
             d = this.clampToUnoccludedBounds(uNoise3AimContext, d);
          }
 
          return this.onlyifnotaimingatcorner.getValue() && d != 0.0 ? Double.NaN : d;
       } else {
-         double d2 = Math.atan2(vec.f_88390642, vec.f_96140729) / Math.PI * 180.0 - 90.0;
+         double d2 = Math.atan2(vec.z, vec.x) / Math.PI * 180.0 - 90.0;
          if (this.isSurfaceRestrictionActive()) {
             d2 = this.clampToUnoccludedBounds(uNoise3AimContext, d2);
          }

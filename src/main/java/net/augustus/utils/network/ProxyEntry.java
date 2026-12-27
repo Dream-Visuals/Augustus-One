@@ -2,7 +2,6 @@ package net.augustus.utils.network;
 
 import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService;
-import fr.augustusfabric.compat.SocksProxyHandler;
 import io.netty.channel.Channel;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
@@ -128,7 +127,7 @@ public class ProxyEntry extends AbstractFeature {
 
       try {
          this.socketAddress = new InetSocketAddress(this.getHost(), this.getPort());
-      } catch (Exception e) {
+      } catch (Exception var8) {
       }
    }
 
@@ -148,17 +147,19 @@ public class ProxyEntry extends AbstractFeature {
 
    public void applyToChannel(Channel channel) {
       if (this.socketAddress != null) {
-         String str = this.getProxyType();
-         switch (str) {
+         switch (this.getProxyType()) {
             case "Socks 4":
                channel.pipeline()
-                  .addFirst("socks4-proxy-handler", new SocksProxyHandler(4, this.socketAddress, this.hasCredentials() ? this.getUsername() : null, null));
+                  .addFirst(
+                     "socks4-proxy-handler",
+                     new fr.augustusfabric.compat.SocksProxyHandler(4, this.socketAddress, this.hasCredentials() ? this.getUsername() : null, null)
+                  );
                break;
             case "Socks 5":
                channel.pipeline()
                   .addFirst(
                      "socks5-proxy-handler",
-                     new SocksProxyHandler(5, this.socketAddress, this.hasCredentials() ? this.getUsername() : null, this.getPassword())
+                     new fr.augustusfabric.compat.SocksProxyHandler(5, this.socketAddress, this.hasCredentials() ? this.getUsername() : null, this.getPassword())
                   );
          }
       }

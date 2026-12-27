@@ -15,27 +15,27 @@ public class Vanilla1FlyMode extends FlyMode {
 
    @Override
    public void onEnable() {
-      this.savedFlySpeed = mc.f_28396371.f_77844715.m_70538752();
+      this.savedFlySpeed = mc.player.abilities.getFlySpeed();
       this.damageReceived = false;
    }
 
    @Override
    public void onDisable() {
-      mc.f_28396371.f_24826402 = 0.0;
-      mc.f_28396371.f_21201587 = 0.0;
-      mc.f_28396371.f_77844715.m_54011512(this.savedFlySpeed);
-      mc.f_28396371.f_77844715.f_86452611 = false;
+      mc.player.velocityX = 0.0;
+      mc.player.velocityZ = 0.0;
+      mc.player.abilities.setFlySpeed(this.savedFlySpeed);
+      mc.player.abilities.flying = false;
    }
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.f_51635995 != 0) {
+      if (mc.player.damagedTimer != 0) {
          this.damageReceived = true;
       }
 
       if (this.damageReceived || !ClientManagers.moduleManager.fly.waitForDamage.getValue()) {
-         mc.f_28396371.f_77844715.f_86452611 = true;
-         mc.f_28396371.f_77844715.m_54011512((float)this.fly.vanillaSpeed.getValue() / 4.0F);
+         mc.player.abilities.flying = true;
+         mc.player.abilities.setFlySpeed((float)this.fly.vanillaSpeed.getValue() / 4.0F);
       }
    }
 

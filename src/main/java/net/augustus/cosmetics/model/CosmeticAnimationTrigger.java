@@ -9,7 +9,7 @@ public enum CosmeticAnimationTrigger {
    private int id;
    private String animationName;
 
-   private CosmeticAnimationTrigger(String str, int n) {
+   CosmeticAnimationTrigger(String str, int n) {
       this.animationName = str;
       this.id = n;
    }

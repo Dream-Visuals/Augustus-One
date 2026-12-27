@@ -31,14 +31,14 @@ import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationEngine;
 import net.augustus.utils.simulation.ProjectileSimulator;
 import net.augustus.utils.simulation.TrajectoryPredictionUtil;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_76154632;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_97448347;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.item.BowItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class BowAimbot extends Module implements MoveListener, ClickListener, TickListener, MoveInputListener, LoadWorldListener {
    private final StringValue mode = new StringValue(this, "Mode", "Old", new String[]{"Old", "New"});
@@ -51,7 +51,7 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
    public final BooleanValue autoShoot;
    public final BooleanValue noHorizontalBruteforce;
    private final TargetSelectionSettings targetSelection;
-   private C_74425583 target;
+   private LivingEntity target;
    private long aimTicks;
    private boolean hasValidTrajectory;
    private boolean wasFullyCharged;
@@ -93,7 +93,7 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
 
    @Override
    public void onEarlyTick() {
-      C_74425583 target2 = this.target;
+      LivingEntity target2 = this.target;
       this.targetSelection.setCurrentTarget(target2);
       this.target = null;
       this.hasValidTrajectory = false;
@@ -104,7 +104,7 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
             float f = 0.0F;
             float f2 = 0.0F;
             if (this.mode.getSelectedValue().equals("New")) {
-               TuplePair tuplePair = this.calculateTrajectoryAngles(this.target, mc.f_28396371.m_01577449(), 4);
+               TuplePair tuplePair = this.calculateTrajectoryAngles(this.target, mc.player.getItemInHand(), 4);
                n = (Integer)tuplePair.getFirst();
                f = ((float[])tuplePair.getSecond())[1];
                f2 = ((float[])tuplePair.getSecond())[0];
@@ -115,15 +115,15 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
 
                this.hasValidTrajectory = true;
             } else {
-               double distanceToEntity = mc.f_28396371.m_22973163(this.target);
+               double distanceToEntity = mc.player.distanceTo(this.target);
                n = (int)(distanceToEntity / 1.75);
-               int n2 = mc.f_28396371.f_41909716 + n;
-               int ticksExisted = mc.f_28396371.f_41909716;
-               C_74425583 target4 = this.target;
-               C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(
-                  TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, target4, ticksExisted, n2, true), 999999
+               int n2 = mc.player.ticks + n;
+               int ticksExisted = mc.player.ticks;
+               LivingEntity target4 = this.target;
+               Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(
+                  TrajectoryPredictionUtil.predictTargetPositions(mc.player, target4, ticksExisted, n2, true), 999999
                );
-               double d = mc.f_28396371.getDistanceToVec(clampedPosition) - distanceToEntity;
+               double d = mc.player.getDistanceToVec(clampedPosition) - distanceToEntity;
                if (d > 3.0) {
                   if (distanceToEntity > 80.0) {
                      n = (int)(distanceToEntity / 1.25);
@@ -134,17 +134,17 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
                   n = (int)(distanceToEntity / 1.8);
                }
 
-               int n5 = mc.f_28396371.f_41909716 + n;
-               int ticksExisted2 = mc.f_28396371.f_41909716;
-               C_74425583 target5 = this.target;
+               int n5 = mc.player.ticks + n;
+               int ticksExisted2 = mc.player.ticks;
+               LivingEntity target5 = this.target;
                clampedPosition = TrajectoryPredictionUtil.getClampedPosition(
-                  TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, target5, ticksExisted2, n5), 999999
+                  TrajectoryPredictionUtil.predictTargetPositions(mc.player, target5, ticksExisted2, n5), 999999
                );
-               double d2 = clampedPosition.f_96140729 - mc.f_28396371.f_78826675;
-               double d3 = clampedPosition.f_95060918 + this.target.m_75246573() - (mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573());
-               double d4 = clampedPosition.f_88390642 - mc.f_28396371.f_97691941;
+               double d2 = clampedPosition.x - mc.player.x;
+               double d3 = clampedPosition.y + this.target.getEyeHeight() - (mc.player.y + mc.player.getEyeHeight());
+               double d4 = clampedPosition.z - mc.player.z;
                f2 = (float)Math.toDegrees(Math.atan2(d4, d2)) - 90.0F;
-               double d5 = C_45510667.m_14578936(d2 * d2 + d4 * d4);
+               double d5 = MathHelper.sqrt(d2 * d2 + d4 * d4);
                if (distanceToEntity > 30.0) {
                   distanceToEntity += (distanceToEntity - 30.0) * 0.75;
                }
@@ -214,13 +214,13 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       this.target = null;
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
    }
 
    private boolean hasArrowsInInventory() {
-      for (int i = 8; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-         if (stack != null && stack.m_23235460().equals(C_97448347.f_33874951)) {
+      for (int i = 8; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack != null && stack.getItem().equals(Items.ARROW)) {
             return true;
          }
       }
@@ -229,51 +229,51 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
    }
 
    private boolean canAimBow() {
-      return mc.f_28396371 != null
-         && mc.f_26407825 != null
+      return mc.player != null
+         && mc.world != null
          && mc.isNotInGui()
-         && mc.f_58088711.f_49149367.m_70603120()
-         && mc.f_28396371.m_01577449() != null
-         && mc.f_28396371.m_01577449().m_23235460() instanceof C_76154632
+         && mc.options.useKey.isPressed()
+         && mc.player.getItemInHand() != null
+         && mc.player.getItemInHand().getItem() instanceof BowItem
          && this.hasArrowsInInventory();
    }
 
    private boolean shouldReleaseBow() {
       if (!this.hasValidTrajectory && this.mode.getSelectedValue().equals("New")) {
          return false;
-      } else {
-         C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-         if (currentEquippedItem != null) {
-            int n = ((C_76154632)currentEquippedItem.m_23235460()).m_35957506(currentEquippedItem) - mc.f_28396371.m_91163182();
-            if (n >= 62000 && this.target != null) {
-               mc.f_58088711.f_49149367.setPressTime(1);
-               this.wasFullyCharged = false;
+      }
+
+      ItemStack currentEquippedItem = mc.player.getItemInHand();
+      if (currentEquippedItem != null) {
+         int n = ((BowItem)currentEquippedItem.getItem()).getUseDuration(currentEquippedItem) - mc.player.getItemUseTimer();
+         if (n >= 62000 && this.target != null) {
+            mc.options.useKey.setPressTime(1);
+            this.wasFullyCharged = false;
+            return false;
+         }
+
+         float f = n / 20.0F;
+         f = (f * f + f * 2.0F) / 3.0F;
+         if (f > 1.0F) {
+            boolean wasFullyCharged2 = this.wasFullyCharged;
+            this.wasFullyCharged = true;
+            if (!wasFullyCharged2) {
                return false;
             }
 
-            float f = n / 20.0F;
-            f = (f * f + f * 2.0F) / 3.0F;
-            if (f > 1.0F) {
-               boolean wasFullyCharged2 = this.wasFullyCharged;
-               this.wasFullyCharged = true;
-               if (!wasFullyCharged2) {
-                  return false;
-               }
-
-               return true;
-            }
+            return true;
          }
-
-         this.wasFullyCharged = false;
-         return false;
       }
+
+      this.wasFullyCharged = false;
+      return false;
    }
 
-   public C_74425583 getTarget() {
+   public LivingEntity getTarget() {
       return this.target;
    }
 
-   private TuplePair calculateTrajectoryAngles(C_74425583 entity, C_88708284 stack, int n) {
+   private TuplePair calculateTrajectoryAngles(LivingEntity entity, ItemStack stack, int n) {
       int n2 = -1;
       float f = 0.0F;
       float f2 = 0.0F;
@@ -281,52 +281,52 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
       int n3 = 1;
 
       for (int i = 0; i < n; i++) {
-         double d = entity.f_78826675 - mc.f_28396371.f_78826675;
-         double d2 = entity.f_31030949 - (mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573());
-         double d3 = entity.f_97691941 - mc.f_28396371.f_97691941;
+         double d = entity.x - mc.player.x;
+         double d2 = entity.y - (mc.player.y + mc.player.getEyeHeight());
+         double d3 = entity.z - mc.player.z;
          ArrayList list2;
          if (n3 <= list.size()) {
             list2 = list;
          } else {
-            int n4 = mc.f_28396371.f_41909716 + n3;
-            int ticksExisted = mc.f_28396371.f_41909716;
-            list2 = list = TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, entity, ticksExisted, n4, true);
+            int n4 = mc.player.ticks + n3;
+            int ticksExisted = mc.player.ticks;
+            list2 = list = TrajectoryPredictionUtil.predictTargetPositions(mc.player, entity, ticksExisted, n4, true);
          }
 
-         C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list2, n3);
-         C_94584382 positionEyes = mc.f_28396371.m_53162711(1.0F);
-         d = clampedPosition.f_96140729 - mc.f_28396371.f_78826675;
-         d2 = clampedPosition.f_95060918 + entity.f_80245663 / 2.0F - (mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573());
-         d3 = clampedPosition.f_88390642 - mc.f_28396371.f_97691941;
-         float f3 = (float)(-(C_45510667.m_25598974(d2, C_45510667.m_14578936(d * d + d3 * d3)) * 180.0 / Math.PI));
-         double d4 = entity.f_89295741 / 2.0F;
-         C_82690114 box = new C_82690114(
-            clampedPosition.f_96140729 - d4,
-            clampedPosition.f_95060918 + entity.f_80245663 / 2.0F,
-            clampedPosition.f_88390642 - d4,
-            clampedPosition.f_96140729 + d4,
-            clampedPosition.f_95060918 + entity.f_80245663,
-            clampedPosition.f_88390642 + d4
+         Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list2, n3);
+         Vec3d positionEyes = mc.player.getEyePosition(1.0F);
+         d = clampedPosition.x - mc.player.x;
+         d2 = clampedPosition.y + entity.height / 2.0F - (mc.player.y + mc.player.getEyeHeight());
+         d3 = clampedPosition.z - mc.player.z;
+         float f3 = (float)(-(MathHelper.fastAtan2(d2, MathHelper.sqrt(d * d + d3 * d3)) * 180.0 / Math.PI));
+         double d4 = entity.width / 2.0F;
+         Box box = new Box(
+            clampedPosition.x - d4,
+            clampedPosition.y + entity.height / 2.0F,
+            clampedPosition.z - d4,
+            clampedPosition.x + d4,
+            clampedPosition.y + entity.height,
+            clampedPosition.z + d4
          );
          double[] yawRange = HitboxAngleUtil.getYawRange(positionEyes, box);
          int n6 = n3;
          boolean value = this.noHorizontalBruteforce.getValue();
 
-         search:
+         label64:
          for (float j = 0.15F; j < 60.0F; j += 0.2F) {
             for (float k = 0.0F; k < 0.5 && (!value || !(k > 0.0F)); k += 0.1F) {
                for (int m = -1; m <= 1; m += 2) {
                   if (m != 1 || k != 0.0F) {
-                     float f4 = C_45510667.m_08389758(f3 - j, -90.0F, 90.0F);
-                     float f5 = C_45510667.m_83449261((float)HitboxAngleUtil.lerpRange(yawRange, 0.5 + k * m));
+                     float f4 = MathHelper.clamp(f3 - j, -90.0F, 90.0F);
+                     float f5 = MathHelper.wrapDegrees((float)HitboxAngleUtil.lerpRange(yawRange, 0.5 + k * m));
                      ProjectileSimulator projectileSimulator = new ProjectileSimulator();
-                     projectileSimulator.initFromShooterAngles(mc.f_28396371, stack, f5, f4);
+                     projectileSimulator.initFromShooterAngles(mc.player, stack, f5, f4);
                      int n7 = projectileSimulator.simulateArrowHitTick(50, entity, box);
                      if (n7 != Integer.MAX_VALUE) {
                         n2 = n3 = n7 + 1;
                         f2 = f5;
                         f = f4;
-                        break search;
+                        break label64;
                      }
                   }
                }
@@ -341,8 +341,8 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
       return n2 == -1 ? new TuplePair(-1, new float[]{0.0F, 0.0F}) : new TuplePair(n2, new float[]{f2, f});
    }
 
-   private C_74425583 findTarget() {
-      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+   private LivingEntity findTarget() {
+      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
       entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter());
       entityTargetSelector = entityTargetSelector.throughWalls(false);
       entityTargetSelector = entityTargetSelector.withinHitboxFov(this.fovYaw.getValue(), this.fovPitch.getValue()).filterFocus();
@@ -350,7 +350,7 @@ public class BowAimbot extends Module implements MoveListener, ClickListener, Ti
             this.targetSelection.createTargetComparatorKey(ClientManagers.rotationController.getPreviousRotation(), -1.0)
          )
          .findBest();
-      return optional.isPresent() && optional.get() instanceof C_74425583 ? (C_74425583)optional.get() : null;
+      return optional.isPresent() && optional.get() instanceof LivingEntity ? (LivingEntity)optional.get() : null;
    }
 
    private boolean isNewModeSelected() {

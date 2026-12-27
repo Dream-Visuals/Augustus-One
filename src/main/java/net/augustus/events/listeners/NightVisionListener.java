@@ -13,7 +13,7 @@ public interface NightVisionListener {
       return NIGHT_VISION_EVENT;
    }
 
-   void onNightVision(EventNightVision eventNightVision);
+   void onNightVision(EventNightVision var1);
 
-   void onFogNightVision(EventNightVision eventNightVision);
+   void onFogNightVision(EventNightVision var1);
 }

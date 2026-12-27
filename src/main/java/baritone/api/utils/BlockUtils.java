@@ -2,29 +2,31 @@ package baritone.api.utils;
 
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.resource.Identifier;
 
 public class BlockUtils {
    private static transient Map resourceCache = new HashMap();
 
-   public static C_81592558 stringToBlockNullable(String str) {
-      C_81592558 block = (C_81592558)resourceCache.get(str);
+   public static Block stringToBlockNullable(String str) {
+      Block block = (Block)resourceCache.get(str);
       if (block != null) {
          return block;
-      } else if (resourceCache.containsKey(str)) {
-         return null;
-      } else {
-         block = C_81592558.m_58693857(str.contains(":") ? str : "minecraft:" + str);
-         HashMap map = new HashMap(resourceCache);
-         map.put(str, block);
-         resourceCache = map;
-         return block;
       }
+
+      if (resourceCache.containsKey(str)) {
+         return null;
+      }
+
+      block = Block.byKey(str.contains(":") ? str : "minecraft:" + str);
+      HashMap map = new HashMap(resourceCache);
+      map.put(str, block);
+      resourceCache = map;
+      return block;
    }
 
-   public static C_81592558 stringToBlockRequired(String str) {
-      C_81592558 block = stringToBlockNullable(str);
+   public static Block stringToBlockRequired(String str) {
+      Block block = stringToBlockNullable(str);
       if (block == null) {
          throw new IllegalArgumentException(String.format("Invalid block name %s", str));
       } else {
@@ -32,10 +34,10 @@ public class BlockUtils {
       }
    }
 
-   public static String blockToString(C_81592558 block) {
-      C_22168528 nameForObject = (C_22168528)C_81592558.f_83036452.m_55287479(block);
-      String resourcePath = nameForObject.m_88974028();
-      if (!nameForObject.m_28565097().equals("minecraft")) {
+   public static String blockToString(Block block) {
+      Identifier nameForObject = (Identifier)Block.REGISTRY.getKey(block);
+      String resourcePath = nameForObject.getPath();
+      if (!nameForObject.getNamespace().equals("minecraft")) {
          resourcePath = nameForObject.toString();
       }
 

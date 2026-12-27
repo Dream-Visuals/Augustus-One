@@ -5,9 +5,9 @@ import net.augustus.events.EventPacket;
 import net.augustus.events.listeners.PacketListener;
 import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
 
 public class SpoofVelocityMode extends VelocityMode implements PacketListener {
    public SpoofVelocityMode(Velocity velocity, SettingGroup doubleValue) {
@@ -33,17 +33,17 @@ public class SpoofVelocityMode extends VelocityMode implements PacketListener {
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_27971442 && this.canApplyVelocity()) {
-         C_27971442 packet2 = (C_27971442)packet;
-         if (packet2.m_74342766() == mc.f_28396371.m_27036738()) {
+      Packet packet = event.getPacket();
+      if (packet instanceof EntityVelocityS2CPacket && this.canApplyVelocity()) {
+         EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+         if (packet2.getId() == mc.player.getNetworkId()) {
             event.cancel();
-            mc.m_55181026()
-               .m_43500316(
-                  new C_80598010(
-                     mc.f_28396371.f_78826675 + packet2.m_07745354() / 8000.0,
-                     mc.f_28396371.f_31030949 + packet2.m_20197962() / 8000.0,
-                     mc.f_28396371.f_97691941 + packet2.m_21923455() / 8000.0,
+            mc.getNetworkHandler()
+               .sendPacket(
+                  new Position(
+                     mc.player.x + packet2.getVelocityX() / 8000.0,
+                     mc.player.y + packet2.getVelocityY() / 8000.0,
+                     mc.player.z + packet2.getVelocityZ() / 8000.0,
                      false
                   )
                );

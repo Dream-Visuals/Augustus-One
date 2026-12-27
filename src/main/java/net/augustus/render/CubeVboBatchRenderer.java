@@ -6,7 +6,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.LinkedList;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_37925375;
+import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 
@@ -61,8 +61,8 @@ public class CubeVboBatchRenderer {
       if (this.freeSlotIndices.size() != this.capacityCubes) {
          this.glStateSnapshot.capture((RenderPassTask)null);
          GL11.glPushAttrib(8192);
-         C_37925375.m_34926523();
-         C_37925375.m_96682108();
+         GlStateManager.disableAlphaTest();
+         GlStateManager.disableCull();
          GL11.glEnableClientState(32884);
          GL11.glEnableClientState(32886);
          GL15.glBindBuffer(34962, this.vboId);

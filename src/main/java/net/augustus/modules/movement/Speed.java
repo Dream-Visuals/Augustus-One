@@ -100,7 +100,7 @@ public class Speed
    public final BooleanValue correctMovement;
    public final BooleanValue notWhileInCobweb;
    public final BooleanValue notWhileInWater;
-   private final HashMap<String, SpeedMode> modesByName;
+   private final HashMap modesByName;
    private final HashMap builtinModes;
    private final String customModesDir;
    private final VOnGroundSpeedMode vOnGroundSpeedMode;
@@ -184,11 +184,11 @@ public class Speed
 
    @Override
    public void onEnable() {
-      mc.getTimer().f_18308006 = 1.0F;
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.setSpeedInAir(0.02F);
-         mc.f_28396371.setSpeedOnGround(0.1F);
-         mc.f_28396371.f_02077150 = 0.6F;
+      mc.getTimer().tpsScale = 1.0F;
+      if (mc.player != null) {
+         mc.player.setSpeedInAir(0.02F);
+         mc.player.setSpeedOnGround(0.1F);
+         mc.player.stepHeight = 0.6F;
       }
 
       this.getActiveMode().onEnable();
@@ -196,10 +196,10 @@ public class Speed
 
    @Override
    public void onDisable() {
-      mc.getTimer().f_18308006 = 1.0F;
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.setSpeedInAir(0.02F);
-         mc.f_28396371.setSpeedOnGround(0.1F);
+      mc.getTimer().tpsScale = 1.0F;
+      if (mc.player != null) {
+         mc.player.setSpeedInAir(0.02F);
+         mc.player.setSpeedOnGround(0.1F);
       }
 
       this.getActiveMode().onDisable();
@@ -310,7 +310,7 @@ public class Speed
    public void onMoveFlying(EventMove event) {
       if (!this.isSuppressed()) {
          this.getActiveMode().onMoveFlying(event);
-         if (mc.f_28396371.f_80036488 > 4.0F && !this.mode.getSelectedValue().equals("LegitHop")) {
+         if (mc.player.fallDistance > 4.0F && !this.mode.getSelectedValue().equals("LegitHop")) {
             event.cancel();
          }
 
@@ -386,15 +386,12 @@ public class Speed
    }
 
    private SpeedMode getActiveMode() {
-      return this.modesByName.getOrDefault(this.mode.getSelectedValue(), this.vOnGroundSpeedMode);
+      return (SpeedMode)this.modesByName.getOrDefault(this.mode.getSelectedValue(), this.vOnGroundSpeedMode);
    }
 
    private void updateSuppressionState() {
       this.suppressedByEnvironment
-         .set(
-            mc.f_28396371 != null
-               && (mc.f_28396371.m_26067036() && this.notWhileInWater.getValue() || mc.f_28396371.isInWeb() && this.notWhileInCobweb.getValue())
-         );
+         .set(mc.player != null && (mc.player.isInWater() && this.notWhileInWater.getValue() || mc.player.isInWeb() && this.notWhileInCobweb.getValue()));
    }
 
    private boolean isSuppressed() {
@@ -407,7 +404,7 @@ public class Speed
       }
 
       StringValue mode3 = this.mode;
-      String[] strings = this.modesByName.keySet().stream().sorted(Comparator.comparing(str -> ((String)str).toLowerCase())).toArray(String[]::new);
+      String[] strings = ((java.util.Set<String>)this.modesByName.keySet()).stream().sorted(Comparator.comparing(String::toLowerCase)).toArray(String[]::new);
       mode3.setOptions(strings);
    }
 

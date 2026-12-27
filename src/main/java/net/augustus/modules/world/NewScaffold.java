@@ -21,11 +21,11 @@ import net.augustus.utils.rotation.RayCastUtil;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class NewScaffold extends Module implements TickListener, MoveInputListener, ClickListener {
    private final RotationUtil rotationUtil = new RotationUtil();
@@ -36,7 +36,7 @@ public class NewScaffold extends Module implements TickListener, MoveInputListen
    private boolean savedSneaking = false;
    private boolean rotationLocked = false;
    private int predictTicks = 1;
-   private C_24654288 lastRayTrace = null;
+   private HitResult lastRayTrace = null;
 
    public NewScaffold() {
       super("NewScaffold", "NeuGerüst", new Color(182, 194, 207), Categorys.WORLD);
@@ -63,7 +63,7 @@ public class NewScaffold extends Module implements TickListener, MoveInputListen
 
    @Override
    public void onEarlyTick() {
-      C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941).m_23145905();
+      BlockPos pos = new BlockPos(mc.player.x, mc.player.y, mc.player.z).down();
       float backwardYaw = this.getBackwardYaw();
       if (this.rotationLocked) {
          backwardYaw = ClientManagers.rotationController.getPreviousRotation().yaw;
@@ -93,11 +93,11 @@ public class NewScaffold extends Module implements TickListener, MoveInputListen
          pitch = RotationUtil.applyPitchGcd(pitch, ClientManagers.rotationController.getPreviousRotation().pitch);
       }
 
-      if (flag && !mc.f_26407825.m_77852500(pos).m_41958956().m_80741346()) {
+      if (flag && !mc.world.getBlockState(pos).getBlock().isOpaque()) {
          this.predictTicks = DefaultRandomGenerator.instance.nextInt(1, 1);
-         double[] doubles = PlayerUtil.predictPlayerPosition(this.predictTicks - 1, mc.f_28396371, f5);
-         System.out.println(doubles[0] + "   " + mc.f_28396371.f_78826675 + "    :   " + doubles[2] + "  " + mc.f_28396371.f_97691941);
-         C_94584382 vec = new C_94584382(doubles[0], doubles[1], doubles[2]);
+         double[] doubles = PlayerUtil.predictPlayerPosition(this.predictTicks - 1, mc.player, f5);
+         System.out.println(doubles[0] + "   " + mc.player.x + "    :   " + doubles[2] + "  " + mc.player.z);
+         Vec3d vec = new Vec3d(doubles[0], doubles[1], doubles[2]);
          System.out.println(this.predictTicks);
          ArrayList list = new ArrayList();
          float f13 = 0.0F;
@@ -105,13 +105,13 @@ public class NewScaffold extends Module implements TickListener, MoveInputListen
          for (float i = 15.0F; i < 90.0F; i += 0.05F) {
             float f14 = RotationUtil.applyPitchGcd(i, ClientManagers.rotationController.getPreviousRotation().pitch);
             if (f14 != f13) {
-               C_24654288 hit = RayCastUtil.rayCastFromPosition(1.0F, vec, f5, f14);
+               HitResult hit = RayCastUtil.rayCastFromPosition(1.0F, vec, f5, f14);
                if (hit != null
-                  && hit.f_92820457 == C_25850426.f_13890456
-                  && BlockUtil.isSolidBlock(hit.m_76126067())
-                  && hit.f_72698539 != C_28786548.f_49145803
-                  && hit.f_72698539 != C_28786548.f_59813843
-                  && hit.m_76126067().m_62825721() < mc.f_28396371.f_31030949) {
+                  && hit.type == Type.BLOCK
+                  && BlockUtil.isSolidBlock(hit.getPos())
+                  && hit.face != Direction.DOWN
+                  && hit.face != Direction.UP
+                  && hit.getPos().getY() < mc.player.y) {
                   list.add(new ScaffoldRaycastResult(hit, f14));
                }
             }
@@ -162,10 +162,10 @@ public class NewScaffold extends Module implements TickListener, MoveInputListen
       return Math.abs(scaffoldRaycastResult.pitch - ClientManagers.rotationController.getPreviousRotation().pitch);
    }
 
-   private double getHitCenterOffset(ScaffoldRaycastResult scaffoldRaycastResult, float f, C_94584382 vec) {
-      C_24654288 hit = RayCastUtil.rayCastFromPosition(1.0F, vec, f, scaffoldRaycastResult.pitch);
-      if (hit != null && hit.m_76126067() != null && hit.f_94083482 != null) {
-         double d = hit.f_94083482.f_95060918 % 1.0;
+   private double getHitCenterOffset(ScaffoldRaycastResult scaffoldRaycastResult, float f, Vec3d vec) {
+      HitResult hit = RayCastUtil.rayCastFromPosition(1.0F, vec, f, scaffoldRaycastResult.pitch);
+      if (hit != null && hit.getPos() != null && hit.facePos != null) {
+         double d = hit.facePos.y % 1.0;
          return Math.abs(0.5 - d);
       } else {
          return 100.0;
@@ -176,7 +176,7 @@ public class NewScaffold extends Module implements TickListener, MoveInputListen
       return Augustus.getInstance().getYawPitchHelper().realYaw - 180.0F;
    }
 
-   private double scoreRaycastCandidate(float f, C_94584382 vec, ScaffoldRaycastResult scaffoldRaycastResult) {
+   private double scoreRaycastCandidate(float f, Vec3d vec, ScaffoldRaycastResult scaffoldRaycastResult) {
       return this.getHitCenterOffset(scaffoldRaycastResult, f, vec);
    }
 }

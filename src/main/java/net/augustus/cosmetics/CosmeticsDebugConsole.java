@@ -103,8 +103,8 @@ public class CosmeticsDebugConsole extends JFrame {
       } catch (HeadlessException e) {
          headless = true;
          MoreCosmeticsCore.logInfo("Failed to open console! Running headless.");
-      } catch (Exception e) {
-         MoreCosmeticsCore.logError(e);
+      } catch (Exception e2) {
+         MoreCosmeticsCore.logError(e2);
       }
    }
 }

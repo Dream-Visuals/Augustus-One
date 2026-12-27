@@ -8,7 +8,7 @@ import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class PingDelayController {
    private final AtomicDouble decelerationStartDelay;
@@ -37,19 +37,19 @@ public class PingDelayController {
    public void updateAsync() {
       if (this.decelerating.get()) {
          double d = Math.max(this.pingDecelerationTime.getLastIntValue(), 1);
-         double d2 = C_45510667.m_07556073(d - this.decelerationTimer.getTime(), 0.0, d) / d;
+         double d2 = MathHelper.clamp(d - this.decelerationTimer.getTime(), 0.0, d) / d;
          double d3 = this.decelerationStartDelay.get() * d2;
          this.currentDelayMs.set(d3);
       } else if (this.accelerating.get()) {
          TimeHelper timeHelper = this.accelerationRecalculateTimer;
-         if (timeHelper.reached((long)this.pingAccelerationRecalculateDelay.getLastIntValue())) {
+         if (timeHelper.reached(this.pingAccelerationRecalculateDelay.getLastIntValue())) {
             this.accelerationRecalculateTimer.reset();
             this.pingAccelerationRecalculateDelay.nextValue();
             this.pingAccelerationPerSecond.nextValue();
          }
 
          timeHelper = this.accelerationApplyTimer;
-         if (timeHelper.reached((long)this.pingAccelerationApplyDelay.getLastIntValue())) {
+         if (timeHelper.reached(this.pingAccelerationApplyDelay.getLastIntValue())) {
             this.accelerationApplyTimer.reset();
             this.pingAccelerationApplyDelay.nextValue();
             double d4 = Math.max(this.pingAccelerationApplyDelay.getMidpoint(), 1.0);
@@ -64,7 +64,7 @@ public class PingDelayController {
 
          this.decelerationTimer.reset();
       } else {
-         if (this.recalculateTimer.reached((long)this.pingrecalculatedelayMs.getLastIntValue())) {
+         if (this.recalculateTimer.reached(this.pingrecalculatedelayMs.getLastIntValue())) {
             this.recalculateTimer.reset();
             this.pingrecalculatedelayMs.nextValue();
             this.ping.nextValue();

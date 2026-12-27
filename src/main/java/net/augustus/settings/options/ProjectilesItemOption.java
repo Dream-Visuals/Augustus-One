@@ -14,7 +14,7 @@ public enum ProjectilesItemOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private ProjectilesItemOption(String str) {
+   ProjectilesItemOption(String str) {
       this.name = str;
    }
 

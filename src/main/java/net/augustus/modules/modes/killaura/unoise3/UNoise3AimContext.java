@@ -1,27 +1,27 @@
 package net.augustus.modules.modes.killaura.unoise3;
 
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class UNoise3AimContext {
    public double delayedFuturePitch;
    public double[] expandedAngleBounds;
-   public C_82690114 targetBoundingBox;
-   public C_94584382 targetPos;
+   public Box targetBoundingBox;
+   public Vec3d targetPos;
    public double lastGoalAngle;
    public boolean firstTickOnTarget;
    public double[] delayedFuturePitchBounds;
    public double[] hittableAngleBounds;
-   public C_57778754 player;
+   public LocalClientPlayerEntity player;
    public double silencedGoalAngle;
    public double currentAngle;
    public boolean vertical;
-   public C_94584382 closestTargetPoint;
-   public C_94584382 playerEyePos;
+   public Vec3d closestTargetPoint;
+   public Vec3d playerEyePos;
    public double[] unoccludedAngleBounds;
-   public C_74425583 target;
+   public LivingEntity target;
    public double[] exactAngleBounds;
    public double delayedNoobPitch;
 }

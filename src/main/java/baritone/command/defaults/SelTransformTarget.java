@@ -14,20 +14,20 @@ public enum SelTransformTarget {
    private final String[] names;
 
    public static String[] getAllNames() {
-      HashSet<String> set = new HashSet();
+      HashSet set = new HashSet();
 
       for (SelTransformTarget selTransformTarget : values()) {
          set.addAll(Arrays.asList(selTransformTarget.names));
       }
 
-      return set.toArray(new String[0]);
+      return (String[])set.toArray(new String[0]);
    }
 
    public ISelection[] transform(ISelection[] selections) {
       return (ISelection[])this.transform.apply(selections);
    }
 
-   private SelTransformTarget(Function function, String[] strings) {
+   SelTransformTarget(Function function, String[] strings) {
       this.transform = function;
       this.names = strings;
    }

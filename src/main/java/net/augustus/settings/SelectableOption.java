@@ -7,7 +7,7 @@ public interface SelectableOption {
       return true;
    }
 
-   void setSelected(boolean flag);
+   void setSelected(boolean var1);
 
    String getName();
 }

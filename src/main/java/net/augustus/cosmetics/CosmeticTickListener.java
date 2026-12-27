@@ -1,5 +1,5 @@
 package net.augustus.cosmetics;
 
 public interface CosmeticTickListener {
-   void onTick(int n);
+   void onTick(int var1);
 }

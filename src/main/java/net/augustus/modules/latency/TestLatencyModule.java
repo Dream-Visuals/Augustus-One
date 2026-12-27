@@ -9,15 +9,15 @@ import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
+import net.minecraft.world.HitResult.Type;
 
 public class TestLatencyModule extends Module implements PacketDelayListener, TickListener, ClickListener {
-   private C_74425583 targetEntity;
+   private LivingEntity targetEntity;
    private boolean delayingOutgoing = false;
    private int remainingTicks = 0;
    private boolean pendingExtraClick = false;
@@ -45,19 +45,19 @@ public class TestLatencyModule extends Module implements PacketDelayListener, Ti
 
    @Override
    public void onOutgoingPacketDelay(EventPacketDelay event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
       if (this.delayingOutgoing) {
          event.setDelayed(true);
       }
 
-      if (packet instanceof C_94816707) {
-         C_94816707 packet2 = (C_94816707)packet;
-         if (packet2.m_62746061() == C_11587539.f_13181237) {
-            C_42232651 entityFromWorld = packet2.m_22189017(mc.f_26407825);
-            if (entityFromWorld instanceof C_74425583) {
-               this.targetEntity = (C_74425583)entityFromWorld;
+      if (packet instanceof PlayerInteractEntityC2SPacket) {
+         PlayerInteractEntityC2SPacket packet2 = (PlayerInteractEntityC2SPacket)packet;
+         if (packet2.getAction() == Action.ATTACK) {
+            Entity entityFromWorld = packet2.getInteractTarget(mc.world);
+            if (entityFromWorld instanceof LivingEntity) {
+               this.targetEntity = (LivingEntity)entityFromWorld;
                this.timeHelper.reset();
-               if (this.targetEntity.f_51635995 <= 1 && this.remainingTicks <= 0 && !event.isDelayed()) {
+               if (this.targetEntity.damagedTimer <= 1 && this.remainingTicks <= 0 && !event.isDelayed()) {
                   this.remainingTicks = 10;
                   this.pendingExtraClick = true;
                }
@@ -89,7 +89,7 @@ public class TestLatencyModule extends Module implements PacketDelayListener, Ti
    @Override
    public void onClick(EventClick event) {
       if (this.targetEntity != null && this.remainingTicks > 0) {
-         if (mc.f_81460813 == null || mc.f_81460813.f_92820457 != C_25850426.f_19478796 || !mc.f_81460813.f_38514196.equals(this.targetEntity)) {
+         if (mc.crosshairTarget == null || mc.crosshairTarget.type != Type.ENTITY || !mc.crosshairTarget.entity.equals(this.targetEntity)) {
             this.delayingOutgoing = true;
          } else if (this.pendingExtraClick && !this.delayingOutgoing) {
             event.addLeftClicks(1);

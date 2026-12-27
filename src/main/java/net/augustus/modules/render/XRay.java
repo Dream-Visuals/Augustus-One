@@ -14,14 +14,14 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.MultiOptionSetting;
 import net.augustus.settings.options.XRayBlockOption;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_14917579;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_60779176;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.block.OreBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.resource.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.chunk.WorldChunk;
 
 public class XRay extends Module implements NightVisionListener, TickListener {
    public static boolean enabled = false;
@@ -31,21 +31,21 @@ public class XRay extends Module implements NightVisionListener, TickListener {
    private static boolean lastAntiXrayEnabled;
    private static boolean lastSimpleAntiXrayEnabled;
    private static int lastMinFreeSpace;
-   private static HashMap<Object, XRayBlockOption> blockOptions = new HashMap();
+   private static HashMap blockOptions = new HashMap();
    private boolean reloadRenderersPending = false;
 
    public XRay() {
       super("XRay", "Röntgenstrahl", Color.BLUE, Categorys.RENDER);
 
-      for (C_22168528 location : C_81592558.f_83036452.m_71903807()) {
-         String resourcePath = location.m_88974028();
-         C_81592558 blockFromName = C_81592558.m_58693857(resourcePath);
+      for (Identifier location : (Iterable<Identifier>)(Iterable)Block.REGISTRY.keySet()) {
+         String resourcePath = location.getPath();
+         Block blockFromName = Block.byKey(resourcePath);
          blockOptions.put(
-            blockFromName, new XRayBlockOption(this, resourcePath, blockFromName instanceof C_60779176 || blockFromName instanceof C_13709197, null)
+            blockFromName, new XRayBlockOption(this, resourcePath, blockFromName instanceof OreBlock || blockFromName instanceof LiquidBlock, null)
          );
       }
 
-      XRayBlockOption[] xRayBlockOptions = blockOptions.values().toArray(new XRayBlockOption[0]);
+      XRayBlockOption[] xRayBlockOptions = (XRayBlockOption[])blockOptions.values().toArray(new XRayBlockOption[0]);
       Arrays.sort(xRayBlockOptions, Comparator.comparing(XRayBlockOption::getName));
       new MultiOptionSetting(this, "Visible Blocks", xRayBlockOptions);
       antiXray = new BooleanValue(this, "Anti-Xray", false);
@@ -58,8 +58,8 @@ public class XRay extends Module implements NightVisionListener, TickListener {
    @Override
    public void onEnable() {
       enabled = true;
-      if (mc.f_48619021 != null) {
-         mc.f_48619021.m_12518137();
+      if (mc.worldRenderer != null) {
+         mc.worldRenderer.reload();
       }
 
       this.snapshotAntiXraySettings();
@@ -68,8 +68,8 @@ public class XRay extends Module implements NightVisionListener, TickListener {
    @Override
    public void onDisable() {
       enabled = false;
-      if (mc.f_48619021 != null) {
-         mc.f_48619021.m_12518137();
+      if (mc.worldRenderer != null) {
+         mc.worldRenderer.reload();
       }
    }
 
@@ -79,29 +79,33 @@ public class XRay extends Module implements NightVisionListener, TickListener {
       this.toggleEventSubscription(40);
    }
 
-   public static XRayRenderMode getBlockRenderMode(C_81592558 block, C_15815210 state, C_32594356 pos) {
+   public static XRayRenderMode getBlockRenderMode(Block block, BlockState state, BlockPos pos) {
       XRayBlockOption xRayBlockOption = (XRayBlockOption)blockOptions.get(block);
       if (xRayBlockOption == null) {
          return XRayRenderMode.HIDE;
-      } else if (!xRayBlockOption.selected) {
+      }
+
+      if (!xRayBlockOption.selected) {
          return XRayRenderMode.HIDE;
-      } else if (antiXray.getValue()) {
+      }
+
+      if (antiXray.getValue()) {
          if (simple.getValue()) {
             return XRayRenderMode.NOTHING;
          } else {
             int value = (int)minimumFreeSpace.getValue();
-            if (hasTranslucentExposure(pos, C_28786548.f_59813843, value)) {
+            if (hasTranslucentExposure(pos, Direction.UP, value)) {
                return XRayRenderMode.FORCE_VISIBLE;
-            } else if (hasTranslucentExposure(pos, C_28786548.f_49145803, value)) {
+            } else if (hasTranslucentExposure(pos, Direction.DOWN, value)) {
                return XRayRenderMode.FORCE_VISIBLE;
-            } else if (hasTranslucentExposure(pos, C_28786548.f_13837784, value)) {
+            } else if (hasTranslucentExposure(pos, Direction.EAST, value)) {
                return XRayRenderMode.FORCE_VISIBLE;
-            } else if (hasTranslucentExposure(pos, C_28786548.f_22873477, value)) {
+            } else if (hasTranslucentExposure(pos, Direction.WEST, value)) {
                return XRayRenderMode.FORCE_VISIBLE;
-            } else if (hasTranslucentExposure(pos, C_28786548.f_85894169, value)) {
+            } else if (hasTranslucentExposure(pos, Direction.NORTH, value)) {
                return XRayRenderMode.FORCE_VISIBLE;
             } else {
-               return hasTranslucentExposure(pos, C_28786548.f_69435489, value) ? XRayRenderMode.FORCE_VISIBLE : XRayRenderMode.HIDE;
+               return hasTranslucentExposure(pos, Direction.SOUTH, value) ? XRayRenderMode.FORCE_VISIBLE : XRayRenderMode.HIDE;
             }
          }
       } else {
@@ -109,21 +113,21 @@ public class XRay extends Module implements NightVisionListener, TickListener {
       }
    }
 
-   private static boolean hasTranslucentExposure(C_32594356 pos, C_28786548 facing, int n) {
+   private static boolean hasTranslucentExposure(BlockPos pos, Direction facing, int n) {
       for (int i = 1; i <= n; i++) {
-         int n2 = pos.m_62825721() + i * facing.m_29389506();
+         int n2 = pos.getY() + i * facing.getOffsetY();
          if (n2 < 0 || n2 > 255) {
             return false;
          }
 
-         int n3 = pos.m_32364273() + facing.m_48689500() * i;
-         int n4 = pos.m_23514936() + facing.m_22521050() * i;
-         C_14917579 chunkFromBlockCoords = mc.f_26407825.getChunkFromBlockCoords(n3, n4);
-         if (chunkFromBlockCoords.m_44951106()) {
+         int n3 = pos.getX() + facing.getOffsetX() * i;
+         int n4 = pos.getZ() + facing.getOffsetZ() * i;
+         WorldChunk chunkFromBlockCoords = mc.world.getChunkFromBlockCoords(n3, n4);
+         if (chunkFromBlockCoords.isEmpty()) {
             return false;
          }
 
-         if (!mc.f_26407825.getBlockStateFromChunk(chunkFromBlockCoords, n3, pos.m_62825721() + facing.m_29389506() * i, n4).m_41958956().m_90880983()) {
+         if (!mc.world.getBlockStateFromChunk(chunkFromBlockCoords, n3, pos.getY() + facing.getOffsetY() * i, n4).getBlock().isTranslucent()) {
             return false;
          }
       }
@@ -145,13 +149,13 @@ public class XRay extends Module implements NightVisionListener, TickListener {
    public void onEarlyTick() {
       if (this.reloadRenderersPending) {
          this.reloadRenderersPending = false;
-         mc.f_48619021.m_12518137();
+         mc.worldRenderer.reload();
       }
 
       if (antiXray.getValue() != lastAntiXrayEnabled
          || lastAntiXrayEnabled
             && (lastSimpleAntiXrayEnabled != simple.getValue() || !lastSimpleAntiXrayEnabled && lastMinFreeSpace != minimumFreeSpace.getValue())) {
-         mc.f_48619021.m_12518137();
+         mc.worldRenderer.reload();
          this.snapshotAntiXraySettings();
       }
    }

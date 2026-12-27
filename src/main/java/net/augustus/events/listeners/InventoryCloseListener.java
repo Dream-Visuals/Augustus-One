@@ -21,5 +21,5 @@ public interface InventoryCloseListener {
       EventManager.getEventBus().post(52, INVENTORY_CLOSE_EVENT);
    }
 
-   void onPostInventoryClose(EventInventoryClose eventInventoryClose);
+   void onPostInventoryClose(EventInventoryClose var1);
 }

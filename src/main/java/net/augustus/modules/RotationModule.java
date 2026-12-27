@@ -18,8 +18,8 @@ import net.augustus.utils.math.RandomNumberGenerator;
 import net.augustus.utils.rotation.MoveFixMode;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public abstract class RotationModule extends Module implements MoveListener, MoveInputListener {
    public final RangeSetting yawSpeedInRotationModule;
@@ -111,29 +111,29 @@ public abstract class RotationModule extends Module implements MoveListener, Mov
       return this.applyRotation(rotation.yaw, pitch);
    }
 
-   public Rotation calculateRotationToVec(C_94584382 vec) {
-      double zCoord = vec.f_88390642;
-      double yCoord = vec.f_95060918;
-      return this.calculateRotationToPos(vec.f_96140729, yCoord, zCoord);
+   public Rotation calculateRotationToVec(Vec3d vec) {
+      double zCoord = vec.z;
+      double yCoord = vec.y;
+      return this.calculateRotationToPos(vec.x, yCoord, zCoord);
    }
 
    public Rotation calculateRotationToPos(double d, double d2, double d3) {
-      double d4 = d - mc.f_28396371.f_78826675;
-      double d5 = d2 - (mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573());
-      double d6 = d3 - mc.f_28396371.f_97691941;
+      double d4 = d - mc.player.x;
+      double d5 = d2 - (mc.player.y + mc.player.getEyeHeight());
+      double d6 = d3 - mc.player.z;
       return this.applyRotation(
-         (float)(C_45510667.m_25598974(d6, d4) * 180.0 / Math.PI - 90.0),
-         (float)(-(C_45510667.m_25598974(d5, C_45510667.m_14578936(d4 * d4 + d6 * d6)) * 180.0 / Math.PI))
+         (float)(MathHelper.fastAtan2(d6, d4) * 180.0 / Math.PI - 90.0),
+         (float)(-(MathHelper.fastAtan2(d5, MathHelper.sqrt(d4 * d4 + d6 * d6)) * 180.0 / Math.PI))
       );
    }
 
    public Rotation calculateRotationToPosWithSpeed(double d, double d2, double d3, float f, float f2) {
-      double d4 = d - mc.f_28396371.f_78826675;
-      double d5 = d2 - (mc.f_28396371.f_31030949 + mc.f_28396371.m_75246573());
-      double d6 = d3 - mc.f_28396371.f_97691941;
+      double d4 = d - mc.player.x;
+      double d5 = d2 - (mc.player.y + mc.player.getEyeHeight());
+      double d6 = d3 - mc.player.z;
       return this.computeSmoothedRotation(
-         (float)(C_45510667.m_25598974(d6, d4) * 180.0 / Math.PI - 90.0),
-         (float)(-(C_45510667.m_25598974(d5, C_45510667.m_14578936(d4 * d4 + d6 * d6)) * 180.0 / Math.PI)),
+         (float)(MathHelper.fastAtan2(d6, d4) * 180.0 / Math.PI - 90.0),
+         (float)(-(MathHelper.fastAtan2(d5, MathHelper.sqrt(d4 * d4 + d6 * d6)) * 180.0 / Math.PI)),
          ClientManagers.rotationController.getPreviousRotation(),
          f,
          f2
@@ -141,29 +141,29 @@ public abstract class RotationModule extends Module implements MoveListener, Mov
    }
 
    public Rotation calculateInterpolatedRotationFromBase(double d, double d2, double d3, Rotation rotation, float f) {
-      double d4 = mc.f_28396371.f_09368719 + (mc.f_28396371.f_78826675 - mc.f_28396371.f_09368719) * f;
-      double d5 = mc.f_28396371.f_93723721 + (mc.f_28396371.f_31030949 - mc.f_28396371.f_93723721) * f;
-      double d6 = mc.f_28396371.f_84066837 + (mc.f_28396371.f_97691941 - mc.f_28396371.f_84066837) * f;
+      double d4 = mc.player.prevX + (mc.player.x - mc.player.prevX) * f;
+      double d5 = mc.player.prevY + (mc.player.y - mc.player.prevY) * f;
+      double d6 = mc.player.prevZ + (mc.player.z - mc.player.prevZ) * f;
       double d7 = d - d4;
-      double d8 = d2 - (d5 + mc.f_28396371.m_75246573());
+      double d8 = d2 - (d5 + mc.player.getEyeHeight());
       double d9 = d3 - d6;
       return this.applyRotationWithRandomSpeed(
-         (float)(C_45510667.m_25598974(d9, d7) * 180.0 / Math.PI - 90.0),
-         (float)(-(C_45510667.m_25598974(d8, C_45510667.m_14578936(d7 * d7 + d9 * d9)) * 180.0 / Math.PI)),
+         (float)(MathHelper.fastAtan2(d9, d7) * 180.0 / Math.PI - 90.0),
+         (float)(-(MathHelper.fastAtan2(d8, MathHelper.sqrt(d7 * d7 + d9 * d9)) * 180.0 / Math.PI)),
          rotation
       );
    }
 
    public Rotation calculateSmoothInterpolatedRotation(double d, double d2, double d3, Rotation rotation, float f, float f2, float f3) {
-      double d4 = mc.f_28396371.f_09368719 + (mc.f_28396371.f_78826675 - mc.f_28396371.f_09368719) * f3;
-      double d5 = mc.f_28396371.f_93723721 + (mc.f_28396371.f_31030949 - mc.f_28396371.f_93723721) * f3;
-      double d6 = mc.f_28396371.f_84066837 + (mc.f_28396371.f_97691941 - mc.f_28396371.f_84066837) * f3;
+      double d4 = mc.player.prevX + (mc.player.x - mc.player.prevX) * f3;
+      double d5 = mc.player.prevY + (mc.player.y - mc.player.prevY) * f3;
+      double d6 = mc.player.prevZ + (mc.player.z - mc.player.prevZ) * f3;
       double d7 = d - d4;
-      double d8 = d2 - (d5 + mc.f_28396371.m_75246573());
+      double d8 = d2 - (d5 + mc.player.getEyeHeight());
       double d9 = d3 - d6;
       return this.computeSmoothedRotation(
-         (float)(C_45510667.m_25598974(d9, d7) * 180.0 / Math.PI - 90.0),
-         (float)(-(C_45510667.m_25598974(d8, C_45510667.m_14578936(d7 * d7 + d9 * d9)) * 180.0 / Math.PI)),
+         (float)(MathHelper.fastAtan2(d9, d7) * 180.0 / Math.PI - 90.0),
+         (float)(-(MathHelper.fastAtan2(d8, MathHelper.sqrt(d7 * d7 + d9 * d9)) * 180.0 / Math.PI)),
          rotation,
          f,
          f2
@@ -171,15 +171,15 @@ public abstract class RotationModule extends Module implements MoveListener, Mov
    }
 
    public Rotation calculateInterpolatedRotationToPos(double d, double d2, double d3, float f) {
-      double d4 = mc.f_28396371.f_09368719 + (mc.f_28396371.f_78826675 - mc.f_28396371.f_09368719) * f;
-      double d5 = mc.f_28396371.f_93723721 + (mc.f_28396371.f_31030949 - mc.f_28396371.f_93723721) * f;
-      double d6 = mc.f_28396371.f_84066837 + (mc.f_28396371.f_97691941 - mc.f_28396371.f_84066837) * f;
+      double d4 = mc.player.prevX + (mc.player.x - mc.player.prevX) * f;
+      double d5 = mc.player.prevY + (mc.player.y - mc.player.prevY) * f;
+      double d6 = mc.player.prevZ + (mc.player.z - mc.player.prevZ) * f;
       double d7 = d - d4;
-      double d8 = d2 - (d5 + mc.f_28396371.m_75246573());
+      double d8 = d2 - (d5 + mc.player.getEyeHeight());
       double d9 = d3 - d6;
       return this.applyRotation(
-         (float)(C_45510667.m_25598974(d9, d7) * 180.0 / Math.PI - 90.0),
-         (float)(-(C_45510667.m_25598974(d8, C_45510667.m_14578936(d7 * d7 + d9 * d9)) * 180.0 / Math.PI))
+         (float)(MathHelper.fastAtan2(d9, d7) * 180.0 / Math.PI - 90.0),
+         (float)(-(MathHelper.fastAtan2(d8, MathHelper.sqrt(d7 * d7 + d9 * d9)) * 180.0 / Math.PI))
       );
    }
 
@@ -207,15 +207,14 @@ public abstract class RotationModule extends Module implements MoveListener, Mov
          f6 = RotationUtil.updateAngle(rotation.pitch, f2, f4);
       }
 
-      String str = this.randomizeInRotationModule.getSelectedValue();
-      switch (str) {
+      switch (this.randomizeInRotationModule.getSelectedValue()) {
          case "Basic":
             f5 += this.computeRandomOffset(f6);
             f6 += this.computeRandomOffset(f5);
             break;
          case "OnlyRotation":
-            double d = C_45510667.m_83449261(f - rotation.yaw);
-            double d2 = C_45510667.m_83449261(f2 - rotation.pitch);
+            double d = MathHelper.wrapDegrees(f - rotation.yaw);
+            double d2 = MathHelper.wrapDegrees(f2 - rotation.pitch);
             if (!(-f3 <= d) || !(d <= f3) || !(-f4 <= d2) || !(d2 <= f4)) {
                f5 += this.computeRandomOffset(f6);
                f6 += this.computeRandomOffset(f5);
@@ -257,8 +256,7 @@ public abstract class RotationModule extends Module implements MoveListener, Mov
 
    private float computeRandomOffset(float f) {
       double value = this.randomStrengthInRotationModule.getValue();
-      String str = this.randomTypeInRotationModule.getSelectedValue();
-      switch (str) {
+      switch (this.randomTypeInRotationModule.getSelectedValue()) {
          case "Random":
             double d = -value;
             return DefaultRandomGenerator.instance.nextFloat(d, value);

@@ -1,6 +1,6 @@
 package baritone.utils.pathing;
 
-import net.minecraft.unmapped.C_28680650;
+import net.minecraft.world.border.WorldBorder;
 
 public class BetterWorldBorder {
    private final double minX;
@@ -12,11 +12,11 @@ public class BetterWorldBorder {
       return n + 1 > this.minX && n < this.maxX && n2 + 1 > this.minZ && n2 < this.maxZ;
    }
 
-   public BetterWorldBorder(C_28680650 worldBorder) {
-      this.minX = worldBorder.m_73344432();
-      this.maxX = worldBorder.m_74577425();
-      this.minZ = worldBorder.m_74339605();
-      this.maxZ = worldBorder.m_97514039();
+   public BetterWorldBorder(WorldBorder worldBorder) {
+      this.minX = worldBorder.getMinX();
+      this.maxX = worldBorder.getMaxX();
+      this.minZ = worldBorder.getMinZ();
+      this.maxZ = worldBorder.getMaxZ();
    }
 
    public boolean canPlaceAt(int n, int n2) {

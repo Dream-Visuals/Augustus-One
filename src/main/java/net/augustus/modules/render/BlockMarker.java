@@ -32,9 +32,9 @@ import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.file.ClientPaths;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.resource.Identifier;
 
 public class BlockMarker extends Module implements RenderListener {
    private static final String PROFILES_DIR = ClientPaths.CLIENT_DIR + File.separator + "blockmarker";
@@ -47,7 +47,7 @@ public class BlockMarker extends Module implements RenderListener {
    private final TextInputSetting nameOfNewScript;
    private final DoubleValue radiusToFill;
    private BlockMarkerProfile blockMarkerProfile;
-   private final HashMap<Object, BlockMarkerBlockOption> blockOptions;
+   private final HashMap blockOptions;
 
    public BlockMarker() {
       super("BlockMarker", "Block Markierer", new Color(121, 242, 236), Categorys.RENDER);
@@ -74,7 +74,7 @@ public class BlockMarker extends Module implements RenderListener {
       ClientFileUtil.ensureDirectory(PROFILES_DIR);
       this.refreshProfileList();
       this.populateBlockOptions(this.blockOptions);
-      BlockMarkerBlockOption[] blockMarkerBlockOptions = this.blockOptions.values().toArray(new BlockMarkerBlockOption[0]);
+      BlockMarkerBlockOption[] blockMarkerBlockOptions = (BlockMarkerBlockOption[])this.blockOptions.values().toArray(new BlockMarkerBlockOption[0]);
       Arrays.sort(blockMarkerBlockOptions, Comparator.comparing(blockMarkerBlockOption -> blockMarkerBlockOption.getName()));
       SettingGroup creationTabGroup = new SettingGroup(this, "Creation tab", true);
       this.nameOfNewScript = new TextInputSetting(this, "Name of new script", "ExampleName", creationTabGroup);
@@ -119,27 +119,27 @@ public class BlockMarker extends Module implements RenderListener {
    }
 
    private void populateBlockOptions(HashMap map) {
-      for (C_22168528 location : C_81592558.f_83036452.m_71903807()) {
-         String resourcePath = location.m_88974028();
-         C_81592558 blockFromName = C_81592558.m_58693857(resourcePath);
+      for (Identifier location : (Iterable<Identifier>)(Iterable)Block.REGISTRY.keySet()) {
+         String resourcePath = location.getPath();
+         Block blockFromName = Block.byKey(resourcePath);
          map.put(blockFromName, new BlockMarkerBlockOption(this, resourcePath, blockFromName));
       }
    }
 
    private int renderMarkedBlockGroup(MarkedBlockGroup markedBlockGroup, int n) {
-      double renderPosX = mc.m_64046137().getRenderPosX();
-      double renderPosY = mc.m_64046137().getRenderPosY();
-      double renderPosZ = mc.m_64046137().getRenderPosZ();
+      double renderPosX = mc.getEntityRenderDispatcher().getRenderPosX();
+      double renderPosY = mc.getEntityRenderDispatcher().getRenderPosY();
+      double renderPosZ = mc.getEntityRenderDispatcher().getRenderPosZ();
       double value = this.renderDistance.getValue();
-      C_81592558 block = MarkedBlockGroup.getBlock(markedBlockGroup);
+      Block block = MarkedBlockGroup.getBlock(markedBlockGroup);
       boolean flag = BlockMarkerRenderOption.NOT_SAME_NOT_AIR.isSelected()
          && BlockMarkerRenderOption.SAME_BLOCK.isSelected()
          && BlockMarkerRenderOption.NOT_SAME_AIR.isSelected();
 
       for (int i = 0; i < MarkedBlockGroup.getCoords(markedBlockGroup).size(); i++) {
          MarkedBlockCoord markedBlockCoord = (MarkedBlockCoord)MarkedBlockGroup.getCoords(markedBlockGroup).get(i);
-         if (mc.f_28396371
-                  .m_84092620(MarkedBlockCoord.getX(markedBlockCoord), MarkedBlockCoord.getY(markedBlockCoord), MarkedBlockCoord.getZ(markedBlockCoord))
+         if (mc.player
+                  .squaredDistanceTo(MarkedBlockCoord.getX(markedBlockCoord), MarkedBlockCoord.getY(markedBlockCoord), MarkedBlockCoord.getZ(markedBlockCoord))
                < value * value
             && (flag || this.shouldRenderMarkedCoord(block, markedBlockCoord))) {
             RenderUtil.setGlColor(this.color2.getColorInt(n));
@@ -158,16 +158,16 @@ public class BlockMarker extends Module implements RenderListener {
       return n;
    }
 
-   private boolean shouldRenderMarkedCoord(C_81592558 block, MarkedBlockCoord markedBlockCoord) {
-      C_81592558 block2 = mc.f_26407825
+   private boolean shouldRenderMarkedCoord(Block block, MarkedBlockCoord markedBlockCoord) {
+      Block block2 = mc.world
          .getBlockState2(MarkedBlockCoord.getX(markedBlockCoord), MarkedBlockCoord.getY(markedBlockCoord), MarkedBlockCoord.getZ(markedBlockCoord))
-         .m_41958956();
+         .getBlock();
       if (block2.equals(block) && BlockMarkerRenderOption.SAME_BLOCK.isSelected()) {
          return true;
       } else {
-         return !block2.equals(block) && BlockMarkerRenderOption.NOT_SAME_AIR.isSelected() && block2.equals(C_53524147.f_11276734)
+         return !block2.equals(block) && BlockMarkerRenderOption.NOT_SAME_AIR.isSelected() && block2.equals(Blocks.AIR)
             ? true
-            : !block2.equals(block) && BlockMarkerRenderOption.NOT_SAME_NOT_AIR.isSelected() && !block2.equals(C_53524147.f_11276734);
+            : !block2.equals(block) && BlockMarkerRenderOption.NOT_SAME_NOT_AIR.isSelected() && !block2.equals(Blocks.AIR);
       }
    }
 
@@ -176,7 +176,7 @@ public class BlockMarker extends Module implements RenderListener {
    }
 
    public String[] getAvailableProfileNames() {
-      java.util.ArrayList<String> list = new java.util.ArrayList();
+      java.util.ArrayList list = new java.util.ArrayList();
       File[] files = this.listProfileJsonFiles();
       if (files != null) {
          for (File file : files) {
@@ -187,7 +187,7 @@ public class BlockMarker extends Module implements RenderListener {
          list.sort(String.CASE_INSENSITIVE_ORDER);
       }
 
-      return list.toArray(new String[0]);
+      return (String[])list.toArray(new String[0]);
    }
 
    public BlockMarkerProfile loadProfile(String str) {
@@ -222,10 +222,10 @@ public class BlockMarker extends Module implements RenderListener {
    private BlockMarkerProfile appendWorldBlocksToActiveProfile() {
       if (this.blockMarkerProfile == null) {
          return null;
-      } else {
-         this.scanAndMergeIntoProfile(this.blockMarkerProfile, (int)Math.max(0.0, this.radiusToFill.getValue()));
-         return this.blockMarkerProfile;
       }
+
+      this.scanAndMergeIntoProfile(this.blockMarkerProfile, (int)Math.max(0.0, this.radiusToFill.getValue()));
+      return this.blockMarkerProfile;
    }
 
    private void scanAndMergeIntoProfile(BlockMarkerProfile blockMarkerProfile2, int n) {
@@ -238,14 +238,14 @@ public class BlockMarker extends Module implements RenderListener {
       }
    }
 
-   private void mergeBlockGroupsIntoProfile(BlockMarkerProfile blockMarkerProfile2, Collection<MarkedBlockGroup> items) {
+   private void mergeBlockGroupsIntoProfile(BlockMarkerProfile blockMarkerProfile2, Collection items) {
       HashMap map = new HashMap();
 
-      for (MarkedBlockGroup markedBlockGroup : BlockMarkerProfile.getBlockGroups(blockMarkerProfile2)) {
+      for (MarkedBlockGroup markedBlockGroup : (Iterable<MarkedBlockGroup>)(Iterable)BlockMarkerProfile.getBlockGroups(blockMarkerProfile2)) {
          map.put(MarkedBlockGroup.getBlockName(markedBlockGroup), markedBlockGroup);
       }
 
-      for (MarkedBlockGroup markedBlockGroup2 : items) {
+      for (MarkedBlockGroup markedBlockGroup2 : (Iterable<MarkedBlockGroup>)(Iterable)items) {
          MarkedBlockGroup markedBlockGroup3 = (MarkedBlockGroup)map.get(MarkedBlockGroup.getBlockName(markedBlockGroup2));
          if (markedBlockGroup3 != null) {
             this.mergeUniqueBlockCoords(MarkedBlockGroup.getCoords(markedBlockGroup2), MarkedBlockGroup.getCoords(markedBlockGroup3));
@@ -255,13 +255,13 @@ public class BlockMarker extends Module implements RenderListener {
       }
    }
 
-   private void mergeUniqueBlockCoords(List<MarkedBlockCoord> list, List<MarkedBlockCoord> list2) {
+   private void mergeUniqueBlockCoords(List list, List list2) {
       LinkedList list3 = new LinkedList();
 
-      for (MarkedBlockCoord markedBlockCoord : list) {
+      for (MarkedBlockCoord markedBlockCoord : (Iterable<MarkedBlockCoord>)(Iterable)list) {
          boolean flag = false;
 
-         for (MarkedBlockCoord markedBlockCoord2 : list2) {
+         for (MarkedBlockCoord markedBlockCoord2 : (Iterable<MarkedBlockCoord>)(Iterable)list2) {
             if (MarkedBlockCoord.matchesCoord(markedBlockCoord, markedBlockCoord2)) {
                flag = true;
                break;
@@ -279,10 +279,10 @@ public class BlockMarker extends Module implements RenderListener {
    private Map createSelectedBlockGroups() {
       HashMap map = new HashMap();
 
-      for (BlockMarkerBlockOption blockMarkerBlockOption : this.blockOptions.values()) {
+      for (BlockMarkerBlockOption blockMarkerBlockOption : (Iterable<BlockMarkerBlockOption>)(Iterable)this.blockOptions.values()) {
          if (blockMarkerBlockOption.isSelected()) {
-            C_81592558 block = BlockMarkerBlockOption.getBlock(blockMarkerBlockOption);
-            map.put(block, new MarkedBlockGroup(this, ((C_22168528)C_81592558.f_83036452.m_55287479(block)).m_88974028(), block));
+            Block block = BlockMarkerBlockOption.getBlock(blockMarkerBlockOption);
+            map.put(block, new MarkedBlockGroup(this, ((net.minecraft.resource.Identifier)Block.REGISTRY.getKey(block)).getPath(), block));
          }
       }
 
@@ -290,16 +290,16 @@ public class BlockMarker extends Module implements RenderListener {
    }
 
    private void scanWorldBlocksInRadius(Map map, int n) {
-      int posX = (int)mc.f_28396371.f_78826675;
-      int posY = (int)mc.f_28396371.f_31030949;
-      int posZ = (int)mc.f_28396371.f_97691941;
+      int posX = (int)mc.player.x;
+      int posY = (int)mc.player.y;
+      int posZ = (int)mc.player.z;
       int n2 = Math.max(0, posY - n);
       int n3 = Math.min(255, posY + n);
 
       for (int i = -n + posX; i <= n + posX; i++) {
          for (int j = n2; j <= n3; j++) {
             for (int k = -n + posZ; k <= n + posZ; k++) {
-               MarkedBlockGroup markedBlockGroup = (MarkedBlockGroup)map.get(mc.f_26407825.getBlockState2(i, j, k).m_41958956());
+               MarkedBlockGroup markedBlockGroup = (MarkedBlockGroup)map.get(mc.world.getBlockState2(i, j, k).getBlock());
                if (markedBlockGroup != null) {
                   MarkedBlockGroup.getCoords(markedBlockGroup).add(new MarkedBlockCoord(this, i, j, k));
                }

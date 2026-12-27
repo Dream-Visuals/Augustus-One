@@ -3,8 +3,8 @@ package net.augustus.modules.modes.anticheat.combat;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.math.DoubleSampleWindow;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_48895263;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
 
 public class HitDelayFixCCheck extends ModuleMode {
    private int swingsThisTick = 0;
@@ -16,8 +16,8 @@ public class HitDelayFixCCheck extends ModuleMode {
    private final DoubleSampleWindow secondaryLongWindow;
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_48895263) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof ArmSwingC2SPacket) {
          this.swingsThisTick++;
       }
    }

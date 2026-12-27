@@ -9,8 +9,6 @@ import com.mojang.authlib.yggdrasil.YggdrasilUserAuthentication;
 import com.thealtening.api.TheAltening;
 import com.thealtening.auth.TheAlteningAuthentication;
 import com.thealtening.auth.service.AlteningServiceType;
-import fr.augustusfabric.added.PacketUtilsStatics;
-import fr.augustusfabric.compat.Ctors;
 import java.awt.Color;
 import java.awt.Desktop;
 import java.awt.Desktop.Action;
@@ -26,8 +24,10 @@ import net.augustus.utils.audio.ClientSounds;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.interfaces.MC;
 import net.lenni0451.commons.httpclient.HttpClient;
-import net.minecraft.unmapped.C_70106630;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.Session;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.sound.instance.SimpleSoundInstance;
+import net.minecraft.network.PacketUtils;
 import net.raphimc.minecraftauth.MinecraftAuth;
 import net.raphimc.minecraftauth.step.AbstractStep;
 import net.raphimc.minecraftauth.step.java.StepMCProfile.MCProfile;
@@ -61,7 +61,7 @@ public class AccountAuthenticator implements MC {
 
    private static void switchAuthService(AlteningServiceType alteningServiceType) {
       ALTENING_AUTH.updateService(alteningServiceType);
-      PacketUtilsStatics.runOnMainThread(() -> updateAuthServiceAndStatus(alteningServiceType));
+      PacketUtils.runOnMainThread(() -> updateAuthServiceAndStatus(alteningServiceType));
    }
 
    public static void refreshMicrosoftAccount(AbstractStep step, AccountEntry accountEntry) {
@@ -81,7 +81,7 @@ public class AccountAuthenticator implements MC {
 
    public static void loginCracked(String str, boolean flag) {
       switchAuthService(AlteningServiceType.MOJANG);
-      EasyMcAuthenticator.restoreMojangSession(mc.m_69521290());
+      EasyMcAuthenticator.restoreMojangSession(mc.getSession());
       AccountEntry accountEntry = null;
       if (flag) {
          accountEntry = findOrCreateAccountEntry(str, createTokenJson(str), AccountLoginType.CRACKED);
@@ -111,7 +111,7 @@ public class AccountAuthenticator implements MC {
                accountEntry.setWorking(true);
                return;
             }
-         } catch (Exception e) {
+         } catch (Exception var7) {
          }
 
          scheduleLoginFailure(accountEntry);
@@ -125,7 +125,7 @@ public class AccountAuthenticator implements MC {
    }
 
    private static void applySession(String str, String str2, String str3, PlayerCertificates playerCertificates, AccountEntry accountEntry) {
-      mc.setSession(Ctors.new_Session(str, str2, str3, "msn", playerCertificates, accountEntry));
+      mc.setSession(new Session(str, str2, str3, "msn", playerCertificates, accountEntry));
       recordLoggedInUsername(str);
       AccountManagerScreen.instance.setStatus("Logged in successfully!", Color.GREEN);
       playSuccessSound();
@@ -136,7 +136,7 @@ public class AccountAuthenticator implements MC {
       HttpClient httpClient = MinecraftAuth.createHttpClient();
 
       try {
-         FullJavaSession fromInput = (FullJavaSession)MinecraftAuth.JAVA_CREDENTIALS_LOGIN.getFromInput(httpClient, new MsaCredentials(str, str2));
+         FullJavaSession fromInput = MinecraftAuth.JAVA_CREDENTIALS_LOGIN.getFromInput(httpClient, new MsaCredentials(str, str2));
          scheduleJavaSessionLogin(
             fromInput,
             findOrCreateAccountEntry(
@@ -149,7 +149,7 @@ public class AccountAuthenticator implements MC {
    }
 
    private static synchronized AccountEntry findOrCreateAccountEntry(String str, JsonObject json, AccountLoginType accountLoginType) {
-      for (AccountEntry accountEntry : AccountManagerScreen.accounts) {
+      for (AccountEntry accountEntry : (Iterable<AccountEntry>)(Iterable)AccountManagerScreen.accounts) {
          if (accountEntry.getUsername().equals(str) && accountLoginType == accountEntry.getLoginType()) {
             return accountEntry;
          }
@@ -192,7 +192,7 @@ public class AccountAuthenticator implements MC {
          scheduleLoginFailure((AccountEntry)null);
       } else {
          if (EasyMcAuthenticator.previousSession == null) {
-            EasyMcAuthenticator.previousSession = mc.m_69521290();
+            EasyMcAuthenticator.previousSession = mc.getSession();
          }
 
          EasyMcSessionInfo easyMcSessionInfo = (EasyMcSessionInfo)obj;
@@ -278,7 +278,7 @@ public class AccountAuthenticator implements MC {
       HttpClient httpClient = MinecraftAuth.createHttpClient();
 
       try {
-         FullJavaSession fromInput = (FullJavaSession)MinecraftAuth.JAVA_DEVICE_CODE_LOGIN
+         FullJavaSession fromInput = MinecraftAuth.JAVA_DEVICE_CODE_LOGIN
             .getFromInput(httpClient, new MsaDeviceCodeCallback(msaDeviceCode -> openDeviceCodeVerificationUrl(msaDeviceCode)));
          scheduleJavaSessionLogin(
             fromInput,
@@ -307,91 +307,58 @@ public class AccountAuthenticator implements MC {
    public static boolean openUrlInBrowserOrClipboard(String str, boolean flag) {
       try {
          if (KeyboardInputUtil.isCtrlDown()) {
-            C_85740840.m_80874759(str);
+            Screen.setClipboard(str);
             return true;
-         } else {
-            if (!str.toLowerCase().startsWith("https://") && !str.toLowerCase().startsWith("http://")) {
-               str = "http://" + str;
-            }
+         }
 
-            URI uri = new URL(str).toURI();
-            Desktop desktop = Desktop.isDesktopSupported() ? Desktop.getDesktop() : null;
-            if (desktop != null && desktop.isSupported(Action.BROWSE)) {
-               File file = new File("C:\\Program Files\\Mozilla Firefox\\firefox.exe");
-               if (flag && file.exists()) {
-                  new ProcessBuilder(file.getAbsolutePath(), uri.toString()).start();
-                  return true;
-               } else {
-                  try {
-                     desktop.browse(uri);
-                  } catch (Exception e) {
-                     e.printStackTrace();
-                  }
+         if (!str.toLowerCase().startsWith("https://") && !str.toLowerCase().startsWith("http://")) {
+            str = "http://" + str;
+         }
 
-                  return true;
-               }
-            } else {
-               C_85740840.m_80874759(str);
+         URI uri = new URL(str).toURI();
+         Desktop desktop = Desktop.isDesktopSupported() ? Desktop.getDesktop() : null;
+         if (desktop != null && desktop.isSupported(Action.BROWSE)) {
+            File file = new File("C:\\Program Files\\Mozilla Firefox\\firefox.exe");
+            if (flag && file.exists()) {
+               new ProcessBuilder(file.getAbsolutePath(), uri.toString()).start();
                return true;
             }
+
+            try {
+               desktop.browse(uri);
+            } catch (Exception e) {
+               e.printStackTrace();
+            }
+
+            return true;
+         } else {
+            Screen.setClipboard(str);
+            return true;
          }
-      } catch (Exception e) {
-         e.printStackTrace();
+      } catch (Exception e2) {
+         e2.printStackTrace();
          return false;
       }
    }
 
    public static JsonObject fetchMinecraftProfileByToken(String str) throws Exception {
       RequestConfig requestConfig = RequestConfig.custom().setConnectTimeout(5000).setConnectionRequestTimeout(5000).setSocketTimeout(5000).build();
-      CloseableHttpClient closeableHttpClient = HttpClients.custom().setDefaultRequestConfig(requestConfig).build();
 
-      JsonObject jsonObject;
-      try {
+      try (CloseableHttpClient closeableHttpClient = HttpClients.custom().setDefaultRequestConfig(requestConfig).build()) {
          HttpGet httpGet = new HttpGet("https://api.minecraftservices.com/minecraft/profile");
          httpGet.setHeader("Authorization", "Bearer " + str);
-         CloseableHttpResponse closeableHttpResponse = closeableHttpClient.execute(httpGet);
 
-         try {
-            JsonObject asJsonObject = new JsonParser().parse(EntityUtils.toString(closeableHttpResponse.getEntity(), StandardCharsets.UTF_8)).getAsJsonObject();
+         try (CloseableHttpResponse closeableHttpResponse = closeableHttpClient.execute(httpGet)) {
+            JsonObject asJsonObject = JsonParser.parseString(EntityUtils.toString(closeableHttpResponse.getEntity(), StandardCharsets.UTF_8)).getAsJsonObject();
             String asString = asJsonObject.get("name").getAsString();
             String asString2 = asJsonObject.get("id").getAsString();
             JsonObject json = new JsonObject();
             json.addProperty("Token", str);
             json.addProperty("username", asString);
             json.addProperty("uuid", asString2);
-            jsonObject = json;
-         } catch (Throwable e) {
-            if (closeableHttpResponse != null) {
-               try {
-                  closeableHttpResponse.close();
-               } catch (Throwable e2) {
-                  e2.addSuppressed(e2);
-               }
-            }
-
-            throw e;
+            return json;
          }
-
-         if (closeableHttpResponse != null) {
-            closeableHttpResponse.close();
-         }
-      } catch (Throwable e) {
-         if (closeableHttpClient != null) {
-            try {
-               closeableHttpClient.close();
-            } catch (Throwable e3) {
-               e3.addSuppressed(e3);
-            }
-         }
-
-         throw e;
       }
-
-      if (closeableHttpClient != null) {
-         closeableHttpClient.close();
-      }
-
-      return jsonObject;
    }
 
    public static void loginSavedTheAlteningAccount(AccountEntry accountEntry) {
@@ -413,10 +380,9 @@ public class AccountAuthenticator implements MC {
    }
 
    public static void playSuccessSound() {
-      String str = Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue();
-      switch (str) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue()) {
          case "Vanilla":
-            mc.m_08508000().m_76360080(C_70106630.m_45291123(ClientSounds.GUI_TEXTURE, 1.0F));
+            mc.getSoundManager().play(SimpleSoundInstance.of(ClientSounds.GUI_TEXTURE, 1.0F));
             break;
          case "Piano":
          case "Sigma":
@@ -426,7 +392,7 @@ public class AccountAuthenticator implements MC {
 
    public static void loginSavedCrackedAccount(AccountEntry accountEntry) {
       switchAuthService(AlteningServiceType.MOJANG);
-      EasyMcAuthenticator.restoreMojangSession(mc.m_69521290());
+      EasyMcAuthenticator.restoreMojangSession(mc.getSession());
       scheduleSessionUpdate(extractToken(accountEntry.getAccountData()), "", "", (PlayerCertificates)null, accountEntry);
    }
 
@@ -438,10 +404,9 @@ public class AccountAuthenticator implements MC {
    }
 
    public static void playFailureSound() {
-      String str = Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue();
-      switch (str) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.mode.getSelectedValue()) {
          case "Vanilla":
-            mc.m_08508000().m_76360080(C_70106630.m_45291123(ClientSounds.GUI_TEXTURE, 1.0F));
+            mc.getSoundManager().play(SimpleSoundInstance.of(ClientSounds.GUI_TEXTURE, 1.0F));
             break;
          case "Piano":
          case "Sigma":
@@ -455,7 +420,7 @@ public class AccountAuthenticator implements MC {
    }
 
    private static void scheduleLoginFailure(AccountEntry accountEntry) {
-      PacketUtilsStatics.runOnMainThread(() -> handleLoginFailureOnMainThread(accountEntry));
+      PacketUtils.runOnMainThread(() -> handleLoginFailureOnMainThread(accountEntry));
    }
 
    public static void loginTheAlteningToken(String str) {
@@ -488,6 +453,6 @@ public class AccountAuthenticator implements MC {
    }
 
    public static void scheduleSessionUpdate(String str, String str2, String str3, PlayerCertificates playerCertificates, AccountEntry accountEntry) {
-      PacketUtilsStatics.runOnMainThread(() -> applySession(str, str2, str3, playerCertificates, accountEntry));
+      PacketUtils.runOnMainThread(() -> applySession(str, str2, str3, playerCertificates, accountEntry));
    }
 }

@@ -11,7 +11,7 @@ public enum AutoPotPotionOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private AutoPotPotionOption(String str, boolean flag) {
+   AutoPotPotionOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

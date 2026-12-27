@@ -6,7 +6,7 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
-import net.minecraft.unmapped.C_20099658;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
 public class AntiFire extends Module implements UpdateListener {
    public final BooleanValue onlyOnGround = new BooleanValue(this, "OnlyOnGround", false);
@@ -31,9 +31,9 @@ public class AntiFire extends Module implements UpdateListener {
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.m_52552341() && (mc.f_28396371.f_47825615 || !this.onlyOnGround.getValue())) {
+      if (mc.player.isOnFire() && (mc.player.onGround || !this.onlyOnGround.getValue())) {
          for (int i = 0; i < this.maxPacketsPerTick.getValue(); i++) {
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_20099658(mc.f_28396371.f_47825615));
+            mc.player.networkHandler.addToSendQueueUnchecked(new PlayerMoveC2SPacket(mc.player.onGround));
          }
       }
    }

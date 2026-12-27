@@ -8,21 +8,21 @@ import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_23708450;
+import net.minecraft.client.options.KeyBinding;
+import net.minecraft.client.render.TextRenderer;
 
 public class KeyStrokeTile {
    private final String label;
-   private final C_23708450 keyBinding;
+   private final KeyBinding keyBinding;
    private final int offsetX;
    private final int offsetY;
    private final int width;
    private final int height;
-   private final C_23014920 fontRenderer = MC.mc.f_21497584;
+   private final TextRenderer fontRenderer = MC.mc.textRenderer;
    private boolean wasKeyDown = false;
    private final AnimationUtil pressAnimation = new AnimationUtil(0.0F, 0.0F, 0.0F, 0.0F);
 
-   public KeyStrokeTile(String str, C_23708450 keyBinding2, int n, int n2, int n3, int n4) {
+   public KeyStrokeTile(String str, KeyBinding keyBinding2, int n, int n2, int n3, int n4) {
       this.label = str;
       this.keyBinding = keyBinding2;
       this.offsetX = n;
@@ -32,12 +32,12 @@ public class KeyStrokeTile {
    }
 
    public void render(int n, int n2) {
-      if (this.wasKeyDown != this.keyBinding.m_70603120()) {
+      if (this.wasKeyDown != this.keyBinding.isPressed()) {
          this.pressAnimation
-            .start((int)ClientManagers.moduleManager.keyStrokes.fadeSpeed.getValue(), EasingType.easeInOutSine, this.keyBinding.m_70603120() ? 1 : 0, false);
+            .start((int)ClientManagers.moduleManager.keyStrokes.fadeSpeed.getValue(), EasingType.easeInOutSine, this.keyBinding.isPressed() ? 1 : 0, false);
       }
 
-      this.wasKeyDown = this.keyBinding.m_70603120();
+      this.wasKeyDown = this.keyBinding.isPressed();
       float easedProgress = (float)this.pressAnimation.getEasedProgress();
       int colorInt = ClientManagers.moduleManager.keyStrokes.backgroundColorPressed.getColorInt(0);
       int n3 = ColorUtil.lerpRgba(colorInt, ClientManagers.moduleManager.keyStrokes.backgroundColor.getColorInt(0), easedProgress);
@@ -50,7 +50,7 @@ public class KeyStrokeTile {
       this.fontRenderer
          .drawString(
             this.label,
-            n + this.offsetX + this.width / 2.0F - this.fontRenderer.m_09235706(this.label) / 2.0F + 0.5F,
+            n + this.offsetX + this.width / 2.0F - this.fontRenderer.getWidth(this.label) / 2.0F + 0.5F,
             n2 + this.offsetY + this.height / 2.0F - 3.5F,
             n4
          );
@@ -60,7 +60,7 @@ public class KeyStrokeTile {
       return this.label;
    }
 
-   public C_23708450 getKeyBinding() {
+   public KeyBinding getKeyBinding() {
       return this.keyBinding;
    }
 

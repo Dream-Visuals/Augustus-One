@@ -18,7 +18,7 @@ public enum PanicCategoryOption implements SelectableOption {
    private final Categorys categorys;
    private boolean selected;
 
-   private PanicCategoryOption(String str, Categorys categorys2) {
+   PanicCategoryOption(String str, Categorys categorys2) {
       this.name = str;
       this.categorys = categorys2;
    }

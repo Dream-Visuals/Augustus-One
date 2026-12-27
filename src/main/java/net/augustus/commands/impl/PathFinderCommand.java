@@ -1,8 +1,5 @@
 package net.augustus.commands.impl;
 
-import fr.augustusfabric.added.BoxStatics;
-import fr.augustusfabric.compat.optifine.Config;
-import fr.augustusfabric.compat.optifine.Shaders;
 import java.util.ArrayList;
 import java.util.Collections;
 import net.augustus.Augustus;
@@ -17,11 +14,14 @@ import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.pathfinding.AStarPathFinder;
 import net.augustus.utils.pathfinding.PathBlockPos;
 import net.augustus.utils.pathfinding.PathNode;
-import net.minecraft.unmapped.C_13231860;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import fr.augustusfabric.compat.optifine.Config;
+import fr.augustusfabric.compat.optifine.Shaders;
 import org.lwjgl.opengl.GL11;
 
 public class PathFinderCommand extends Command implements RenderListener, UpdateListener, PacketListener {
@@ -29,7 +29,7 @@ public class PathFinderCommand extends Command implements RenderListener, Update
    private float colorGreen;
    private float colorBlue;
    public AStarPathFinder pathFinder;
-   private ArrayList<PathNode> pathNodes;
+   private ArrayList pathNodes;
    private int currentNodeIndex;
    private boolean renderingEnabled;
    private float colorRed;
@@ -50,44 +50,46 @@ public class PathFinderCommand extends Command implements RenderListener, Update
    public void onRender3D(float partialTicks) {
       if (this.pathNodes != null && !this.pathNodes.isEmpty()) {
          GL11.glPushMatrix();
-         C_37925375.m_94088189();
-         C_37925375.m_12614319(770, 771);
+         GlStateManager.enableBlend();
+         GlStateManager.blendFunc(770, 771);
          GL11.glEnable(2848);
-         C_37925375.m_21251773();
-         C_37925375.m_52015173();
+         GlStateManager.disableDepthTest();
+         GlStateManager.disableTexture();
          if (Config.isShaderPackLoaded()) {
             Shaders.disableTexture2D();
          }
 
-         C_37925375.m_96682108();
-         C_37925375.m_94091499(false);
-         GL11.glTranslated(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
-         C_37925375.m_64365553(this.colorRed, this.colorGreen, this.colorBlue, 1.0F);
+         GlStateManager.disableCull();
+         GlStateManager.depthMask(false);
+         GL11.glTranslated(
+            -mc.getEntityRenderDispatcher().getRenderPosX(), -mc.getEntityRenderDispatcher().getRenderPosY(), -mc.getEntityRenderDispatcher().getRenderPosZ()
+         );
+         GlStateManager.color4f(this.colorRed, this.colorGreen, this.colorBlue, 1.0F);
          if (this.pathNodes != null) {
             GL11.glBegin(3);
 
-            for (PathNode pathNode : this.pathNodes) {
+            for (PathNode pathNode : (Iterable<PathNode>)(Iterable)this.pathNodes) {
                GL11.glVertex3d(pathNode.getPos().x + 0.5, pathNode.getPos().y + 0.01, pathNode.getPos().z + 0.5);
             }
 
             GL11.glEnd();
 
-            for (PathNode pathNode2 : this.pathNodes) {
-               RenderUtil.drawFilledBox(BoxStatics.fromCenter(pathNode2.getPos().toVec3().m_88858529(0.5, 0.01, 0.5), 0.1));
+            for (PathNode pathNode2 : (Iterable<PathNode>)(Iterable)this.pathNodes) {
+               RenderUtil.drawFilledBox(Box.fromCenter(pathNode2.getPos().toVec3().add(0.5, 0.01, 0.5), 0.1));
             }
          }
 
          GL11.glPopMatrix();
-         C_37925375.m_94091499(true);
-         C_37925375.m_15324905();
-         C_37925375.m_33736929();
+         GlStateManager.depthMask(true);
+         GlStateManager.enableCull();
+         GlStateManager.enableTexture();
          if (Config.isShaderPackLoaded()) {
             Shaders.enableTexture2D();
          }
 
-         C_37925375.m_62426402();
-         C_37925375.m_72824863();
-         C_37925375.m_12614319(770, 771);
+         GlStateManager.enableDepthTest();
+         GlStateManager.disableBlend();
+         GlStateManager.blendFunc(770, 771);
          GL11.glDisable(2848);
       }
    }
@@ -130,9 +132,9 @@ public class PathFinderCommand extends Command implements RenderListener, Update
                   int n = Integer.parseInt(args[2]);
                   int n2 = Integer.parseInt(args[3]);
                   int n3 = Integer.parseInt(args[4]);
-                  n = C_45510667.m_42950628(n, 0, 255);
-                  n2 = C_45510667.m_42950628(n2, 0, 255);
-                  n3 = C_45510667.m_42950628(n3, 0, 255);
+                  n = MathHelper.clamp(n, 0, 255);
+                  n2 = MathHelper.clamp(n2, 0, 255);
+                  n3 = MathHelper.clamp(n3, 0, 255);
                   this.colorRed = n / 255.0F;
                   this.colorGreen = n2 / 255.0F;
                   this.colorBlue = n3 / 255.0F;
@@ -145,19 +147,19 @@ public class PathFinderCommand extends Command implements RenderListener, Update
 
                try {
                   if (args[1].equals("~")) {
-                     n4 = (int)Math.floor(mc.f_28396371.f_78826675);
+                     n4 = (int)Math.floor(mc.player.x);
                   } else {
                      n4 = Integer.parseInt(args[1]);
                   }
 
                   if (args[2].equals("~")) {
-                     n5 = (int)Math.floor(mc.f_28396371.f_31030949);
+                     n5 = (int)Math.floor(mc.player.y);
                   } else {
                      n5 = Integer.parseInt(args[2]);
                   }
 
                   if (args[3].equals("~")) {
-                     n6 = (int)Math.floor(mc.f_28396371.f_97691941);
+                     n6 = (int)Math.floor(mc.player.z);
                   } else {
                      n6 = Integer.parseInt(args[3]);
                   }
@@ -167,9 +169,9 @@ public class PathFinderCommand extends Command implements RenderListener, Update
                }
 
                this.sendChat("Calculating a path to (x=" + n4 + " y=" + n5 + " z=" + n6 + ")");
-               C_94584382 interpolatedPos = mc.m_67314413().getInterpolatedPos(1.0F);
+               Vec3d interpolatedPos = mc.getCamera().getInterpolatedPos(1.0F);
                PathBlockPos pathBlockPos = new PathBlockPos(
-                  (int)Math.floor(interpolatedPos.f_96140729), (int)Math.floor(interpolatedPos.f_95060918), (int)Math.floor(interpolatedPos.f_88390642)
+                  (int)Math.floor(interpolatedPos.x), (int)Math.floor(interpolatedPos.y), (int)Math.floor(interpolatedPos.z)
                );
                PathBlockPos pathBlockPos2 = new PathBlockPos(n4, n5, n6);
                long currentTimeMs = System.currentTimeMillis();
@@ -177,7 +179,7 @@ public class PathFinderCommand extends Command implements RenderListener, Update
                boolean flag = isToggled && Augustus.getInstance().getModuleManager().jesus.mode.getSelectedValue().equalsIgnoreCase("dolphin");
                AStarPathFinder aStarPathFinder = new AStarPathFinder(pathBlockPos, pathBlockPos2, isToggled && !flag, flag, false);
                aStarPathFinder.smoothPath = true;
-               ArrayList<PathNode> list = aStarPathFinder.computePath(true, 10000L);
+               ArrayList list = aStarPathFinder.computePath(true, 10000L);
                long l3 = System.currentTimeMillis() - currentTimeMs;
                if (list == null) {
                   this.sendChat("Exceeded timelimit");
@@ -194,7 +196,7 @@ public class PathFinderCommand extends Command implements RenderListener, Update
                double d = 0.0;
                PathBlockPos pathBlockPos3 = null;
 
-               for (PathNode pathNode : list) {
+               for (PathNode pathNode : (Iterable<PathNode>)(Iterable)list) {
                   if (pathBlockPos3 != null) {
                      double distance = pathBlockPos3.distanceTo(pathNode.getPos());
                      d += distance;
@@ -229,15 +231,15 @@ public class PathFinderCommand extends Command implements RenderListener, Update
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_24866764) {
-         C_24866764 packet = (C_24866764)event.getPacket();
+      if (event.getPacket() instanceof PlayerMoveS2CPacket) {
+         PlayerMoveS2CPacket packet = (PlayerMoveS2CPacket)event.getPacket();
          if (this.pathNodes != null && this.pathNodes.size() > 0 && this.currentNodeIndex < this.pathNodes.size() && this.teleportingAlongPath) {
-            C_94584382 vec = new C_94584382(packet.m_08637855(), packet.m_74552989(), packet.m_29318203());
+            Vec3d vec = new Vec3d(packet.getX(), packet.getY(), packet.getZ());
             double d = Double.MAX_VALUE;
             int n = 0;
 
             for (int i = 0; i < this.pathNodes.size(); i++) {
-               double distance = ((PathNode)this.pathNodes.get(i)).getPos().toVec3().m_74339345(vec);
+               double distance = ((PathNode)this.pathNodes.get(i)).getPos().toVec3().distanceTo(vec);
                if (d > distance) {
                   d = distance;
                   n = i;
@@ -260,17 +262,16 @@ public class PathFinderCommand extends Command implements RenderListener, Update
          boolean flag = false;
          boolean flag2 = false;
          boolean flag3 = false;
-         C_94584382 interpolatedPos = mc.f_28396371.getInterpolatedPos(1.0F);
-         C_94584382 vec = new C_94584382(Math.floor(interpolatedPos.f_96140729), Math.floor(interpolatedPos.f_95060918), Math.floor(interpolatedPos.f_88390642))
-            .m_88858529(0.5, 0.0, 0.5);
-         C_94584382 vec2 = null;
+         Vec3d interpolatedPos = mc.player.getInterpolatedPos(1.0F);
+         Vec3d vec = new Vec3d(Math.floor(interpolatedPos.x), Math.floor(interpolatedPos.y), Math.floor(interpolatedPos.z)).add(0.5, 0.0, 0.5);
+         Vec3d vec2 = null;
          int n = 0;
 
          for (int i = this.currentNodeIndex; i < this.pathNodes.size(); i++) {
             PathNode pathNode = (PathNode)this.pathNodes.get(i);
-            C_94584382 vec3 = pathNode.getPos().toVec3().m_88858529(0.5, 0.0, 0.5);
-            if (mc.f_26407825.m_77852500(pathNode.getPos().toBlockPos()).m_41958956() instanceof C_13231860) {
-               vec3 = vec3.m_88858529(0.0, 1.0, 0.0);
+            Vec3d vec3 = pathNode.getPos().toVec3().add(0.5, 0.0, 0.5);
+            if (mc.world.getBlockState(pathNode.getPos().toBlockPos()).getBlock() instanceof StairsBlock) {
+               vec3 = vec3.add(0.0, 1.0, 0.0);
             }
 
             if (vec2 == null) {
@@ -279,27 +280,27 @@ public class PathFinderCommand extends Command implements RenderListener, Update
 
             if (vec != null) {
                if (!flag) {
-                  flag = vec.f_96140729 != vec3.f_96140729;
+                  flag = vec.x != vec3.x;
                   if (flag) {
                      n++;
                   }
                }
 
                if (!flag2) {
-                  flag2 = vec.f_95060918 != vec3.f_95060918;
+                  flag2 = vec.y != vec3.y;
                   if (flag2) {
                      n++;
                   }
                }
 
                if (!flag3) {
-                  flag3 = vec.f_88390642 != vec3.f_88390642;
+                  flag3 = vec.z != vec3.z;
                   if (flag3) {
                      n++;
                   }
                }
 
-               if (n >= 2 || !(vec2.m_74339345(mc.f_28396371.getInterpolatedPos(1.0F)) <= 9.0)) {
+               if (n >= 2 || !(vec2.distanceTo(mc.player.getInterpolatedPos(1.0F)) <= 9.0)) {
                   break;
                }
 
@@ -310,7 +311,7 @@ public class PathFinderCommand extends Command implements RenderListener, Update
             this.currentNodeIndex = i + 1;
          }
 
-         mc.f_28396371.m_70517412(vec2.f_96140729, vec2.f_95060918, vec2.f_88390642);
+         mc.player.setPosition(vec2.x, vec2.y, vec2.z);
       } else {
          this.teleportingAlongPath = false;
       }

@@ -25,19 +25,19 @@ public enum RelativeCoordinate implements IDatatypePost {
       Matcher matcher = PATTERN.matcher(datatypeContext.getConsumer().getString());
       if (!matcher.matches()) {
          throw new IllegalArgumentException("pattern doesn't match");
-      } else {
-         boolean flag = !matcher.group(1).isEmpty();
-         double d2 = matcher.group(2).isEmpty() ? 0.0 : Double.parseDouble(matcher.group(2).replaceAll(SCALES, ""));
-         if (matcher.group(2).toLowerCase().contains("k")) {
-            d2 *= 1000.0;
-         }
-
-         if (matcher.group(2).toLowerCase().contains("m")) {
-            d2 *= 1000000.0;
-         }
-
-         return flag ? d + d2 : d2;
       }
+
+      boolean flag = !matcher.group(1).isEmpty();
+      double d2 = matcher.group(2).isEmpty() ? 0.0 : Double.parseDouble(matcher.group(2).replaceAll(SCALES, ""));
+      if (matcher.group(2).toLowerCase().contains("k")) {
+         d2 *= 1000.0;
+      }
+
+      if (matcher.group(2).toLowerCase().contains("m")) {
+         d2 *= 1000000.0;
+      }
+
+      return flag ? d + d2 : d2;
    }
 
    @Override

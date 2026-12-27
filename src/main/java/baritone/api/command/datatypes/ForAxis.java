@@ -4,7 +4,7 @@ import baritone.api.command.exception.CommandException;
 import baritone.api.command.helpers.TabCompleteHelper;
 import java.util.Locale;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_28786548.C_08529626;
+import net.minecraft.util.math.Direction.Axis;
 
 public enum ForAxis implements IDatatypeFor {
    INSTANCE;
@@ -17,12 +17,12 @@ public enum ForAxis implements IDatatypeFor {
    @Override
    public Stream tabComplete(IDatatypeContext datatypeContext) throws CommandException {
       return new TabCompleteHelper()
-         .append(Stream.of(C_08529626.values()).<String>map(C_08529626::m_50212521).map(str -> str.toLowerCase()))
+         .append(Stream.of(Axis.values()).map(Axis::getSerializedName).map(String::toLowerCase))
          .filterPrefix(datatypeContext.getConsumer().getString())
          .getStream();
    }
 
-   public C_08529626 get2(IDatatypeContext datatypeContext) throws CommandException {
-      return C_08529626.valueOf(datatypeContext.getConsumer().getString().toUpperCase(Locale.US));
+   public Axis get2(IDatatypeContext datatypeContext) throws CommandException {
+      return Axis.valueOf(datatypeContext.getConsumer().getString().toUpperCase(Locale.US));
    }
 }

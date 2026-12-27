@@ -5,10 +5,10 @@ import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_06007608.C_36868821;
+import net.minecraft.world.WorldSettings.GameMode;
 
 public class FakeGamemode extends Module implements TickListener {
-   private C_36868821 previousGameType = C_36868821.f_41548459;
+   private GameMode previousGameType = GameMode.SURVIVAL;
    private StringValue gamemode = (StringValue)new StringValue(this, "Gamemode", "Creative", new String[]{"Survival", "Creative", "Adventure", "Spectator"})
       .markVisualOnly();
 
@@ -18,14 +18,14 @@ public class FakeGamemode extends Module implements TickListener {
 
    @Override
    public void onEnable() {
-      if (mc.f_17639899 != null) {
-         this.previousGameType = mc.f_17639899.m_01999747();
+      if (mc.interactionManager != null) {
+         this.previousGameType = mc.interactionManager.getGameMode();
       }
    }
 
    @Override
    public void onDisable() {
-      mc.f_17639899.m_37421800(this.previousGameType);
+      mc.interactionManager.setGameMode(this.previousGameType);
    }
 
    @Override
@@ -36,24 +36,24 @@ public class FakeGamemode extends Module implements TickListener {
    @Override
    public void onTick() {
       String selectedValue = this.gamemode.getSelectedValue();
-      C_36868821 gameType;
+      GameMode gameType;
       switch (selectedValue) {
          case "Survival":
-            gameType = C_36868821.f_41548459;
+            gameType = GameMode.SURVIVAL;
             break;
          case "Creative":
-            gameType = C_36868821.f_11202516;
+            gameType = GameMode.CREATIVE;
             break;
          case "Adventure":
-            gameType = C_36868821.f_11460060;
+            gameType = GameMode.ADVENTURE;
             break;
          case "Spectator":
-            gameType = C_36868821.f_72834269;
+            gameType = GameMode.SPECTATOR;
             break;
          default:
-            gameType = mc.f_17639899.m_01999747();
+            gameType = mc.interactionManager.getGameMode();
       }
 
-      mc.f_17639899.m_37421800(gameType);
+      mc.interactionManager.setGameMode(gameType);
    }
 }

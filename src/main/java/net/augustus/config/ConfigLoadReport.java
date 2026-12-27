@@ -224,7 +224,7 @@ public final class ConfigLoadReport {
          } else {
             LOGGER.warn(text);
          }
-      } catch (Throwable e) {
+      } catch (Throwable ignored) {
          if (this.primaryCause != null) {
             this.primaryCause.printStackTrace(System.err);
          }

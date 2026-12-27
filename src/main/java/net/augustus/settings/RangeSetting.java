@@ -5,7 +5,7 @@ import net.augustus.font.CustomFontUtil;
 import net.augustus.modules.Module;
 import net.augustus.settings.property.DoubleProperty;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class RangeSetting extends Setting {
    private Runnable valueUpdatedCallback;
@@ -19,7 +19,7 @@ public class RangeSetting extends Setting {
    private int labelWidth;
 
    public double getMinValue(boolean flag) {
-      return flag ? C_45510667.m_07556073((Double)this.f.getValue(), this.min.getMinValue(), this.min.getMaxValue()) : (Double)this.f.getValue();
+      return flag ? MathHelper.clamp((Double)this.f.getValue(), this.min.getMinValue(), this.min.getMaxValue()) : (Double)this.f.getValue();
    }
 
    @Override
@@ -158,7 +158,7 @@ public class RangeSetting extends Setting {
    }
 
    public double getMaxValue(boolean flag) {
-      return flag ? C_45510667.m_07556073((Double)this.s.getValue(), this.max.getMinValue(), this.max.getMaxValue()) : (Double)this.s.getValue();
+      return flag ? MathHelper.clamp((Double)this.s.getValue(), this.max.getMinValue(), this.max.getMaxValue()) : (Double)this.s.getValue();
    }
 
    public Runnable getValueUpdatedCallback() {

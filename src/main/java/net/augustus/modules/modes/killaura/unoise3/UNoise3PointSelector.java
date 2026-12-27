@@ -25,14 +25,14 @@ import net.augustus.utils.simulation.EntityMotionSnapshot;
 import net.augustus.utils.simulation.EntityMovementPredictor;
 import net.augustus.utils.simulation.TrajectoryPredictionUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class UNoise3PointSelector {
    private VarianceNoiseSetting uNoise3HorizontalOffset;
@@ -60,20 +60,20 @@ public class UNoise3PointSelector {
    private UNoise3RandomForceTicker uNoise3RandomForceTicker;
    public double unsilencedYaw;
    private UNoise3PredictionScheduler uNoise3PredictionScheduler;
-   private ArrayList<UNoise3AimMode> verticalAimModes;
+   private ArrayList verticalAimModes;
    private DoubleValue uNoise3constantverticalboundingboxsize;
    public double lastOutputYaw;
    private RotationSilenceController horizontalSilenceController;
    private DoubleValue uNoise3verticalfastthreshold;
    public double unsilencedPitch;
-   public C_57778754 player;
+   public LocalClientPlayerEntity player;
    private ArrayList horizontalPredictedAimModes;
    private RandomizedRangeSettings futureIntervalDelaySetting;
    private TickDelayedPointCache futurePitchCache;
    private DoubleValue uNoise3constantvbbsizeoorv;
    private DoubleValue uNoise3constanthorizontalboundingboxsize;
    private VarianceNoiseSetting uNoise3VerticalOffset;
-   private ArrayList<UNoise3AimMode> verticalPredictedAimModes;
+   private ArrayList verticalPredictedAimModes;
    private BooleanValue uNoise3constanthorizontalbb;
    private BooleanValue uNoise3constantbbsizeoor;
 
@@ -88,14 +88,14 @@ public class UNoise3PointSelector {
       return d2 >= 0.0 && d2 <= 1.0;
    }
 
-   private double[] computeOptimalFuturePitchRange(ArrayList list, ArrayList list2, C_42232651 entity, double d, double d2) {
+   private double[] computeOptimalFuturePitchRange(ArrayList list, ArrayList list2, Entity entity, double d, double d2) {
       int n = Math.min(list.size(), list2.size());
       double[][] doublesArr = new double[n][];
       ArrayList list3 = new ArrayList();
 
       for (int i = 0; i < n; i++) {
-         C_82690114 entityBoundingBoxAt = EntityBoundsUtil.getEntityBoundingBoxAt(entity, (C_94584382)list2.get(i), true);
-         double[] pitchRange = HitboxAngleUtil.getPitchRange(((C_94584382)list.get(i)).m_88858529(0.0, d, 0.0), entityBoundingBoxAt);
+         Box entityBoundingBoxAt = EntityBoundsUtil.getEntityBoundingBoxAt(entity, (Vec3d)list2.get(i), true);
+         double[] pitchRange = HitboxAngleUtil.getPitchRange(((Vec3d)list.get(i)).add(0.0, d, 0.0), entityBoundingBoxAt);
          doublesArr[i] = pitchRange;
          list3.add(pitchRange[0]);
          list3.add(pitchRange[1]);
@@ -198,100 +198,98 @@ public class UNoise3PointSelector {
       return this.futureIntervalDelaySetting.nextValue(true);
    }
 
-   private ArrayList[] sampleHittableSurfaceGrid(C_94584382 vec, C_74425583 entity, C_82690114 box, double d) {
-      if (RotationUtil.clampPointToBox(vec, box).m_74339345(vec) > d) {
+   private ArrayList[] sampleHittableSurfaceGrid(Vec3d vec, LivingEntity entity, Box box, double d) {
+      if (RotationUtil.clampPointToBox(vec, box).distanceTo(vec) > d) {
          return new ArrayList[]{new ArrayList(), new ArrayList()};
-      } else {
-         double[] yawRange = HitboxAngleUtil.getYawRange(vec, box);
-         double[] pitchRange = HitboxAngleUtil.getPitchRange(vec, box);
-         double d2 = 0.02;
-         float rotationYaw = this.player.f_80130373;
-         float rotationPitch = this.player.f_03549461;
-         float f = C_45510667.m_83449261(rotationYaw);
-         ArrayList list = new ArrayList();
-         ArrayList list2 = new ArrayList();
-         double d3 = vec.f_95060918 - Minecraft.m_20213497().f_28396371.m_75246573();
-         double d4 = d * d;
+      }
 
-         for (int i = 0; i <= 50; i++) {
-            double d5 = i * 0.02;
-            float f3 = RotationUtil.quantizeAngleDelta(
-               rotationYaw, (float)EntityBoundsUtil.getShortestSignedAngleDelta(f, C_45510667.m_83449261((float)HitboxAngleUtil.lerpRange(yawRange, d5)))
-            );
-            ArrayList list3 = new ArrayList();
-            ArrayList list4 = new ArrayList();
+      double[] yawRange = HitboxAngleUtil.getYawRange(vec, box);
+      double[] pitchRange = HitboxAngleUtil.getPitchRange(vec, box);
+      double d2 = 0.02;
+      float rotationYaw = this.player.yaw;
+      float rotationPitch = this.player.pitch;
+      float f = MathHelper.wrapDegrees(rotationYaw);
+      ArrayList list = new ArrayList();
+      ArrayList list2 = new ArrayList();
+      double d3 = vec.y - Minecraft.getInstance().player.getEyeHeight();
+      double d4 = d * d;
 
-            for (int j = 0; j <= 50; j++) {
-               double d6 = j * 0.02;
-               float f5 = RotationUtil.quantizeAngleDelta(rotationPitch, (float)HitboxAngleUtil.lerpRange(pitchRange, d6) - rotationPitch);
-               C_24654288 hit = RayTraceUtil.rayTraceCustom(1.0F, f3, f5, 15.0, 15.0, 0.0, false, vec.f_96140729, d3, vec.f_88390642, box, entity);
-               if (hit.f_38514196 == entity) {
-                  list3.add(new Vec2d(d5, d6));
-                  if (hit.f_94083482.m_07468360(vec) <= d4) {
-                     list4.add(new Vec2d(d5, d6));
-                  } else {
-                     list4.add(null);
-                  }
+      for (int i = 0; i <= 50; i++) {
+         double d5 = i * 0.02;
+         float f3 = RotationUtil.quantizeAngleDelta(
+            rotationYaw, (float)EntityBoundsUtil.getShortestSignedAngleDelta(f, MathHelper.wrapDegrees((float)HitboxAngleUtil.lerpRange(yawRange, d5)))
+         );
+         ArrayList list3 = new ArrayList();
+         ArrayList list4 = new ArrayList();
+
+         for (int j = 0; j <= 50; j++) {
+            double d6 = j * 0.02;
+            float f5 = RotationUtil.quantizeAngleDelta(rotationPitch, (float)HitboxAngleUtil.lerpRange(pitchRange, d6) - rotationPitch);
+            HitResult hit = RayTraceUtil.rayTraceCustom(1.0F, f3, f5, 15.0, 15.0, 0.0, false, vec.x, d3, vec.z, box, entity);
+            if (hit.entity == entity) {
+               list3.add(new Vec2d(d5, d6));
+               if (hit.facePos.squaredDistanceTo(vec) <= d4) {
+                  list4.add(new Vec2d(d5, d6));
                } else {
-                  list3.add(null);
                   list4.add(null);
                }
+            } else {
+               list3.add(null);
+               list4.add(null);
             }
-
-            list.add(list4);
-            list2.add(list3);
          }
 
-         return new ArrayList[]{list, list2};
+         list.add(list4);
+         list2.add(list3);
       }
+
+      return new ArrayList[]{list, list2};
    }
 
-   private void updateFuturePitchCaches(C_57778754 player2, C_74425583 entity, double d, double d2) {
-      double posX = player2.f_78826675;
-      double posY = player2.f_31030949;
-      double posZ = player2.f_97691941;
+   private void updateFuturePitchCaches(LocalClientPlayerEntity player2, LivingEntity entity, double d, double d2) {
+      double posX = player2.x;
+      double posY = player2.y;
+      double posZ = player2.z;
       ArrayList list = PlayerUtil.predictPlayerTrajectory(
          5,
          player2,
          posX,
          posY,
          posZ,
-         new EventMoveInput(
-            player2.f_92990329.f_54482307, player2.f_92990329.f_81168741, player2.f_92990329.f_92317429, player2.f_92990329.f_28813338, MoveInputStage.PRE
-         )
+         new EventMoveInput(player2.input.movementSideways, player2.input.movementForward, player2.input.jumping, player2.input.sneaking, MoveInputStage.PRE)
       );
-      ArrayList list2 = TrajectoryPredictionUtil.predictTargetPositions(player2, entity, player2.f_41909716, player2.f_41909716 + list.size());
+      ArrayList list2 = TrajectoryPredictionUtil.predictTargetPositions(player2, entity, player2.ticks, player2.ticks + list.size());
       list.add(player2.getInterpolatedPos(1.0F));
       list2.add(entity.getInterpolatedPos(1.0F));
-      posZ = player2.m_75246573();
+      posZ = player2.getEyeHeight();
       double[] doubles = this.computeOptimalFuturePitchRange(list, list2, entity, posZ, d);
       double d7 = doubles[0];
       double d8 = doubles[1];
       double[] doubles2 = new double[]{Math.min(d7, d8), Math.max(d7, d8)};
-      double d9 = C_45510667.m_07556073(d, doubles2[0], doubles2[1]);
+      double d9 = MathHelper.clamp(d, doubles2[0], doubles2[1]);
       this.futurePitchBoundsCache.update(doubles2);
       TickDelayedPointCache futurePitchCache2 = this.futurePitchCache;
       Double d10 = d9;
       futurePitchCache2.update(d10);
       this.latestClampedNoobPitch = d9;
-      if (d2 < 3.1 && player2.f_47825615) {
+      if (d2 < 3.1 && player2.onGround) {
          int size = list.size();
-         posX = player2.f_78826675;
-         posY = player2.f_31030949;
-         double posZ2 = player2.f_97691941;
+         posX = player2.x;
+         posY = player2.y;
+         double posZ2 = player2.z;
          EventMoveInput event2 = new EventMoveInput(
-            player2.f_92990329.f_54482307, player2.f_92990329.f_81168741, player2.f_92990329.f_92317429, player2.f_92990329.f_28813338, MoveInputStage.PRE
+            player2.input.movementSideways, player2.input.movementForward, player2.input.jumping, player2.input.sneaking, MoveInputStage.PRE
          );
          list = PlayerUtil.predictPlayerTrajectory(size, player2, posX, posY, posZ2, 0.25, event2);
          list.add(player2.getInterpolatedPos(1.0F));
          ArrayList list3 = (ArrayList)list.clone();
-         List<C_82690114> list4 = Minecraft.m_20213497().f_26407825.getCollidingBoundingBoxesCapped(entity, entity.m_41837471().m_92810883(0.0, -0.11125, 0.0));
-         double posY2 = entity.f_31030949;
+         List list4 = Minecraft.getInstance().world.getCollidingBoundingBoxesCapped(entity, entity.getShape().expanded(0.0, -0.11125, 0.0));
+         double posY2 = entity.y;
          double d16 = -0.11125;
          boolean flag = false;
 
-         for (C_82690114 box : list4) {
-            d16 = box.m_08070438(entity.m_41837471(), d16);
+         for (Box box : (Iterable<Box>)(Iterable)list4) {
+            d16 = box.intersectY(entity.getShape(), d16);
             if (d16 != posY2) {
                flag = true;
                break;
@@ -313,17 +311,17 @@ public class UNoise3PointSelector {
             list.add(player2.getInterpolatedPos(1.0F));
          }
 
-         posY = player2.m_75246573();
+         posY = player2.getEyeHeight();
          doubles = this.computeOptimalFuturePitchRange(list, list2, entity, posY, d);
          d7 = doubles[0];
          d8 = doubles[1];
          doubles2 = new double[]{Math.min(d7, d8), Math.max(d7, d8)};
          double[] pitchRange = HitboxAngleUtil.getPitchRange(
-            player2.m_53162711(1.0F), EntityBoundsUtil.getEntityBoundingBoxAt(entity, entity.getInterpolatedPos(1.0F), true)
+            player2.getEyePosition(1.0F), EntityBoundsUtil.getEntityBoundingBoxAt(entity, entity.getInterpolatedPos(1.0F), true)
          );
-         doubles2[0] = C_45510667.m_07556073(doubles2[0], pitchRange[0], pitchRange[1]);
-         doubles2[1] = C_45510667.m_07556073(doubles2[1], pitchRange[0], pitchRange[1]);
-         this.latestClampedNoobPitch = C_45510667.m_07556073(d, doubles2[0], doubles2[1]);
+         doubles2[0] = MathHelper.clamp(doubles2[0], pitchRange[0], pitchRange[1]);
+         doubles2[1] = MathHelper.clamp(doubles2[1], pitchRange[0], pitchRange[1]);
+         this.latestClampedNoobPitch = MathHelper.clamp(d, doubles2[0], doubles2[1]);
       }
 
       futurePitchCache2 = this.noobPitchCache;
@@ -331,12 +329,12 @@ public class UNoise3PointSelector {
       futurePitchCache2.update(latestClampedNoobPitch2);
    }
 
-   private static TuplePair findLargestHittableRectangle(ArrayList<List> list) {
+   private static TuplePair findLargestHittableRectangle(ArrayList list) {
       if (list != null && !list.isEmpty()) {
          int size = list.size();
          int n = 0;
 
-         for (List list2 : list) {
+         for (List list2 : (Iterable<List>)(Iterable)list) {
             if (list2 != null) {
                n = Math.max(n, list2.size());
             }
@@ -344,47 +342,47 @@ public class UNoise3PointSelector {
 
          if (n == 0) {
             return null;
-         } else {
-            int[] ints = new int[size];
-            UNoise3HitboxGridRect uNoise3HitboxGridRect = null;
-            int n2 = 0;
+         }
 
-            for (int i = 0; i < n; i++) {
-               for (int j = 0; j < size; j++) {
-                  List list3 = (List)list.get(j);
-                  ints[j] = list3 != null && list3.size() > i && list3.get(i) != null ? ints[j] + 1 : 0;
-               }
+         int[] ints = new int[size];
+         UNoise3HitboxGridRect uNoise3HitboxGridRect = null;
+         int n2 = 0;
 
-               ArrayDeque<Integer> arrayDeque = new ArrayDeque<>();
-
-               for (int k = 0; k <= size; k++) {
-                  int n3 = k == size ? 0 : ints[k];
-
-                  while (!arrayDeque.isEmpty() && n3 < ints[arrayDeque.peek()]) {
-                     int n4 = ints[arrayDeque.pop()];
-                     int n5 = k - 1;
-                     int n6 = arrayDeque.isEmpty() ? 0 : arrayDeque.peek() + 1;
-                     int n7 = n4 * (n5 - n6 + 1);
-                     if (n7 > n2) {
-                        n2 = n7;
-                        uNoise3HitboxGridRect = new UNoise3HitboxGridRect(n6, n5, i - n4 + 1, i);
-                     }
-                  }
-
-                  if (k < size) {
-                     arrayDeque.push(k);
-                  }
-               }
+         for (int i = 0; i < n; i++) {
+            for (int j = 0; j < size; j++) {
+               List list3 = (List)list.get(j);
+               ints[j] = list3 != null && list3.size() > i && list3.get(i) != null ? ints[j] + 1 : 0;
             }
 
-            if (uNoise3HitboxGridRect == null) {
-               return null;
-            } else {
-               Vec2d vec2d = (Vec2d)((ArrayList)list.get(uNoise3HitboxGridRect.minCol)).get(uNoise3HitboxGridRect.minRow);
-               Vec2d vec2d2 = (Vec2d)((ArrayList)list.get(uNoise3HitboxGridRect.maxCol)).get(uNoise3HitboxGridRect.maxRow);
-               return new TuplePair(vec2d, vec2d2);
+            ArrayDeque<Integer> arrayDeque = new ArrayDeque<>();
+
+            for (int k = 0; k <= size; k++) {
+               int n3 = k == size ? 0 : ints[k];
+
+               while (!arrayDeque.isEmpty() && n3 < ints[arrayDeque.peek()]) {
+                  int n4 = ints[arrayDeque.pop()];
+                  int n5 = k - 1;
+                  int n6 = arrayDeque.isEmpty() ? 0 : arrayDeque.peek() + 1;
+                  int n7 = n4 * (n5 - n6 + 1);
+                  if (n7 > n2) {
+                     n2 = n7;
+                     uNoise3HitboxGridRect = new UNoise3HitboxGridRect(n6, n5, i - n4 + 1, i);
+                  }
+               }
+
+               if (k < size) {
+                  arrayDeque.push(k);
+               }
             }
          }
+
+         if (uNoise3HitboxGridRect == null) {
+            return null;
+         }
+
+         Vec2d vec2d = (Vec2d)((ArrayList)list.get(uNoise3HitboxGridRect.minCol)).get(uNoise3HitboxGridRect.minRow);
+         Vec2d vec2d2 = (Vec2d)((ArrayList)list.get(uNoise3HitboxGridRect.maxCol)).get(uNoise3HitboxGridRect.maxRow);
+         return new TuplePair(vec2d, vec2d2);
       } else {
          return null;
       }
@@ -440,10 +438,10 @@ public class UNoise3PointSelector {
       }
    }
 
-   private double[] findNearestUnobstructedAngle(C_57778754 player2, C_74425583 entity, float f, float f2) {
-      double collisionBorderSize = entity.m_27118460();
-      C_94584382 positionEyes = player2.m_53162711(1.0F);
-      C_82690114 box = entity.m_41837471().m_76425512(collisionBorderSize, collisionBorderSize, collisionBorderSize);
+   private double[] findNearestUnobstructedAngle(LocalClientPlayerEntity player2, LivingEntity entity, float f, float f2) {
+      double collisionBorderSize = entity.getPickRadius();
+      Vec3d positionEyes = player2.getEyePosition(1.0F);
+      Box box = entity.getShape().grown(collisionBorderSize, collisionBorderSize, collisionBorderSize);
       double[] yawRange = HitboxAngleUtil.getYawRange(positionEyes, box);
       double[] pitchRange = HitboxAngleUtil.getPitchRange(positionEyes, box);
       double normalizedYawPosition = HitboxAngleUtil.getNormalizedYawPosition(yawRange[0], yawRange[1], f);
@@ -452,8 +450,8 @@ public class UNoise3PointSelector {
       double d3 = normalizedYawPosition;
       double d4 = d2;
       double d5 = 0.02;
-      float rotationYaw = player2.f_80130373;
-      float rotationPitch = player2.f_03549461;
+      float rotationYaw = player2.yaw;
+      float rotationPitch = player2.pitch;
       Rotation rotation = new Rotation();
 
       for (int i = 0; i <= 50; i++) {
@@ -614,11 +612,11 @@ public class UNoise3PointSelector {
       this.uNoise3RandomForceTicker.initSettings(uNoise3SettingContext2.withParentGroup(settingGroup5), settingGroup5, () -> true);
       this.globalSilenceController = new RotationSilenceController(uNoise3SettingContext2, true);
 
-      for (UNoise3AimMode uNoise3AimMode : this.verticalAimModes) {
+      for (UNoise3AimMode uNoise3AimMode : (Iterable<UNoise3AimMode>)(Iterable)this.verticalAimModes) {
          uNoise3AimMode.setVertical(true);
       }
 
-      for (UNoise3AimMode uNoise3AimMode2 : this.verticalPredictedAimModes) {
+      for (UNoise3AimMode uNoise3AimMode2 : (Iterable<UNoise3AimMode>)(Iterable)this.verticalPredictedAimModes) {
          uNoise3AimMode2.setVertical(true);
       }
 
@@ -633,12 +631,12 @@ public class UNoise3PointSelector {
 
    public Vec2d selectTargetAngles(
       UNoise3PredictionScheduler scheduler,
-      C_57778754 player2,
-      C_74425583 entity,
-      C_94584382 vec,
-      C_94584382 vec2,
-      C_94584382 vec3,
-      C_94584382 vec4,
+      LocalClientPlayerEntity player2,
+      LivingEntity entity,
+      Vec3d vec,
+      Vec3d vec2,
+      Vec3d vec3,
+      Vec3d vec4,
       double d,
       double d2,
       double d3,
@@ -662,12 +660,12 @@ public class UNoise3PointSelector {
       UNoise3AimContext uNoise3AimContext = new UNoise3AimContext();
       uNoise3AimContext.player = player2;
       uNoise3AimContext.target = entity;
-      C_94584382 vec5;
-      uNoise3AimContext.playerEyePos = vec5 = player2.m_53162711(1.0F);
-      C_94584382 vec6;
+      Vec3d vec5;
+      uNoise3AimContext.playerEyePos = vec5 = player2.getEyePosition(1.0F);
+      Vec3d vec6;
       uNoise3AimContext.targetPos = vec6 = entity.getInterpolatedPos(1.0F);
-      C_94584382 vec7;
-      C_82690114 box;
+      Vec3d vec7;
+      Box box;
       uNoise3AimContext.closestTargetPoint = vec7 = RotationUtil.clampPointToBox(
          uNoise3AimContext.playerEyePos, box = EntityBoundsUtil.getEntityBoundingBoxAt(entity, vec6, true)
       );
@@ -694,6 +692,7 @@ public class UNoise3PointSelector {
          flag4 = true;
       }
 
+      boolean flag11 = flag4;
       if (!this.hasAnySurfaceRestriction(this.horizontalPredictedAimModes)) {
          if (!this.hasAnySurfaceRestriction(this.verticalPredictedAimModes)) {
             flag4 = false;
@@ -704,19 +703,20 @@ public class UNoise3PointSelector {
          flag4 = true;
       }
 
-      C_94584382 vec8 = vec3.m_88858529(0.0, Minecraft.m_20213497().f_28396371.m_75246573(), 0.0);
+      boolean flag12 = flag4;
+      Vec3d vec8 = vec3.add(0.0, Minecraft.getInstance().player.getEyeHeight(), 0.0);
       ArrayList[] lists = null;
       ArrayList[] lists2 = null;
-      if (flag4) {
+      if (flag11) {
          lists = this.sampleHittableSurfaceGrid(vec5, entity, box, 3.0);
       }
 
-      if (flag4) {
+      if (flag12) {
          lists2 = this.sampleHittableSurfaceGrid(vec8, entity, EntityBoundsUtil.getEntityBoundingBoxAt(entity, vec4, true), 3.0);
       }
 
       double[][] doublesArr;
-      if (flag4) {
+      if (flag11) {
          doublesArr = this.extractBoundsFromSurfaceGrid(vec5, lists[0], box, false);
       } else {
          doublesArr = this.emptyBoundsPair;
@@ -724,14 +724,15 @@ public class UNoise3PointSelector {
 
       double[][] doublesArr2 = doublesArr;
       double[][] doublesArr3;
-      if (flag4) {
+      if (flag11) {
          doublesArr3 = this.extractBoundsFromSurfaceGrid(vec5, lists[1], box, true);
       } else {
          doublesArr3 = this.emptyBoundsPair;
       }
 
+      double[][] doublesArr4 = doublesArr3;
       double[][] doublesArr5;
-      if (flag4) {
+      if (flag12) {
          doublesArr5 = this.extractBoundsFromSurfaceGrid(vec5, lists2[0], box, false);
       } else {
          doublesArr5 = this.emptyBoundsPair;
@@ -739,22 +740,23 @@ public class UNoise3PointSelector {
 
       double[][] doublesArr6 = doublesArr5;
       double[][] doublesArr7;
-      if (flag4) {
+      if (flag12) {
          doublesArr7 = this.extractBoundsFromSurfaceGrid(vec5, lists2[1], box, true);
       } else {
          doublesArr7 = this.emptyBoundsPair;
       }
 
-      if (doublesArr == null) {
-         doublesArr2 = doublesArr3;
+      double[][] doublesArr8 = doublesArr7;
+      if (doublesArr2 == null) {
+         doublesArr2 = doublesArr4;
       }
 
-      if (doublesArr5 == null) {
-         doublesArr6 = doublesArr7;
+      if (doublesArr6 == null) {
+         doublesArr6 = doublesArr8;
       }
 
       uNoise3AimContext.hittableAngleBounds = doublesArr2[0];
-      uNoise3AimContext.unoccludedAngleBounds = doublesArr3[0];
+      uNoise3AimContext.unoccludedAngleBounds = doublesArr4[0];
       double naN = Double.NaN;
       if (d5 > 3.1 && this.uNoise3constantbbsizeoor.getValue()) {
          naN = this.uNoise3constantbbsizeoorv.getValue(true) / 2.0;
@@ -766,7 +768,7 @@ public class UNoise3PointSelector {
          double d12 = 0.5;
          double d13 = HitboxAngleUtil.lerpRange(uNoise3AimContext.expandedAngleBounds, d12);
          uNoise3AimContext.expandedAngleBounds = uNoise3AimContext.exactAngleBounds = HitboxAngleUtil.normalizeYawInterval(
-            C_45510667.m_26112402(d13 - naN), C_45510667.m_26112402(d13 + naN)
+            MathHelper.wrapDegrees(d13 - naN), MathHelper.wrapDegrees(d13 + naN)
          );
       }
 
@@ -791,24 +793,24 @@ public class UNoise3PointSelector {
       ArrayList list12 = this.evaluateAimModeGroup(
          uNoise3AimContext, horizontalAimModes3, d16, false, this.horizontalSilenceController.shouldKeepTicking(flag2)
       );
-      uNoise3AimContext.playerEyePos = vec.m_88858529(0.0, player2.m_75246573(), 0.0);
+      uNoise3AimContext.playerEyePos = vec.add(0.0, player2.getEyeHeight(), 0.0);
       uNoise3AimContext.targetPos = vec2;
-      C_94584382 playerEyePos2 = uNoise3AimContext.playerEyePos;
+      Vec3d playerEyePos2 = uNoise3AimContext.playerEyePos;
       uNoise3AimContext.closestTargetPoint = RotationUtil.clampPointToBox(
          playerEyePos2, uNoise3AimContext.targetBoundingBox = EntityBoundsUtil.getEntityBoundingBoxAt(entity, vec2, true)
       );
-      C_82690114 targetBoundingBox = uNoise3AimContext.targetBoundingBox;
+      Box targetBoundingBox = uNoise3AimContext.targetBoundingBox;
       uNoise3AimContext.expandedAngleBounds = HitboxAngleUtil.getYawRange(uNoise3AimContext.playerEyePos, targetBoundingBox);
       playerEyePos2 = uNoise3AimContext.playerEyePos;
       uNoise3AimContext.exactAngleBounds = HitboxAngleUtil.getYawRange(playerEyePos2, EntityBoundsUtil.getEntityBoundingBoxAt(entity, vec2, false));
       uNoise3AimContext.silencedGoalAngle = this.unsilencedPredYaw;
       uNoise3AimContext.hittableAngleBounds = doublesArr6[0];
-      uNoise3AimContext.unoccludedAngleBounds = doublesArr7[0];
+      uNoise3AimContext.unoccludedAngleBounds = doublesArr8[0];
       if (Double.isFinite(naN)) {
          double d17 = 0.5;
          double d18 = HitboxAngleUtil.lerpRange(uNoise3AimContext.expandedAngleBounds, d17);
          uNoise3AimContext.expandedAngleBounds = uNoise3AimContext.exactAngleBounds = HitboxAngleUtil.normalizeYawInterval(
-            C_45510667.m_26112402(d18 - naN), C_45510667.m_26112402(d18 + naN)
+            MathHelper.wrapDegrees(d18 - naN), MathHelper.wrapDegrees(d18 + naN)
          );
       }
 
@@ -845,7 +847,7 @@ public class UNoise3PointSelector {
       uNoise3AimContext.silencedGoalAngle = this.unsilencedPitch;
       uNoise3AimContext.vertical = true;
       uNoise3AimContext.hittableAngleBounds = doublesArr2[1];
-      uNoise3AimContext.unoccludedAngleBounds = doublesArr3[1];
+      uNoise3AimContext.unoccludedAngleBounds = doublesArr4[1];
       double naN2 = Double.NaN;
       if (d5 > 3.1 && this.uNoise3constantvbbsizeoor.getValue()) {
          naN2 = this.uNoise3constantvbbsizeoorv.getValue(true) / 2.0;
@@ -878,18 +880,18 @@ public class UNoise3PointSelector {
 
       horizontalAimModes3 = this.verticalAimModes;
       ArrayList list16 = this.evaluateAimModeGroup(uNoise3AimContext, horizontalAimModes3, d24, true, this.verticalSilenceController.shouldKeepTicking(flag2));
-      uNoise3AimContext.playerEyePos = vec3.m_88858529(0.0, player2.m_75246573(), 0.0);
+      uNoise3AimContext.playerEyePos = vec3.add(0.0, player2.getEyeHeight(), 0.0);
       uNoise3AimContext.targetPos = vec4;
       playerEyePos2 = uNoise3AimContext.playerEyePos;
       uNoise3AimContext.closestTargetPoint = RotationUtil.clampPointToBox(
          playerEyePos2, uNoise3AimContext.targetBoundingBox = EntityBoundsUtil.getEntityBoundingBoxAt(entity, vec4, true)
       );
-      C_82690114 targetBoundingBox2 = uNoise3AimContext.targetBoundingBox;
+      Box targetBoundingBox2 = uNoise3AimContext.targetBoundingBox;
       uNoise3AimContext.expandedAngleBounds = HitboxAngleUtil.getPitchRange(uNoise3AimContext.playerEyePos, targetBoundingBox2);
       uNoise3AimContext.exactAngleBounds = HitboxAngleUtil.getPitchRange(vec5, EntityBoundsUtil.getEntityBoundingBoxAt(entity, vec4, false));
       uNoise3AimContext.silencedGoalAngle = this.unsilencedPredPitch;
       uNoise3AimContext.hittableAngleBounds = doublesArr6[1];
-      uNoise3AimContext.unoccludedAngleBounds = doublesArr7[1];
+      uNoise3AimContext.unoccludedAngleBounds = doublesArr8[1];
       if (Double.isFinite(naN2)) {
          double d25 = 0.5;
          double d26 = HitboxAngleUtil.lerpRange(uNoise3AimContext.expandedAngleBounds, d25);
@@ -917,10 +919,10 @@ public class UNoise3PointSelector {
       ArrayList list18 = this.evaluateAimModeGroup(
          uNoise3AimContext, horizontalAimModes3, d27, true, this.verticalPredSilenceController.shouldKeepTicking(flag2)
       );
-      double d28 = C_45510667.m_26112402(computeWeightedAngleAverage(list12, list14, true));
+      double d28 = MathHelper.wrapDegrees(computeWeightedAngleAverage(list12, list14, true));
       double d29 = computeWeightedAngleAverage(list16, list18, false);
       if (list12.isEmpty() && list14.isEmpty()) {
-         d28 = C_45510667.m_26112402(d3);
+         d28 = MathHelper.wrapDegrees(d3);
       }
 
       if (list16.isEmpty() && list18.isEmpty()) {
@@ -943,8 +945,8 @@ public class UNoise3PointSelector {
 
       this.uNoise3HorizontalOffset.stepLayers();
       this.uNoise3VerticalOffset.stepLayers();
-      double d30 = C_45510667.m_26112402(d28 + this.uNoise3HorizontalOffset.sample());
-      double d31 = C_45510667.m_07556073(d29 + this.uNoise3VerticalOffset.sample(), -90.0, 90.0);
+      double d30 = MathHelper.wrapDegrees(d28 + this.uNoise3HorizontalOffset.sample());
+      double d31 = MathHelper.clamp(d29 + this.uNoise3VerticalOffset.sample(), -90.0, 90.0);
       this.lastOutputYaw = d30;
       this.lastOutputPitch = d31;
       if (d16 == 0.0) {
@@ -966,41 +968,41 @@ public class UNoise3PointSelector {
       return new Vec2d(d30, d31);
    }
 
-   private boolean canRaytraceHitTarget(C_74425583 entity, float f, float f2) {
-      C_24654288 hit = RayTraceUtil.rayTraceDefaultReach(1.0F, f, f2);
-      return hit != null && hit.f_38514196 == entity;
+   private boolean canRaytraceHitTarget(LivingEntity entity, float f, float f2) {
+      HitResult hit = RayTraceUtil.rayTraceDefaultReach(1.0F, f, f2);
+      return hit != null && hit.entity == entity;
    }
 
    private double sampleNoobDelay() {
       return this.noobDelaySetting.nextValue(true);
    }
 
-   private double[][] extractBoundsFromSurfaceGrid(C_94584382 vec, ArrayList list, C_82690114 box, boolean flag) {
+   private double[][] extractBoundsFromSurfaceGrid(Vec3d vec, ArrayList list, Box box, boolean flag) {
       TuplePair tuplePair = findLargestHittableRectangle(list);
       double[] yawRange = HitboxAngleUtil.getYawRange(vec, box);
       double[] pitchRange = HitboxAngleUtil.getPitchRange(vec, box);
       if (tuplePair == null) {
          return flag ? new double[][]{yawRange, pitchRange} : (double[][])null;
-      } else {
-         Vec2d first = (Vec2d)tuplePair.getFirst();
-         Vec2d second = (Vec2d)tuplePair.getSecond();
-         double[][] doublesArr = new double[][]{
-            HitboxAngleUtil.normalizeYawInterval(
-               C_45510667.m_26112402(HitboxAngleUtil.lerpRange(yawRange, first.x)), C_45510667.m_26112402(HitboxAngleUtil.lerpRange(yawRange, second.x))
-            ),
-            null
-         };
-         double[] doubles = new double[]{HitboxAngleUtil.lerpRange(pitchRange, first.y), HitboxAngleUtil.lerpRange(pitchRange, second.y)};
-         doublesArr[1] = HitboxAngleUtil.findMinMaxWithIndices(doubles);
-         return doublesArr;
       }
+
+      Vec2d first = (Vec2d)tuplePair.getFirst();
+      Vec2d second = (Vec2d)tuplePair.getSecond();
+      double[][] doublesArr = new double[][]{
+         HitboxAngleUtil.normalizeYawInterval(
+            MathHelper.wrapDegrees(HitboxAngleUtil.lerpRange(yawRange, first.x)), MathHelper.wrapDegrees(HitboxAngleUtil.lerpRange(yawRange, second.x))
+         ),
+         null
+      };
+      double[] doubles = new double[]{HitboxAngleUtil.lerpRange(pitchRange, first.y), HitboxAngleUtil.lerpRange(pitchRange, second.y)};
+      doublesArr[1] = HitboxAngleUtil.findMinMaxWithIndices(doubles);
+      return doublesArr;
    }
 
-   private double[] avoidBlockObstruction(C_57778754 player2, C_74425583 entity, float f, float f2) {
-      C_24654288 hit = RayTraceUtil.rayTrace(1.0F, f, f2, 3.0, 3.0, 0.0, true);
-      if (hit != null && hit.f_92820457 == C_25850426.f_19478796 && hit.f_38514196 == entity) {
-         C_24654288 hit2 = RayTraceUtil.rayTraceDefaultReach(1.0F, f, f2);
-         if (hit2 != null && hit2.f_92820457 == C_25850426.f_13890456) {
+   private double[] avoidBlockObstruction(LocalClientPlayerEntity player2, LivingEntity entity, float f, float f2) {
+      HitResult hit = RayTraceUtil.rayTrace(1.0F, f, f2, 3.0, 3.0, 0.0, true);
+      if (hit != null && hit.type == Type.ENTITY && hit.entity == entity) {
+         HitResult hit2 = RayTraceUtil.rayTraceDefaultReach(1.0F, f, f2);
+         if (hit2 != null && hit2.type == Type.BLOCK) {
             return this.findNearestUnobstructedAngle(player2, entity, f, f2);
          }
       }
@@ -1016,10 +1018,10 @@ public class UNoise3PointSelector {
       return this.futureDelaySetting.nextValue(true);
    }
 
-   private ArrayList evaluateAimModeGroup(UNoise3AimContext uNoise3AimContext, ArrayList<UNoise3AimMode> list, double d, boolean flag, boolean flag2) {
+   private ArrayList evaluateAimModeGroup(UNoise3AimContext uNoise3AimContext, ArrayList list, double d, boolean flag, boolean flag2) {
       ArrayList list2 = new ArrayList();
 
-      for (UNoise3AimMode uNoise3AimMode : list) {
+      for (UNoise3AimMode uNoise3AimMode : (Iterable<UNoise3AimMode>)(Iterable)list) {
          double d2 = uNoise3AimMode.sampleWeight(uNoise3AimContext);
          if (d2 != 0.0) {
             if (d == 0.0 || flag2) {
@@ -1028,7 +1030,7 @@ public class UNoise3PointSelector {
 
             double d3 = flag
                ? uNoise3AimMode.computeTargetAngle(uNoise3AimContext)
-               : C_45510667.m_26112402(uNoise3AimMode.computeTargetAngle(uNoise3AimContext));
+               : MathHelper.wrapDegrees(uNoise3AimMode.computeTargetAngle(uNoise3AimContext));
             if (d > 0.0) {
                list2.add(new Vec2d(d3, d2 * (1.0 - d)));
                list2.add(new Vec2d(uNoise3AimContext.silencedGoalAngle, d2 * d));

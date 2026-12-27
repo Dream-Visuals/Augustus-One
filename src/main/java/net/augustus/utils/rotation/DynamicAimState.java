@@ -1,26 +1,26 @@
 package net.augustus.utils.rotation;
 
 import net.augustus.utils.math.Vec2d;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class DynamicAimState {
-   private C_94584382 targetPos;
+   private Vec3d targetPos;
    private Vec2d angularVelocity;
    private double lastYawError;
    private boolean trackingLocked = false;
-   private C_94584382 eyePos;
+   private Vec3d eyePos;
    private Vec2d previousAngularVelocity;
    private double pitch;
    private boolean inRecovery;
    private double yaw;
 
-   public DynamicAimState(C_94584382 vec, C_94584382 vec2, Vec2d vec2d, Vec2d vec2d2, double d, double d2) {
+   public DynamicAimState(Vec3d vec, Vec3d vec2, Vec2d vec2d, Vec2d vec2d2, double d, double d2) {
       this.eyePos = vec;
       this.targetPos = vec2;
       this.previousAngularVelocity = vec2d;
       this.angularVelocity = vec2d2;
-      this.yaw = C_45510667.m_26112402(d);
+      this.yaw = MathHelper.wrapDegrees(d);
       this.pitch = d2;
    }
 
@@ -37,11 +37,11 @@ public class DynamicAimState {
    }
 
    public void setAngles(double d, double d2) {
-      this.yaw = C_45510667.m_26112402(d);
+      this.yaw = MathHelper.wrapDegrees(d);
       this.pitch = d2;
    }
 
-   public C_94584382 getEyePos() {
+   public Vec3d getEyePos() {
       return this.eyePos;
    }
 
@@ -57,7 +57,7 @@ public class DynamicAimState {
       return this.trackingLocked;
    }
 
-   public C_94584382 getTargetPos() {
+   public Vec3d getTargetPos() {
       return this.targetPos;
    }
 

@@ -12,11 +12,11 @@ import net.augustus.modules.Module;
 import net.augustus.render.EmojifyRenderer;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_11134548;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityEventS2CPacket;
 
 public class Emojify extends Module implements PacketListener, AttackEntityListener, RenderEntityListener {
    public final StringValue modes = new StringValue(
@@ -48,18 +48,18 @@ public class Emojify extends Module implements PacketListener, AttackEntityListe
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_11134548) {
-         C_11134548 packet2 = (C_11134548)packet;
-         if (packet2.m_59227312() != 2) {
+      Packet packet = event.getPacket();
+      if (packet instanceof EntityEventS2CPacket) {
+         EntityEventS2CPacket packet2 = (EntityEventS2CPacket)packet;
+         if (packet2.getEvent() != 2) {
             return;
          }
 
-         if (mc.f_26407825 == null) {
+         if (mc.world == null) {
             return;
          }
 
-         C_42232651 entity = packet2.m_16748207(mc.f_26407825);
+         Entity entity = packet2.getEntity(mc.world);
          if (entity == null) {
             return;
          }
@@ -75,10 +75,10 @@ public class Emojify extends Module implements PacketListener, AttackEntityListe
 
    @Override
    public void onRenderEntity(EventRenderEntity event) {
-      C_74425583 entity = event.getEntity();
-      if (entity instanceof C_40996800) {
+      LivingEntity entity = event.getEntity();
+      if (entity instanceof PlayerEntity) {
          EmojifyRenderer renderer2 = this.renderer;
-         C_40996800 player = (C_40996800)entity;
+         PlayerEntity player = (PlayerEntity)entity;
          double x = event.getX();
          double z = event.getZ();
          renderer2.renderEmoji(player, x, event.getY(), z);

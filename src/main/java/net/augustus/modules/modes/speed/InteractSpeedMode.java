@@ -5,8 +5,8 @@ import net.augustus.events.EventMoveEntity;
 import net.augustus.events.EventMoveInput;
 import net.augustus.modules.movement.Speed;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
 
 public class InteractSpeedMode extends SpeedMode {
    public InteractSpeedMode(String str, Speed speed2) {
@@ -29,17 +29,15 @@ public class InteractSpeedMode extends SpeedMode {
    public void onEarlyTick() {
       if (MoveUtil.isMoving()) {
          for (int i = 0; i < this.speed.interactSpeed.getValue(); i++) {
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_18902094(mc.f_28396371.f_29439708.m_87969967(mc.f_28396371.f_29439708.f_13682807)));
-            mc.f_28396371
-               .f_92520382
-               .addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941, mc.f_28396371.f_47825615));
-            double posX = mc.f_28396371.f_78826675;
-            double posY = mc.f_28396371.f_31030949;
-            double posZ = mc.f_28396371.f_97691941;
-            mc.f_28396371.m_11642923();
-            mc.f_28396371.f_78826675 = posX;
-            mc.f_28396371.f_31030949 = posY;
-            mc.f_28396371.f_97691941 = posZ;
+            mc.player.networkHandler.addToSendQueueUnchecked(new PlayerUseC2SPacket(mc.player.inventory.getItem(mc.player.inventory.selectedSlot)));
+            mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y, mc.player.z, mc.player.onGround));
+            double posX = mc.player.x;
+            double posY = mc.player.y;
+            double posZ = mc.player.z;
+            mc.player.mobTick();
+            mc.player.x = posX;
+            mc.player.y = posY;
+            mc.player.z = posZ;
          }
       }
    }

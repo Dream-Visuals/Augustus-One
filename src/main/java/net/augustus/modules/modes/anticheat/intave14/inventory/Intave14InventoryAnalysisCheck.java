@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
+import net.minecraft.network.packet.Packet;
 
 public class Intave14InventoryAnalysisCheck extends ModuleMode {
    private ArrayList tickIntervals;
@@ -12,7 +12,7 @@ public class Intave14InventoryAnalysisCheck extends ModuleMode {
    private long lastTickTime;
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    public void recordTickInterval() {

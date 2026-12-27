@@ -12,9 +12,9 @@ import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.utils.ActionRateAccumulator;
 import net.augustus.utils.TickCounter;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_63638640;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.mob.monster.BlazeEntity;
+import net.minecraft.world.HitResult.Type;
 
 public class PerfectHit extends Module implements ClickListener {
    private final DoubleValue maxDelaySinceLastHit = new DoubleValue(this, "MaxDelaySinceLastHit", 300.0, 100.0, 1000.0, 0);
@@ -53,27 +53,26 @@ public class PerfectHit extends Module implements ClickListener {
       return ClientManagers.moduleManager.perfectHit.isToggled()
          && mc.isNotInGui()
          && !this.timeHelper.reached(this.maxDelaySinceLastHit.getValue())
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_19478796
-         && mc.f_81460813.f_38514196 instanceof C_74425583
-         && ((C_74425583)mc.f_81460813.f_38514196).f_51635995 <= 1;
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.ENTITY
+         && mc.crosshairTarget.entity instanceof LivingEntity
+         && ((LivingEntity)mc.crosshairTarget.entity).damagedTimer <= 1;
    }
 
    @Override
    public void onClick(EventClick event) {
-      if (mc.f_28396371 != null && !mc.f_28396371.m_14571956() && (mc.f_58088711.f_16700522.getPressTime() > 0 || event.getLeftClicks() > 0)) {
+      if (mc.player != null && !mc.player.hasItemInUse() && (mc.options.attackKey.getPressTime() > 0 || event.getLeftClicks() > 0)) {
          this.timeHelper.reset();
       }
 
       if (this.canPerfectHit()
-         && (
-            event.getLeftClicks() <= 0 && (mc.f_58088711.f_16700522.getPressTime() <= 0 || event.isIgnoreVanillaClicks())
-               || this.forcePerfectHitClicks.getValue()
-         )) {
+         && (event.getLeftClicks() <= 0 && (mc.options.attackKey.getPressTime() <= 0 || event.isIgnoreVanillaClicks()) || this.forcePerfectHitClicks.getValue())
+         )
+       {
          if (this.forcePerfectHitClicks.getValue()) {
             event.clearLeftClicks();
 
-            while (mc.f_58088711.f_16700522.m_37810647()) {
+            while (mc.options.attackKey.consumeClick()) {
             }
          }
 
@@ -106,9 +105,9 @@ public class PerfectHit extends Module implements ClickListener {
    }
 
    private boolean shouldReduceCpsForTarget() {
-      if (this.reduceCPSIfYouCanNotHitATarget.getValue() && mc.f_81460813 != null && mc.f_81460813.f_38514196 instanceof C_63638640) {
-         C_74425583 entityHit = (C_74425583)mc.f_81460813.f_38514196;
-         return entityHit.f_51635995 == 0
+      if (this.reduceCPSIfYouCanNotHitATarget.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.entity instanceof BlazeEntity) {
+         LivingEntity entityHit = (LivingEntity)mc.crosshairTarget.entity;
+         return entityHit.damagedTimer == 0
             && System.currentTimeMillis() - entityHit.lastDamageAttackTime > 75L
             && System.currentTimeMillis() - entityHit.lastDamageAttackTime < 225L;
       } else {
@@ -119,15 +118,15 @@ public class PerfectHit extends Module implements ClickListener {
    private int adjustClickCount(int n) {
       if (!this.shouldReduceCpsForTarget()) {
          return n;
-      } else {
-         if (ClientManagers.moduleManager.debug.devToggleF != null
-            && ClientManagers.moduleManager.debug.devToggleF.getValue()
-            && ClientManagers.moduleManager.debug.isToggled()) {
-            String str = "Reduce hits";
-            ClientManagers.moduleManager.debug.sendChatMessage(str);
-         }
-
-         return 0;
       }
+
+      if (ClientManagers.moduleManager.debug.devToggleF != null
+         && ClientManagers.moduleManager.debug.devToggleF.getValue()
+         && ClientManagers.moduleManager.debug.isToggled()) {
+         String str = "Reduce hits";
+         ClientManagers.moduleManager.debug.sendChatMessage(str);
+      }
+
+      return 0;
    }
 }

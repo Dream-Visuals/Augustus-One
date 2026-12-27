@@ -5,7 +5,7 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.TargetSelectionSettings;
 import net.augustus.utils.combat.TargetFilterPresets;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class AntiInvisibles extends Module {
    private final TargetSelectionSettings entities = new TargetSelectionSettings(this, TargetFilterPresets.createRenderFilter())
@@ -27,7 +27,7 @@ public class AntiInvisibles extends Module {
    public void updateEventSubscriptions() {
    }
 
-   public boolean shouldRevealEntity(C_42232651 entity) {
+   public boolean shouldRevealEntity(Entity entity) {
       return this.entities.getTargetFilter().matches(entity);
    }
 }

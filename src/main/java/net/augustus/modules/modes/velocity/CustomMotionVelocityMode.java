@@ -9,8 +9,8 @@ import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_27971442;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
 
 public class CustomMotionVelocityMode extends VelocityMode implements PacketListener, MoveEntityListener {
    public final DoubleValue xzMotionInAir = new DoubleValue(this.parentModule, "XZMotionInAir", 0.2, 0.0, 1.0, 4, this.modeSetting)
@@ -43,8 +43,8 @@ public class CustomMotionVelocityMode extends VelocityMode implements PacketList
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_27971442 && this.canApplyVelocity() && ((C_27971442)packet).m_74342766() == mc.f_28396371.m_27036738()) {
+      Packet packet = event.getPacket();
+      if (packet instanceof EntityVelocityS2CPacket && this.canApplyVelocity() && ((EntityVelocityS2CPacket)packet).getId() == mc.player.getNetworkId()) {
          this.pendingVelocity = true;
       }
    }
@@ -54,7 +54,7 @@ public class CustomMotionVelocityMode extends VelocityMode implements PacketList
       if (this.pendingVelocity) {
          this.pendingVelocity = false;
          double direction = MoveUtil.getDirection();
-         double d = mc.f_28396371.f_47825615 ? this.xzMotionOnGround.getValue() : this.xzMotionInAir.getValue();
+         double d = mc.player.onGround ? this.xzMotionOnGround.getValue() : this.xzMotionInAir.getValue();
          event.setX(-(Math.sin(direction) * d));
          event.setZ(Math.cos(direction) * d);
       }

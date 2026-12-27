@@ -5,7 +5,7 @@ import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.fun.SkinDerp;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_88812351;
+import net.minecraft.client.render.model.PlayerModelPart;
 
 public class NormalSkinDerpMode extends SkinDerpMode implements TickListener {
    private final TimeHelper timeHelper = new TimeHelper();
@@ -33,11 +33,11 @@ public class NormalSkinDerpMode extends SkinDerpMode implements TickListener {
 
    @Override
    public void onPreTick() {
-      if (mc.f_28396371 != null && mc.f_26407825 != null && this.timeHelper.reached(this.getDelayMs())) {
+      if (mc.player != null && mc.world != null && this.timeHelper.reached(this.getDelayMs())) {
          this.timeHelper.reset();
          this.partsVisible = !this.partsVisible;
 
-         for (C_88812351 enumPlayerModelParts : this.getModelParts()) {
+         for (PlayerModelPart enumPlayerModelParts : this.getModelParts()) {
             if (this.isPartEnabled(enumPlayerModelParts)) {
                this.setModelPartEnabled(enumPlayerModelParts, this.partsVisible);
             }

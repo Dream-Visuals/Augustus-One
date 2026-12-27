@@ -13,10 +13,10 @@ public class MessageTypeEntryList extends ArrayList {
    public MessageTypeEntryList(GuiMessageTypeList guiMessageTypeList) {
       this.parentList = guiMessageTypeList;
 
-      for (Entry entry : (Iterable<Entry>)WDLMessages.getTypes().asMap().entrySet()) {
+      for (Entry entry : (Iterable<Entry>)(Iterable)WDLMessages.getTypes().asMap().entrySet()) {
          this.add(new GuiWDLMessagesCategoryEntry(this.parentList, (MessageTypeCategory)entry.getKey()));
 
-         for (IWDLMessageType wdlMessageType : (Collection<IWDLMessageType>)entry.getValue()) {
+         for (IWDLMessageType wdlMessageType : (Iterable<IWDLMessageType>)(Iterable)(Collection)entry.getValue()) {
             this.add(new GuiWDLMessagesTypeEntry(this.parentList, wdlMessageType, (MessageTypeCategory)entry.getKey()));
          }
       }

@@ -1,17 +1,13 @@
 package fr.augustusfabric.mixin.hook;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.augustus.ClientManagers;
 import net.augustus.events.NightVisionPhase;
 import net.augustus.events.RenderPassType;
 import net.augustus.events.listeners.NightVisionListener;
 import net.augustus.events.listeners.RenderListener;
-import net.minecraft.unmapped.C_03140863;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.platform.GlStateManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,75 +15,57 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(C_03140863.class)
+/**
+ * GameRenderer : rendu 3D d'Augustus, et ses ajouts à la secousse de dégâts et à la vision nocturne,
+ * par injections (ces méthodes restent vanilla pour Argentum/Polydium).
+ */
+@Mixin(GameRenderer.class)
 public abstract class GameRendererHookMixin {
-   @Unique
-   private boolean augustus$forcedNightVision;
+	@Inject(method = "render(IFJ)V", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiler/Profiler;swap(Ljava/lang/String;)V", args = "ldc=hand"))
+	private void augustus$render3d(int pass, float tickDelta, long limit, CallbackInfo ci) {
+		GlStateManager.enableBlend();
+		RenderListener.postRender(tickDelta, null, RenderPassType.RENDER3D);
+		GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+	}
 
-   @Inject(
-      method = "m_63866511(IFJ)V",
-      at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/unmapped/C_27154081;m_00042816(Ljava/lang/String;)V", args = "ldc=hand")
-   )
-   private void augustus$render3d(int pass, float tickDelta, long limit, CallbackInfo ci) {
-      C_37925375.m_94088189();
-      RenderListener.postRender(tickDelta, null, RenderPassType.RENDER3D);
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-   }
+	// ---- CustomHurtCam ----
+	/** Rotation de mort : supprimée si le module le demande. */
+	@ModifyArg(method = "applyHurtCam", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;rotatef(FFFF)V", ordinal = 0), index = 0, require = 0)
+	private float augustus$deathCam(float angle) {
+		try {
+			if (ClientManagers.moduleManager.customHurtCam.shouldRemoveHurtCamAtDeath()) return 0.0F;
+		} catch (Throwable ignored) {
+		}
+		return angle;
+	}
 
-   @ModifyArg(
-      method = "m_51533744",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_37925375;m_51248307(FFFF)V", ordinal = 0),
-      index = 0,
-      require = 0
-   )
-   private float augustus$deathCam(float angle) {
-      try {
-         if (ClientManagers.moduleManager.customHurtCam.shouldRemoveHurtCamAtDeath()) {
-            return 0.0F;
-         }
-      } catch (Throwable e) {
-      }
+	/** Secousse de dégâts : force réglable (vanilla = 14). */
+	@ModifyArg(method = "applyHurtCam", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/platform/GlStateManager;rotatef(FFFF)V", ordinal = 2), index = 0, require = 0)
+	private float augustus$hurtCam(float angle) {
+		try {
+			return angle / 14.0F * ClientManagers.moduleManager.customHurtCam.getHurtCamStrength();
+		} catch (Throwable ignored) {
+			return angle;
+		}
+	}
 
-      return angle;
-   }
+	// ---- vision nocturne (FullBright mode NightVision) ----
+	@Unique private boolean augustus$forcedNightVision;
 
-   @ModifyArg(
-      method = "m_51533744",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_37925375;m_51248307(FFFF)V", ordinal = 2),
-      index = 0,
-      require = 0
-   )
-   private float augustus$hurtCam(float angle) {
-      try {
-         return angle / 14.0F * ClientManagers.moduleManager.customHurtCam.getHurtCamStrength();
-      } catch (Throwable e) {
-         return angle;
-      }
-   }
+	@ModifyExpressionValue(method = "updateLightMap", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/entity/living/player/LocalClientPlayerEntity;hasStatusEffect(Lnet/minecraft/entity/living/effect/StatusEffect;)Z"), require = 0)
+	private boolean augustus$nightVision(boolean has) {
+		try {
+			this.augustus$forcedNightVision = NightVisionListener.onNightVision(false, NightVisionPhase.NIGHT_VISION).isEnabled();
+		} catch (Throwable t) {
+			this.augustus$forcedNightVision = false;
+		}
+		return has || this.augustus$forcedNightVision;
+	}
 
-   @ModifyExpressionValue(
-      method = "m_71540342",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_57778754;m_27258118(Lnet/minecraft/unmapped/C_26934808;)Z"),
-      require = 0
-   )
-   private boolean augustus$nightVision(boolean has) {
-      try {
-         this.augustus$forcedNightVision = NightVisionListener.onNightVision(false, NightVisionPhase.NIGHT_VISION).isEnabled();
-      } catch (Throwable e) {
-         this.augustus$forcedNightVision = false;
-      }
-
-      return has || this.augustus$forcedNightVision;
-   }
-
-   @WrapOperation(
-      method = "m_71540342",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/unmapped/C_03140863;m_36341285(Lnet/minecraft/unmapped/C_74425583;F)F"),
-      require = 0
-   )
-   private float augustus$nightVisionScale(C_03140863 self, C_74425583 entity, float tickDelta, Operation<Float> original) {
-      return !this.augustus$forcedNightVision && entity.m_71815087(C_26934808.f_03016022) != null
-         ? (Float)original.call(new Object[]{self, entity, tickDelta})
-         : 1.0F;
-   }
+	/** Vision nocturne forcée : pas d'appel à getNightVisionScale (pas d'effet réel → getEffectInstance null → NPE). */
+	@com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "updateLightMap", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;getNightVisionScale(Lnet/minecraft/entity/living/LivingEntity;F)F"), require = 0)
+	private float augustus$nightVisionScale(GameRenderer self, net.minecraft.entity.living.LivingEntity entity, float tickDelta, com.llamalad7.mixinextras.injector.wrapoperation.Operation<Float> original) {
+		if (this.augustus$forcedNightVision || entity.getEffectInstance(net.minecraft.entity.living.effect.StatusEffect.NIGHTVISION) == null) return 1.0F;
+		return original.call(self, entity, tickDelta);
+	}
 }

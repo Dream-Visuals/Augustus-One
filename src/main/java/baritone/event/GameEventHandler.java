@@ -25,9 +25,9 @@ import baritone.utils.BlockStateInterface;
 import baritone.utils.ChunkPos;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.unmapped.C_14917579;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_64041439;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.WorldChunk;
 
 public final class GameEventHandler implements IEventBus, Helper {
    private final Baritone baritone;
@@ -62,12 +62,12 @@ public final class GameEventHandler implements IEventBus, Helper {
          && blockChangeEvent.getBlocks()
             .stream()
             .map(obj -> ((Pair)obj).getSecond())
-            .map(obj2 -> ((C_15815210)obj2).m_41958956())
+            .map(obj2 -> ((BlockState)obj2).getBlock())
             .anyMatch(CachedChunk.BLOCKS_TO_KEEP_TRACK_OF::contains)) {
          this.baritone.getWorldProvider2().ifWorldLoaded(obj3 -> {
-            C_64041439 world = this.baritone.getPlayerContext().world();
+            World world = this.baritone.getPlayerContext().world();
             ChunkPos chunkPos = blockChangeEvent.getChunkPos();
-            ((IWorldData)obj3).getCachedWorld().queueForPacking(world.m_27928573(chunkPos.x, chunkPos.z));
+            ((IWorldData)obj3).getCachedWorld().queueForPacking(world.getChunkAt(chunkPos.x, chunkPos.z));
          });
       }
 
@@ -102,11 +102,11 @@ public final class GameEventHandler implements IEventBus, Helper {
    public void onChunkEvent(ChunkEvent chunkEvent) {
       EventState state = chunkEvent.getState();
       ChunkEvent.Type type = chunkEvent.getType();
-      C_64041439 world = this.baritone.getPlayerContext().world();
-      boolean flag = state == EventState.PRE && type == ChunkEvent.Type.UNLOAD && world.m_42764957().m_25376265(chunkEvent.getX(), chunkEvent.getZ());
+      World world = this.baritone.getPlayerContext().world();
+      boolean flag = state == EventState.PRE && type == ChunkEvent.Type.UNLOAD && world.getChunkSource().hasChunk(chunkEvent.getX(), chunkEvent.getZ());
       if (chunkEvent.isPostPopulate() || flag) {
          this.baritone.getWorldProvider2().ifWorldLoaded(obj -> {
-            C_14917579 chunkFromChunkCoords = world.m_27928573(chunkEvent.getX(), chunkEvent.getZ());
+            WorldChunk chunkFromChunkCoords = world.getChunkAt(chunkEvent.getX(), chunkEvent.getZ());
             ((IWorldData)obj).getCachedWorld().queueForPacking(chunkFromChunkCoords);
          });
       }

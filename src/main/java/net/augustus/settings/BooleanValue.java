@@ -8,7 +8,7 @@ import net.augustus.font.FontManager;
 import net.augustus.modules.Module;
 import net.augustus.render.RenderUtil;
 import net.augustus.settings.property.BooleanProperty;
-import net.minecraft.unmapped.C_37925375;
+import net.minecraft.client.render.platform.GlStateManager;
 
 public class BooleanValue extends Setting {
    private static final int FALSE_LABEL_WIDTH = 40;
@@ -42,8 +42,8 @@ public class BooleanValue extends Setting {
          customFontUtil.drawString(str, d, n4, colorInt);
          String str2 = String.valueOf(this.getValue());
          float f = this.getValue() ? 32.0F : 40.0F;
-         C_37925375.m_94088189();
-         C_37925375.m_55656894(770, 771, 1, 771);
+         GlStateManager.enableBlend();
+         GlStateManager.blendFuncSeparate(770, 771, 1, 771);
          d = n3 + this.labelWidth;
          double d4 = n4;
          int n7;

@@ -12,5 +12,5 @@ public interface BlockOverlayListener {
       return BLOCK_OVERLAY_EVENT;
    }
 
-   void onBlockOverlay(EventBlockOverlay eventBlockOverlay);
+   void onBlockOverlay(EventBlockOverlay var1);
 }

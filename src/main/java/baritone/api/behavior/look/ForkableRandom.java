@@ -48,6 +48,6 @@ public final class ForkableRandom {
    }
 
    public double nextDouble() {
-      return (float)(this.next() >>> 11) * 1.110223E-16F;
+      return (this.next() >>> 11) * 1.110223E-16F;
    }
 }

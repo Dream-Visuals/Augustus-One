@@ -35,12 +35,14 @@ public class Timer extends Module implements MotionListener, LoadWorldListener, 
       this.timerAfterVelocityVal = timerAfterVelocityValSetting.visibleWhen(() -> booleanValue.getValue());
       this.timerAfterFallDamage = new BooleanValue(this, "TimerAfterFallDamage", false);
       DoubleValue timerAfterFallDamageVal2 = new DoubleValue(this, "TimerAfterFallDamageVal", 1.0, 0.1, 10.0, 2);
-      final BooleanValue timerAfterFallDamage2 = this.timerAfterFallDamage;
-      this.timerAfterFallDamageVal = timerAfterFallDamageVal2.visibleWhen(() -> timerAfterFallDamage2.getValue());
+      timerAfterVelocity2 = this.timerAfterFallDamage;
+      BooleanValue booleanValue2 = timerAfterVelocity2;
+      this.timerAfterFallDamageVal = timerAfterFallDamageVal2.visibleWhen(() -> booleanValue2.getValue());
       this.timerAtBlink = new BooleanValue(this, "TimerAtBlink", false);
       DoubleValue timerAtBlinkValSetting = new DoubleValue(this, "TimerAtBlinkVal", 1.0, 0.1, 10.0, 2);
-      final BooleanValue timerAtBlink2 = this.timerAtBlink;
-      this.timerAtBlinkVal = timerAtBlinkValSetting.visibleWhen(() -> timerAtBlink2.getValue());
+      timerAfterVelocity2 = this.timerAtBlink;
+      BooleanValue booleanValue3 = timerAfterVelocity2;
+      this.timerAtBlinkVal = timerAtBlinkValSetting.visibleWhen(() -> booleanValue3.getValue());
       this.timeHelper = new TimeHelper();
       this.lastHurtWasFallDamage = false;
       this.packetDelayed = false;
@@ -52,7 +54,7 @@ public class Timer extends Module implements MotionListener, LoadWorldListener, 
 
    @Override
    public void onDisable() {
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override
@@ -65,25 +67,27 @@ public class Timer extends Module implements MotionListener, LoadWorldListener, 
 
    @Override
    public void onPreMotion(EventMotion event) {
-      this.setSuffix(String.valueOf(mc.getTimer().f_18308006));
-      if (mc.f_26407825 == null || mc.f_28396371 == null) {
-         mc.getTimer().f_18308006 = 1.0F;
-      } else if (mc.f_28396371.f_51635995 > 0 && this.timerAfterVelocity.getValue() && !this.lastHurtWasFallDamage) {
-         mc.getTimer().f_18308006 = (float)Math.max(0.1, this.timerAfterVelocityVal.getValue());
-      } else if (mc.f_28396371.f_51635995 > 0 && this.timerAfterFallDamage.getValue() && this.lastHurtWasFallDamage) {
-         mc.getTimer().f_18308006 = (float)Math.max(0.1, this.timerAfterFallDamageVal.getValue());
-      } else if (this.packetDelayed && this.timerAtBlink.getValue()) {
-         mc.getTimer().f_18308006 = (float)Math.max(0.1, this.timerAtBlinkVal.getValue());
-         this.packetDelayed = false;
+      this.setSuffix(String.valueOf(mc.getTimer().tpsScale));
+      if (mc.world != null && mc.player != null) {
+         if (mc.player.damagedTimer > 0 && this.timerAfterVelocity.getValue() && !this.lastHurtWasFallDamage) {
+            mc.getTimer().tpsScale = (float)Math.max(0.1, this.timerAfterVelocityVal.getValue());
+         } else if (mc.player.damagedTimer > 0 && this.timerAfterFallDamage.getValue() && this.lastHurtWasFallDamage) {
+            mc.getTimer().tpsScale = (float)Math.max(0.1, this.timerAfterFallDamageVal.getValue());
+         } else if (this.packetDelayed && this.timerAtBlink.getValue()) {
+            mc.getTimer().tpsScale = (float)Math.max(0.1, this.timerAtBlinkVal.getValue());
+            this.packetDelayed = false;
+         } else {
+            mc.getTimer().tpsScale = (float)Math.max(0.1, this.time.getValue());
+         }
       } else {
-         mc.getTimer().f_18308006 = (float)Math.max(0.1, this.time.getValue());
+         mc.getTimer().tpsScale = 1.0F;
       }
    }
 
    @Override
    public void onLoadWorld(EventLoadWorld event) {
       if (event.getWorld() == null) {
-         mc.getTimer().f_18308006 = 1.0F;
+         mc.getTimer().tpsScale = 1.0F;
       }
    }
 
@@ -91,13 +95,13 @@ public class Timer extends Module implements MotionListener, LoadWorldListener, 
    public void onSound(EventSound event) {
       double x = event.getX();
       double d = 0.01;
-      if (this.isWithinTolerance(x, mc.f_28396371.f_78826675, d)) {
+      if (this.isWithinTolerance(x, mc.player.x, d)) {
          x = event.getY();
          double d3 = 0.01;
-         if (this.isWithinTolerance(x, mc.f_28396371.f_31030949, d3)) {
+         if (this.isWithinTolerance(x, mc.player.y, d3)) {
             x = event.getZ();
             double d5 = 0.01;
-            if (this.isWithinTolerance(x, mc.f_28396371.f_97691941, d5)) {
+            if (this.isWithinTolerance(x, mc.player.z, d5)) {
                if (event.getSoundName().equals("game.player.hurt.fall.small") || event.getSoundName().equals("game.player.hurt.fall.big")) {
                   this.timeHelper.reset();
                }

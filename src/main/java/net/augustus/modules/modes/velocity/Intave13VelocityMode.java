@@ -30,7 +30,7 @@ public class Intave13VelocityMode extends VelocityMode implements UpdateListener
 
    @Override
    public void onPreUpdate() {
-      if (this.canApplyVelocity() && mc.f_28396371.f_51635995 != 0 && mc.f_28396371.f_80036488 < 3.0F && mc.f_28396371.f_76585361) {
+      if (this.canApplyVelocity() && mc.player.damagedTimer != 0 && mc.player.fallDistance < 3.0F && mc.player.collidingHorizontally) {
          MoveUtil.setSpeed(0.195F);
       }
    }

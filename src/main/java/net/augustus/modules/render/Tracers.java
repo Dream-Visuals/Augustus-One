@@ -22,9 +22,9 @@ import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 import org.lwjgl.opengl.GL11;
 
 public class Tracers extends Module implements OrientCameraListener, RenderListener, TickListener {
@@ -59,13 +59,13 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
 
    @Override
    public void onEnable() {
-      this.savedViewBobbing = mc.f_58088711.f_16743685;
-      mc.f_58088711.f_16743685 = false;
+      this.savedViewBobbing = mc.options.viewBobbing;
+      mc.options.viewBobbing = false;
    }
 
    @Override
    public void onDisable() {
-      mc.f_58088711.f_16743685 = this.savedViewBobbing;
+      mc.options.viewBobbing = this.savedViewBobbing;
       this.targetEntities.clear();
    }
 
@@ -79,11 +79,11 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
    @Override
    public void onTick() {
       this.targetEntities.clear();
-      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+      EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
       entityTargetSelector = entityTargetSelector.withTargetFilter(this.entities.getTargetFilter());
       entityTargetSelector = entityTargetSelector.maxDistance(this.maximumRenderDistance.getValue());
-      entityTargetSelector = entityTargetSelector.filter(obj -> this.isAlertedOrAllowedEntity((C_42232651)obj));
-      entityTargetSelector.forEach(obj2 -> this.targetEntities.add((C_74425583)obj2));
+      entityTargetSelector = entityTargetSelector.filter(obj -> this.isAlertedOrAllowedEntity((Entity)obj));
+      entityTargetSelector.forEach(obj2 -> this.targetEntities.add((LivingEntity)obj2));
    }
 
    @Override
@@ -101,14 +101,14 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
       this.cameraEyeHeight = event.getEyeHeight();
    }
 
-   private void renderEntityTracer(C_74425583 entity, int n, ShaderRenderPass shaderRenderPass) {
+   private void renderEntityTracer(LivingEntity entity, int n, ShaderRenderPass shaderRenderPass) {
       int n2;
       if (this.staticColor.getValue()) {
          n2 = this.color2.getColorInt(n);
-      } else if (this.teamColors.getValue() && entity instanceof C_40996800) {
-         n2 = ColorUtil.withAlpha(ColorUtil.getTeamColor((C_40996800)entity), 255);
+      } else if (this.teamColors.getValue() && entity instanceof PlayerEntity) {
+         n2 = ColorUtil.withAlpha(ColorUtil.getTeamColor((PlayerEntity)entity), 255);
       } else {
-         double d = Math.min(Math.max(mc.f_28396371.m_22973163(entity), 6.0F), 36.0F) - 6.0F;
+         double d = Math.min(Math.max(mc.player.distanceTo(entity), 6.0F), 36.0F) - 6.0F;
          float[] floats = ColorUtil.toHsb(this.color2.getColorInt(n));
          n2 = Color.HSBtoRGB((float)(0.011415525F * d), floats[1], floats[2]);
       }
@@ -120,11 +120,11 @@ public class Tracers extends Module implements OrientCameraListener, RenderListe
 
    private void renderTracersPass(ShaderRenderPass shaderRenderPass) {
       for (int i = 0; i < this.targetEntities.size(); i++) {
-         this.renderEntityTracer((C_74425583)this.targetEntities.get(i), i, shaderRenderPass);
+         this.renderEntityTracer((LivingEntity)this.targetEntities.get(i), i, shaderRenderPass);
       }
    }
 
-   private boolean isAlertedOrAllowedEntity(C_42232651 entity) {
+   private boolean isAlertedOrAllowedEntity(Entity entity) {
       return !EntityTypeUtil.isPlayer(entity) || !this.onlyAlerted.getValue() || EntityTypeUtil.isAlertTarget(entity);
    }
 

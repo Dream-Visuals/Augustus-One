@@ -6,22 +6,22 @@ import net.minecraft.client.Minecraft;
 
 public class ChangeLogSection {
    private final String versionTitle;
-   private final List<ChangelogEntry> entries;
+   private final List entries;
 
    public int calculateHeight() {
-      int n = Minecraft.m_20213497().f_21497584.f_30706543 + 1;
+      int n = Minecraft.getInstance().textRenderer.fontHeight + 1;
       int n2 = 0;
       n2 += n;
       n2 += n;
 
-      for (ChangelogEntry changelogEntry : this.entries) {
+      for (ChangelogEntry changelogEntry : (Iterable<ChangelogEntry>)(Iterable)this.entries) {
          n2 += changelogEntry.getLines().length * n;
       }
 
       return n2;
    }
 
-   public List<ChangelogEntry> getEntries() {
+   public List getEntries() {
       return this.entries;
    }
 

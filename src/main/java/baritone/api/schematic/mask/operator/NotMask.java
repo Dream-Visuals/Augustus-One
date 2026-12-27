@@ -2,7 +2,7 @@ package baritone.api.schematic.mask.operator;
 
 import baritone.api.schematic.mask.AbstractMask;
 import baritone.api.schematic.mask.Mask;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public final class NotMask extends AbstractMask {
    private final Mask source;
@@ -13,7 +13,7 @@ public final class NotMask extends AbstractMask {
    }
 
    @Override
-   public boolean partOfMask(int n, int n2, int n3, C_15815210 state) {
+   public boolean partOfMask(int n, int n2, int n3, BlockState state) {
       return !this.source.partOfMask(n, n2, n3, state);
    }
 }

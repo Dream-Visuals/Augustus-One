@@ -23,9 +23,9 @@ public abstract class JsonConfigFile implements NamedConfigComponent {
       return BASE_CONFIG_DIR + File.separator + this.getSubDirectory() + File.separator + "backups" + File.separator + this.getName();
    }
 
-   private void pruneOldBackups(List<Long> list, File file) {
+   private void pruneOldBackups(List list, File file) {
       if (list.size() > 10) {
-         list.stream().sorted().limit(list.size() - 10).collect(Collectors.toList()).forEach(obj -> deleteBackupFile(file, (Long)obj));
+         ((java.util.List<Object>)list.stream().sorted().limit(list.size() - 10).collect(Collectors.toList())).forEach(obj -> deleteBackupFile(file, (Long)obj));
       }
    }
 
@@ -50,8 +50,8 @@ public abstract class JsonConfigFile implements NamedConfigComponent {
       }
    }
 
-   private List<Long> parseBackupTimestamps(List<File> list) {
-      return list.stream()
+   private List parseBackupTimestamps(List list) {
+      return ((java.util.List<File>)list).stream()
          .map(File::getName)
          .filter(str -> str.length() >= 7 && str.endsWith(".json"))
          .map(str2 -> str2.substring(0, str2.length() - 5))
@@ -132,7 +132,7 @@ public abstract class JsonConfigFile implements NamedConfigComponent {
       this.save(false);
    }
 
-   public abstract void deserialize(JsonElement jsonElement);
+   public abstract void deserialize(JsonElement var1);
 
    public String getFilePath() {
       return this.getDirectoryPath() + File.separator + this.getName() + ".json";
@@ -149,30 +149,30 @@ public abstract class JsonConfigFile implements NamedConfigComponent {
    private JsonElement loadLatestBackup() {
       if (!this.isBackupEnabled()) {
          return null;
-      } else {
-         File file = new File(this.getBackupDirectory());
-         File[] files = file.listFiles(file2 -> file2.getName().endsWith(".json"));
-         if (files != null) {
-            ArrayList list2 = Lists.newArrayList(files);
-            List<Long> list3 = this.parseBackupTimestamps(list2);
-            Collections.sort(list3);
-            Collections.reverse(list3);
+      }
 
-            for (long l : list3) {
-               File file3 = new File(file, l + ".json");
-               if (file3.exists()) {
-                  JsonFileStorageHandler storageHandler2 = this.storageHandler;
-                  Class jsonType = this.getJsonType();
-                  JsonElement elem = storageHandler2.read(file3, this.getPrettyGson(), jsonType);
-                  if (!this.storageHandler.isEmpty(elem) && elem != null) {
-                     return elem;
-                  }
+      File file = new File(this.getBackupDirectory());
+      File[] files = file.listFiles(file2 -> file2.getName().endsWith(".json"));
+      if (files != null) {
+         ArrayList list2 = Lists.newArrayList(files);
+         List list3 = this.parseBackupTimestamps(list2);
+         Collections.sort(list3);
+         Collections.reverse(list3);
+
+         for (long l : (Iterable<Long>)(Iterable)list3) {
+            File file3 = new File(file, l + ".json");
+            if (file3.exists()) {
+               JsonFileStorageHandler storageHandler2 = this.storageHandler;
+               Class jsonType = this.getJsonType();
+               JsonElement elem = storageHandler2.read(file3, this.getPrettyGson(), jsonType);
+               if (!this.storageHandler.isEmpty(elem) && elem != null) {
+                  return elem;
                }
             }
          }
-
-         return null;
       }
+
+      return null;
    }
 
    public void save(boolean flag) {

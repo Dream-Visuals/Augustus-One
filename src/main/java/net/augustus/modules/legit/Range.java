@@ -19,8 +19,8 @@ import net.augustus.settings.StringValue;
 import net.augustus.settings.options.RangeBuildSlotOption;
 import net.augustus.utils.ActionRateAccumulator;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.MathHelper;
 
 public class Range extends Module implements LoadWorldListener, TickListener, AttackEntityListener {
    private final SettingGroup combat = new SettingGroup(this, "Combat", true);
@@ -35,7 +35,7 @@ public class Range extends Module implements LoadWorldListener, TickListener, At
    public final MultiOptionSetting slotsToApplyBuildRange;
    private double currentRange;
    private boolean useExtendedRange;
-   private C_74425583 lastAttackedTarget;
+   private LivingEntity lastAttackedTarget;
    private final TimeHelper timeHelper;
    private final ActionRateAccumulator actionRateAccumulator;
 
@@ -97,8 +97,8 @@ public class Range extends Module implements LoadWorldListener, TickListener, At
             }
 
             this.currentRange = d;
-            if (this.lastAttackedTarget.f_51635995 == 9) {
-               int n = C_45510667.m_42950628((int)this.chanceOfExtendedRange.getValue(), 0, 100);
+            if (this.lastAttackedTarget.damagedTimer == 9) {
+               int n = MathHelper.clamp((int)this.chanceOfExtendedRange.getValue(), 0, 100);
                this.useExtendedRange = this.actionRateAccumulator.shouldTrigger(n);
             }
          }
@@ -106,8 +106,7 @@ public class Range extends Module implements LoadWorldListener, TickListener, At
    }
 
    public boolean isCombatRangeActive() {
-      return ClientManagers.moduleManager.range.isToggled()
-         && (!ClientManagers.moduleManager.range.onlyWhileSprinting.getValue() || mc.f_28396371.m_27780286());
+      return ClientManagers.moduleManager.range.isToggled() && (!ClientManagers.moduleManager.range.onlyWhileSprinting.getValue() || mc.player.isSprinting());
    }
 
    public double getCurrentRange() {
@@ -116,8 +115,8 @@ public class Range extends Module implements LoadWorldListener, TickListener, At
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (event.getTarget() instanceof C_74425583) {
-         this.lastAttackedTarget = (C_74425583)event.getTarget();
+      if (event.getTarget() instanceof LivingEntity) {
+         this.lastAttackedTarget = (LivingEntity)event.getTarget();
          this.timeHelper.reset();
       }
    }

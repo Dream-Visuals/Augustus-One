@@ -12,7 +12,7 @@ import net.labymod.RawGeoModel;
 
 public class RawGeometryTree {
    public ModelProperties properties;
-   public HashMap<Object, RawBoneGroup> topLevelBones = new HashMap();
+   public HashMap topLevelBones = new HashMap();
 
    public static boolean hasParent(Bone bone) {
       return bone.getParent() != null;
@@ -61,7 +61,7 @@ public class RawGeometryTree {
    }
 
    public static void indexBoneChildren(HashMap map, RawBoneGroup rawBoneGroup) {
-      for (RawBoneGroup rawBoneGroup2 : rawBoneGroup.children.values()) {
+      for (RawBoneGroup rawBoneGroup2 : (Iterable<RawBoneGroup>)(Iterable)rawBoneGroup.children.values()) {
          map.put(rawBoneGroup2.selfBone.getName(), rawBoneGroup2);
          indexBoneChildren(map, rawBoneGroup2);
       }
@@ -70,7 +70,7 @@ public class RawGeometryTree {
    public static RawBoneGroup getGroupFromName(RawGeometryTree rawGeometryTree, String str) {
       HashMap map = new HashMap();
 
-      for (RawBoneGroup rawBoneGroup : rawGeometryTree.topLevelBones.values()) {
+      for (RawBoneGroup rawBoneGroup : (Iterable<RawBoneGroup>)(Iterable)rawGeometryTree.topLevelBones.values()) {
          map.put(rawBoneGroup.selfBone.getName(), rawBoneGroup);
          indexBoneChildren(map, rawBoneGroup);
       }

@@ -2,7 +2,7 @@ package net.augustus.modules.combat.killaura;
 
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 
 public class HysteresisRangeTracker implements MC {
    public boolean pendingIncreaseThreshold;
@@ -22,7 +22,7 @@ public class HysteresisRangeTracker implements MC {
       return this.withinRange;
    }
 
-   public void updateRangeWithDistance(C_74425583 entity, C_74425583 entity2, RandomizedRangeSettings randomizedRangeSettings, double d) {
+   public void updateRangeWithDistance(LivingEntity entity, LivingEntity entity2, RandomizedRangeSettings randomizedRangeSettings, double d) {
       if (entity == null && entity2 != null && this.canExpandThreshold) {
          this.currentThreshold = randomizedRangeSettings.nextValue();
          this.withinRange = false;
@@ -83,7 +83,7 @@ public class HysteresisRangeTracker implements MC {
       this.pendingIncreaseThreshold = false;
    }
 
-   public void updateRange(C_74425583 entity, C_74425583 entity2, RandomizedRangeSettings randomizedRangeSettings) {
-      this.updateRangeWithDistance(entity, entity2, randomizedRangeSettings, entity != null ? mc.f_28396371.getDistanceToEntityBox(entity) : 0.0);
+   public void updateRange(LivingEntity entity, LivingEntity entity2, RandomizedRangeSettings randomizedRangeSettings) {
+      this.updateRangeWithDistance(entity, entity2, randomizedRangeSettings, entity != null ? mc.player.getDistanceToEntityBox(entity) : 0.0);
    }
 }

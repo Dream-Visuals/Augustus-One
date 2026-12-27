@@ -6,7 +6,7 @@ import net.augustus.events.EventPerspective;
 public interface PerspectiveListener {
    EventPerspective PERSPECTIVE_EVENT = new EventPerspective();
 
-   void onPerspective(EventPerspective eventPerspective);
+   void onPerspective(EventPerspective var1);
 
    static EventPerspective onPerspective(float f, boolean flag) {
       EventPerspective.reset(PERSPECTIVE_EVENT, f, flag);

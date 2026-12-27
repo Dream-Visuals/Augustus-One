@@ -23,12 +23,12 @@ public abstract class FastStopMode extends AbstractSubMode {
 
    public abstract void onUpdate();
 
-   public abstract void onMoveInput(EventMoveInput eventMoveInput);
+   public abstract void onMoveInput(EventMoveInput var1);
 
-   public abstract void onSafeWalk(EventSafeWalk eventSafeWalk);
+   public abstract void onSafeWalk(EventSafeWalk var1);
 
    public boolean isNotInLiquid() {
-      return !mc.f_28396371.m_16897760() && !mc.f_28396371.m_26067036();
+      return !mc.player.isInLava() && !mc.player.isInWater();
    }
 
    public boolean justStoppedMoving() {

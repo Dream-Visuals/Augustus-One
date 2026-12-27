@@ -14,11 +14,11 @@ import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.RandomNumberGenerator;
 import net.augustus.utils.player.PlayerUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_82837181;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.client.TickTimer;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.util.math.MathHelper;
 
 public class MotionModifierEngine {
    private final BooleanValue blockJumpInput;
@@ -51,18 +51,18 @@ public class MotionModifierEngine {
 
    public void onSendPacket(EventPacket event) {
       if (this.motionModifierRuleSettings.selfDamageMode.getSelectedValue().equals("3Jump") && this.threeJumpCounter < 4) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_20099658) {
-            ((C_20099658)packet).setOnGround(false);
+         Packet packet = event.getPacket();
+         if (packet instanceof PlayerMoveC2SPacket) {
+            ((PlayerMoveC2SPacket)packet).setOnGround(false);
          }
       }
    }
 
    public void onMoveEntity(EventMoveEntity event) {
       if ((MoveUtil.isMoving() || !this.onlyWhileMoving.getValue())
-         && (!this.onlyWhileJumpKeyPressed.getValue() || MC.mc.f_58088711.f_94470987.m_70603120())
-         && (!this.onlyInWeb.getValue() || MC.mc.f_28396371.isInWeb())
-         && (!this.onlyInWater.getValue() || MC.mc.f_28396371.m_26067036())
+         && (!this.onlyWhileJumpKeyPressed.getValue() || MC.mc.options.jumpKey.isPressed())
+         && (!this.onlyInWeb.getValue() || MC.mc.player.isInWeb())
+         && (!this.onlyInWater.getValue() || MC.mc.player.isInWater())
          && (!this.onlyAtLadder.getValue() || this.isOnLadder())
          && this.damageConditionMet) {
          HashMap map = (HashMap)this.rulesByPhase.get("MoveEntity");
@@ -74,7 +74,7 @@ public class MotionModifierEngine {
 
          HashMap map4 = (HashMap)map.get("TicksOnGround");
          HashMap map5 = (HashMap)map.get("TicksInAir");
-         if (MC.mc.f_28396371.f_47825615) {
+         if (MC.mc.player.onGround) {
             this.moveEntityGroundTicks++;
             if (((MotionModifierRuleSettings)map5.get(-1)).resetAtOppositeState.getValue()) {
                this.moveEntityAirTicks = -1;
@@ -160,24 +160,24 @@ public class MotionModifierEngine {
    }
 
    private void applyMoveEntityRule(MotionModifierRuleSettings settings, EventMoveEntity event) {
-      if (MC.mc.f_28396371 != null
+      if (MC.mc.player != null
          && settings.editTick.getValue()
-         && (!settings.notWhileKB.getValue() || MC.mc.f_28396371.f_51635995 <= 0)
-         && (!settings.onlyInWeb.getValue() || MC.mc.f_28396371.isInWeb())
-         && (!settings.onlyInWater.getValue() || MC.mc.f_28396371.m_26067036())
+         && (!settings.notWhileKB.getValue() || MC.mc.player.damagedTimer <= 0)
+         && (!settings.onlyInWeb.getValue() || MC.mc.player.isInWeb())
+         && (!settings.onlyInWater.getValue() || MC.mc.player.isInWater())
          && (!settings.onlyAtLadder.getValue() || this.isOnLadder())) {
-         float f = C_45510667.m_08389758(0.0F, (float)settings.strafePercentage.getValue(), 100.0F);
+         float f = MathHelper.clamp(0.0F, (float)settings.strafePercentage.getValue(), 100.0F);
          if (settings.editStaticY.getValue()) {
             event.setY(DefaultRandomGenerator.instance.nextFloat(settings.staticY.getMinValue(), settings.staticY.getMaxValue()));
          }
 
          if (settings.jump.getValue()) {
-            MC.mc.f_28396371.m_47773948();
+            MC.mc.player.jump();
          }
 
          this.applySelfDamage(settings);
          if (settings.spoofGround.getValue()) {
-            MC.mc.f_28396371.f_47825615 = true;
+            MC.mc.player.onGround = true;
          }
 
          if (settings.editStaticXZ.getValue()) {
@@ -208,11 +208,11 @@ public class MotionModifierEngine {
          }
 
          if (settings.editTimerSpeed.getValue()) {
-            C_82837181 timer = MC.mc.getTimer();
+            TickTimer timer = MC.mc.getTimer();
             RandomNumberGenerator instance7 = DefaultRandomGenerator.instance;
             double minValue7 = settings.timerSpeed.getMinValue();
             double maxValue7 = settings.timerSpeed.getMaxValue();
-            timer.f_18308006 = Math.max(0.01F, instance7.nextFloat(minValue7, maxValue7));
+            timer.tpsScale = Math.max(0.01F, instance7.nextFloat(minValue7, maxValue7));
          }
 
          if (f > 0.0F) {
@@ -274,9 +274,9 @@ public class MotionModifierEngine {
    }
 
    public void onDisable() {
-      MC.mc.getTimer().f_18308006 = 1.0F;
-      if (MC.mc.f_28396371 != null) {
-         MC.mc.f_28396371.setSpeedInAir(0.02F);
+      MC.mc.getTimer().tpsScale = 1.0F;
+      if (MC.mc.player != null) {
+         MC.mc.player.setSpeedInAir(0.02F);
       }
 
       this.applyLifecyclePhaseRule("OnDisable");
@@ -284,9 +284,9 @@ public class MotionModifierEngine {
 
    public void onPostUpdate() {
       if (this.motionModifierRuleSettings.selfDamageMode.getSelectedValue().equals("3Jump")) {
-         if (MC.mc.f_28396371.f_47825615) {
+         if (MC.mc.player.onGround) {
             if (this.threeJumpCounter < 3) {
-               MC.mc.f_28396371.m_47773948();
+               MC.mc.player.jump();
                PlayerUtil.triggerJumpStat();
             }
 
@@ -297,13 +297,13 @@ public class MotionModifierEngine {
       }
 
       if ((MoveUtil.isMoving() || !this.onlyWhileMoving.getValue())
-         && (this.onlyWhileJumpKeyPressed == null || !this.onlyWhileJumpKeyPressed.getValue() || MC.mc.f_58088711.f_94470987.m_70603120())
-         && (!this.onlyInWeb.getValue() || MC.mc.f_28396371.isInWeb())
-         && (!this.onlyInWater.getValue() || MC.mc.f_28396371.m_26067036())
+         && (this.onlyWhileJumpKeyPressed == null || !this.onlyWhileJumpKeyPressed.getValue() || MC.mc.options.jumpKey.isPressed())
+         && (!this.onlyInWeb.getValue() || MC.mc.player.isInWeb())
+         && (!this.onlyInWater.getValue() || MC.mc.player.isInWater())
          && (!this.onlyAtLadder.getValue() || this.isOnLadder())
          && this.damageConditionMet) {
          HashMap map = (HashMap)this.rulesByPhase.get("PostUpdate");
-         if (MC.mc.f_28396371.f_35148123 < 0.0) {
+         if (MC.mc.player.velocityY < 0.0) {
             this.applyUpdateRule((MotionModifierRuleSettings)((HashMap)map.get("MotionYLessZero")).get("MotionYLessZero"));
          } else {
             this.applyUpdateRule((MotionModifierRuleSettings)((HashMap)map.get("MotionYHigherZero")).get("MotionYHigherZero"));
@@ -311,7 +311,7 @@ public class MotionModifierEngine {
 
          HashMap map4 = (HashMap)map.get("TicksOnGround");
          HashMap map5 = (HashMap)map.get("TicksInAir");
-         if (MC.mc.f_28396371.f_47825615) {
+         if (MC.mc.player.onGround) {
             this.postUpdateGroundTicks++;
             if (((MotionModifierRuleSettings)map5.get(-1)).resetAtOppositeState.getValue()) {
                this.postUpdateAirTicks = -1;
@@ -349,24 +349,24 @@ public class MotionModifierEngine {
 
    public void onPreUpdate() {
       if (!this.initialSelfDamageApplied
-         && (MC.mc.f_28396371.f_47825615 || !this.motionModifierRuleSettings.onlyOnGround.getValue())
+         && (MC.mc.player.onGround || !this.motionModifierRuleSettings.onlyOnGround.getValue())
          && !this.motionModifierRuleSettings.selfDamageMode.getSelectedValue().equals("3Jump")) {
          this.applySelfDamage(this.motionModifierRuleSettings);
          this.initialSelfDamageApplied = true;
       }
 
-      if (MC.mc.f_28396371.f_51635995 != 0 || !this.waitForDamage.getValue()) {
+      if (MC.mc.player.damagedTimer != 0 || !this.waitForDamage.getValue()) {
          this.damageConditionMet = true;
       }
 
       if ((MoveUtil.isMoving() || !this.onlyWhileMoving.getValue())
-         && (this.onlyWhileJumpKeyPressed == null || !this.onlyWhileJumpKeyPressed.getValue() || MC.mc.f_58088711.f_94470987.m_70603120())
-         && (!this.onlyInWeb.getValue() || MC.mc.f_28396371.isInWeb())
-         && (!this.onlyInWater.getValue() || MC.mc.f_28396371.m_26067036())
+         && (this.onlyWhileJumpKeyPressed == null || !this.onlyWhileJumpKeyPressed.getValue() || MC.mc.options.jumpKey.isPressed())
+         && (!this.onlyInWeb.getValue() || MC.mc.player.isInWeb())
+         && (!this.onlyInWater.getValue() || MC.mc.player.isInWater())
          && (!this.onlyAtLadder.getValue() || this.isOnLadder())
          && this.damageConditionMet) {
          HashMap map = (HashMap)this.rulesByPhase.get("PreUpdate");
-         if (MC.mc.f_28396371.f_35148123 < 0.0) {
+         if (MC.mc.player.velocityY < 0.0) {
             this.applyUpdateRule((MotionModifierRuleSettings)((HashMap)map.get("MotionYLessZero")).get("MotionYLessZero"));
          } else {
             this.applyUpdateRule((MotionModifierRuleSettings)((HashMap)map.get("MotionYHigherZero")).get("MotionYHigherZero"));
@@ -374,7 +374,7 @@ public class MotionModifierEngine {
 
          HashMap map4 = (HashMap)map.get("TicksOnGround");
          HashMap map5 = (HashMap)map.get("TicksInAir");
-         if (MC.mc.f_28396371.f_47825615) {
+         if (MC.mc.player.onGround) {
             MotionModifierRuleSettings settings4 = (MotionModifierRuleSettings)map5.get(-1);
             this.preUpdateGroundTicks++;
             if (settings4.resetAtOppositeState.getValue()) {
@@ -412,35 +412,35 @@ public class MotionModifierEngine {
    }
 
    public boolean isOnLadder() {
-      return MC.mc.f_28396371.m_05676876();
+      return MC.mc.player.isClimbing();
    }
 
    private void applyUpdateRule(MotionModifierRuleSettings settings) {
       if (settings != null
-         && MC.mc.f_28396371 != null
+         && MC.mc.player != null
          && settings.editTick.getValue()
-         && (!settings.notWhileKB.getValue() || MC.mc.f_28396371.f_51635995 <= 0)
-         && (settings.onlyInWeb == null || !settings.onlyInWeb.getValue() || MC.mc.f_28396371.isInWeb())
-         && (settings.onlyInWater == null || !settings.onlyInWater.getValue() || MC.mc.f_28396371.m_26067036())
+         && (!settings.notWhileKB.getValue() || MC.mc.player.damagedTimer <= 0)
+         && (settings.onlyInWeb == null || !settings.onlyInWeb.getValue() || MC.mc.player.isInWeb())
+         && (settings.onlyInWater == null || !settings.onlyInWater.getValue() || MC.mc.player.isInWater())
          && (settings.onlyAtLadder == null || !settings.onlyAtLadder.getValue() || this.isOnLadder())) {
-         float f = C_45510667.m_08389758(0.0F, (float)settings.strafePercentage.getValue(), 100.0F);
+         float f = MathHelper.clamp(0.0F, (float)settings.strafePercentage.getValue(), 100.0F);
          if (settings.jump != null && settings.jump.getValue()) {
-            MC.mc.f_28396371.m_47773948();
+            MC.mc.player.jump();
          }
 
          this.applySelfDamage(settings);
          if (settings.editSpeedInAir != null && settings.editSpeedInAir.getValue()) {
-            MC.mc.f_28396371.setSpeedInAir(DefaultRandomGenerator.instance.nextFloat(settings.speedInAir.getMinValue(), settings.speedInAir.getMaxValue()));
+            MC.mc.player.setSpeedInAir(DefaultRandomGenerator.instance.nextFloat(settings.speedInAir.getMinValue(), settings.speedInAir.getMaxValue()));
          } else {
-            MC.mc.f_28396371.setSpeedInAir(0.02F);
+            MC.mc.player.setSpeedInAir(0.02F);
          }
 
          if (settings.spoofGround != null && settings.spoofGround.getValue()) {
-            MC.mc.f_28396371.f_47825615 = true;
+            MC.mc.player.onGround = true;
          }
 
          if (settings.editStaticY != null && settings.editStaticY.getValue()) {
-            MC.mc.f_28396371.f_35148123 = DefaultRandomGenerator.instance.nextFloat(settings.staticY.getMinValue(), settings.staticY.getMaxValue());
+            MC.mc.player.velocityY = DefaultRandomGenerator.instance.nextFloat(settings.staticY.getMinValue(), settings.staticY.getMaxValue());
          }
 
          if (settings.editStaticXZ != null && settings.editStaticXZ.getValue()) {
@@ -453,7 +453,7 @@ public class MotionModifierEngine {
          }
 
          if (settings.editAddY != null && settings.editAddY.getValue()) {
-            MC.mc.f_28396371.f_35148123 = MC.mc.f_28396371.f_35148123
+            MC.mc.player.velocityY = MC.mc.player.velocityY
                + DefaultRandomGenerator.instance.nextFloat(settings.addY.getMinValue(), settings.addY.getMaxValue());
          }
 
@@ -462,22 +462,22 @@ public class MotionModifierEngine {
          }
 
          if (settings.editMultiplyY != null && settings.editMultiplyY.getValue()) {
-            MC.mc.f_28396371.f_35148123 = MC.mc.f_28396371.f_35148123
+            MC.mc.player.velocityY = MC.mc.player.velocityY
                * DefaultRandomGenerator.instance.nextFloat(settings.multiplyY.getMinValue(), settings.multiplyY.getMaxValue());
          }
 
          if (settings.editMultiplyXZ != null && settings.editMultiplyXZ.getValue()) {
             double d10 = DefaultRandomGenerator.instance.nextFloat(settings.multiplyXZ.getMinValue(), settings.multiplyXZ.getMaxValue());
-            MC.mc.f_28396371.f_24826402 *= d10;
-            MC.mc.f_28396371.f_21201587 *= d10;
+            MC.mc.player.velocityX *= d10;
+            MC.mc.player.velocityZ *= d10;
          }
 
          if (settings.editTimerSpeed != null && settings.editTimerSpeed.getValue()) {
-            C_82837181 timer = MC.mc.getTimer();
+            TickTimer timer = MC.mc.getTimer();
             RandomNumberGenerator instance8 = DefaultRandomGenerator.instance;
             double minValue8 = settings.timerSpeed.getMinValue();
             double maxValue8 = settings.timerSpeed.getMaxValue();
-            timer.f_18308006 = Math.max(0.01F, instance8.nextFloat(minValue8, maxValue8));
+            timer.tpsScale = Math.max(0.01F, instance8.nextFloat(minValue8, maxValue8));
          }
 
          if (f > 0.0F) {
@@ -510,10 +510,9 @@ public class MotionModifierEngine {
 
    private void applySelfDamage(MotionModifierRuleSettings settings) {
       if (!settings.selfDamageMode.getSelectedValue().equals("None")) {
-         String str = settings.selfDamageMode.getSelectedValue();
-         switch (str) {
+         switch (settings.selfDamageMode.getSelectedValue()) {
             case "Motion":
-               MC.mc.f_28396371.f_35148123 = (float)settings.motion.getValue();
+               MC.mc.player.velocityY = (float)settings.motion.getValue();
                break;
             case "Packet1":
                PlayerUtil.damageSelfShort();
@@ -522,48 +521,31 @@ public class MotionModifierEngine {
                PlayerUtil.damageSelfPacket();
                break;
             case "Fake":
-               MC.mc.f_28396371.m_48967522((byte)2);
+               MC.mc.player.doEvent((byte)2);
                break;
             case "Custom":
                for (int i = 0; i < settings.loops.getValue(); i++) {
                   MC.mc
-                     .f_28396371
-                     .f_92520382
-                     .addToSendQueueUnchecked(
-                        new C_80598010(
-                           MC.mc.f_28396371.f_78826675, MC.mc.f_28396371.f_31030949 + settings.yAddInLoopFirst.getValue(), MC.mc.f_28396371.f_97691941, false
-                        )
-                     );
+                     .player
+                     .networkHandler
+                     .addToSendQueueUnchecked(new Position(MC.mc.player.x, MC.mc.player.y + settings.yAddInLoopFirst.getValue(), MC.mc.player.z, false));
                   if (settings.secondPacket.getValue()) {
                      MC.mc
-                        .f_28396371
-                        .f_92520382
-                        .addToSendQueueUnchecked(
-                           new C_80598010(
-                              MC.mc.f_28396371.f_78826675,
-                              MC.mc.f_28396371.f_31030949 + settings.yAddInLoopSecond.getValue(),
-                              MC.mc.f_28396371.f_97691941,
-                              false
-                           )
-                        );
+                        .player
+                        .networkHandler
+                        .addToSendQueueUnchecked(new Position(MC.mc.player.x, MC.mc.player.y + settings.yAddInLoopSecond.getValue(), MC.mc.player.z, false));
                   }
                }
 
                if (settings.finishPacket.getValue()) {
                   MC.mc
-                     .f_28396371
-                     .f_92520382
-                     .addToSendQueueUnchecked(
-                        new C_80598010(
-                           MC.mc.f_28396371.f_78826675, MC.mc.f_28396371.f_31030949 + settings.yAddFinish.getValue(), MC.mc.f_28396371.f_97691941, true
-                        )
-                     );
+                     .player
+                     .networkHandler
+                     .addToSendQueueUnchecked(new Position(MC.mc.player.x, MC.mc.player.y + settings.yAddFinish.getValue(), MC.mc.player.z, true));
                }
                break;
             case "SetPosition":
-               MC.mc
-                  .f_28396371
-                  .m_70517412(MC.mc.f_28396371.f_78826675, MC.mc.f_28396371.f_31030949 + settings.setPositionYAdd.getValue(), MC.mc.f_28396371.f_97691941);
+               MC.mc.player.setPosition(MC.mc.player.x, MC.mc.player.y + settings.setPositionYAdd.getValue(), MC.mc.player.z);
          }
       }
    }

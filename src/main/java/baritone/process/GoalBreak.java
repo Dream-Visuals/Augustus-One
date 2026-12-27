@@ -2,7 +2,7 @@ package baritone.process;
 
 import baritone.api.pathing.goals.GoalGetToBlock;
 import baritone.api.utils.SettingsUtil;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class GoalBreak extends GoalGetToBlock {
    @Override
@@ -15,7 +15,7 @@ public class GoalBreak extends GoalGetToBlock {
       return String.format("GoalBreak{x=%s,y=%s,z=%s}", SettingsUtil.maybeCensor(this.x), SettingsUtil.maybeCensor(this.y), SettingsUtil.maybeCensor(this.z));
    }
 
-   public GoalBreak(C_32594356 pos) {
+   public GoalBreak(BlockPos pos) {
       super(pos);
    }
 

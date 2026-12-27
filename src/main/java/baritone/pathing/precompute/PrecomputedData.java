@@ -2,11 +2,11 @@ package baritone.pathing.precompute;
 
 import baritone.pathing.movement.MovementHelper;
 import baritone.utils.BlockStateInterface;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.block.state.BlockState;
 
 public class PrecomputedData {
-   private final int[] data = new int[C_81592558.f_04547090.size()];
+   private final int[] data = new int[Block.STATE_REGISTRY.size()];
    private static final int COMPLETED_MASK = 1;
    private static final int CAN_WALK_ON_MASK = 2;
    private static final int CAN_WALK_ON_SPECIAL_MASK = 4;
@@ -15,8 +15,8 @@ public class PrecomputedData {
    private static final int FULLY_PASSABLE_MASK = 32;
    private static final int FULLY_PASSABLE_SPECIAL_MASK = 64;
 
-   public boolean canWalkOn(BlockStateInterface blockStateInterface, int n, int n2, int n3, C_15815210 state) {
-      int n4 = C_81592558.f_04547090.m_14336240(state);
+   public boolean canWalkOn(BlockStateInterface blockStateInterface, int n, int n2, int n3, BlockState state) {
+      int n4 = Block.STATE_REGISTRY.getId(state);
       int n5 = this.data[n4];
       if ((n5 & 1) == 0) {
          n5 = this.fillData(n4, state);
@@ -25,7 +25,7 @@ public class PrecomputedData {
       return (n5 & 4) != 0 ? MovementHelper.canWalkOnPosition(blockStateInterface, n, n2, n3, state) : (n5 & 2) != 0;
    }
 
-   private int fillData(int n, C_15815210 state) {
+   private int fillData(int n, BlockState state) {
       int n2 = 0;
       Ternary ternary = MovementHelper.canWalkOnState(state);
       if (ternary == Ternary.YES) {
@@ -59,8 +59,8 @@ public class PrecomputedData {
       return n2;
    }
 
-   public boolean fullyPassable(BlockStateInterface blockStateInterface, int n, int n2, int n3, C_15815210 state) {
-      int n4 = C_81592558.f_04547090.m_14336240(state);
+   public boolean fullyPassable(BlockStateInterface blockStateInterface, int n, int n2, int n3, BlockState state) {
+      int n4 = Block.STATE_REGISTRY.getId(state);
       int n5 = this.data[n4];
       if ((n5 & 1) == 0) {
          n5 = this.fillData(n4, state);
@@ -69,8 +69,8 @@ public class PrecomputedData {
       return (n5 & 64) != 0 ? MovementHelper.fullyPassablePosition(blockStateInterface, n, n2, n3, state) : (n5 & 32) != 0;
    }
 
-   public boolean canWalkThrough(BlockStateInterface blockStateInterface, int n, int n2, int n3, C_15815210 state) {
-      int n4 = C_81592558.f_04547090.m_14336240(state);
+   public boolean canWalkThrough(BlockStateInterface blockStateInterface, int n, int n2, int n3, BlockState state) {
+      int n4 = Block.STATE_REGISTRY.getId(state);
       int n5 = this.data[n4];
       if ((n5 & 1) == 0) {
          n5 = this.fillData(n4, state);

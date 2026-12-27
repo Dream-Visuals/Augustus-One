@@ -23,24 +23,24 @@ import net.augustus.cosmetics.model.CosmeticTextureModel;
 import net.labymod.ModelData;
 import net.labymod.SettingOverlay;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_06682593;
-import net.minecraft.unmapped.C_19880201;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_23527099;
-import net.minecraft.unmapped.C_34859172;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_86719536;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94760802;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_83604618.C_68196853;
+import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.render.entity.PlayerRenderer;
+import net.minecraft.client.render.entity.layer.CapeLayer;
+import net.minecraft.client.render.entity.layer.EntityRenderLayer;
+import net.minecraft.client.render.model.ModelPart;
+import net.minecraft.client.render.model.entity.PlayerModel;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.resource.model.ModelTransformations.Type;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.resource.Identifier;
 
 public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
    public static final HashMap MODEL_TEXTURES = new HashMap();
    public static final float MODEL_SCALE = 0.0625F;
    public static final SettingOverlay DEFAULT_OVERLAY = new SettingOverlay();
    private CosmeticTextureManager cosmeticTextureManager = CosmeticTextureManager.getInstance();
-   private C_19880201 vanillaCapeLayer;
+   private EntityRenderLayer vanillaCapeLayer;
    public static final HashMap ITEM_STACK_CACHE = new HashMap();
    private boolean cloaksInitialized;
    private GeoModelRenderer geoModelRenderer;
@@ -51,25 +51,25 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
 
    @Override
    public void registerRenderLayers() {
-      Map<String, Object> map = null;
+      Map map = null;
 
       try {
-         map = Minecraft.m_20213497().m_64046137().getSkinMap();
+         map = Minecraft.getInstance().getEntityRenderDispatcher().getSkinMap();
 
-         for (String str : map.keySet()) {
-            C_34859172 renderPlayer = (C_34859172)map.get(str);
+         for (String str : (Iterable<String>)(Iterable)map.keySet()) {
+            PlayerRenderer renderPlayer = (PlayerRenderer)map.get(str);
             List layerRenderers = renderPlayer.getLayerRenderers();
             layerRenderers.add(0, new CosmeticLayerRenderer(renderPlayer, this, str.equals("slim")));
             int n = -1;
 
             for (int i = 0; i < layerRenderers.size(); i++) {
-               if ((C_19880201)layerRenderers.get(i) instanceof C_86719536) {
+               if ((EntityRenderLayer)layerRenderers.get(i) instanceof CapeLayer) {
                   n = i;
                }
             }
 
             if (n != -1) {
-               this.vanillaCapeLayer = (C_19880201)layerRenderers.remove(n);
+               this.vanillaCapeLayer = (EntityRenderLayer)layerRenderers.remove(n);
             }
 
             this.playerRenderLayers.put(str, layerRenderers);
@@ -79,32 +79,32 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
       }
    }
 
-   public float renderCosmetics(C_23527099 clientPlayer, float f, float f2, float f3, C_06682593 modelPlayer, boolean flag, float f4) {
+   public float renderCosmetics(ClientPlayerEntity clientPlayer, float f, float f2, float f3, PlayerModel modelPlayer, boolean flag, float f4) {
       CosmeticRenderState.ageInTicks = f3;
       CosmeticRenderState.partialTicks = f4;
-      if (!clientPlayer.m_69151229() && !clientPlayer.m_92789396(Minecraft.m_20213497().f_28396371)) {
+      if (!clientPlayer.isInvisible() && !clientPlayer.isInvisibleTo(Minecraft.getInstance().player)) {
          if (this.vanillaCapeLayer != null) {
-            this.vanillaCapeLayer.m_90564419(clientPlayer, f, f2, f4, f3, 0.0F, 0.0F, 0.0625F);
+            this.vanillaCapeLayer.render(clientPlayer, f, f2, f4, f3, 0.0F, 0.0F, 0.0625F);
          }
 
          float f5 = 0.0F;
          Augustus.getInstance().getModuleManager().cosmetics.applyPlayerCosmetics(clientPlayer);
          if (clientPlayer.hasCosmetics()) {
-            if (clientPlayer != Minecraft.m_20213497().f_28396371 && Augustus.getInstance().getModuleManager().cosmetics.hideCosmeticsOfOtherUsers.getValue()) {
+            if (clientPlayer != Minecraft.getInstance().player && Augustus.getInstance().getModuleManager().cosmetics.hideCosmeticsOfOtherUsers.getValue()) {
                return 0.0F;
             }
 
             try {
-               double d = clientPlayer.f_99890177
-                  + (clientPlayer.f_22466577 - clientPlayer.f_99890177) * f4
-                  - (clientPlayer.f_59999765 + (clientPlayer.f_78826675 - clientPlayer.f_59999765) * f4);
-               double d2 = clientPlayer.f_62909408
-                  + (clientPlayer.f_60272612 - clientPlayer.f_62909408) * f4
-                  - (clientPlayer.f_90348373 + (clientPlayer.f_31030949 - clientPlayer.f_90348373) * f4);
-               double d3 = clientPlayer.f_49011524
-                  + (clientPlayer.f_22361063 - clientPlayer.f_49011524) * f4
-                  - (clientPlayer.f_88346412 + (clientPlayer.f_97691941 - clientPlayer.f_88346412) * f4);
-               float f6 = clientPlayer.f_14416847 + (clientPlayer.f_21972499 - clientPlayer.f_14416847) * f4;
+               double d = clientPlayer.lastCapeX
+                  + (clientPlayer.capeX - clientPlayer.lastCapeX) * f4
+                  - (clientPlayer.lastX + (clientPlayer.x - clientPlayer.lastX) * f4);
+               double d2 = clientPlayer.lastCapeY
+                  + (clientPlayer.capeY - clientPlayer.lastCapeY) * f4
+                  - (clientPlayer.lastY + (clientPlayer.y - clientPlayer.lastY) * f4);
+               double d3 = clientPlayer.lastCapeZ
+                  + (clientPlayer.capeZ - clientPlayer.lastCapeZ) * f4
+                  - (clientPlayer.lastZ + (clientPlayer.z - clientPlayer.lastZ) * f4);
+               float f6 = clientPlayer.lastBodyYaw + (clientPlayer.bodyYaw - clientPlayer.lastBodyYaw) * f4;
                double d4 = CosmeticMathHelper.sin(f6 * (float) Math.PI / 180.0F);
                double d5 = -CosmeticMathHelper.cos(f6 * (float) Math.PI / 180.0F);
                float f7 = (float)d2 * 10.0F;
@@ -113,21 +113,21 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
                float f9 = CosmeticMathHelper.clampFloat(f8, 0.0F, 180.0F);
                float f10 = CosmeticMathHelper.clampFloat(f8, -180.0F, 0.0F);
                MATRIX_BRIDGE.push();
-               if (clientPlayer.m_40164672()) {
+               if (clientPlayer.isSneaking()) {
                   float f11 = 0.0F;
                   float f12 = 0.2F;
                   float f13 = 0.0F;
                   MATRIX_BRIDGE.translate(f13, f12, f11);
                }
 
-               for (Integer num : clientPlayer.getCosmetics().keySet()) {
+               for (Integer num : (Iterable<Integer>)(Iterable)clientPlayer.getCosmetics().keySet()) {
                   ModelData modelData = (ModelData)clientPlayer.getCosmetics().get(num);
                   if (modelData != null && modelData.isActive()) {
                      CosmeticModel cosmeticModel = (CosmeticModel)this.modelLoader.getModelsById().get(num);
                      if (cosmeticModel != null) {
                         if (CosmeticsConfig.getInstance().hideWithArmor) {
                            int armorSlot = cosmeticModel.getBodyPart().getArmorSlot();
-                           if (armorSlot != -1 && clientPlayer.m_37372558(armorSlot) != null) {
+                           if (armorSlot != -1 && clientPlayer.getArmor(armorSlot) != null) {
                               continue;
                            }
                         }
@@ -158,11 +158,11 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
       }
    }
 
-   public void renderTextureOverlays(List<CosmeticTextureModel> list, ModelData modelData, C_06682593 modelPlayer, float f, float f2, float f3, float f4, String str, boolean flag) {
-      C_37925375.m_55656894(770, 771, 1, 0);
-      C_37925375.m_94088189();
+   public void renderTextureOverlays(List list, ModelData modelData, PlayerModel modelPlayer, float f, float f2, float f3, float f4, String str, boolean flag) {
+      GlStateManager.blendFuncSeparate(770, 771, 1, 0);
+      GlStateManager.enableBlend();
 
-      for (CosmeticTextureModel cosmeticTextureModel : list) {
+      for (CosmeticTextureModel cosmeticTextureModel : (Iterable<CosmeticTextureModel>)(Iterable)list) {
          if (flag != cosmeticTextureModel.isBoundToSubModel()) {
             SettingOverlay settingOverlay = modelData.texture != null && modelData.texture.length > cosmeticTextureModel.getIndex()
                ? modelData.texture[cosmeticTextureModel.getIndex()]
@@ -180,7 +180,7 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
                      this.applyPartTransform(cosmeticTextureModel, f5, settingOverlay, matrixTransformBridge2);
                      MatrixTransformBridge matrixTransformBridge3 = MATRIX_BRIDGE;
                      this.applyEffects(cosmeticTextureModel, f, f2, f3, f4, settingOverlay, matrixTransformBridge3);
-                     Minecraft.m_20213497().m_65924382().m_69671809(orLoadTexture.getTextureLocation());
+                     Minecraft.getInstance().getTextureManager().bind(orLoadTexture.getTextureLocation());
                      float f6 = -0.5F;
                      float f7 = -0.5F;
                      float f8 = -0.5F;
@@ -196,12 +196,12 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
          }
       }
 
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-      C_37925375.m_72824863();
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+      GlStateManager.disableBlend();
    }
 
    public void renderCosmeticModel(
-      C_23527099 clientPlayer,
+      ClientPlayerEntity clientPlayer,
       CosmeticModel cosmeticModel,
       ModelData modelData,
       float f,
@@ -210,11 +210,11 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
       float f4,
       float f5,
       float f6,
-      C_06682593 modelPlayer,
+      PlayerModel modelPlayer,
       boolean flag
    ) {
-      C_37925375.m_65692258();
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+      GlStateManager.enableAlphaTest();
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       MATRIX_BRIDGE.push();
       MatrixTransformBridge matrixTransformBridge = MATRIX_BRIDGE;
       float f7 = this.applyBodyPartTransform(cosmeticModel, modelPlayer, false, matrixTransformBridge);
@@ -235,18 +235,20 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
       float[] adjustment = cosmeticModel.getAdjustment();
       if (!flag && adjustment != null && adjustment.length > 5) {
          float f11 = 0.0F;
-         if (cosmeticModel.getCategoryId() == CosmeticCategory.SHIELD.getId() && clientPlayer.m_37372558(2) != null) {
+         if (cosmeticModel.getCategoryId() == CosmeticCategory.SHIELD.getId() && clientPlayer.getArmor(2) != null) {
             f11 = 0.05F;
          }
 
          float f12 = adjustment[0];
          float f13 = adjustment[1];
          float f14 = adjustment[2] + f11;
-         MATRIX_BRIDGE.scale(f12, f13, f14);
+         float f15 = f13;
+         MATRIX_BRIDGE.scale(f12, f15, f14);
          f13 = adjustment[3];
          float f17 = adjustment[4];
          float f18 = adjustment[5] - f11;
-         MATRIX_BRIDGE.translate(f13, f17, f18);
+         float f20 = f13;
+         MATRIX_BRIDGE.translate(f20, f17, f18);
       }
 
       MatrixTransformBridge matrixTransformBridge4 = MATRIX_BRIDGE;
@@ -259,26 +261,26 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
          this.renderItemModels(clientPlayer, cosmeticModel, modelData, modelPlayer, f3, f4, f5, f6);
       }
 
-      Minecraft minecraft = Minecraft.m_20213497();
+      Minecraft minecraft = Minecraft.getInstance();
       String textureName = cosmeticModel.getTextureName();
       if (textureName != null) {
-         C_22168528 location = (C_22168528)MODEL_TEXTURES.get(textureName);
+         Identifier location = (Identifier)MODEL_TEXTURES.get(textureName);
          if (location == null) {
-            MODEL_TEXTURES.put(textureName, location = new C_22168528("morecosmetics/" + textureName));
+            MODEL_TEXTURES.put(textureName, location = new Identifier("morecosmetics/" + textureName));
          }
 
-         minecraft.m_65924382().m_69671809(location);
+         minecraft.getTextureManager().bind(location);
       }
 
       MATRIX_BRIDGE.push();
       if (cosmeticModel.hasAnimation()) {
          if (cosmeticModel.getAnimatable().hasDefaultAnimation()) {
             CosmeticAnimationTrigger idle = CosmeticAnimationTrigger.IDLE;
-            if (clientPlayer.f_09368719 - clientPlayer.f_78826675 != 0.0 || clientPlayer.f_84066837 - clientPlayer.f_97691941 != 0.0) {
+            if (clientPlayer.prevX - clientPlayer.x != 0.0 || clientPlayer.prevZ - clientPlayer.z != 0.0) {
                idle = CosmeticAnimationTrigger.MOVING;
             }
 
-            if (clientPlayer.m_40164672()) {
+            if (clientPlayer.isSneaking()) {
                idle = CosmeticAnimationTrigger.SNEAKING;
             }
 
@@ -288,10 +290,10 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
          this.geoModelRenderer.updateAnimation(cosmeticModel.getId(), cosmeticModel.getAnimatable(), CosmeticRenderState.partialTicks);
       }
 
-      C_37925375.m_94088189();
-      C_37925375.m_55656894(770, 771, 1, 0);
+      GlStateManager.enableBlend();
+      GlStateManager.blendFuncSeparate(770, 771, 1, 0);
       this.geoModelRenderer.renderModel(cosmeticModel, this, cosmeticModel.getSubModels(), modelData, modelPlayer, f3, f4, f5, f6);
-      C_37925375.m_72824863();
+      GlStateManager.disableBlend();
       MATRIX_BRIDGE.pop();
       MATRIX_BRIDGE.pop();
    }
@@ -300,16 +302,16 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
       this.geoModelRenderer = new GeoModelRenderer();
    }
 
-   private void transformToModelPart(C_94760802 modelRenderer, boolean flag, MatrixTransformBridge matrixTransformBridge) {
+   private void transformToModelPart(ModelPart modelRenderer, boolean flag, MatrixTransformBridge matrixTransformBridge) {
       if (flag) {
          matrixTransformBridge.rotateZ(180.0F);
       }
 
-      float f2 = modelRenderer.f_79022849 * 0.0625F;
-      matrixTransformBridge.translate(f2, modelRenderer.f_84162593 * 0.0625F, modelRenderer.f_99846060 * 0.0625F);
-      float f7 = modelRenderer.f_15806199 * (180.0F / (float)Math.PI);
-      f2 = modelRenderer.f_79014262 * (180.0F / (float)Math.PI);
-      matrixTransformBridge.rotate(f7, f2, modelRenderer.f_52640217 * (180.0F / (float)Math.PI));
+      float f2 = modelRenderer.x * 0.0625F;
+      matrixTransformBridge.translate(f2, modelRenderer.y * 0.0625F, modelRenderer.z * 0.0625F);
+      float f7 = modelRenderer.rotationX * (180.0F / (float)Math.PI);
+      f2 = modelRenderer.rotationY * (180.0F / (float)Math.PI);
+      matrixTransformBridge.rotate(f7, f2, modelRenderer.rotationZ * (180.0F / (float)Math.PI));
       if (flag) {
          matrixTransformBridge.rotateZ(180.0F);
       }
@@ -325,7 +327,7 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
       MatrixTransformBridge matrixTransformBridge
    ) {
       if (animatedCosmeticPart.hasEffects() && settingOverlay.animation) {
-         for (CosmeticEffectType cosmeticEffectType : animatedCosmeticPart.getEffects().keySet()) {
+         for (CosmeticEffectType cosmeticEffectType : (Iterable<CosmeticEffectType>)(Iterable)animatedCosmeticPart.getEffects().keySet()) {
             CosmeticEffect cosmeticEffect = (CosmeticEffect)animatedCosmeticPart.getEffects().get(cosmeticEffectType);
             CosmeticAxis axis = cosmeticEffect.getAxis();
             float f5 = cosmeticEffect.getMultiplier() * settingOverlay.mulitply;
@@ -355,7 +357,7 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
       }
    }
 
-   public float applyBodyPartTransform(AbstractCosmeticPart cosmeticPart, C_06682593 modelPlayer, boolean flag, MatrixTransformBridge matrixTransformBridge) {
+   public float applyBodyPartTransform(AbstractCosmeticPart cosmeticPart, PlayerModel modelPlayer, boolean flag, MatrixTransformBridge matrixTransformBridge) {
       float f = 0.0F;
       if (modelPlayer != null) {
          switch (cosmeticPart.getBodyPart()) {
@@ -363,30 +365,30 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
             default:
                break;
             case BODY:
-               this.transformToModelPart(modelPlayer.f_07735729, flag, matrixTransformBridge);
+               this.transformToModelPart(modelPlayer.body, flag, matrixTransformBridge);
                f = -0.3F;
                break;
             case HEAD:
-               this.transformToModelPart(modelPlayer.f_82157217, flag, matrixTransformBridge);
+               this.transformToModelPart(modelPlayer.head, flag, matrixTransformBridge);
                f = 0.5F;
                break;
             case ABOVE_HEAD:
                f = 0.75F;
                break;
             case RIGHT_ARM:
-               this.transformToModelPart(modelPlayer.f_05228680, flag, matrixTransformBridge);
+               this.transformToModelPart(modelPlayer.rightArm, flag, matrixTransformBridge);
                f = -0.25F;
                break;
             case LEFT_ARM:
-               this.transformToModelPart(modelPlayer.f_24290848, flag, matrixTransformBridge);
+               this.transformToModelPart(modelPlayer.leftArm, flag, matrixTransformBridge);
                f = -0.25F;
                break;
             case RIGHT_LEG:
-               this.transformToModelPart(modelPlayer.f_61082756, flag, matrixTransformBridge);
+               this.transformToModelPart(modelPlayer.rightLeg, flag, matrixTransformBridge);
                f = -0.35F;
                break;
             case LEFT_LEG:
-               this.transformToModelPart(modelPlayer.f_06162269, flag, matrixTransformBridge);
+               this.transformToModelPart(modelPlayer.leftLeg, flag, matrixTransformBridge);
                f = -0.35F;
          }
       }
@@ -395,16 +397,16 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
    }
 
    private void renderItemModels(
-      C_23527099 clientPlayer, CosmeticModel cosmeticModel, ModelData modelData, C_06682593 modelPlayer, float f, float f2, float f3, float f4
+      ClientPlayerEntity clientPlayer, CosmeticModel cosmeticModel, ModelData modelData, PlayerModel modelPlayer, float f, float f2, float f3, float f4
    ) {
       for (int i = 0; i < cosmeticModel.getItemModels().size(); i++) {
          CosmeticItemModel cosmeticItemModel = (CosmeticItemModel)cosmeticModel.getItemModels().get(i);
          SettingOverlay settingOverlay = modelData.item != null && modelData.item.length > i ? modelData.item[i] : DEFAULT_OVERLAY;
          if (settingOverlay.visible) {
             int n = settingOverlay.id == 0 ? cosmeticItemModel.getItemId() : settingOverlay.id;
-            C_88708284 stack = (C_88708284)ITEM_STACK_CACHE.get(n);
+            ItemStack stack = (ItemStack)ITEM_STACK_CACHE.get(n);
             if (stack == null && !ITEM_STACK_CACHE.containsKey(cosmeticItemModel.getItemId())) {
-               ITEM_STACK_CACHE.put(cosmeticItemModel.getItemId(), stack = new C_88708284(C_98888256.m_06629599(cosmeticItemModel.getItemId())));
+               ITEM_STACK_CACHE.put(cosmeticItemModel.getItemId(), stack = new ItemStack(Item.byId(cosmeticItemModel.getItemId())));
             }
 
             if (stack != null) {
@@ -419,7 +421,7 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
                float f7 = 0.5F;
                float f8 = 0.5F;
                MATRIX_BRIDGE.scale(f8, f7, f6);
-               Minecraft.m_20213497().m_52934152().m_36303312(clientPlayer, stack, C_68196853.f_22946740);
+               Minecraft.getInstance().getItemInHandRenderer().render(clientPlayer, stack, Type.FIXED);
                MATRIX_BRIDGE.pop();
             }
          }
@@ -438,9 +440,9 @@ public class PlayerCosmeticRenderer extends AbstractCosmeticRenderer {
       matrixTransformBridge.scale(f11, f12 = cosmeticPart.getScale() * settingOverlay.scale, f12);
    }
 
-   private boolean setPlayerCapeTexture(UUID uuid, C_22168528 location) {
+   private boolean setPlayerCapeTexture(UUID uuid, Identifier location) {
       try {
-         Minecraft.m_20213497().m_55181026().m_00890679(uuid).setLocationCape(location);
+         Minecraft.getInstance().getNetworkHandler().getOnlinePlayer(uuid).setLocationCape(location);
          return true;
       } catch (Exception e) {
          MoreCosmeticsCore.logError(e);

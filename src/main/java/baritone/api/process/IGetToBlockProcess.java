@@ -1,14 +1,14 @@
 package baritone.api.process;
 
 import baritone.api.utils.BlockOptionalMeta;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
 
 public interface IGetToBlockProcess extends IBaritoneProcess {
-   void getToBlock(BlockOptionalMeta blockOptionalMeta);
+   void getToBlock(BlockOptionalMeta var1);
 
    boolean blacklistClosest();
 
-   default void getToBlock2(C_81592558 block) {
+   default void getToBlock2(Block block) {
       this.getToBlock(new BlockOptionalMeta(block));
    }
 }

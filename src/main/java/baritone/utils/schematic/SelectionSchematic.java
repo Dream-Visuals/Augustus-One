@@ -4,15 +4,15 @@ import baritone.api.schematic.ISchematic;
 import baritone.api.schematic.MaskSchematic;
 import baritone.api.selection.ISelection;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_93816630;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3i;
 
 public class SelectionSchematic extends MaskSchematic {
    private final ISelection[] selections;
 
    @Override
-   public boolean partOfMask(int n, int n2, int n3, C_15815210 state) {
+   public boolean partOfMask(int n, int n2, int n3, BlockState state) {
       for (ISelection selection : this.selections) {
          if (n >= selection.min().x2
             && n2 >= selection.min().y2
@@ -27,14 +27,10 @@ public class SelectionSchematic extends MaskSchematic {
       return false;
    }
 
-   public SelectionSchematic(ISchematic schematic2, C_93816630 vec, ISelection[] selections2) {
+   public SelectionSchematic(ISchematic schematic2, Vec3i vec, ISelection[] selections2) {
       super(schematic2);
       this.selections = Stream.of(selections2)
-         .map(
-            selection -> selection.shift(C_28786548.f_22873477, vec.m_32364273())
-               .shift(C_28786548.f_49145803, vec.m_62825721())
-               .shift(C_28786548.f_85894169, vec.m_23514936())
-         )
+         .map(selection -> selection.shift(Direction.WEST, vec.getX()).shift(Direction.DOWN, vec.getY()).shift(Direction.NORTH, vec.getZ()))
          .toArray(ISelection[]::new);
    }
 }

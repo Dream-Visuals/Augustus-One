@@ -1,24 +1,24 @@
 package wdl;
 
 import java.util.List;
+import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_14917579;
-import net.minecraft.unmapped.C_17555991;
-import net.minecraft.unmapped.C_27154081;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_34399650;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_46053237;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_49472060;
-import net.minecraft.unmapped.C_55401126;
-import net.minecraft.unmapped.C_75615713;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_88014908;
-import net.minecraft.unmapped.C_88220120;
-import net.minecraft.unmapped.C_95807626;
+import net.minecraft.client.gui.screen.menu.GameMenuScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.entity.Entity;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.item.FilledMapItem;
+import net.minecraft.network.packet.s2c.play.BlockEventS2CPacket;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.network.packet.s2c.play.MapDataS2CPacket;
+import net.minecraft.util.crash.CrashReport;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.profiler.Profiler;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.map.SavedMapData;
 import wdl.api.IBlockEventListener;
 import wdl.api.IChatMessageListener;
 import wdl.api.IGuiHooksListener;
@@ -30,110 +30,108 @@ import wdl.gui.GuiWDLChunkOverrides;
 import wdl.gui.GuiWDLPermissions;
 
 public class WDLHooks {
-   private static final C_27154081 profiler = Minecraft.m_20213497().f_40149437;
+   private static final Profiler profiler;
    private static final int WDL_BUTTON_START_DOWNLOAD = 1464093811;
    private static final int WDL_BUTTON_OPTIONS = 1464093807;
 
-   public static void onWorldRemoveEntityFromWorld(C_34399650 world, int n) {
+   public static void onWorldRemoveEntityFromWorld(ClientWorld world, int n) {
       try {
          if (!WDL.downloading) {
             return;
          }
 
-         profiler.m_31706472("wdl.onRemoveEntityFromWorld");
-         C_42232651 entityByID = world.m_99124674(n);
-         profiler.m_31706472("Core");
+         profiler.push("wdl.onRemoveEntityFromWorld");
+         Entity entityByID = world.getEntity(n);
+         profiler.push("Core");
          WDLEvents.onRemoveEntityFromWorld(entityByID);
-         profiler.m_05582507();
-         profiler.m_05582507();
+         profiler.pop();
+         profiler.pop();
       } catch (Throwable e) {
          WDL.crashed(e, "WDL mod: exception in onWorldRemoveEntityFromWorld event");
       }
    }
 
-   public static void injectWDLButtons(C_55401126 guiIngameMenu, List list) {
+   public static void injectWDLButtons(GameMenuScreen guiIngameMenu, List list) {
       int n = 0;
 
       for (Object obj : list) {
-         C_85125467 button = (C_85125467)obj;
-         if (button.f_92999450 == 5) {
-            n = button.f_24716782 + 24;
+         ButtonWidget button = (ButtonWidget)obj;
+         if (button.id == 5) {
+            n = button.y + 24;
             break;
          }
       }
 
       for (Object obj2 : list) {
-         C_85125467 button2 = (C_85125467)obj2;
-         if (button2.f_24716782 >= n) {
-            button2.f_24716782 += 24;
+         ButtonWidget button2 = (ButtonWidget)obj2;
+         if (button2.y >= n) {
+            button2.y += 24;
          }
       }
 
-      C_85125467 button3 = new C_85125467(1464093811, guiIngameMenu.f_05230747 / 2 - 100, n, 168, 20, null);
-      C_85125467 button4 = new C_85125467(
-         1464093807, guiIngameMenu.f_05230747 / 2 + 72, n, 28, 20, C_38554624.m_54126296("wdl.gui.ingameMenu.settings", new Object[0])
-      );
-      if (WDL.mc.m_16222516()) {
-         button3.f_35112386 = C_38554624.m_54126296("wdl.gui.ingameMenu.downloadStatus.singlePlayer", new Object[0]);
-         button3.f_89460239 = false;
+      ButtonWidget button3 = new ButtonWidget(1464093811, guiIngameMenu.width / 2 - 100, n, 168, 20, null);
+      ButtonWidget button4 = new ButtonWidget(1464093807, guiIngameMenu.width / 2 + 72, n, 28, 20, I18n.translate("wdl.gui.ingameMenu.settings", new Object[0]));
+      if (WDL.mc.isIntegratedServerRunning()) {
+         button3.message = I18n.translate("wdl.gui.ingameMenu.downloadStatus.singlePlayer", new Object[0]);
+         button3.active = false;
       } else if (!WDLPluginChannels.canDownloadAtAll()) {
          if (WDLPluginChannels.canRequestPermissions()) {
-            button3.f_35112386 = C_38554624.m_54126296("wdl.gui.ingameMenu.downloadStatus.request", new Object[0]);
+            button3.message = I18n.translate("wdl.gui.ingameMenu.downloadStatus.request", new Object[0]);
          } else {
-            button3.f_35112386 = C_38554624.m_54126296("wdl.gui.ingameMenu.downloadStatus.disabled", new Object[0]);
-            button3.f_89460239 = false;
+            button3.message = I18n.translate("wdl.gui.ingameMenu.downloadStatus.disabled", new Object[0]);
+            button3.active = false;
          }
       } else if (WDL.saving) {
-         button3.f_35112386 = C_38554624.m_54126296("wdl.gui.ingameMenu.downloadStatus.saving", new Object[0]);
-         button3.f_89460239 = false;
-         button4.f_89460239 = false;
+         button3.message = I18n.translate("wdl.gui.ingameMenu.downloadStatus.saving", new Object[0]);
+         button3.active = false;
+         button4.active = false;
       } else if (WDL.downloading) {
-         button3.f_35112386 = C_38554624.m_54126296("wdl.gui.ingameMenu.downloadStatus.stop", new Object[0]);
+         button3.message = I18n.translate("wdl.gui.ingameMenu.downloadStatus.stop", new Object[0]);
       } else {
-         button3.f_35112386 = C_38554624.m_54126296("wdl.gui.ingameMenu.downloadStatus.start", new Object[0]);
+         button3.message = I18n.translate("wdl.gui.ingameMenu.downloadStatus.start", new Object[0]);
       }
 
       list.add(button3);
       list.add(button4);
    }
 
-   public static void onWorldClientTick(C_34399650 world) {
+   public static void onWorldClientTick(ClientWorld world) {
       try {
-         profiler.m_31706472("wdl");
+         profiler.push("wdl");
          if (world != WDL.worldClient) {
-            profiler.m_31706472("onWorldLoad");
+            profiler.push("onWorldLoad");
             if (WDL.worldLoadingDeferred) {
                return;
             }
 
             WDLEvents.onWorldLoad(world);
-            profiler.m_05582507();
+            profiler.pop();
          } else {
-            profiler.m_31706472("inventoryCheck");
-            if (WDL.downloading && WDL.thePlayer != null && WDL.thePlayer.f_25936683 != WDL.windowContainer) {
-               if (WDL.thePlayer.f_25936683 != WDL.thePlayer.f_67740326) {
-                  profiler.m_31706472("onItemGuiOpened");
-                  profiler.m_31706472("Core");
+            profiler.push("inventoryCheck");
+            if (WDL.downloading && WDL.thePlayer != null && WDL.thePlayer.menu != WDL.windowContainer) {
+               if (WDL.thePlayer.menu != WDL.thePlayer.playerMenu) {
+                  profiler.push("onItemGuiOpened");
+                  profiler.push("Core");
                   WDLEvents.onItemGuiOpened();
-                  profiler.m_05582507();
-                  profiler.m_05582507();
+                  profiler.pop();
+                  profiler.pop();
                } else {
-                  profiler.m_31706472("onItemGuiClosed");
-                  profiler.m_31706472("Core");
+                  profiler.push("onItemGuiClosed");
+                  profiler.push("Core");
                   boolean flag = WDLEvents.onItemGuiClosed();
-                  profiler.m_05582507();
-                  C_46053237 openContainer = WDL.thePlayer.f_25936683;
+                  profiler.pop();
+                  InventoryMenu openContainer = WDL.thePlayer.menu;
                   if (WDL.lastEntity != null) {
-                     C_42232651 lastEntity = WDL.lastEntity;
+                     Entity lastEntity = WDL.lastEntity;
 
-                     for (ModInfo modInfo : WDLApi.getImplementingExtensions(IGuiHooksListener.class)) {
+                     for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(IGuiHooksListener.class)) {
                         if (flag) {
                            break;
                         }
 
-                        profiler.m_31706472(modInfo.id);
+                        profiler.push(modInfo.id);
                         flag = ((IGuiHooksListener)modInfo.mod).onEntityGuiClosed(world, lastEntity, openContainer);
-                        profiler.m_05582507();
+                        profiler.pop();
                      }
 
                      if (!flag) {
@@ -142,48 +140,48 @@ public class WDLHooks {
                         );
                      }
                   } else {
-                     C_32594356 lastClickedBlock = WDL.lastClickedBlock;
+                     BlockPos lastClickedBlock = WDL.lastClickedBlock;
 
-                     for (ModInfo modInfo2 : WDLApi.getImplementingExtensions(IGuiHooksListener.class)) {
+                     for (ModInfo modInfo2 : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(IGuiHooksListener.class)) {
                         if (flag) {
                            break;
                         }
 
-                        profiler.m_31706472(modInfo2.id);
+                        profiler.push(modInfo2.id);
                         flag = ((IGuiHooksListener)modInfo2.mod).onBlockGuiClosed(world, lastClickedBlock, openContainer);
-                        profiler.m_05582507();
+                        profiler.pop();
                      }
 
                      if (!flag) {
                         WDLMessages.chatMessageTranslated(
                            WDLMessageTypes.ON_GUI_CLOSED_WARNING,
                            "wdl.messages.onGuiClosedWarning.unhandledTileEntity",
-                           new Object[]{lastClickedBlock, world.m_40611090(lastClickedBlock)}
+                           new Object[]{lastClickedBlock, world.getBlockEntity(lastClickedBlock)}
                         );
                      }
                   }
 
-                  profiler.m_05582507();
+                  profiler.pop();
                }
 
-               WDL.windowContainer = WDL.thePlayer.f_25936683;
+               WDL.windowContainer = WDL.thePlayer.menu;
             }
 
-            profiler.m_05582507();
+            profiler.pop();
          }
 
-         profiler.m_31706472("capes");
-         profiler.m_05582507();
-         profiler.m_05582507();
+         profiler.push("capes");
+         profiler.pop();
+         profiler.pop();
       } catch (Throwable e) {
          WDL.crashed(e, "WDL mod: exception in onWorldClientTick event");
       }
    }
 
-   public static void handleWDLButtonClick(C_55401126 guiIngameMenu, C_85125467 button) {
-      if (button.f_89460239) {
-         if (button.f_92999450 == 1464093811) {
-            if (WDL.mc.m_16222516()) {
+   public static void handleWDLButtonClick(GameMenuScreen guiIngameMenu, ButtonWidget button) {
+      if (button.active) {
+         if (button.id == 1464093811) {
+            if (WDL.mc.isIntegratedServerRunning()) {
                return;
             }
 
@@ -192,35 +190,35 @@ public class WDLHooks {
             } else {
                if (!WDLPluginChannels.canDownloadAtAll()) {
                   if (WDLPluginChannels.canRequestPermissions()) {
-                     WDL.mc.m_52715402(new GuiWDLPermissions(guiIngameMenu));
+                     WDL.mc.openScreen(new GuiWDLPermissions(guiIngameMenu));
                   } else {
-                     button.f_89460239 = false;
+                     button.active = false;
                   }
 
                   return;
                }
 
                if (WDLPluginChannels.hasChunkOverrides() && !WDLPluginChannels.canDownloadInGeneral()) {
-                  WDL.mc.m_52715402(new GuiWDLChunkOverrides(guiIngameMenu));
+                  WDL.mc.openScreen(new GuiWDLChunkOverrides(guiIngameMenu));
                } else {
                   WDL.startDownload();
                }
             }
-         } else if (button.f_92999450 == 1464093807) {
-            if (WDL.mc.m_16222516()) {
-               WDL.mc.m_52715402(new GuiWDLAbout(guiIngameMenu));
+         } else if (button.id == 1464093807) {
+            if (WDL.mc.isIntegratedServerRunning()) {
+               WDL.mc.openScreen(new GuiWDLAbout(guiIngameMenu));
             } else {
-               WDL.mc.m_52715402(new GuiWDL(guiIngameMenu));
+               WDL.mc.openScreen(new GuiWDL(guiIngameMenu));
             }
-         } else if (button.f_92999450 == 1) {
+         } else if (button.id == 1) {
             WDL.stopDownload();
          }
       }
    }
 
-   public static void onNHPCHandleChat(C_88014908 netHandlerPlayClient, C_47185453 packet) {
+   public static void onNHPCHandleChat(ClientPlayNetworkHandler netHandlerPlayClient, ChatMessageS2CPacket packet) {
       try {
-         if (!Minecraft.m_20213497().m_33616981()) {
+         if (!Minecraft.getInstance().isOnSameThread()) {
             return;
          }
 
@@ -228,27 +226,27 @@ public class WDLHooks {
             return;
          }
 
-         profiler.m_31706472("wdl.onChatMessage");
-         String unformattedText = packet.m_02570234().m_30058393();
-         profiler.m_31706472("Core");
+         profiler.push("wdl.onChatMessage");
+         String unformattedText = packet.getMessage().getString();
+         profiler.push("Core");
          WDLEvents.onChatMessage(unformattedText);
-         profiler.m_05582507();
+         profiler.pop();
 
-         for (ModInfo modInfo : WDLApi.getImplementingExtensions(IChatMessageListener.class)) {
-            profiler.m_31706472(modInfo.id);
+         for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(IChatMessageListener.class)) {
+            profiler.push(modInfo.id);
             ((IChatMessageListener)modInfo.mod).onChat(WDL.worldClient, unformattedText);
-            profiler.m_05582507();
+            profiler.pop();
          }
 
-         profiler.m_05582507();
+         profiler.pop();
       } catch (Throwable e) {
          WDL.crashed(e, "WDL mod: exception in onNHPCHandleChat event");
       }
    }
 
-   public static void onNHPCHandleMaps(C_88014908 netHandlerPlayClient, C_17555991 packet) {
+   public static void onNHPCHandleMaps(ClientPlayNetworkHandler netHandlerPlayClient, MapDataS2CPacket packet) {
       try {
-         if (!Minecraft.m_20213497().m_33616981()) {
+         if (!Minecraft.getInstance().isOnSameThread()) {
             return;
          }
 
@@ -256,47 +254,47 @@ public class WDLHooks {
             return;
          }
 
-         profiler.m_31706472("wdl.onMapDataLoaded");
-         int mapId = packet.m_91989284();
-         C_88220120 mapData = C_75615713.m_74778541(packet.m_91989284(), WDL.worldClient);
-         profiler.m_31706472("Core");
+         profiler.push("wdl.onMapDataLoaded");
+         int mapId = packet.getId();
+         SavedMapData mapData = FilledMapItem.getMapData(packet.getId(), WDL.worldClient);
+         profiler.push("Core");
          WDLEvents.onMapDataLoaded(mapId, mapData);
-         profiler.m_05582507();
-         profiler.m_05582507();
+         profiler.pop();
+         profiler.pop();
       } catch (Throwable e) {
          WDL.crashed(e, "WDL mod: exception in onNHPCHandleMaps event");
       }
    }
 
-   public static void onCrashReportPopulateEnvironment(long l, C_95807626 crashReport) {
-      crashReport.m_56707617("World Downloader Mod").m_16534273("Info", new WDLCrashInfoCallable());
+   public static void onCrashReportPopulateEnvironment(long l, CrashReport crashReport) {
+      crashReport.addCategory("World Downloader Mod").add("Info", new WDLCrashInfoCallable());
    }
 
-   public static void onWorldDoPreChunk(C_34399650 world, int n, int n2, boolean flag) {
+   public static void onWorldDoPreChunk(ClientWorld world, int n, int n2, boolean flag) {
       try {
          if (!WDL.downloading) {
             return;
          }
 
-         profiler.m_31706472("wdl");
+         profiler.push("wdl");
          if (!flag) {
-            profiler.m_31706472("onChunkNoLongerNeeded");
-            C_14917579 chunkFromChunkCoords = world.m_27928573(n, n2);
-            profiler.m_31706472("Core");
+            profiler.push("onChunkNoLongerNeeded");
+            WorldChunk chunkFromChunkCoords = world.getChunkAt(n, n2);
+            profiler.push("Core");
             WDLEvents.onChunkNoLongerNeeded(chunkFromChunkCoords);
-            profiler.m_05582507();
-            profiler.m_05582507();
+            profiler.pop();
+            profiler.pop();
          }
 
-         profiler.m_05582507();
+         profiler.pop();
       } catch (Throwable e) {
          WDL.crashed(e, "WDL mod: exception in onWorldDoPreChunk event");
       }
    }
 
-   public static void onNHPCHandleBlockAction(C_88014908 netHandlerPlayClient, C_49472060 packet) {
+   public static void onNHPCHandleBlockAction(ClientPlayNetworkHandler netHandlerPlayClient, BlockEventS2CPacket packet) {
       try {
-         if (!Minecraft.m_20213497().m_33616981()) {
+         if (!Minecraft.getInstance().isOnSameThread()) {
             return;
          }
 
@@ -304,24 +302,28 @@ public class WDLHooks {
             return;
          }
 
-         profiler.m_31706472("wdl.onBlockEvent");
-         C_32594356 blockPosition = packet.m_98680670();
-         C_81592558 blockType = packet.m_38512705();
-         int data1 = packet.m_59634877();
-         int data2 = packet.m_24532361();
-         profiler.m_31706472("Core");
+         profiler.push("wdl.onBlockEvent");
+         BlockPos blockPosition = packet.getPos();
+         Block blockType = packet.getBlock();
+         int data1 = packet.getType();
+         int data2 = packet.getData();
+         profiler.push("Core");
          WDLEvents.onBlockEvent(blockPosition, blockType, data1, data2);
-         profiler.m_05582507();
+         profiler.pop();
 
-         for (ModInfo modInfo : WDLApi.getImplementingExtensions(IBlockEventListener.class)) {
-            profiler.m_31706472(modInfo.id);
+         for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(IBlockEventListener.class)) {
+            profiler.push(modInfo.id);
             ((IBlockEventListener)modInfo.mod).onBlockEvent(WDL.worldClient, blockPosition, blockType, data1, data2);
-            profiler.m_05582507();
+            profiler.pop();
          }
 
-         profiler.m_05582507();
+         profiler.pop();
       } catch (Throwable e) {
          WDL.crashed(e, "WDL mod: exception in onNHPCHandleBlockAction event");
       }
+   }
+
+   static {
+      profiler = Minecraft.getInstance().profiler;
    }
 }

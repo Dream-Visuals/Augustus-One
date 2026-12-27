@@ -6,7 +6,7 @@ import net.augustus.modules.movement.Spider;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_20099658;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
 public class JumpSpiderMode extends AbstractSpiderMode implements TickListener {
    public final DoubleValue motionToJump = new DoubleValue(this.parentModule, "MotionToJump", -0.2, -0.42, 0.42, 2, this.modeSetting)
@@ -42,17 +42,17 @@ public class JumpSpiderMode extends AbstractSpiderMode implements TickListener {
    @Override
    public void onTick() {
       if (this.canClimbWall()) {
-         if (mc.f_28396371.f_47825615) {
-            mc.f_28396371.m_47773948();
-         } else if (!(mc.f_28396371.f_35148123 >= this.motionToJump.getValue())) {
+         if (mc.player.onGround) {
+            mc.player.jump();
+         } else if (!(mc.player.velocityY >= this.motionToJump.getValue())) {
             if (this.customMotionAtJump.getValue()) {
-               mc.f_28396371.f_35148123 = this.jumpMotion.getValue();
+               mc.player.velocityY = this.jumpMotion.getValue();
             } else {
-               mc.f_28396371.m_47773948();
+               mc.player.jump();
             }
 
             if (this.groundPacket.getValue()) {
-               mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_20099658(true));
+               mc.player.networkHandler.addToSendQueueUnchecked(new PlayerMoveC2SPacket(true));
             }
          }
       }

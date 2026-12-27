@@ -23,5 +23,5 @@ public interface PrimitivePropertySerializer extends JsonPropertyCodec {
       }
    }
 
-   Object readPrimitive(JsonPrimitive jsonPrimitive);
+   Object readPrimitive(JsonPrimitive var1);
 }

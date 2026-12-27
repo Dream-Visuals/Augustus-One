@@ -13,17 +13,17 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.TuplePair;
-import net.minecraft.unmapped.C_53395757;
+import net.minecraft.entity.particle.ParticleType;
 
 public class Particle extends Module implements GameLoopListener {
-   private final Map<C_53395757, TuplePair> particleSettingsMap = new HashMap();
+   private final Map particleSettingsMap = new HashMap();
    private final BooleanValue onlyWhileMoving = new BooleanValue(this, "OnlyWhileMoving", true);
 
    public Particle() {
       super("Particle", "PartkelBeimLaufenUnterEinem", new Color(247, 186, 106), Categorys.RENDER);
 
-      for (C_53395757 enumParticleTypes : C_53395757.values()) {
-         if (enumParticleTypes.m_95688027() >= 36 && enumParticleTypes.m_95688027() <= 38) {
+      for (ParticleType enumParticleTypes : ParticleType.values()) {
+         if (enumParticleTypes.getId() >= 36 && enumParticleTypes.getId() <= 38) {
             return;
          }
 
@@ -71,15 +71,15 @@ public class Particle extends Module implements GameLoopListener {
    @Override
    public void onGameLoop(EventGameLoop event) {
       if (MoveUtil.hasHorizontalMotion() || !this.onlyWhileMoving.getValue()) {
-         for (Entry entry : this.particleSettingsMap.entrySet()) {
+         for (Entry entry : (Iterable<Entry>)(Iterable)this.particleSettingsMap.entrySet()) {
             if (((BooleanValue)((TuplePair)entry.getValue()).getFirst()).getValue()) {
                try {
                   if (((TimeHelper)((TuplePair)((TuplePair)entry.getValue()).getSecond()).getSecond())
                      .reached(((DoubleValue)((TuplePair)((TuplePair)entry.getValue()).getSecond()).getFirst()).getValue())) {
                      ((TimeHelper)((TuplePair)((TuplePair)entry.getValue()).getSecond()).getSecond()).reset();
-                     mc.f_49464910.emitParticleAtEntity(mc.f_28396371, (C_53395757)entry.getKey(), mc.f_28396371.f_80245663 / -2.0F + 0.1F);
+                     mc.particleManager.emitParticleAtEntity(mc.player, (ParticleType)entry.getKey(), mc.player.height / -2.0F + 0.1F);
                   }
-               } catch (Exception e) {
+               } catch (Exception var5) {
                }
             }
          }

@@ -34,12 +34,12 @@ public class OldMinemenVelocityMode extends VelocityMode implements MoveInputLis
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (this.canApplyVelocity() && mc.f_28396371 != null) {
-         if (mc.f_28396371.f_51635995 == 9 && this.hurtCounter++ % 4 == 0) {
+      if (this.canApplyVelocity() && mc.player != null) {
+         if (mc.player.damagedTimer == 9 && this.hurtCounter++ % 4 == 0) {
             MoveUtil.setSpeed(0.2F);
          }
 
-         if (mc.f_28396371.f_51635995 == 5) {
+         if (mc.player.damagedTimer == 5) {
             MoveUtil.setSpeed(0.1F);
          }
       }

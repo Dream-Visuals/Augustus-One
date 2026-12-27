@@ -10,7 +10,7 @@ public enum ChangelogEntryType {
 
    private final Color color;
 
-   private ChangelogEntryType(Color color2) {
+   ChangelogEntryType(Color color2) {
       this.color = color2;
    }
 

@@ -51,37 +51,45 @@ public class MathBuilder {
    public MolangValue createFunction(String str, List list) throws Exception {
       if (str.equals("!")) {
          return new LogicalNotExpression(this.parseSymbols(list));
-      } else if (str.startsWith("!") && str.length() > 1) {
+      }
+
+      if (str.startsWith("!") && str.length() > 1) {
          String str2 = str.substring(1);
          return new LogicalNotExpression(this.createFunction(str2, list));
-      } else if (str.equals("-")) {
+      }
+
+      if (str.equals("-")) {
          return new NegateExpression(this.parseSymbols(list));
-      } else if (str.startsWith("-") && str.length() > 1) {
+      }
+
+      if (str.startsWith("-") && str.length() > 1) {
          String str3 = str.substring(1);
          return new NegateExpression(this.createFunction(str3, list));
-      } else if (!this.functions.containsKey(str)) {
-         throw new Exception("Function '" + str + "' couldn't be found!");
-      } else {
-         ArrayList list2 = new ArrayList();
-         ArrayList list3 = new ArrayList();
-
-         for (Object obj : list) {
-            if (obj.equals(",")) {
-               list2.add(this.parseSymbols(list3));
-               list3.clear();
-            } else {
-               list3.add(obj);
-            }
-         }
-
-         if (!list3.isEmpty()) {
-            list2.add(this.parseSymbols(list3));
-         }
-
-         return (MolangFunction)((Class)this.functions.get(str))
-            .getConstructor(MolangValue[].class, String.class)
-            .newInstance(list2.toArray(new MolangValue[list2.size()]), str);
       }
+
+      if (!this.functions.containsKey(str)) {
+         throw new Exception("Function '" + str + "' couldn't be found!");
+      }
+
+      ArrayList list2 = new ArrayList();
+      ArrayList list3 = new ArrayList();
+
+      for (Object obj : list) {
+         if (obj.equals(",")) {
+            list2.add(this.parseSymbols(list3));
+            list3.clear();
+         } else {
+            list3.add(obj);
+         }
+      }
+
+      if (!list3.isEmpty()) {
+         list2.add(this.parseSymbols(list3));
+      }
+
+      return (MolangFunction)((Class)this.functions.get(str))
+         .getConstructor(MolangValue[].class, String.class)
+         .newInstance(list2.toArray(new MolangValue[list2.size()]), str);
    }
 
    public boolean isDecimal(String str) {
@@ -220,7 +228,8 @@ public class MathBuilder {
             flag = false;
          }
 
-         if (!this.isOperator(str2) && !flag && !str2.equals(",")) {
+         boolean flag2 = flag;
+         if (!this.isOperator(str2) && !flag2 && !str2.equals(",")) {
             if (!str2.equals("(")) {
                str = str + str2;
             } else {
@@ -263,13 +272,14 @@ public class MathBuilder {
                   flag = false;
                }
 
-               if (flag3 || flag) {
+               boolean flag4 = flag;
+               if (flag3 || flag4) {
                   str = str + str2;
                   continue;
                }
             }
 
-            if (flag) {
+            if (flag2) {
                str2 = strings[i - 1] + str2;
                str = str.substring(0, str.length() - 1);
             }
@@ -303,25 +313,25 @@ public class MathBuilder {
    public String[] breakdownChars(String str) throws Exception {
       if (!str.matches("^[\\w\\d\\s_+-/*%^&|<>=!?:.,()]+$")) {
          throw new Exception("Given expression '" + str + "' contains illegal characters!");
+      }
+
+      str = str.replaceAll("\\s+", "");
+      String[] parts = str.split("(?!^)");
+      int n = 0;
+      int n2 = 0;
+
+      for (String str2 : parts) {
+         if (str2.equals("(")) {
+            n++;
+         } else if (str2.equals(")")) {
+            n2++;
+         }
+      }
+
+      if (n != n2) {
+         throw new Exception("Given expression '" + str + "' has more uneven amount of parenthesis, there are " + n + " open and " + n2 + " closed!");
       } else {
-         str = str.replaceAll("\\s+", "");
-         String[] parts = str.split("(?!^)");
-         int n = 0;
-         int n2 = 0;
-
-         for (String str2 : parts) {
-            if (str2.equals("(")) {
-               n++;
-            } else if (str2.equals(")")) {
-               n2++;
-            }
-         }
-
-         if (n != n2) {
-            throw new Exception("Given expression '" + str + "' has more uneven amount of parenthesis, there are " + n + " open and " + n2 + " closed!");
-         } else {
-            return parts;
-         }
+         return parts;
       }
    }
 
@@ -333,59 +343,59 @@ public class MathBuilder {
       MolangValue molangValue = this.tryTernary(list);
       if (molangValue != null) {
          return molangValue;
-      } else {
-         int size = list.size();
-         if (size == 1) {
-            return this.valueFromObject(list.get(0));
-         } else {
-            if (size == 2) {
-               Object obj2 = list.get(0);
-               Object obj3 = list.get(1);
-               if ((this.isVariable(obj2) || obj2.equals("-")) && obj3 instanceof List) {
-                  return this.createFunction((String)obj2, (List)obj3);
-               }
-            }
+      }
 
-            int n;
-            int n2 = n = this.seekLastOperator(list);
+      int size = list.size();
+      if (size == 1) {
+         return this.valueFromObject(list.get(0));
+      }
 
-            while (n != -1) {
-               int n4 = this.seekPreviousOperator(list, n - 1);
-               if (n4 != -1) {
-                  String str3 = (String)list.get(n4);
-                  MolangOperation molangOperation = this.operationForOperator(str3);
-                  str3 = (String)list.get(n);
-                  MolangOperation molangOperation2 = this.operationForOperator(str3);
-                  if (molangOperation2.value > molangOperation.value) {
-                     MolangValue molangValue2 = this.parseSymbols(list.subList(0, n4));
-                     MolangValue molangValue3 = this.parseSymbols(list.subList(n4 + 1, size));
-                     return new BinaryExpression(molangOperation, molangValue2, molangValue3);
-                  }
-
-                  if (molangOperation.value > molangOperation2.value) {
-                     str3 = (String)list.get(n2);
-                     MolangOperation molangOperation3 = this.operationForOperator(str3);
-                     if (molangOperation3.value < molangOperation.value) {
-                        MolangValue molangValue4 = this.parseSymbols(list.subList(0, n2));
-                        MolangValue molangValue5 = this.parseSymbols(list.subList(n2 + 1, size));
-                        return new BinaryExpression(molangOperation3, molangValue4, molangValue5);
-                     }
-
-                     MolangValue molangValue6 = this.parseSymbols(list.subList(0, n));
-                     MolangValue molangValue7 = this.parseSymbols(list.subList(n + 1, size));
-                     return new BinaryExpression(molangOperation2, molangValue6, molangValue7);
-                  }
-               }
-
-               n = n4;
-            }
-
-            MolangOperation molangOperation4 = this.operationForOperator((String)list.get(n2));
-            MolangValue molangValue8 = this.parseSymbols(list.subList(0, n2));
-            List list10 = list.subList(n2 + 1, size);
-            return new BinaryExpression(molangOperation4, molangValue8, this.parseSymbols(list10));
+      if (size == 2) {
+         Object obj2 = list.get(0);
+         Object obj3 = list.get(1);
+         if ((this.isVariable(obj2) || obj2.equals("-")) && obj3 instanceof List) {
+            return this.createFunction((String)obj2, (List)obj3);
          }
       }
+
+      int n;
+      int n2 = n = this.seekLastOperator(list);
+
+      while (n != -1) {
+         int n4 = this.seekPreviousOperator(list, n - 1);
+         if (n4 != -1) {
+            String str3 = (String)list.get(n4);
+            MolangOperation molangOperation = this.operationForOperator(str3);
+            str3 = (String)list.get(n);
+            MolangOperation molangOperation2 = this.operationForOperator(str3);
+            if (molangOperation2.value > molangOperation.value) {
+               MolangValue molangValue2 = this.parseSymbols(list.subList(0, n4));
+               MolangValue molangValue3 = this.parseSymbols(list.subList(n4 + 1, size));
+               return new BinaryExpression(molangOperation, molangValue2, molangValue3);
+            }
+
+            if (molangOperation.value > molangOperation2.value) {
+               str3 = (String)list.get(n2);
+               MolangOperation molangOperation3 = this.operationForOperator(str3);
+               if (molangOperation3.value < molangOperation.value) {
+                  MolangValue molangValue4 = this.parseSymbols(list.subList(0, n2));
+                  MolangValue molangValue5 = this.parseSymbols(list.subList(n2 + 1, size));
+                  return new BinaryExpression(molangOperation3, molangValue4, molangValue5);
+               }
+
+               MolangValue molangValue6 = this.parseSymbols(list.subList(0, n));
+               MolangValue molangValue7 = this.parseSymbols(list.subList(n + 1, size));
+               return new BinaryExpression(molangOperation2, molangValue6, molangValue7);
+            }
+         }
+
+         n = n4;
+      }
+
+      MolangOperation molangOperation4 = this.operationForOperator((String)list.get(n2));
+      MolangValue molangValue8 = this.parseSymbols(list.subList(0, n2));
+      List list10 = list.subList(n2 + 1, size);
+      return new BinaryExpression(molangOperation4, molangValue8, this.parseSymbols(list10));
    }
 
    public MolangValue parse(String str) throws Exception {

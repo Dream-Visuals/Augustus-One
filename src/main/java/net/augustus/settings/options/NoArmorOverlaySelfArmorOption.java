@@ -11,7 +11,7 @@ public enum NoArmorOverlaySelfArmorOption implements SelectableOption {
    private String name;
    private boolean selected;
 
-   private NoArmorOverlaySelfArmorOption(String str, boolean flag) {
+   NoArmorOverlaySelfArmorOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

@@ -1,16 +1,16 @@
 package net.augustus.modules.player.crafter;
 
-import net.minecraft.unmapped.C_28000924;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.client.gui.screen.game.inventory.CraftingTableScreen;
+import net.minecraft.item.Item;
 
 public interface CraftingInventoryActions {
-   boolean pickupFromSlot(C_28000924 value, int n);
+   boolean pickupFromSlot(CraftingTableScreen var1, int var2);
 
-   boolean placeOneInSlot(C_28000924 value, int n);
+   boolean placeOneInSlot(CraftingTableScreen var1, int var2);
 
-   boolean takeResultSlot(C_28000924 value, int n);
+   boolean takeResultSlot(CraftingTableScreen var1, int var2);
 
-   int findInventorySlot(C_28000924 value, C_98888256 value2, int n);
+   int findInventorySlot(CraftingTableScreen var1, Item var2, int var3);
 
    boolean hasHeldCursorStack();
 }

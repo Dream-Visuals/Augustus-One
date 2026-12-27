@@ -12,5 +12,5 @@ public interface SwingListener {
       return SWING_EVENT;
    }
 
-   void onSwing(EventSwing eventSwing);
+   void onSwing(EventSwing var1);
 }

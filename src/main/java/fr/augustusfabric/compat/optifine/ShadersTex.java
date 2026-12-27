@@ -1,13 +1,10 @@
 package fr.augustusfabric.compat.optifine;
 
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_65241354;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.texture.Texture;
 
+/** Sans OptiFine : liaison de texture classique. */
 public final class ShadersTex {
-   private ShadersTex() {
-   }
-
-   public static void bindTexture(C_65241354 texture) {
-      C_37925375.m_20466433(texture.m_94041999());
-   }
+	private ShadersTex() {}
+	public static void bindTexture(Texture texture) { GlStateManager.bindTexture(texture.getGlId()); }
 }

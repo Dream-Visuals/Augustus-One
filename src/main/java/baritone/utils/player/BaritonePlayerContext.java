@@ -7,11 +7,11 @@ import baritone.api.utils.IPlayerContext;
 import baritone.api.utils.IPlayerController;
 import baritone.api.utils.Rotation;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_64041439;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.World;
 
 public final class BaritonePlayerContext implements IPlayerContext {
    private final Baritone baritone;
@@ -19,8 +19,8 @@ public final class BaritonePlayerContext implements IPlayerContext {
    private final IPlayerController playerController;
 
    @Override
-   public C_57778754 player() {
-      return this.mc.f_28396371;
+   public LocalClientPlayerEntity player() {
+      return this.mc.player;
    }
 
    @Override
@@ -35,8 +35,8 @@ public final class BaritonePlayerContext implements IPlayerContext {
 
    @Override
    public BetterBlockPos viewerPos() {
-      C_42232651 renderViewEntity = this.mc.m_67314413();
-      return renderViewEntity == null ? this.playerFeet() : BetterBlockPos.from(new C_32594356(renderViewEntity));
+      Entity renderViewEntity = this.mc.getCamera();
+      return renderViewEntity == null ? this.playerFeet() : BetterBlockPos.from(new BlockPos(renderViewEntity));
    }
 
    @Override
@@ -51,17 +51,17 @@ public final class BaritonePlayerContext implements IPlayerContext {
    }
 
    @Override
-   public C_24654288 objectMouseOver() {
-      return this.mc.f_81460813;
+   public HitResult objectMouseOver() {
+      return this.mc.crosshairTarget;
    }
 
    @Override
    public Rotation playerRotations() {
-      return this.baritone.getLookBehavior2().getEffectiveRotation().orElseGet(() -> IPlayerContext.super.playerRotations());
+      return (Rotation)this.baritone.getLookBehavior2().getEffectiveRotation().orElseGet(() -> IPlayerContext.super.playerRotations());
    }
 
    @Override
-   public C_64041439 world() {
-      return this.mc.f_26407825;
+   public World world() {
+      return this.mc.world;
    }
 }

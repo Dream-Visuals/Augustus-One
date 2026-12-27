@@ -30,16 +30,16 @@ public class VerusSpeedMode extends SpeedMode {
    @Override
    public void onMotion(EventMotion event) {
       MoveUtil.setMoveSpeed(0.292F);
-      if (this.speed.damageBoost.getValue() && mc.f_28396371.f_51635995 != 0 && mc.f_28396371.f_80036488 < 3.0F) {
+      if (this.speed.damageBoost.getValue() && mc.player.damagedTimer != 0 && mc.player.fallDistance < 3.0F) {
          MoveUtil.setMoveSpeed((float)this.speed.dmgSpeed.getValue());
       } else {
          MoveUtil.setMoveSpeed(0.292F);
       }
 
       if (this.isMovingOnGround()) {
-         mc.f_28396371.m_47773948();
+         mc.player.jump();
       } else {
-         mc.f_28396371.f_12506421 = 0.1F;
+         mc.player.speedInAir = 0.1F;
       }
    }
 

@@ -2,7 +2,7 @@ package baritone.process;
 
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.utils.SettingsUtil;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class GoalPlace extends GoalBlock {
    @Override
@@ -20,7 +20,7 @@ public class GoalPlace extends GoalBlock {
       return super.hashCode() * 1910811835;
    }
 
-   public GoalPlace(C_32594356 pos) {
-      super(pos.m_61542932());
+   public GoalPlace(BlockPos pos) {
+      super(pos.up());
    }
 }

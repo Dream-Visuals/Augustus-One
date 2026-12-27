@@ -29,16 +29,16 @@ import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_21412062;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_30281404;
-import net.minecraft.unmapped.C_65195890;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_92086655;
-import net.minecraft.unmapped.C_20099658.C_04602016;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.effect.StatusEffectInstance;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.PotionItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.SelectSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Angles;
+import net.minecraft.network.packet.s2c.play.PlayerHealthS2CPacket;
 
 public class AutoPot extends Module implements TickListener, MotionListener, SilentSlotListener, ClickListener, PacketListener {
    public final RangeSetting pitchSpeed = new RangeSetting(this, "PitchSpeed", 30.0, 50.0, 0.0, 180.0, 0);
@@ -59,8 +59,8 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
    private final MultiOptionSetting potions;
    public final TimeHelper timeHelper;
    private int potionSlot;
-   private C_92086655 selectedPotion;
-   private C_88708284 selectedPotionStack;
+   private PotionItem selectedPotion;
+   private ItemStack selectedPotionStack;
    private int delayBeforeClick;
    private int delayAfterClick;
    private int ticksSinceSlotSwitch;
@@ -121,14 +121,14 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_65195890) {
-         C_65195890 packet2 = (C_65195890)packet;
-         if (packet2.m_42302586() < this.lastServerHealth) {
-            this.predictedHealth = packet2.m_42302586();
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerHealthS2CPacket) {
+         PlayerHealthS2CPacket packet2 = (PlayerHealthS2CPacket)packet;
+         if (packet2.getHealth() < this.lastServerHealth) {
+            this.predictedHealth = packet2.getHealth();
          }
 
-         this.lastServerHealth = packet2.m_42302586();
+         this.lastServerHealth = packet2.getHealth();
       }
    }
 
@@ -137,8 +137,8 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
       if ((this.timeHelper.reached(1000L) || this.needsAdditionalHeal) && this.canThrowPotion()) {
          TuplePair tuplePair = this.findBestPotionSlot(this.hotbarOnly.getValue());
          this.potionSlot = (Integer)tuplePair.getFirst();
-         this.selectedPotionStack = (C_88708284)tuplePair.getSecond();
-         this.selectedPotion = this.selectedPotionStack != null ? (C_92086655)this.selectedPotionStack.m_23235460() : null;
+         this.selectedPotionStack = (ItemStack)tuplePair.getSecond();
+         this.selectedPotion = this.selectedPotionStack != null ? (PotionItem)this.selectedPotionStack.getItem() : null;
          this.ticksSinceThrow = 1000;
       }
 
@@ -162,11 +162,11 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
             this.potionSlot = n;
          }
 
-         C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
+         ItemStack currentEquippedItem = mc.player.getItemInHand();
          if (currentEquippedItem != null
-            && currentEquippedItem.m_23235460() instanceof C_92086655
-            && n == mc.f_28396371.f_29439708.f_13682807
-            && ((C_92086655)currentEquippedItem.m_23235460()).equals(this.selectedPotion)
+            && currentEquippedItem.getItem() instanceof PotionItem
+            && n == mc.player.inventory.selectedSlot
+            && ((PotionItem)currentEquippedItem.getItem()).equals(this.selectedPotion)
             && ClientManagers.rotationController.getPreviousRotation().pitch > 85.0F
             && this.ticksSinceSlotSwitch > this.delayBeforeClick
             && (this.ticksSinceLastClick > this.tickDelayBetweenClick.getLastIntValue() || !this.hasThrownInSequence)) {
@@ -210,21 +210,21 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
    @Override
    public void onPreMotion(EventMotion event) {
       if (this.instant.getValue() && this.canThrowPotion() && this.hasValidPotionTarget()) {
-         int currentItem = mc.f_28396371.f_29439708.f_13682807;
+         int currentItem = mc.player.inventory.selectedSlot;
          if (currentItem != this.potionSlot - 36) {
             int n = this.resolveHotbarSlot(this.potionSlot);
             if (n != this.potionSlot - 36) {
                this.swapToHotbar(this.potionSlot, n);
             }
 
-            mc.f_28396371.f_92520382.m_43500316(new C_21412062(n));
-            mc.f_28396371.f_92520382.m_43500316(new C_04602016(mc.f_28396371.f_80130373, 90.0F, mc.f_28396371.f_47825615));
-            mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_87969967(n)));
+            mc.player.networkHandler.sendPacket(new SelectSlotC2SPacket(n));
+            mc.player.networkHandler.sendPacket(new Angles(mc.player.yaw, 90.0F, mc.player.onGround));
+            mc.player.networkHandler.sendPacket(new PlayerUseC2SPacket(mc.player.inventory.getItem(n)));
             this.updateChainHealState();
-            mc.f_28396371.f_92520382.m_43500316(new C_21412062(currentItem));
+            mc.player.networkHandler.sendPacket(new SelectSlotC2SPacket(currentItem));
          } else {
-            mc.f_28396371.f_92520382.m_43500316(new C_04602016(mc.f_28396371.f_80130373, 90.0F, mc.f_28396371.f_47825615));
-            mc.f_28396371.f_92520382.m_43500316(new C_18902094(mc.f_28396371.f_29439708.m_87969967(this.potionSlot - 36)));
+            mc.player.networkHandler.sendPacket(new Angles(mc.player.yaw, 90.0F, mc.player.onGround));
+            mc.player.networkHandler.sendPacket(new PlayerUseC2SPacket(mc.player.inventory.getItem(this.potionSlot - 36)));
          }
 
          this.timeHelper.reset();
@@ -233,13 +233,13 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
    }
 
    private void updateChainHealState() {
-      if (this.selectedPotion != null && this.selectedPotionStack != null && this.selectedPotion.m_36762243(this.selectedPotionStack)) {
-         C_30281404 potionEffect = (C_30281404)this.selectedPotion.m_91904504(this.selectedPotionStack).get(0);
-         if (potionEffect.m_18765928() != 6) {
+      if (this.selectedPotion != null && this.selectedPotionStack != null && this.selectedPotion.hasEnchantmentGlint(this.selectedPotionStack)) {
+         StatusEffectInstance potionEffect = (StatusEffectInstance)this.selectedPotion.getPotionEffects(this.selectedPotionStack).get(0);
+         if (potionEffect.getId() != 6) {
             this.needsAdditionalHeal = false;
          } else {
-            int n = (int)(1.0 * (4 << potionEffect.m_93377630()) + 0.5);
-            this.needsAdditionalHeal = (int)((mc.f_28396371.m_42484344() - this.predictedHealth) / n) > 0.85;
+            int n = (int)(1.0 * (4 << potionEffect.getAmplifier()) + 0.5);
+            this.needsAdditionalHeal = (int)((mc.player.getMaxHealth() - this.predictedHealth) / n) > 0.85;
             this.predictedHealth += n;
             System.out.println(this.needsAdditionalHeal);
          }
@@ -259,33 +259,35 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
    }
 
    private int resolveHotbarSlot(int n) {
-      if (n < 0 || n > mc.f_28396371.f_67740326.f_84566804.size()) {
+      if (n < 0 || n > mc.player.playerMenu.slots.size()) {
          return n;
-      } else if (n >= 36) {
-         return n - 36;
-      } else {
-         for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-            if (stack == null || stack.m_23235460() instanceof C_92086655) {
-               return i - 36;
-            }
-         }
-
-         return 6;
       }
+
+      if (n >= 36) {
+         return n - 36;
+      }
+
+      for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack == null || stack.getItem() instanceof PotionItem) {
+            return i - 36;
+         }
+      }
+
+      return 6;
    }
 
    private TuplePair findBestPotionSlot(boolean flag) {
-      for (int i = flag ? 36 : 9; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-         if (stack != null && stack.m_23235460() instanceof C_92086655) {
-            C_92086655 item = (C_92086655)stack.m_23235460();
-            List effects = item.m_91904504(stack);
-            if (effects != null && !effects.isEmpty() && C_92086655.m_30601251(stack.m_21098843())) {
-               C_30281404 potionEffect = (C_30281404)item.m_91904504(stack).get(0);
-               switch (potionEffect.m_18765928()) {
+      for (int i = flag ? 36 : 9; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack != null && stack.getItem() instanceof PotionItem) {
+            PotionItem item = (PotionItem)stack.getItem();
+            List effects = item.getPotionEffects(stack);
+            if (effects != null && !effects.isEmpty() && PotionItem.isSplashPotion(stack.getMetadata())) {
+               StatusEffectInstance potionEffect = (StatusEffectInstance)item.getPotionEffects(stack).get(0);
+               switch (potionEffect.getId()) {
                   case 6:
-                     if (mc.f_28396371.getCurrentHealth() < this.healHearts.getValue()
+                     if (mc.player.getCurrentHealth() < this.healHearts.getValue()
                         && AutoPotPotionOption.HEALTH.isSelected()
                         && this.isBestPotionOfType(item, potionEffect, flag)) {
                         return new TuplePair(i, stack);
@@ -296,18 +298,18 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
                         break;
                      }
                   case 1:
-                     if ((!(mc.f_28396371.getCurrentHealth() >= this.healHearts.getValue()) || potionEffect.m_18765928() != 10)
-                        && (AutoPotPotionOption.SPEED.isSelected() || potionEffect.m_18765928() != 1)
-                        && this.lacksPotionEffect(potionEffect.m_18765928())
+                     if ((!(mc.player.getCurrentHealth() >= this.healHearts.getValue()) || potionEffect.getId() != 10)
+                        && (AutoPotPotionOption.SPEED.isSelected() || potionEffect.getId() != 1)
+                        && this.lacksPotionEffect(potionEffect.getId())
                         && this.isBestPotionOfType(item, potionEffect, flag)) {
                         this.needsAdditionalHeal = false;
                         return new TuplePair(i, stack);
                      }
                      break;
                   default:
-                     if (!C_26934808.f_21633586[potionEffect.m_18765928()].m_95943216()
+                     if (!StatusEffect.BY_ID[potionEffect.getId()].isHarmful()
                         && AutoPotPotionOption.ALL_POSITIVE.isSelected()
-                        && this.lacksPotionEffect(potionEffect.m_18765928())
+                        && this.lacksPotionEffect(potionEffect.getId())
                         && this.isBestPotionOfType(item, potionEffect, flag)) {
                         this.needsAdditionalHeal = false;
                         return new TuplePair(i, stack);
@@ -322,8 +324,8 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
    }
 
    private boolean lacksPotionEffect(int n) {
-      for (C_30281404 potionEffect : mc.f_28396371.m_90679760()) {
-         if (potionEffect.m_18765928() == n) {
+      for (StatusEffectInstance potionEffect : (Iterable<StatusEffectInstance>)(Iterable)mc.player.getStatusEffects()) {
+         if (potionEffect.getId() == n) {
             return false;
          }
       }
@@ -331,19 +333,19 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
       return true;
    }
 
-   private boolean isBestPotionOfType(C_92086655 itemPotion, C_30281404 potionEffect, boolean flag) {
-      for (int i = flag ? 36 : 9; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-         if (stack != null && stack.m_23235460() instanceof C_92086655) {
-            C_92086655 item = (C_92086655)stack.m_23235460();
-            if (item != itemPotion && !itemPotion.m_91904504(stack).isEmpty() && C_92086655.m_30601251(stack.m_21098843())) {
-               C_30281404 potionEffect2 = (C_30281404)item.m_91904504(stack).get(0);
-               if (potionEffect2.m_18765928() == potionEffect.m_18765928()) {
-                  if (potionEffect.m_93377630() > potionEffect2.m_93377630()) {
+   private boolean isBestPotionOfType(PotionItem itemPotion, StatusEffectInstance potionEffect, boolean flag) {
+      for (int i = flag ? 36 : 9; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack != null && stack.getItem() instanceof PotionItem) {
+            PotionItem item = (PotionItem)stack.getItem();
+            if (item != itemPotion && !itemPotion.getPotionEffects(stack).isEmpty() && PotionItem.isSplashPotion(stack.getMetadata())) {
+               StatusEffectInstance potionEffect2 = (StatusEffectInstance)item.getPotionEffects(stack).get(0);
+               if (potionEffect2.getId() == potionEffect.getId()) {
+                  if (potionEffect.getAmplifier() > potionEffect2.getAmplifier()) {
                      return false;
                   }
 
-                  return potionEffect.m_58936292() <= potionEffect2.m_58936292() || potionEffect.m_93377630() != potionEffect2.m_93377630();
+                  return potionEffect.getDuration() <= potionEffect2.getDuration() || potionEffect.getAmplifier() != potionEffect2.getAmplifier();
                }
             }
          }
@@ -353,16 +355,16 @@ public class AutoPot extends Module implements TickListener, MotionListener, Sil
    }
 
    private void swapToHotbar(int n, int n2) {
-      mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, n, n2, 2, mc.f_28396371);
+      mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, n, n2, 2, mc.player);
    }
 
    private boolean canThrowPotion() {
-      return !mc.f_28396371.m_96360515()
-         && (!mc.f_58088711.f_49149367.m_70603120() || mc.f_17639899.m_55852432())
+      return !mc.player.isUsingItem()
+         && (!mc.options.useKey.isPressed() || mc.interactionManager.hasAttackCooldown())
          && (!this.notWhileKillAura.getValue() || !ClientManagers.moduleManager.killAura.isToggled() || ClientManagers.moduleManager.killAura.target == null)
          && !BlockUtil.isScaffoldActiveAndValid()
-         && !mc.f_28396371.m_14571956()
-         && (mc.isNotInGui() || this.inInv.getValue() && mc.f_70816363 instanceof C_85589673);
+         && !mc.player.hasItemInUse()
+         && (mc.isNotInGui() || this.inInv.getValue() && mc.screen instanceof SurvivalInventoryScreen);
    }
 
    public int getTargetHotbarSlot() {

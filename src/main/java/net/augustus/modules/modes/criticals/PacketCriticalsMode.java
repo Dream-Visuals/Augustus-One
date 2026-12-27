@@ -5,8 +5,8 @@ import net.augustus.events.EventAttackEntity;
 import net.augustus.events.listeners.AttackEntityListener;
 import net.augustus.modules.combat.Criticals;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
 
 public class PacketCriticalsMode extends CriticalsMode implements AttackEntityListener {
    public PacketCriticalsMode(Criticals criticals, SettingGroup doubleValue) {
@@ -33,8 +33,8 @@ public class PacketCriticalsMode extends CriticalsMode implements AttackEntityLi
    @Override
    public void onAttackEntity(EventAttackEntity event) {
       if (this.shouldCrit()) {
-         mc.f_28396371.f_92520382.m_43500316(new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 6.0E-15, mc.f_28396371.f_97691941, false));
-         mc.f_28396371.f_92520382.m_43500316(new C_20099658(false));
+         mc.player.networkHandler.sendPacket(new Position(mc.player.x, mc.player.y + 6.0E-15, mc.player.z, false));
+         mc.player.networkHandler.sendPacket(new PlayerMoveC2SPacket(false));
       }
    }
 }

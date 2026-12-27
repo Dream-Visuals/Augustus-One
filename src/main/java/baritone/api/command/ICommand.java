@@ -9,13 +9,13 @@ import java.util.stream.Stream;
 public interface ICommand extends Helper {
    String getShortDesc();
 
-   Stream tabComplete(String str, IArgConsumer argConsumer) throws CommandException;
+   Stream tabComplete(String var1, IArgConsumer var2) throws CommandException;
 
    default boolean hiddenFromHelp() {
       return false;
    }
 
-   void execute(String str, IArgConsumer argConsumer) throws CommandException;
+   void execute(String var1, IArgConsumer var2) throws CommandException;
 
    List getNames();
 

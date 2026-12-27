@@ -182,9 +182,9 @@ public class Baritone implements IBaritone {
          try {
             Thread.sleep(100L);
             Minecraft mc2 = this.mc;
-            Runnable runnable = () -> this.mc.m_52715402(new GuiClick());
-            mc2.m_78135006(runnable);
-         } catch (Exception e) {
+            Runnable runnable = () -> this.mc.openScreen(new GuiClick());
+            mc2.executeTask(runnable);
+         } catch (Exception var3) {
          }
       }).start();
    }
@@ -255,11 +255,11 @@ public class Baritone implements IBaritone {
    public Baritone(Minecraft mc2) {
       this.mc = mc2;
       this.gameEventHandler = new GameEventHandler(this);
-      this.directory = mc2.f_25803373.toPath().resolve("baritone");
+      this.directory = mc2.gameDir.toPath().resolve("baritone");
       if (!Files.exists(this.directory)) {
          try {
             Files.createDirectories(this.directory);
-         } catch (IOException e) {
+         } catch (IOException var3) {
          }
       }
 

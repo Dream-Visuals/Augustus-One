@@ -45,8 +45,8 @@ public class BoundingBoxSpiderMode extends AbstractSpiderMode implements BlockBo
 
    @Override
    public void onBlockBoundingBox(EventBlockBoundingBox event) {
-      if (this.canShrinkBoundingBox() && event.getBoundingBox() != null && event.getBlockPos().m_62825721() >= mc.f_28396371.f_31030949) {
-         event.setBoundingBox(event.getBoundingBox().m_06884845(1.0E-5, 0.0, 1.0E-5));
+      if (this.canShrinkBoundingBox() && event.getBoundingBox() != null && event.getBlockPos().getY() >= mc.player.y) {
+         event.setBoundingBox(event.getBoundingBox().contract(1.0E-5, 0.0, 1.0E-5));
       }
    }
 
@@ -55,7 +55,7 @@ public class BoundingBoxSpiderMode extends AbstractSpiderMode implements BlockBo
       if (this.customMotion.getValue() && this.canClimbWall()) {
          this.motionTickCounter++;
          if (this.motionTickCounter > this.motionTickDelay.getValue()) {
-            mc.f_28396371.f_35148123 = (float)this.motion.nextValue();
+            mc.player.velocityY = (float)this.motion.nextValue();
             this.motionTickCounter = 0;
          }
       } else {
@@ -64,7 +64,7 @@ public class BoundingBoxSpiderMode extends AbstractSpiderMode implements BlockBo
    }
 
    private boolean canShrinkBoundingBox() {
-      return mc.f_28396371 != null && !mc.f_28396371.m_05676876() && !mc.f_28396371.m_26067036() && !mc.f_28396371.m_16897760();
+      return mc.player != null && !mc.player.isClimbing() && !mc.player.isInWater() && !mc.player.isInLava();
    }
 
    private boolean isMotionTickDelayVisible() {

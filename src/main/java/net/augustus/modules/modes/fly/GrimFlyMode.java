@@ -4,9 +4,9 @@ import net.augustus.events.EventMotion;
 import net.augustus.events.EventMoveEntity;
 import net.augustus.events.EventPacket;
 import net.augustus.modules.movement.Fly;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04411667;
-import net.minecraft.unmapped.C_27971442;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
 
 public class GrimFlyMode extends FlyMode {
    private boolean receivedVelocity = false;
@@ -32,8 +32,8 @@ public class GrimFlyMode extends FlyMode {
    @Override
    public void onMotion(EventMotion event) {
       if (this.receivedVelocity) {
-         float f = (float)Math.toRadians(mc.f_28396371.f_80130373);
-         float f2 = (float)Math.toRadians(mc.f_28396371.f_03549461);
+         float f = (float)Math.toRadians(mc.player.yaw);
+         float f2 = (float)Math.toRadians(mc.player.pitch);
          event.setYaw(f + 20.0F);
          event.setYaw(f2);
          event.setX(Math.sin(f) * 10000.0);
@@ -46,14 +46,14 @@ public class GrimFlyMode extends FlyMode {
 
    @Override
    public void onReadPacket(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_27971442 && ((C_27971442)packet).m_74342766() == mc.f_28396371.m_27036738()) {
+      Packet packet = event.getPacket();
+      if (packet instanceof EntityVelocityS2CPacket && ((EntityVelocityS2CPacket)packet).getId() == mc.player.getNetworkId()) {
          this.receivedVelocity = true;
       }
 
-      if (packet instanceof C_04411667) {
-         C_04411667 packet3 = (C_04411667)packet;
-         if (mc.f_28396371.m_65039111(packet3.m_50487949(), packet3.m_14237130(), packet3.m_40151697()) < 5.0) {
+      if (packet instanceof ExplosionS2CPacket) {
+         ExplosionS2CPacket packet3 = (ExplosionS2CPacket)packet;
+         if (mc.player.distanceTo(packet3.getX(), packet3.getY(), packet3.getZ()) < 5.0) {
             this.receivedVelocity = true;
          }
       }

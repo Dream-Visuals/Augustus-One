@@ -11,8 +11,8 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.RandomNumberGenerator;
-import net.minecraft.unmapped.C_20099658.C_12465969;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
 
 public class CustomPacketCriticalsMode extends CriticalsMode implements AttackEntityListener {
    private final BooleanValue useC06 = (BooleanValue)new BooleanValue(this.parentModule, "UseC06", false, this.modeSetting)
@@ -113,17 +113,11 @@ public class CustomPacketCriticalsMode extends CriticalsMode implements AttackEn
 
    private void sendOffsetPacket(double d, boolean flag) {
       if (this.useC06.getValue()) {
-         mc.f_28396371
-            .f_92520382
-            .addToSendQueueUnchecked(
-               new C_12465969(
-                  mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + d, mc.f_28396371.f_97691941, mc.f_28396371.f_80130373, mc.f_28396371.f_03549461, flag
-               )
-            );
+         mc.player
+            .networkHandler
+            .addToSendQueueUnchecked(new PositionAndAngles(mc.player.x, mc.player.y + d, mc.player.z, mc.player.yaw, mc.player.pitch, flag));
       } else {
-         mc.f_28396371
-            .f_92520382
-            .addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + d, mc.f_28396371.f_97691941, flag));
+         mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y + d, mc.player.z, flag));
       }
    }
 

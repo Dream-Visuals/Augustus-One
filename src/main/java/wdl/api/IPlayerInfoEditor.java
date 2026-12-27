@@ -1,9 +1,9 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_68019318;
-import net.minecraft.unmapped.C_74087615;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.world.storage.AlphaWorldStorage;
 
 public interface IPlayerInfoEditor extends IWDLMod {
-   void editPlayerInfo(C_57778754 value, C_68019318 value2, C_74087615 value3);
+   void editPlayerInfo(LocalClientPlayerEntity var1, AlphaWorldStorage var2, NbtCompound var3);
 }

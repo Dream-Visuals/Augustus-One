@@ -13,8 +13,8 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.animation.AnimationUtil;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.util.math.MathHelper;
 import org.lwjgl.opengl.GL11;
 
 public class MoveCircles extends Module implements RenderListener, UpdateListener {
@@ -28,7 +28,7 @@ public class MoveCircles extends Module implements RenderListener, UpdateListene
    private final DoubleValue fadeOutTime;
    private final DoubleValue ticksBetweenCircles;
    private final BooleanValue onlyAfterJump;
-   private final CopyOnWriteArrayList<MoveCircleEffect> activeCircles;
+   private final CopyOnWriteArrayList activeCircles;
    private boolean wasOnGround;
    private int circleCounter;
    private int ticksSinceLastCircle;
@@ -36,11 +36,13 @@ public class MoveCircles extends Module implements RenderListener, UpdateListene
    public MoveCircles() {
       super("MoveCircles", "BewegungsKreise", new Color(245, 152, 217), Categorys.RENDER);
       StringValue setting = new StringValue(this, "FadeOutAnimation", "easeInSine", AnimationUtil.getEasingNames(false));
-      final BooleanValue fadeOut2 = this.fadeOut;
-      this.fadeOutAnimation = (StringValue)setting.withVisibility(() -> fadeOut2.getValue());
+      BooleanValue fadeOut2 = this.fadeOut;
+      BooleanValue booleanValue = fadeOut2;
+      this.fadeOutAnimation = (StringValue)setting.withVisibility(() -> booleanValue.getValue());
       DoubleValue fadeOutTimeSetting = new DoubleValue(this, "FadeOutTime", 500.0, 50.0, 1500.0, 0);
-      final BooleanValue fadeOut3 = this.fadeOut;
-      this.fadeOutTime = fadeOutTimeSetting.visibleWhen(() -> fadeOut3.getValue());
+      fadeOut2 = this.fadeOut;
+      BooleanValue booleanValue2 = fadeOut2;
+      this.fadeOutTime = fadeOutTimeSetting.visibleWhen(() -> booleanValue2.getValue());
       this.ticksBetweenCircles = new DoubleValue(this, "TicksBetweenCircles", 5.0, 0.0, 10.0, 0);
       this.onlyAfterJump = new BooleanValue(this, "OnlyAfterJump", false);
       this.activeCircles = new CopyOnWriteArrayList();
@@ -66,14 +68,14 @@ public class MoveCircles extends Module implements RenderListener, UpdateListene
 
    @Override
    public void onPostUpdate() {
-      if (mc.f_28396371.f_47825615
+      if (mc.player.onGround
          && this.ticksSinceLastCircle >= this.ticksBetweenCircles.getValue()
-         && (!this.onlyAfterJump.getValue() || this.wasOnGround != mc.f_28396371.f_47825615)) {
+         && (!this.onlyAfterJump.getValue() || this.wasOnGround != mc.player.onGround)) {
          this.ticksSinceLastCircle = 0;
          CopyOnWriteArrayList activeCircles2 = this.activeCircles;
-         double posX = mc.f_28396371.f_78826675;
-         double posY = mc.f_28396371.f_31030949;
-         double posZ = mc.f_28396371.f_97691941;
+         double posX = mc.player.x;
+         double posY = mc.player.y;
+         double posZ = mc.player.z;
          float value = (float)this.circleWidth.getValue();
          float value2 = (float)this.circleRadius.getValue();
          int circleCounter2 = this.circleCounter;
@@ -81,7 +83,7 @@ public class MoveCircles extends Module implements RenderListener, UpdateListene
          this.circleCounter++;
       }
 
-      this.wasOnGround = mc.f_28396371.f_47825615;
+      this.wasOnGround = mc.player.onGround;
       if (MoveUtil.hasHorizontalMotion()) {
          this.ticksSinceLastCircle++;
       }
@@ -92,7 +94,7 @@ public class MoveCircles extends Module implements RenderListener, UpdateListene
       if (!this.activeCircles.isEmpty()) {
          RenderUtil.begin3DRender();
 
-         for (MoveCircleEffect moveCircleEffect : this.activeCircles) {
+         for (MoveCircleEffect moveCircleEffect : (Iterable<MoveCircleEffect>)(Iterable)this.activeCircles) {
             if (moveCircleEffect.expandAnimation.getLinearProgress() >= 1.0) {
                if (this.fadeOut.getValue()) {
                   if (moveCircleEffect.lastExpandProgress < 1.0) {
@@ -100,7 +102,7 @@ public class MoveCircles extends Module implements RenderListener, UpdateListene
                         .start((int)this.fadeOutTime.getValue(), AnimationUtil.parseEasingType(this.fadeOutAnimation.getSelectedValue()), 0, false);
                   }
 
-                  moveCircleEffect.alpha = C_45510667.m_07556073(moveCircleEffect.alpha * moveCircleEffect.fadeOutAnimation.getEasedProgress(), 0.0, 255.0);
+                  moveCircleEffect.alpha = MathHelper.clamp(moveCircleEffect.alpha * moveCircleEffect.fadeOutAnimation.getEasedProgress(), 0.0, 255.0);
                }
 
                if (!this.fadeOut.getValue() || moveCircleEffect.fadeOutAnimation.getLinearProgress() >= 1.0) {
@@ -110,13 +112,13 @@ public class MoveCircles extends Module implements RenderListener, UpdateListene
             }
 
             moveCircleEffect.lastExpandProgress = moveCircleEffect.expandAnimation.getLinearProgress();
-            C_37925375.m_55305366();
-            C_37925375.m_89474766(
-               moveCircleEffect.posX - mc.m_64046137().getRenderPosX(),
-               moveCircleEffect.posY - mc.m_64046137().getRenderPosY(),
-               moveCircleEffect.posZ - mc.m_64046137().getRenderPosZ()
+            GlStateManager.pushMatrix();
+            GlStateManager.translated(
+               moveCircleEffect.posX - mc.getEntityRenderDispatcher().getRenderPosX(),
+               moveCircleEffect.posY - mc.getEntityRenderDispatcher().getRenderPosY(),
+               moveCircleEffect.posZ - mc.getEntityRenderDispatcher().getRenderPosZ()
             );
-            C_37925375.m_51248307(90.0F, 1.0F, 0.0F, 0.0F);
+            GlStateManager.rotatef(90.0F, 1.0F, 0.0F, 0.0F);
             GL11.glLineWidth(moveCircleEffect.lineWidth);
             RenderUtil.setGlColor(moveCircleEffect.color);
             GL11.glBegin(3);
@@ -127,7 +129,7 @@ public class MoveCircles extends Module implements RenderListener, UpdateListene
             }
 
             GL11.glEnd();
-            C_37925375.m_23590488();
+            GlStateManager.popMatrix();
          }
 
          RenderUtil.end3DRender();

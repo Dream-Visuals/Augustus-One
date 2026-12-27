@@ -1,37 +1,34 @@
 package fr.augustusfabric.mixin.hook;
 
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(C_74425583.class)
+/**
+ * EntityLivingBase.onEntityUpdate / jump patchés : compteurs ajoutés par Augustus (clientHurtTime,
+ * Ils étaient posés à 10 quand l'entité prend un coup, mais jamais décrémentés dans le portage :
+ * les modules qui attendent la fin du hurtTime (KillAura, Velocity, AutoBlock…) restaient bloqués.
+ */
+@Mixin(LivingEntity.class)
 public abstract class LivingEntityTickHookMixin {
-   @Inject(method = "m_13230383", at = @At("HEAD"), require = 0)
-   private void augustus$headPitch(CallbackInfo ci) {
-      C_74425583 e = (C_74425583)(Object)this;
-      e.prevRotationPitchHead = e.rotationPitchHead;
-   }
+	@Inject(method = "baseTick", at = @At("HEAD"), require = 0)
+	private void augustus$headPitch(CallbackInfo ci) {
+		LivingEntity e = (LivingEntity) (Object) this;
+		e.prevRotationPitchHead = e.rotationPitchHead;
+	}
 
-   @Inject(
-      method = "m_13230383",
-      at = @At(value = "FIELD", target = "Lnet/minecraft/unmapped/C_74425583;f_13958226:F", opcode = 181, shift = Shift.AFTER),
-      require = 0
-   )
-   private void augustus$hurtCounters(CallbackInfo ci) {
-      C_74425583 e = (C_74425583)(Object)this;
-      e.prevHurtTime = e.f_51635995;
-      if (e.clientHurtTime > 0) {
-         e.clientHurtTime--;
-      }
+	@Inject(method = "baseTick", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/living/LivingEntity;lastTilt:F", opcode = org.objectweb.asm.Opcodes.PUTFIELD, shift = At.Shift.AFTER), require = 0)
+	private void augustus$hurtCounters(CallbackInfo ci) {
+		LivingEntity e = (LivingEntity) (Object) this;
+		e.prevHurtTime = e.damagedTimer;
+		if (e.clientHurtTime > 0) e.clientHurtTime--;
+		e.unclampedHurtTime--;
+	}
 
-      e.unclampedHurtTime--;
-   }
-
-   @Inject(method = "m_47773948", at = @At("HEAD"), require = 0)
-   private void augustus$jump(CallbackInfo ci) {
-      ((C_74425583)(Object)this).ticksSinceJump = 0;
-   }
+	@Inject(method = "jump", at = @At("HEAD"), require = 0)
+	private void augustus$jump(CallbackInfo ci) {
+		((LivingEntity) (Object) this).ticksSinceJump = 0;
+	}
 }

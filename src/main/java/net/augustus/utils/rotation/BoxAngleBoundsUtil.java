@@ -1,14 +1,14 @@
 package net.augustus.utils.rotation;
 
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class BoxAngleBoundsUtil {
    public static final double lerpRange(double[] doubles, double d) {
       return doubles[0] + (doubles[1] - doubles[0]) * d;
    }
 
-   public static double getNormalizedYawPosition(C_82690114 box, C_94584382 vec, double d) {
+   public static double getNormalizedYawPosition(Box box, Vec3d vec, double d) {
       double[] sortedYawRange = getSortedYawRange(vec, box);
       double d2 = normalizeAngle360(d);
       double shortestAngularDistance = getShortestAngularDistance(d2, sortedYawRange[0]);
@@ -22,7 +22,7 @@ public class BoxAngleBoundsUtil {
       return d7;
    }
 
-   public static double[] getSortedYawRange(C_94584382 vec, C_82690114 box) {
+   public static double[] getSortedYawRange(Vec3d vec, Box box) {
       double[] extremeYawAngles = getExtremeYawAngles(vec, box);
       double d = normalizeAngle360(extremeYawAngles[0]);
       double d2 = normalizeAngle360(extremeYawAngles[1]);
@@ -39,18 +39,18 @@ public class BoxAngleBoundsUtil {
       return new double[]{d4, d5, extremeYawAngles[2]};
    }
 
-   public static double[] getExtremeYawAngles(C_94584382 vec, C_82690114 box) {
-      C_94584382[] vecs = new C_94584382[]{
-         new C_94584382(box.f_87518512, box.f_80314167, box.f_85940458),
-         new C_94584382(box.f_87518512, box.f_80314167, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_80314167, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_80314167, box.f_85940458)
+   public static double[] getExtremeYawAngles(Vec3d vec, Box box) {
+      Vec3d[] vecs = new Vec3d[]{
+         new Vec3d(box.minX, box.minY, box.minZ),
+         new Vec3d(box.minX, box.minY, box.maxZ),
+         new Vec3d(box.maxX, box.minY, box.maxZ),
+         new Vec3d(box.maxX, box.minY, box.minZ)
       };
       double[] doubles = new double[4];
 
       for (int i = 0; i < vecs.length; i++) {
-         C_94584382 vec3 = vecs[i].m_70240096(vec);
-         doubles[i] = Math.toDegrees(Math.atan2(vec3.f_88390642, vec3.f_96140729));
+         Vec3d vec3 = vecs[i].subtract(vec);
+         doubles[i] = Math.toDegrees(Math.atan2(vec3.z, vec3.x));
       }
 
       double d2 = 0.0;
@@ -102,22 +102,22 @@ public class BoxAngleBoundsUtil {
       return new double[]{d, d2, n, n2};
    }
 
-   public static double[] getPitchRange(C_94584382 vec, C_82690114 box) {
-      C_94584382[] vecs = new C_94584382[]{
-         new C_94584382(box.f_87518512, box.f_80314167, box.f_85940458),
-         new C_94584382(box.f_87518512, box.f_80314167, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_80314167, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_80314167, box.f_85940458),
-         new C_94584382(box.f_87518512, box.f_98553650, box.f_85940458),
-         new C_94584382(box.f_87518512, box.f_98553650, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_98553650, box.f_24562106),
-         new C_94584382(box.f_89130367, box.f_98553650, box.f_85940458)
+   public static double[] getPitchRange(Vec3d vec, Box box) {
+      Vec3d[] vecs = new Vec3d[]{
+         new Vec3d(box.minX, box.minY, box.minZ),
+         new Vec3d(box.minX, box.minY, box.maxZ),
+         new Vec3d(box.maxX, box.minY, box.maxZ),
+         new Vec3d(box.maxX, box.minY, box.minZ),
+         new Vec3d(box.minX, box.maxY, box.minZ),
+         new Vec3d(box.minX, box.maxY, box.maxZ),
+         new Vec3d(box.maxX, box.maxY, box.maxZ),
+         new Vec3d(box.maxX, box.maxY, box.minZ)
       };
       double[] doubles = new double[8];
 
       for (int i = 0; i < vecs.length; i++) {
-         C_94584382 vec3 = vecs[i].m_70240096(vec);
-         doubles[i] = -Math.toDegrees(Math.atan2(vec3.f_95060918, Math.sqrt(vec3.f_96140729 * vec3.f_96140729 + vec3.f_88390642 * vec3.f_88390642)));
+         Vec3d vec3 = vecs[i].subtract(vec);
+         doubles[i] = -Math.toDegrees(Math.atan2(vec3.y, Math.sqrt(vec3.x * vec3.x + vec3.z * vec3.z)));
       }
 
       return findMinMaxWithIndices(doubles);
@@ -136,7 +136,7 @@ public class BoxAngleBoundsUtil {
       return d;
    }
 
-   public static final double getNormalizedPitchPosition(C_82690114 box, C_94584382 vec, double d) {
+   public static final double getNormalizedPitchPosition(Box box, Vec3d vec, double d) {
       double[] pitchRange = getPitchRange(vec, box);
       return (d - pitchRange[0]) / (pitchRange[1] - pitchRange[0]);
    }

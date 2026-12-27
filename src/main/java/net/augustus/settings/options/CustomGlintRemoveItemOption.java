@@ -2,24 +2,24 @@ package net.augustus.settings.options;
 
 import net.augustus.settings.SelectableOption;
 import net.augustus.utils.UnaryFunction;
-import net.minecraft.unmapped.C_17309128;
-import net.minecraft.unmapped.C_53672520;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ShearsItem;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ToolItem;
 
 public enum CustomGlintRemoveItemOption implements SelectableOption {
-   SWORDS("Swords", obj -> isSwordItem((C_98888256)obj)),
-   TOOLS("Tools", obj -> isToolItem((C_98888256)obj)),
-   ARMOR("Armor", obj -> isArmorItem((C_98888256)obj)),
-   REST("Rest", obj -> isOtherItem((C_98888256)obj));
+   SWORDS("Swords", obj -> isSwordItem((Item)obj)),
+   TOOLS("Tools", obj -> isToolItem((Item)obj)),
+   ARMOR("Armor", obj -> isArmorItem((Item)obj)),
+   REST("Rest", obj -> isOtherItem((Item)obj));
 
    private final UnaryFunction itemMatcher;
    private final String name;
    private boolean selected;
 
-   private CustomGlintRemoveItemOption(String str, UnaryFunction unaryFunction) {
+   CustomGlintRemoveItemOption(String str, UnaryFunction unaryFunction) {
       this.name = str;
       this.itemMatcher = unaryFunction;
    }
@@ -39,12 +39,12 @@ public enum CustomGlintRemoveItemOption implements SelectableOption {
       this.selected = flag;
    }
 
-   public boolean matchesItem(C_88708284 stack) {
-      C_98888256 item = stack != null ? stack.m_23235460() : null;
+   public boolean matchesItem(ItemStack stack) {
+      Item item = stack != null ? stack.getItem() : null;
       return (Boolean)this.itemMatcher.apply(item);
    }
 
-   public static boolean shouldRemoveGlint(C_88708284 stack) {
+   public static boolean shouldRemoveGlint(ItemStack stack) {
       for (int i = values().length - 1; i >= 0; i--) {
          CustomGlintRemoveItemOption option = values()[i];
          if (option.matchesItem(stack)) {
@@ -55,19 +55,19 @@ public enum CustomGlintRemoveItemOption implements SelectableOption {
       return false;
    }
 
-   private static Boolean isOtherItem(C_98888256 item) {
+   private static Boolean isOtherItem(Item item) {
       return !(Boolean)SWORDS.itemMatcher.apply(item) && !(Boolean)TOOLS.itemMatcher.apply(item) && !(Boolean)ARMOR.itemMatcher.apply(item);
    }
 
-   private static Boolean isArmorItem(C_98888256 item) {
-      return item instanceof C_97645581;
+   private static Boolean isArmorItem(Item item) {
+      return item instanceof ArmorItem;
    }
 
-   private static Boolean isToolItem(C_98888256 item) {
-      return item instanceof C_53672520 || item instanceof C_17309128;
+   private static Boolean isToolItem(Item item) {
+      return item instanceof ToolItem || item instanceof ShearsItem;
    }
 
-   private static Boolean isSwordItem(C_98888256 item) {
-      return item instanceof C_64104387;
+   private static Boolean isSwordItem(Item item) {
+      return item instanceof SwordItem;
    }
 }

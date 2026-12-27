@@ -25,7 +25,7 @@ public abstract class AbstractAimProcessor implements ITickableAimProcessor {
    }
 
    private float pixelsToDegrees(int n) {
-      float f = this.ctx.getMc().f_58088711.f_92231362 * 0.6F + 0.2F;
+      float f = this.ctx.getMc().options.mouseSensitivity * 0.6F + 0.2F;
       return n * f * f * f * 8.0F * 0.15F;
    }
 

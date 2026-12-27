@@ -36,10 +36,10 @@ public class DiscordRpcManager {
    public void shutdown() {
       if (this.connected) {
          this.connected = false;
-
          try {
             DiscordRPC.discordShutdown();
-         } catch (Throwable e) {
+         } catch (Throwable ignored) {
+            // Port Fabric : bibliothèque native Discord indisponible (JNA de OneClient, Mac Apple Silicon…)
          }
       }
    }
@@ -50,54 +50,56 @@ public class DiscordRpcManager {
 
    public void start() {
       this.started = true;
-
       boolean available;
       try {
          available = DiscordRPC.isAvailable();
-      } catch (Throwable e) {
-         System.err.println("[Augustus] Discord RPC indisponible : " + e);
+      } catch (Throwable t) {
+         // Port Fabric : bibliothèque native Discord indisponible ; Augustus continue sans présence Discord.
+         System.err.println("[Augustus] Discord RPC indisponible : " + t);
          available = false;
       }
-
-      if (available && !this.connected) {
-         if (this.callbackThread != null) {
-            this.callbackThread.interrupt();
-         }
-
-         this.timeHelper.reset();
-
-         try {
-            DiscordEventHandlers handlers = new Builder().setReadyEventHandler(this::onReady).setErroredEventHandler((code, msg) -> {
-               System.err.println("Failed to load");
-               this.connected = false;
-            }).setDisconnectedEventHandler((code, msg) -> {
-               System.err.println("Disconnected!");
-               this.connected = false;
-            }).build();
-            DiscordRPC.discordInitialize("944603218623733780", handlers, true);
-            if (!DiscordRPC.isAvailable()) {
-               return;
+      if (available) {
+         if (!this.connected) {
+            if (this.callbackThread != null) {
+               this.callbackThread.interrupt();
             }
 
-            this.callbackThread = new DiscordRpcCallbackThread(this, "Discord RPC Callback", handlers);
-            this.callbackThread.start();
-         } catch (Throwable e) {
-            this.connected = false;
+            this.timeHelper.reset();
+
+            try {
+               DiscordEventHandlers handlers = new Builder().setReadyEventHandler(this::onReady).setErroredEventHandler((code, msg) -> {
+                  System.err.println("Failed to load");
+                  this.connected = false;
+               }).setDisconnectedEventHandler((code, msg) -> {
+                  System.err.println("Disconnected!");
+                  this.connected = false;
+               }).build();
+               DiscordRPC.discordInitialize("944603218623733780", handlers, true);
+               if (!DiscordRPC.isAvailable()) {
+                  return;
+               }
+
+               this.callbackThread = new DiscordRpcCallbackThread(this, "Discord RPC Callback", handlers);
+               this.callbackThread.start();
+            } catch (Throwable t) {
+               this.connected = false;
+            }
          }
       }
    }
 
    public void updatePresence(String details, String state) {
-      if (Augustus.getInstance().getModuleManager() != null && !Augustus.getInstance().getModuleManager().noDiscordRPC.isToggled() && this.connected) {
-         net.arikia.dev.drpc.DiscordRichPresence.Builder builder = new net.arikia.dev.drpc.DiscordRichPresence.Builder(state);
-         builder.setBigImage("large", "");
-         builder.setDetails(details);
-         builder.setStartTimestamps(this.startTimestamp);
-
-         try {
-            DiscordRPC.discordUpdatePresence(builder.build());
-         } catch (Throwable e) {
-            this.connected = false;
+      if (Augustus.getInstance().getModuleManager() != null) {
+         if (!Augustus.getInstance().getModuleManager().noDiscordRPC.isToggled() && this.connected) {
+            net.arikia.dev.drpc.DiscordRichPresence.Builder builder = new net.arikia.dev.drpc.DiscordRichPresence.Builder(state);
+            builder.setBigImage("large", "");
+            builder.setDetails(details);
+            builder.setStartTimestamps(this.startTimestamp);
+            try {
+               DiscordRPC.discordUpdatePresence(builder.build());
+            } catch (Throwable t) {
+               this.connected = false;
+            }
          }
       }
    }

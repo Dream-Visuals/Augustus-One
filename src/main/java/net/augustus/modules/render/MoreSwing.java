@@ -8,7 +8,7 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.utils.input.MouseInputUtil;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.world.HitResult.Type;
 
 public class MoreSwing extends Module implements ClickListener {
    private final BooleanValue whileKillAura = new BooleanValue(this, "WhileKillAura", true);
@@ -35,27 +35,27 @@ public class MoreSwing extends Module implements ClickListener {
    @Override
    public void onClick(EventClick event) {
       if (this.shouldTriggerExtraSwing()
-         && (!mc.f_28396371.f_02492148 || mc.f_28396371.f_06061990 >= mc.f_28396371.m_81297517() / 2 || mc.f_28396371.f_06061990 < 0)) {
-         mc.f_28396371.f_06061990 = -1;
-         mc.f_28396371.f_02492148 = true;
+         && (!mc.player.armSwinging || mc.player.armSwingingTicks >= mc.player.getArmSwingDuration() / 2 || mc.player.armSwingingTicks < 0)) {
+         mc.player.armSwingingTicks = -1;
+         mc.player.armSwinging = true;
       }
    }
 
    private boolean shouldTriggerExtraSwing() {
       return mc.isNotInGui()
-         && !mc.f_28396371.m_12809585()
+         && !mc.player.isSwordBlocking()
          && (
             this.whileKillAura.getValue()
                   && ClientManagers.moduleManager.killAura.isToggled()
                   && !ClientManagers.moduleManager.killAura.noSwing.getValue()
                   && ClientManagers.moduleManager.killAura.target != null
                   && (
-                     mc.f_28396371.getDistanceToEntityBox(ClientManagers.moduleManager.killAura.target)
+                     mc.player.getDistanceToEntityBox(ClientManagers.moduleManager.killAura.target)
                               < ClientManagers.moduleManager.killAura.preAimRange.getLastValue()
-                           && mc.f_28396371.getDistanceToEntityBox(ClientManagers.moduleManager.killAura.target)
+                           && mc.player.getDistanceToEntityBox(ClientManagers.moduleManager.killAura.target)
                               < ClientManagers.moduleManager.killAura.preHitRange.getLastValue()
                            && ClientManagers.moduleManager.killAura.preHit.getValue()
-                        || mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796
+                        || mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY
                   )
                || this.whileAutoClicker.getValue()
                   && ClientManagers.moduleManager.autoClicker.isToggled()

@@ -1,7 +1,7 @@
 package net.augustus.ui;
 
-import net.minecraft.unmapped.C_85125467;
+import net.minecraft.client.gui.widget.ButtonWidget;
 
 public interface GuiButtonClickHandler {
-   void onClick(C_85125467 value);
+   void onClick(ButtonWidget var1);
 }

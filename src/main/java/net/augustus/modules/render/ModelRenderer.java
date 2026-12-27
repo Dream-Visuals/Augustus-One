@@ -8,10 +8,10 @@ import net.augustus.render.ObjModelLoader;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.MultiOptionSetting;
 import net.augustus.settings.options.ModelRendererTargetOption;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_57778754;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.player.PlayerEntity;
 import org.lwjgl.opengl.GL11;
 
 public class ModelRenderer extends Module implements TickListener {
@@ -25,7 +25,7 @@ public class ModelRenderer extends Module implements TickListener {
 
    @Override
    public void onEnable() {
-      C_37925375.m_20466433(GL11.glGenTextures());
+      GlStateManager.bindTexture(GL11.glGenTextures());
       String str = "amongus.mtl";
       ObjModelLoader.loadObjModel("amongus.obj", str);
       this.modelLoadPending = true;
@@ -49,13 +49,13 @@ public class ModelRenderer extends Module implements TickListener {
       }
    }
 
-   public boolean shouldRenderCustomModel(C_42232651 entity) {
+   public boolean shouldRenderCustomModel(Entity entity) {
       if (!this.isToggled()) {
          return false;
-      } else if (!(entity instanceof C_40996800)) {
+      } else if (!(entity instanceof PlayerEntity)) {
          return false;
       } else {
-         return entity instanceof C_57778754 && ModelRendererTargetOption.ME.isSelected() ? true : ModelRendererTargetOption.PLAYERS.isSelected();
+         return entity instanceof LocalClientPlayerEntity && ModelRendererTargetOption.ME.isSelected() ? true : ModelRendererTargetOption.PLAYERS.isSelected();
       }
    }
 }

@@ -1,6 +1,6 @@
 package wdl.gui;
 
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
 import wdl.WDL;
 
 public class GuiWDLOptionsMultiworldSelectCallback implements WorldSelectionCallback {
@@ -8,7 +8,7 @@ public class GuiWDLOptionsMultiworldSelectCallback implements WorldSelectionCall
 
    @Override
    public void onCancel() {
-      GuiWDL.getMinecraftForSelectCancel(this.parentGui).m_52715402((C_85740840)null);
+      GuiWDL.getMinecraftForSelectCancel(this.parentGui).openScreen((Screen)null);
    }
 
    @Override
@@ -17,7 +17,7 @@ public class GuiWDLOptionsMultiworldSelectCallback implements WorldSelectionCall
       WDL.isMultiworld = true;
       WDL.propsFound = true;
       WDL.worldProps = WDL.loadWorldProps(str);
-      GuiWDL.getMinecraftForWorldSelected(this.parentGui).m_52715402(this.parentGui);
+      GuiWDL.getMinecraftForWorldSelected(this.parentGui).openScreen(this.parentGui);
    }
 
    public GuiWDLOptionsMultiworldSelectCallback(GuiWDL guiWDL) {

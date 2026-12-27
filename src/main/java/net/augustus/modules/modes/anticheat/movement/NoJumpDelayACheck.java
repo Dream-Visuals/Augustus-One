@@ -4,10 +4,10 @@ import net.augustus.events.EventPacket;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.math.DoubleSampleWindow;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_20099658.C_12465969;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 
 public class NoJumpDelayACheck extends ModuleMode {
    private int airTicks;
@@ -31,18 +31,18 @@ public class NoJumpDelayACheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_20099658 && !this.awaitingTeleportConfirm) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerMoveC2SPacket && !this.awaitingTeleportConfirm) {
       }
 
-      if (packet instanceof C_12465969 && !((C_12465969)packet).m_65644426()) {
+      if (packet instanceof PositionAndAngles && !((PositionAndAngles)packet).getOnGround()) {
          this.awaitingTeleportConfirm = false;
       }
    }
 
    @Override
    public void onServerPacket(EventPacket event) {
-      if (null instanceof C_24866764) {
+      if (null instanceof PlayerMoveS2CPacket) {
          this.awaitingTeleportConfirm = true;
       }
    }

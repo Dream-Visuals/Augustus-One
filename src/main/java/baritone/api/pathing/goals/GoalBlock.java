@@ -3,7 +3,7 @@ package baritone.api.pathing.goals;
 import baritone.api.utils.BetterBlockPos;
 import baritone.api.utils.SettingsUtil;
 import baritone.api.utils.interfaces.IGoalRenderPos;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class GoalBlock implements Goal, IGoalRenderPos {
    public final int x;
@@ -17,8 +17,8 @@ public class GoalBlock implements Goal, IGoalRenderPos {
    }
 
    @Override
-   public C_32594356 getGoalPos() {
-      return new C_32594356(this.x, this.y, this.z);
+   public BlockPos getGoalPos() {
+      return new BlockPos(this.x, this.y, this.z);
    }
 
    @Override
@@ -48,8 +48,8 @@ public class GoalBlock implements Goal, IGoalRenderPos {
       return calculate(n - this.x, n2 - this.y, n3 - this.z);
    }
 
-   public GoalBlock(C_32594356 pos) {
-      this(pos.m_32364273(), pos.m_62825721(), pos.m_23514936());
+   public GoalBlock(BlockPos pos) {
+      this(pos.getX(), pos.getY(), pos.getZ());
    }
 
    public GoalBlock(int n, int n2, int n3) {

@@ -106,7 +106,7 @@ import net.augustus.events.listeners.WorldTimeListener;
 import net.augustus.events.listeners.ZoomListener;
 import net.augustus.modules.misc.Dummy;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
 
 public class EventWarmupDummyModule
    extends Dummy
@@ -550,12 +550,12 @@ public class EventWarmupDummyModule
    }
 
    @Override
-   public void onRender2DPre(float partialTicks, C_43718703 sr) {
+   public void onRender2DPre(float partialTicks, Window sr) {
       RenderListener.super.onRender2DPre(partialTicks, sr);
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       RenderListener.super.onRender2DPost(partialTicks, sr);
    }
 

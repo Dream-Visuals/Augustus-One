@@ -14,117 +14,117 @@ import java.util.stream.Stream;
 public interface IArgConsumer {
    LinkedList getArgs();
 
-   Object peekDatatypeOrNull2(IDatatypePost datatypePost);
+   Object peekDatatypeOrNull2(IDatatypePost var1);
 
-   Object peekAsOrNull(Class clazz, int n) throws CommandNotEnoughArgumentsException;
+   Object peekAsOrNull(Class var1, int var2) throws CommandNotEnoughArgumentsException;
 
-   void requireMin(int n) throws CommandNotEnoughArgumentsException;
+   void requireMin(int var1) throws CommandNotEnoughArgumentsException;
 
-   Object peekAsOrNull(Class clazz) throws CommandNotEnoughArgumentsException;
+   Object peekAsOrNull(Class var1) throws CommandNotEnoughArgumentsException;
 
-   ICommandArgument peek(int n) throws CommandNotEnoughArgumentsException;
+   ICommandArgument peek(int var1) throws CommandNotEnoughArgumentsException;
 
-   Object getDatatypeFor(IDatatypeFor datatypeFor) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object getDatatypeFor(IDatatypeFor var1) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
    boolean hasAny();
 
    String peekString() throws CommandNotEnoughArgumentsException;
 
-   Enum peekEnumOrNull(Class clazz) throws CommandNotEnoughArgumentsException;
+   Enum peekEnumOrNull(Class var1) throws CommandNotEnoughArgumentsException;
 
-   boolean hasExactly(int n);
+   boolean hasExactly(int var1);
 
-   Object peekDatatypeForOrDefault(Class clazz, Object obj);
+   Object peekDatatypeForOrDefault(Class var1, Object var2);
 
-   Object peekDatatypePostOrDefault(IDatatypePost datatypePost, Object obj, Object obj2);
+   Object peekDatatypePostOrDefault(IDatatypePost var1, Object var2, Object var3);
 
    String consumedString();
 
-   boolean is(Class clazz, int n) throws CommandNotEnoughArgumentsException;
+   boolean is(Class var1, int var2) throws CommandNotEnoughArgumentsException;
 
-   Object getDatatypePost(IDatatypePost datatypePost, Object obj) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object getDatatypePost(IDatatypePost var1, Object var2) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
-   boolean is(Class clazz) throws CommandNotEnoughArgumentsException;
+   boolean is(Class var1) throws CommandNotEnoughArgumentsException;
 
-   Object peekDatatypePostOrNull(IDatatypePost datatypePost, Object obj);
+   Object peekDatatypePostOrNull(IDatatypePost var1, Object var2);
 
-   Enum getEnum(Class clazz) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Enum getEnum(Class var1) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
    ICommandArgument consumed();
 
    boolean hasConsumed();
 
-   Object getAs(Class clazz) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object getAs(Class var1) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
-   Object peekDatatypeForOrNull(Class clazz);
+   Object peekDatatypeForOrNull(Class var1);
 
-   boolean hasAtMost(int n);
+   boolean hasAtMost(int var1);
 
    String rawRest();
 
    boolean hasExactlyOne();
 
-   Object peekDatatype2(IDatatypeFor datatypeFor) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object peekDatatype2(IDatatypeFor var1) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
-   Object peekDatatypeOrNull(IDatatypeFor datatypeFor);
+   Object peekDatatypeOrNull(IDatatypeFor var1);
 
-   Object getAsOrDefault(Class clazz, Object obj) throws CommandNotEnoughArgumentsException;
+   Object getAsOrDefault(Class var1, Object var2) throws CommandNotEnoughArgumentsException;
 
    boolean hasAtMostOne();
 
-   Enum peekEnum(Class clazz, int n) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Enum peekEnum(Class var1, int var2) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
    ICommandArgument get() throws CommandNotEnoughArgumentsException;
 
-   Stream tabCompleteDatatype(IDatatype datatype);
+   Stream tabCompleteDatatype(IDatatype var1);
 
-   Object getDatatypeForOrNull(IDatatypeFor datatypeFor);
+   Object getDatatypeForOrNull(IDatatypeFor var1);
 
-   Object getDatatypePostOrNull(IDatatypePost datatypePost, Object obj);
+   Object getDatatypePostOrNull(IDatatypePost var1, Object var2);
 
-   void requireExactly(int n) throws CommandException;
+   void requireExactly(int var1) throws CommandException;
 
-   Object peekDatatypePost(IDatatypePost datatypePost, Object obj) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object peekDatatypePost(IDatatypePost var1, Object var2) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
-   void requireMax(int n) throws CommandTooManyArgumentsException;
+   void requireMax(int var1) throws CommandTooManyArgumentsException;
 
-   Enum peekEnum(Class clazz) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Enum peekEnum(Class var1) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
    ICommandArgument peek() throws CommandNotEnoughArgumentsException;
 
-   Object peekAsOrDefault(Class clazz, Object obj) throws CommandNotEnoughArgumentsException;
+   Object peekAsOrDefault(Class var1, Object var2) throws CommandNotEnoughArgumentsException;
 
-   Enum getEnumOrDefault(Class clazz, Enum defaultValue) throws CommandNotEnoughArgumentsException;
+   Enum getEnumOrDefault(Class var1, Enum var2) throws CommandNotEnoughArgumentsException;
 
    String getString() throws CommandNotEnoughArgumentsException;
 
-   Object peekDatatypeFor(Class clazz);
+   Object peekDatatypeFor(Class var1);
 
-   String peekString(int n) throws CommandNotEnoughArgumentsException;
+   String peekString(int var1) throws CommandNotEnoughArgumentsException;
 
-   Object peekAs(Class clazz, int n) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object peekAs(Class var1, int var2) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
-   Object peekDatatype(IDatatypePost datatypePost) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object peekDatatype(IDatatypePost var1) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
-   Enum peekEnumOrNull(Class clazz, int n) throws CommandNotEnoughArgumentsException;
+   Enum peekEnumOrNull(Class var1, int var2) throws CommandNotEnoughArgumentsException;
 
-   Object peekAsOrDefault(Class clazz, Object obj, int n) throws CommandNotEnoughArgumentsException;
+   Object peekAsOrDefault(Class var1, Object var2, int var3) throws CommandNotEnoughArgumentsException;
 
-   Enum getEnumOrNull(Class clazz) throws CommandNotEnoughArgumentsException;
+   Enum getEnumOrNull(Class var1) throws CommandNotEnoughArgumentsException;
 
    IArgConsumer copy();
 
-   boolean has(int n);
+   boolean has(int var1);
 
-   Object getDatatypePostOrDefault(IDatatypePost datatypePost, Object obj, Object obj2);
+   Object getDatatypePostOrDefault(IDatatypePost var1, Object var2, Object var3);
 
-   Object getDatatypeForOrDefault(IDatatypeFor datatypeFor, Object obj);
+   Object getDatatypeForOrDefault(IDatatypeFor var1, Object var2);
 
-   Object peekDatatype(IDatatypePost datatypePost, Object obj) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object peekDatatype(IDatatypePost var1, Object var2) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 
    Deque getConsumed();
 
-   Object getAsOrNull(Class clazz) throws CommandNotEnoughArgumentsException;
+   Object getAsOrNull(Class var1) throws CommandNotEnoughArgumentsException;
 
-   Object peekAs(Class clazz) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
+   Object peekAs(Class var1) throws CommandInvalidTypeException, CommandNotEnoughArgumentsException;
 }

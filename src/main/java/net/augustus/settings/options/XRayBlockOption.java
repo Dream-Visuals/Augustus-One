@@ -27,7 +27,7 @@ public class XRayBlockOption implements SelectableOption {
 
    @Override
    public void setSelected(boolean flag) {
-      if (flag != this.selected && MC.mc.f_26407825 != null) {
+      if (flag != this.selected && MC.mc.world != null) {
          XRay.setReloadRenderersPending(this.xRay, true);
       }
 

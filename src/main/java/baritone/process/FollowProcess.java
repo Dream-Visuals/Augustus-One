@@ -14,12 +14,12 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
 
 public final class FollowProcess extends BaritoneProcessHelper implements IFollowProcess {
-   private Predicate<C_42232651> filter;
-   private List<C_42232651> cache;
+   private Predicate filter;
+   private List cache;
 
    @Override
    public Predicate currentFilter() {
@@ -40,10 +40,10 @@ public final class FollowProcess extends BaritoneProcessHelper implements IFollo
    public boolean isActive() {
       if (this.filter == null) {
          return false;
-      } else {
-         this.scanWorld();
-         return !this.cache.isEmpty();
       }
+
+      this.scanWorld();
+      return !this.cache.isEmpty();
    }
 
    @Override
@@ -52,7 +52,7 @@ public final class FollowProcess extends BaritoneProcessHelper implements IFollo
    }
 
    @Override
-   public List<C_42232651> following() {
+   public List following() {
       return this.cache;
    }
 
@@ -60,43 +60,43 @@ public final class FollowProcess extends BaritoneProcessHelper implements IFollo
    public PathingCommand onTick(boolean flag, boolean flag2) {
       this.scanWorld();
       GoalComposite goalComposite = new GoalComposite(
-         this.cache
+         (Goal[])this.cache
             .stream()
             .map(
                obj -> {
-                  C_32594356 pos;
+                  BlockPos pos;
                   if ((Double)Baritone.settings().followOffsetDistance.value == 0.0) {
-                     pos = new C_32594356((C_42232651)obj);
+                     pos = new BlockPos((Entity)obj);
                   } else {
                      GoalXZ goalXZ = GoalXZ.fromDirection(
-                        ((C_42232651)obj).m_22446477(),
+                        ((Entity)obj).getCommandSourcePos(),
                         (Float)Baritone.settings().followOffsetDirection.value,
                         (Double)Baritone.settings().followOffsetDistance.value
                      );
-                     pos = new C_32594356(goalXZ.getX(), ((C_42232651)obj).f_31030949, goalXZ.getZ());
+                     pos = new BlockPos(goalXZ.getX(), ((Entity)obj).y, goalXZ.getZ());
                   }
 
                   return new GoalNear(pos, (Integer)Baritone.settings().followRadius.value);
                }
             )
-            .toArray(size -> new Goal[size])
+            .toArray(x$0 -> new Goal[x$0])
       );
       return new PathingCommand(goalComposite, PathingCommandType.REVALIDATE_GOAL_AND_PATH);
    }
 
    @Override
-   public void follow(Predicate<C_42232651> predicate) {
+   public void follow(Predicate predicate) {
       this.filter = predicate;
    }
 
    private void scanWorld() {
-      this.cache = Stream.concat(this.ctx.world().f_97717459.stream(), this.ctx.world().f_51003174.stream()).filter(obj -> {
+      this.cache = (List)Stream.of(this.ctx.world().entities, this.ctx.world().players).flatMap(Collection::stream).filter(obj -> {
          if (obj == null) {
             return false;
-         } else if (((C_42232651)obj).f_42219270) {
+         } else if (((Entity)obj).removed) {
             return false;
          } else {
-            return obj.equals(this.ctx.player()) ? false : this.ctx.world().f_97717459.contains(obj);
+            return obj.equals(this.ctx.player()) ? false : this.ctx.world().entities.contains(obj);
          }
       }).filter(this.filter).distinct().collect(Collectors.toList());
    }

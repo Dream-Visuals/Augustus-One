@@ -5,7 +5,7 @@ import baritone.api.utils.SettingsUtil;
 import baritone.api.utils.interfaces.IGoalRenderPos;
 import it.unimi.dsi.fastutil.doubles.DoubleIterator;
 import it.unimi.dsi.fastutil.doubles.DoubleOpenHashSet;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class GoalNear implements IGoalRenderPos, Goal {
    private final int x;
@@ -37,8 +37,8 @@ public class GoalNear implements IGoalRenderPos, Goal {
    }
 
    @Override
-   public C_32594356 getGoalPos() {
-      return new C_32594356(this.x, this.y, this.z);
+   public BlockPos getGoalPos() {
+      return new BlockPos(this.x, this.y, this.z);
    }
 
    @Override
@@ -91,10 +91,10 @@ public class GoalNear implements IGoalRenderPos, Goal {
       return (int)BetterBlockPos.longHash(this.x, this.y, this.z) + this.rangeSq;
    }
 
-   public GoalNear(C_32594356 pos, int n) {
-      this.x = pos.m_32364273();
-      this.y = pos.m_62825721();
-      this.z = pos.m_23514936();
+   public GoalNear(BlockPos pos, int n) {
+      this.x = pos.getX();
+      this.y = pos.getY();
+      this.z = pos.getZ();
       this.rangeSq = n * n;
    }
 }

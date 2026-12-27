@@ -19,16 +19,16 @@ import net.augustus.utils.animation.AnimationUtil;
 import net.augustus.utils.animation.EasingType;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_29058632;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_66554568;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.texture.DynamicTexture;
+import net.minecraft.resource.Identifier;
 import org.lwjgl.opengl.GL11;
 
 public class AccountEntry implements MC {
    private long lastLoginTime;
-   private final HashMap<Object, TuplePair> bannedServerIcons;
+   private final HashMap bannedServerIcons;
    private boolean loggedIn;
    private final AnimationUtil hoverAnimation = new AnimationUtil(0.0F, 0.0F, 0.0F, 0.0F);
    private final TimeHelper timeHelper = new TimeHelper();
@@ -37,11 +37,11 @@ public class AccountEntry implements MC {
    private boolean hovered;
    private JsonObject accountData = null;
    private AccountLoginType loginType = AccountLoginType.CRACKED;
-   private HashMap<String, Object> unbannedServers;
+   private HashMap unbannedServers;
    private String username = "";
    private long sessionStartTime;
    private boolean working;
-   private HashMap<String, Object> bannedServers;
+   private HashMap bannedServers;
    private int renderY;
    private int renderHeight;
    private int renderWidth;
@@ -140,7 +140,7 @@ public class AccountEntry implements MC {
       this.renderWidth = n3;
       this.renderHeight = n4;
       GL11.glPushMatrix();
-      C_23014920 fontRendererObj = mc.f_21497584;
+      TextRenderer fontRendererObj = mc.textRenderer;
       float f = n3 / 2.0F;
       float f2 = n4 / 2.0F;
       float f3 = n + f;
@@ -155,20 +155,20 @@ public class AccountEntry implements MC {
       f3 /= f5;
       f4 /= f5;
       this.hovered = isHovered;
-      C_29058632.m_57734177((int)(f3 - f), (int)(f4 - f2), (int)(f3 + f), (int)(f4 + f2), new Color(0, 0, 0, flag ? 200 : 100).getRGB());
+      GuiElement.fill((int)(f3 - f), (int)(f4 - f2), (int)(f3 + f), (int)(f4 + f2), new Color(0, 0, 0, flag ? 200 : 100).getRGB());
       GL11.glScaled(1.0F / f5, 1.0F / f5, 0.0);
       int n7 = 10;
-      this.loggedIn = mc.m_69521290().m_46001946().equals(this.username)
-         && mc.m_69521290().getAccountEntry() != null
-         && mc.m_69521290().getAccountEntry().equals(this);
+      this.loggedIn = mc.getSession().getUsername().equals(this.username)
+         && mc.getSession().getAccountEntry() != null
+         && mc.getSession().getAccountEntry().equals(this);
       if (this.isMarked()) {
-         String str = mc.m_69521290() != null && mc.m_69521290().m_46001946().equals(this.username)
+         String str = mc.getSession() != null && mc.getSession().getUsername().equals(this.username)
             ? "§7Name: §a" + this.username
             : "§7Name: §6" + this.username;
-         n7 += fontRendererObj.m_09235706(str);
+         n7 += fontRendererObj.getWidth(str);
          fontRendererObj.drawString(str, n + 5.5F, n2 + 3.5F, Color.white.getRGB());
          fontRendererObj.drawString(
-            "§7Login type: §6" + this.loginType.getDisplayName(), n + 5.5F, n2 + 7.0F + fontRendererObj.f_30706543, Color.white.getRGB()
+            "§7Login type: §6" + this.loginType.getDisplayName(), n + 5.5F, n2 + 7.0F + fontRendererObj.fontHeight, Color.white.getRGB()
          );
          StringBuilder sb = new StringBuilder();
          sb = sb.append("§7Account state: §6");
@@ -179,15 +179,15 @@ public class AccountEntry implements MC {
             str2 = "§cInvalid";
          }
 
-         fontRendererObj.drawString(sb.append(str2).toString(), n + 5.5F, n2 + 10.5F + fontRendererObj.f_30706543 * 2, Color.white.getRGB());
+         fontRendererObj.drawString(sb.append(str2).toString(), n + 5.5F, n2 + 10.5F + fontRendererObj.fontHeight * 2, Color.white.getRGB());
       } else {
-         String str3 = mc.m_69521290() != null && mc.m_69521290().m_46001946().equals(this.username)
+         String str3 = mc.getSession() != null && mc.getSession().getUsername().equals(this.username)
             ? "§7Name: §a" + this.username
             : "§7Name: §f" + this.username;
-         n7 += fontRendererObj.m_09235706(str3);
+         n7 += fontRendererObj.getWidth(str3);
          fontRendererObj.drawString(str3, n + 5.5F, n2 + 3.5F, Color.white.getRGB());
          fontRendererObj.drawString(
-            "§7Login type: §f" + this.loginType.getDisplayName(), n + 5.5F, n2 + 7.0F + fontRendererObj.f_30706543, Color.white.getRGB()
+            "§7Login type: §f" + this.loginType.getDisplayName(), n + 5.5F, n2 + 7.0F + fontRendererObj.fontHeight, Color.white.getRGB()
          );
          StringBuilder sb2 = new StringBuilder();
          short s = 1245;
@@ -200,21 +200,21 @@ public class AccountEntry implements MC {
             str4 = "§cInvalid";
          }
 
-         fontRendererObj.drawString(sb2.append(str4).toString(), n + 5.5F, n2 + 10.5F + fontRendererObj.f_30706543 * 2, Color.white.getRGB());
+         fontRendererObj.drawString(sb2.append(str4).toString(), n + 5.5F, n2 + 10.5F + fontRendererObj.fontHeight * 2, Color.white.getRGB());
       }
 
       int n8 = 0;
 
-      for (TuplePair tuplePair : this.bannedServerIcons.values()) {
+      for (TuplePair tuplePair : (Iterable<TuplePair>)(Iterable)this.bannedServerIcons.values()) {
          if (tuplePair.getSecond() != null) {
-            C_37925375.m_38257475(1.0F, 1.0F, 1.0F);
-            this.drawServerIcon(n + n7 + n8, n2 + 2, (C_22168528)tuplePair.getFirst());
+            GlStateManager.color3f(1.0F, 1.0F, 1.0F);
+            this.drawServerIcon(n + n7 + n8, n2 + 2, (Identifier)tuplePair.getFirst());
             n8 += 12;
          }
       }
 
       GL11.glScaled(f5, f5, 0.0);
-      C_22168528 location = (C_22168528)MinotarAvatarCache.avatarCache.get(this.username);
+      Identifier location = (Identifier)MinotarAvatarCache.avatarCache.get(this.username);
       if (location != null) {
          UiIconResources.drawIcon(location, (int)(f3 - f + n3 - n4), (int)(f4 - f2), n4, n4, 1.0);
       }
@@ -229,7 +229,7 @@ public class AccountEntry implements MC {
    public void refreshServerIcons(HashMap map) {
       this.unbannedServerIcons.clear();
 
-      for (String str : this.unbannedServers.keySet()) {
+      for (String str : (Iterable<String>)(Iterable)this.unbannedServers.keySet()) {
          TuplePair tuplePair = (TuplePair)map.get(str);
          if (tuplePair != null) {
             this.unbannedServerIcons.put(str, tuplePair);
@@ -238,7 +238,7 @@ public class AccountEntry implements MC {
 
       this.bannedServerIcons.clear();
 
-      for (String str2 : this.bannedServers.keySet()) {
+      for (String str2 : (Iterable<String>)(Iterable)this.bannedServers.keySet()) {
          TuplePair tuplePair2 = (TuplePair)map.get(str2);
          if (tuplePair2 != null) {
             this.bannedServerIcons.put(str2, tuplePair2);
@@ -301,7 +301,7 @@ public class AccountEntry implements MC {
    public JsonArray serializeServerMap(HashMap map) {
       JsonArray array = new JsonArray();
 
-      for (Entry entry : (Iterable<Entry>)map.entrySet()) {
+      for (Entry entry : (Iterable<Entry>)(Iterable)map.entrySet()) {
          JsonObject json = new JsonObject();
          JsonPropertyCodec stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
          Object key = entry.getKey();
@@ -332,8 +332,8 @@ public class AccountEntry implements MC {
       this.bannedServerIcons.remove(str);
       if ((Long)this.unbannedServers.get(str) == null) {
          this.unbannedServers.put(str, System.currentTimeMillis());
-         C_22168528 location = new C_22168528("servers/" + str + "/icon");
-         this.unbannedServerIcons.put(str, new TuplePair(location, (C_66554568)mc.m_65924382().m_17123242(location)));
+         Identifier location = new Identifier("servers/" + str + "/icon");
+         this.unbannedServerIcons.put(str, new TuplePair(location, (DynamicTexture)mc.getTextureManager().get(location)));
       } else {
          this.unbannedServers.remove(str);
          this.unbannedServers.put(str, System.currentTimeMillis());
@@ -357,8 +357,8 @@ public class AccountEntry implements MC {
       this.unbannedServerIcons.remove(str);
       if ((Long)this.bannedServers.get(str) == null) {
          this.bannedServers.put(str, val);
-         C_22168528 location = new C_22168528("servers/" + str + "/icon");
-         this.bannedServerIcons.put(str, new TuplePair(location, (C_66554568)mc.m_65924382().m_17123242(location)));
+         Identifier location = new Identifier("servers/" + str + "/icon");
+         this.bannedServerIcons.put(str, new TuplePair(location, (DynamicTexture)mc.getTextureManager().get(location)));
       } else {
          this.bannedServers.remove(str);
          this.bannedServers.put(str, val);
@@ -442,38 +442,38 @@ public class AccountEntry implements MC {
       }
    }
 
-   private void drawServerIcon(int n, int n2, C_22168528 location) {
-      mc.m_65924382().m_69671809(location);
-      C_37925375.m_94088189();
-      C_29058632.m_38144770(n, n2, 0.0F, 0.0F, 10, 10, 10.0F, 10.0F);
-      C_37925375.m_72824863();
+   private void drawServerIcon(int n, int n2, Identifier location) {
+      mc.getTextureManager().bind(location);
+      GlStateManager.enableBlend();
+      GuiElement.drawTexture(n, n2, 0.0F, 0.0F, 10, 10, 10.0F, 10.0F);
+      GlStateManager.disableBlend();
    }
 
    public HashMap deserializeServerMap(JsonArray array) {
       if (array == null) {
          return new HashMap();
-      } else {
-         HashMap map = new HashMap();
+      }
 
-         for (JsonElement elem : array) {
-            if (elem instanceof JsonObject) {
-               try {
-                  JsonObject json = (JsonObject)elem;
-                  JsonPropertyCodec stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
-                  String str = "";
-                  String str3 = (String)stringCodec.read("Key", str, json);
-                  stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getLongCodec();
-                  Long minvalue = Long.MIN_VALUE;
-                  Long val2 = (Long)stringCodec.read("Value", minvalue, json);
-                  if (!str3.isEmpty() && val2 != Long.MIN_VALUE) {
-                     map.put(str3, val2);
-                  }
-               } catch (Exception e) {
+      HashMap map = new HashMap();
+
+      for (JsonElement elem : array) {
+         if (elem instanceof JsonObject) {
+            try {
+               JsonObject json = (JsonObject)elem;
+               JsonPropertyCodec stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getStringCodec();
+               String str = "";
+               String str3 = (String)stringCodec.read("Key", str, json);
+               stringCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getLongCodec();
+               Long minvalue = Long.MIN_VALUE;
+               Long val2 = (Long)stringCodec.read("Value", minvalue, json);
+               if (!str3.isEmpty() && val2 != Long.MIN_VALUE) {
+                  map.put(str3, val2);
                }
+            } catch (Exception var11) {
             }
          }
-
-         return map;
       }
+
+      return map;
    }
 }

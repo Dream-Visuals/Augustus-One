@@ -24,7 +24,7 @@ public class DamageHighJumpMode extends HighJumpMode implements MotionListener {
    @Override
    public void onEnable() {
       super.onEnable();
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          PlayerUtil.damageSelfShort();
       }
    }
@@ -41,8 +41,8 @@ public class DamageHighJumpMode extends HighJumpMode implements MotionListener {
 
    @Override
    public void onPreMotion(EventMotion event) {
-      if (mc.f_28396371.f_47825615 && mc.f_28396371.f_51635995 != 0) {
-         mc.f_28396371.f_35148123 = this.damageHeight.getValue();
+      if (mc.player.onGround && mc.player.damagedTimer != 0) {
+         mc.player.velocityY = this.damageHeight.getValue();
          this.groundTicks = 1;
       } else {
          this.groundTicks = 0;

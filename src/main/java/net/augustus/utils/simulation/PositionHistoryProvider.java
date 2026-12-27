@@ -1,14 +1,14 @@
 package net.augustus.utils.simulation;
 
 import java.util.ArrayList;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public interface PositionHistoryProvider {
-   C_94584382 getPlayerPositionAtTick(int n, int n2, int n3);
+   Vec3d getPlayerPositionAtTick(int var1, int var2, int var3);
 
-   ArrayList getPlayerTrajectory(int n);
+   ArrayList getPlayerTrajectory(int var1);
 
-   C_94584382 getTargetPositionAtTick(int n, int n2);
+   Vec3d getTargetPositionAtTick(int var1, int var2);
 
-   ArrayList getTargetTrajectory(int n);
+   ArrayList getTargetTrajectory(int var1);
 }

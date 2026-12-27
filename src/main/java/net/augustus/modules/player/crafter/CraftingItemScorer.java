@@ -1,46 +1,44 @@
 package net.augustus.modules.player.crafter;
 
-import net.augustus.utils.player.InventoryUtil;
-import net.minecraft.unmapped.C_24720596;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_97645581.C_40495590;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ArmorItem.Tier;
 
 public class CraftingItemScorer {
-   public static double scoreSword(C_88708284 stack) {
-      return !(stack.m_23235460() instanceof C_64104387)
+   public static double scoreSword(ItemStack stack) {
+      return !(stack.getItem() instanceof SwordItem)
          ? -1.0
-         : InventoryUtil.swordDamage((C_64104387)stack.m_23235460())
-            + C_47465897.m_17657909(C_24720596.f_73649798.f_24269289, stack) * 1.25
-            + C_47465897.m_17657909(C_24720596.f_92040376.f_24269289, stack) / 11.0
-            + C_47465897.m_17657909(C_24720596.f_91803515.f_24269289, stack) / 11.0
-            + C_47465897.m_17657909(C_24720596.f_37266794.f_24269289, stack) / 11.0;
+         : net.augustus.utils.player.InventoryUtil.swordDamage((net.minecraft.item.SwordItem)stack.getItem())
+            + EnchantmentHelper.getLevel(Enchantment.SHARPNESS.id, stack) * 1.25
+            + EnchantmentHelper.getLevel(Enchantment.FIRE_ASPECT.id, stack) / 11.0
+            + EnchantmentHelper.getLevel(Enchantment.KNOCKBACK.id, stack) / 11.0
+            + EnchantmentHelper.getLevel(Enchantment.UNBREAKING.id, stack) / 11.0;
    }
 
-   public static double scoreArmor(C_88708284 stack) {
-      if (!(stack.m_23235460() instanceof C_97645581)) {
+   public static double scoreArmor(ItemStack stack) {
+      if (!(stack.getItem() instanceof ArmorItem)) {
          return -1.0;
-      } else {
-         C_97645581 item = (C_97645581)stack.m_23235460();
-         double d = (
-                  item.f_40879031
-                     + (6 + C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack) * C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack))
-                        / 3.0
-               )
-               * 1.4
-            + C_47465897.m_17657909(C_24720596.f_40568055.f_24269289, stack) / 11.0
-            + C_47465897.m_17657909(C_24720596.f_88792096.f_24269289, stack) / 11.0
-            + C_47465897.m_17657909(C_24720596.f_67989039.f_24269289, stack) / 11.0
-            + C_47465897.m_17657909(C_24720596.f_37266794.f_24269289, stack) / 69.0
-            + C_47465897.m_17657909(C_24720596.f_56779549.f_24269289, stack) / 11.0
-            + C_47465897.m_17657909(C_24720596.f_71526056.f_24269289, stack) / 11.0;
-         if (item.f_17168120 == 0 && item.m_71370362() == C_40495590.f_55142482) {
-            d -= 0.01;
-         }
-
-         return d;
       }
+
+      ArmorItem item = (ArmorItem)stack.getItem();
+      double d = (
+               item.protection
+                  + (6 + EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack) * EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack)) / 3.0
+            )
+            * 1.4
+         + EnchantmentHelper.getLevel(Enchantment.BLAST_PROTECTION.id, stack) / 11.0
+         + EnchantmentHelper.getLevel(Enchantment.PROJECTILE_PROTECTION.id, stack) / 11.0
+         + EnchantmentHelper.getLevel(Enchantment.FIRE_PROTECTION.id, stack) / 11.0
+         + EnchantmentHelper.getLevel(Enchantment.UNBREAKING.id, stack) / 69.0
+         + EnchantmentHelper.getLevel(Enchantment.THORNS.id, stack) / 11.0
+         + EnchantmentHelper.getLevel(Enchantment.FEATHER_FALLING.id, stack) / 11.0;
+      if (item.slot == 0 && item.getTier() == Tier.GOLD) {
+         d -= 0.01;
+      }
+
+      return d;
    }
 }

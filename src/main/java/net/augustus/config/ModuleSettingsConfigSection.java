@@ -31,20 +31,26 @@ public class ModuleSettingsConfigSection extends AbstractFeatureConfigFile {
    private static Boolean isAllowedInReadOnlyConfig(ConfigProperty configProperty) {
       if (configProperty instanceof Module) {
          return true;
-      } else if (configProperty instanceof Setting) {
+      }
+
+      if (configProperty instanceof Setting) {
          Setting setting = (Setting)configProperty;
          Module parentModule = setting.getParentModule();
-         return parentModule != null && !parentModule.isLoadFromConfig() ? true : setting.isVisualOnly() ? true : setting instanceof SettingGroup;
+         if (parentModule != null && !parentModule.isLoadFromConfig()) {
+            return true;
+         } else {
+            return setting.isVisualOnly() ? true : setting instanceof SettingGroup;
+         }
       } else {
          FeatureBase featureBase = configProperty.getFeatureBase();
          if (featureBase instanceof Module) {
             return !((Module)featureBase).isLoadFromConfig();
-         } else if (!(featureBase instanceof Setting)) {
-            return true;
-         } else {
+         } else if (featureBase instanceof Setting) {
             Setting setting2 = (Setting)featureBase;
             Module parentModule2 = setting2.getParentModule();
             return parentModule2 != null && !parentModule2.isLoadFromConfig() ? true : setting2.isVisualOnly();
+         } else {
+            return true;
          }
       }
    }

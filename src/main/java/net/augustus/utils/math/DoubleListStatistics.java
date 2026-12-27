@@ -36,11 +36,11 @@ public class DoubleListStatistics {
       list.set(n2, d);
    }
 
-   public static double mean(ArrayList<Double> list) {
+   public static double mean(ArrayList list) {
       double d = 0.0;
 
       for (int i = 0; i < list.size(); i++) {
-         d += list.get(i);
+         d += (Double)list.get(i);
       }
 
       return d / list.size();
@@ -52,12 +52,12 @@ public class DoubleListStatistics {
       }
    }
 
-   public static double sampleVariance(ArrayList<Double> list) {
+   public static double sampleVariance(ArrayList list) {
       double d = mean(list);
       double d2 = 0.0;
 
       for (int i = 0; i < list.size(); i++) {
-         d2 += (list.get(i) - d) * (list.get(i) - d);
+         d2 += ((Double)list.get(i) - d) * ((Double)list.get(i) - d);
       }
 
       return d2 / (list.size() - 1);

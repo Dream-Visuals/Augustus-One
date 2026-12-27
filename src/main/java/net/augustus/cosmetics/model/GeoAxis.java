@@ -22,11 +22,12 @@ public enum GeoAxis implements Predicate {
       return str == null ? null : (GeoAxis)NAME_LOOKUP.get(str.toLowerCase());
    }
 
-   private GeoAxis(String str, GeoDirectionPlane geoDirectionPlane) {
+   GeoAxis(String str, GeoDirectionPlane geoDirectionPlane) {
       this.name = str;
       this.plane = geoDirectionPlane;
    }
 
+   @Override
    public boolean apply(Object obj) {
       return this.apply2((GeoDirection)obj);
    }

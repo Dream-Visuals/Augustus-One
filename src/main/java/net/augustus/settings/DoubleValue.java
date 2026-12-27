@@ -13,7 +13,7 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.property.DoubleProperty;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.math.MathStatisticsUtil;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class DoubleValue extends Setting {
    private final TextFieldComponent textField;
@@ -152,7 +152,8 @@ public class DoubleValue extends Setting {
                d17 = null;
             }
 
-            if (this.lastSyncedValue != value2 || d17 != null && d17 != value2) {
+            Double d18 = d17;
+            if (this.lastSyncedValue != value2 || d18 != null && d18 != value2) {
                int n12 = (int)value2;
                if (n12 != value2) {
                   this.textField.setText(String.valueOf(value2));
@@ -197,10 +198,10 @@ public class DoubleValue extends Setting {
    private double roundToDecimals(double d, int n) {
       if (n == 0) {
          return (int)d;
-      } else {
-         double d2 = Math.pow(10.0, n);
-         return Math.round(d * d2) / d2;
       }
+
+      double d2 = Math.pow(10.0, n);
+      return Math.round(d * d2) / d2;
    }
 
    private DoubleValue(String str, Module module, SettingGroup doubleValue, double d, double d2, double d3, int n) {
@@ -298,7 +299,7 @@ public class DoubleValue extends Setting {
    }
 
    public double getValue(boolean flag) {
-      return flag ? C_45510667.m_07556073(this.getValue(), this.minValue, this.maxValue) : this.getValue();
+      return flag ? MathHelper.clamp(this.getValue(), this.minValue, this.maxValue) : this.getValue();
    }
 
    public int getDecimalPlaces() {

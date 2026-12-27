@@ -8,9 +8,9 @@ import net.augustus.events.EventPacket;
 import net.augustus.modules.movement.Speed;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.math.Vec2d;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_82850287;
+import net.minecraft.entity.living.attribute.EntityAttributes;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
 public class VulcanOnGroundSpeedMode extends SpeedMode {
    private boolean spoofingAirGround = false;
@@ -41,27 +41,27 @@ public class VulcanOnGroundSpeedMode extends SpeedMode {
 
    @Override
    public void onMoveEntity(EventMoveEntity event) {
-      if (mc.f_28396371.f_47825615
-         && !(mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).m_41958956().f_87235200 > 0.601)
-         && mc.f_28396371.f_51635995 <= 0
-         && !mc.f_28396371.f_92990329.f_92317429) {
-         float rawMoveStrafe = mc.f_28396371.f_92990329.rawMoveStrafe;
-         float rawMoveForward = mc.f_28396371.f_92990329.rawMoveForward;
+      if (mc.player.onGround
+         && !(mc.world.getBlockState(mc.player.x, mc.player.y - 1.0, mc.player.z).getBlock().slipperiness > 0.601)
+         && mc.player.damagedTimer <= 0
+         && !mc.player.input.jumping) {
+         float rawMoveStrafe = mc.player.input.rawMoveStrafe;
+         float rawMoveForward = mc.player.input.rawMoveForward;
          double[] doubles = MoveUtil.calculateMotion(1.0, rawMoveStrafe, rawMoveForward, Augustus.getInstance().getYawPitchHelper().realYaw);
          Vec2d vec2d = new Vec2d(doubles[0], doubles[1]);
          if (vec2d.length() != 0.0) {
             vec2d = vec2d.normalize();
             double d = 0.0;
-            if (mc.f_28396371.m_71815087(C_26934808.f_83121517) != null) {
+            if (mc.player.getEffectInstance(StatusEffect.SPEED) != null) {
                d = 4.0;
             }
 
-            double d2 = 0.2975 + d * 0.075F + (mc.f_28396371.m_62786131(C_82850287.f_78205111).m_00130811() - 0.2F) * 3.5;
+            double d2 = 0.2975 + d * 0.075F + (mc.player.getAttribute(EntityAttributes.MOVEMENT_SPEED).get() - 0.2F) * 3.5;
             if (d2 < 0.2975) {
                d2 = 0.2975 + d * 0.075F;
             }
 
-            if (mc.f_28396371.f_41909716 % 2 == 0) {
+            if (mc.player.ticks % 2 == 0) {
                vec2d = vec2d.scale(d2 + 0.323);
             } else {
                vec2d = vec2d.scale(d2);
@@ -75,27 +75,25 @@ public class VulcanOnGroundSpeedMode extends SpeedMode {
 
    @Override
    public void onSendPacket(EventPacket event) {
-      if (event.getPacket() instanceof C_20099658
-         && mc.f_28396371.f_47825615
-         && (mc.f_28396371.f_92990329.rawMoveStrafe != 0.0F || mc.f_28396371.f_92990329.rawMoveForward != 0.0F)) {
-         if (mc.f_28396371.f_51635995 > 0) {
+      if (event.getPacket() instanceof PlayerMoveC2SPacket
+         && mc.player.onGround
+         && (mc.player.input.rawMoveStrafe != 0.0F || mc.player.input.rawMoveForward != 0.0F)) {
+         if (mc.player.damagedTimer > 0) {
             return;
          }
 
-         if (mc.f_28396371.f_92990329.f_92317429) {
+         if (mc.player.input.jumping) {
             return;
          }
 
-         C_20099658 packet = (C_20099658)event.getPacket();
-         if (packet.m_73525502() % 0.015625 == 0.0) {
-            if (mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941).m_41958956().f_87235200 > 0.601
-               )
-             {
+         PlayerMoveC2SPacket packet = (PlayerMoveC2SPacket)event.getPacket();
+         if (packet.getMinY() % 0.015625 == 0.0) {
+            if (mc.world.getBlockState(mc.player.x, mc.player.y - 1.0, mc.player.z).getBlock().slipperiness > 0.601) {
                return;
             }
 
-            packet.setPositionY(packet.m_73525502() + 1.0E-4);
-            if (mc.f_28396371.f_41909716 % 2 == 0) {
+            packet.setPositionY(packet.getMinY() + 1.0E-4);
+            if (mc.player.ticks % 2 == 0) {
                packet.setOnGround(false);
                this.spoofingAirGround = true;
             } else {

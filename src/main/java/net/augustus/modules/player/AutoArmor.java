@@ -26,17 +26,17 @@ import net.augustus.utils.math.RandomNumberGenerator;
 import net.augustus.utils.player.InventoryUtil;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_07273679;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_24720596;
-import net.minecraft.unmapped.C_43232316;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_43232316.C_83211847;
-import net.minecraft.unmapped.C_97645581.C_40495590;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ArmorItem.Tier;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
+import net.minecraft.network.packet.c2s.play.CloseInventoryMenuC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Status;
+import net.minecraft.world.HitResult.Type;
 
 public class AutoArmor extends Module implements ClickListener, TickListener, RenderListener, SilentSlotListener, MoveInputListener, DropItemListener {
    public final StringValue mode = new StringValue(this, "Mode", "OpenInv", new String[]{"OpenInv", "SpoofInv", "Basic"});
@@ -59,10 +59,10 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
    private final TimeHelper hotbarStartTimer;
    private final TimeHelper invStartTimer;
    private final ArrayList queuedActions;
-   private ArrayList<C_88708284> chestplates;
-   private ArrayList<C_88708284> helmets;
-   private ArrayList<C_88708284> boots;
-   private ArrayList<C_88708284> leggings;
+   private ArrayList chestplates;
+   private ArrayList helmets;
+   private ArrayList boots;
+   private ArrayList leggings;
    private boolean interactionBlocked;
    private boolean allArmorEquipped;
    public long equipDelayMs;
@@ -94,8 +94,8 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.setSpoofedScreen(mc.f_70816363);
+      if (mc.player != null) {
+         mc.player.setSpoofedScreen(mc.screen);
       }
 
       RandomNumberGenerator instance = DefaultRandomGenerator.instance;
@@ -127,10 +127,10 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
       if (this.mode.getSelectedValue().equals("SpoofInv")
          && this.interactCheck.getValue()
          && (
-            mc.f_58088711.f_49149367.m_70603120()
-               || mc.f_58088711.f_16700522.m_70603120()
-               || mc.f_58088711.f_16700522.getPressTime() != 0
-               || mc.f_58088711.f_49149367.getPressTime() != 0
+            mc.options.useKey.isPressed()
+               || mc.options.attackKey.isPressed()
+               || mc.options.attackKey.getPressTime() != 0
+               || mc.options.useKey.getPressTime() != 0
                || ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
                || BlockUtil.isScaffoldActiveAndValid()
          )) {
@@ -139,7 +139,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
          this.hotbarEquipTimer.reset();
       }
 
-      if (this.mode.getSelectedValue().equalsIgnoreCase("OpenInv") && this.hotbar.getValue() && mc.f_70816363 == null && this.hotbarEquipSlot >= 0) {
+      if (this.mode.getSelectedValue().equalsIgnoreCase("OpenInv") && this.hotbar.getValue() && mc.screen == null && this.hotbarEquipSlot >= 0) {
          event.addRightClicks(1);
          this.hotbarEquipSlot = -11;
       }
@@ -147,7 +147,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
 
    @Override
    public void onPostSilentSlot() {
-      if (this.mode.getSelectedValue().equalsIgnoreCase("OpenInv") && this.hotbar.getValue() && mc.f_70816363 == null) {
+      if (this.mode.getSelectedValue().equalsIgnoreCase("OpenInv") && this.hotbar.getValue() && mc.screen == null) {
          this.updateHotbarArmor();
          if (this.hotbar.getValue() && this.hotbarEquipSlot >= 0) {
             SilentSlotManager.requestSlot(this, 6, this.hotbarEquipSlot);
@@ -158,7 +158,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
    @Override
    public void onEarlyTick() {
       this.setSuffix(this.mode.getSelectedValue());
-      if (mc.f_70816363 != null) {
+      if (mc.screen != null) {
          this.hotbarStartTimer.reset();
       }
 
@@ -180,7 +180,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (mc.f_70816363 == null && this.mode.getSelectedValue().equals("SpoofInv") && mc.f_28396371.getSpoofedScreen() != null && this.stopMovement.getValue()) {
+      if (mc.screen == null && this.mode.getSelectedValue().equals("SpoofInv") && mc.player.getSpoofedScreen() != null && this.stopMovement.getValue()) {
          event.setJump(false);
          event.setSneak(false);
          event.setMoveForward(0.0F);
@@ -194,39 +194,39 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
       this.leggings = new ArrayList();
       this.boots = new ArrayList();
       long l3 = (long)(this.hStartDelay.getValue() + DefaultRandomGenerator.instance.nextLong(-35L, 35L));
-      C_88708284 stack = null;
-      C_88708284 stack2 = null;
-      C_88708284 stack3 = null;
-      C_88708284 stack4 = null;
-      C_88708284 stack5 = null;
-      C_88708284 stack6 = null;
-      C_88708284 stack7 = null;
-      C_88708284 stack8 = null;
-      if (this.hotbar.getValue() && mc.f_70816363 == null) {
+      ItemStack stack = null;
+      ItemStack stack2 = null;
+      ItemStack stack3 = null;
+      ItemStack stack4 = null;
+      ItemStack stack5 = null;
+      ItemStack stack6 = null;
+      ItemStack stack7 = null;
+      ItemStack stack8 = null;
+      if (this.hotbar.getValue() && mc.screen == null) {
          boolean value2 = this.gommeQSG.getValue();
 
-         for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-            C_88708284 stack9 = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-            if (stack9 != null && stack9.m_23235460() instanceof C_97645581) {
-               if (((C_97645581)stack9.m_23235460()).f_17168120 == 0) {
+         for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+            ItemStack stack9 = mc.player.playerMenu.getSlot(i).getItem();
+            if (stack9 != null && stack9.getItem() instanceof ArmorItem) {
+               if (((ArmorItem)stack9.getItem()).slot == 0) {
                   stack9.setSlotIndex(i);
                   this.helmets.add(stack9);
-               } else if (((C_97645581)stack9.m_23235460()).f_17168120 == 1) {
+               } else if (((ArmorItem)stack9.getItem()).slot == 1) {
                   stack9.setSlotIndex(i);
                   this.chestplates.add(stack9);
-               } else if (((C_97645581)stack9.m_23235460()).f_17168120 == 2) {
+               } else if (((ArmorItem)stack9.getItem()).slot == 2) {
                   stack9.setSlotIndex(i);
                   this.leggings.add(stack9);
-               } else if (((C_97645581)stack9.m_23235460()).f_17168120 == 3) {
+               } else if (((ArmorItem)stack9.getItem()).slot == 3) {
                   stack9.setSlotIndex(i);
                   this.boots.add(stack9);
                }
             }
          }
 
-         for (int j = 0; j < mc.f_28396371.f_67740326.f_84566804.size(); j++) {
-            C_88708284 stack10 = mc.f_28396371.f_67740326.m_89372629(j).m_96527510();
-            if (stack10 != null && stack10.m_23235460() instanceof C_97645581) {
+         for (int j = 0; j < mc.player.playerMenu.slots.size(); j++) {
+            ItemStack stack10 = mc.player.playerMenu.getSlot(j).getItem();
+            if (stack10 != null && stack10.getItem() instanceof ArmorItem) {
                if (j == 5) {
                   stack10.setSlotIndex(j);
                   stack = stack10;
@@ -249,7 +249,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
             }
          }
 
-         for (C_88708284 stack11 : this.helmets) {
+         for (ItemStack stack11 : (Iterable<ItemStack>)(Iterable)this.helmets) {
             if (stack == null) {
                if (stack5 != null) {
                   if (this.scoreArmor(stack11) > this.scoreArmor(stack5)) {
@@ -258,7 +258,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
                } else {
                   stack5 = stack11;
                }
-            } else if (stack.m_23235460() instanceof C_97645581 && value2) {
+            } else if (stack.getItem() instanceof ArmorItem && value2) {
                if (stack5 != null) {
                   if (this.scoreArmor(stack11) > this.scoreArmor(stack5)) {
                      stack5 = stack11;
@@ -269,7 +269,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
             }
          }
 
-         for (C_88708284 stack12 : this.chestplates) {
+         for (ItemStack stack12 : (Iterable<ItemStack>)(Iterable)this.chestplates) {
             if (stack3 == null) {
                if (stack7 != null) {
                   if (this.scoreArmor(stack12) > this.scoreArmor(stack7)) {
@@ -278,7 +278,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
                } else {
                   stack7 = stack12;
                }
-            } else if (stack3.m_23235460() instanceof C_97645581 && value2) {
+            } else if (stack3.getItem() instanceof ArmorItem && value2) {
                if (stack7 != null) {
                   if (this.scoreArmor(stack12) > this.scoreArmor(stack7)) {
                      stack7 = stack12;
@@ -289,7 +289,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
             }
          }
 
-         for (C_88708284 stack13 : this.leggings) {
+         for (ItemStack stack13 : (Iterable<ItemStack>)(Iterable)this.leggings) {
             if (stack4 == null) {
                if (stack8 != null) {
                   if (this.scoreArmor(stack13) > this.scoreArmor(stack8)) {
@@ -298,7 +298,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
                } else {
                   stack8 = stack13;
                }
-            } else if (stack4.m_23235460() instanceof C_97645581 && value2) {
+            } else if (stack4.getItem() instanceof ArmorItem && value2) {
                if (stack8 != null) {
                   if (this.scoreArmor(stack13) > this.scoreArmor(stack8)) {
                      stack8 = stack13;
@@ -309,7 +309,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
             }
          }
 
-         for (C_88708284 stack14 : this.boots) {
+         for (ItemStack stack14 : (Iterable<ItemStack>)(Iterable)this.boots) {
             if (stack2 == null) {
                if (stack6 != null) {
                   if (this.scoreArmor(stack14) > this.scoreArmor(stack6)) {
@@ -318,7 +318,7 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
                } else {
                   stack6 = stack14;
                }
-            } else if (stack2.m_23235460() instanceof C_97645581 && value2) {
+            } else if (stack2.getItem() instanceof ArmorItem && value2) {
                if (stack6 != null) {
                   if (this.scoreArmor(stack14) > this.scoreArmor(stack6)) {
                      stack6 = stack14;
@@ -333,9 +333,9 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
             long hotbarDelayMs2 = this.hotbarDelayMs;
             if (this.hotbarEquipTimer.reached(hotbarDelayMs2)
                && (
-                  mc.f_81460813 == null
-                     || mc.f_81460813.f_92820457 == C_25850426.f_05942551
-                     || mc.f_81460813.f_92820457 == C_25850426.f_13890456 && !mc.f_26407825.m_77852500(mc.f_81460813.m_76126067()).m_41958956().m_48193954()
+                  mc.crosshairTarget == null
+                     || mc.crosshairTarget.type == Type.MISS
+                     || mc.crosshairTarget.type == Type.BLOCK && !mc.world.getBlockState(mc.crosshairTarget.getPos()).getBlock().hasBlockEntity()
                )) {
                this.hotbarDelayMs = DefaultRandomGenerator.instance.nextLong(this.hotbarDelay.getMinValue(), this.hotbarDelay.getMaxValue());
                if (stack6 == null && stack8 == null && stack7 == null && stack5 == null) {
@@ -399,32 +399,32 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
          l4 = (long)(this.startDelay.getValue() + l3);
       }
 
-      C_88708284 stack = null;
-      C_88708284 stack2 = null;
-      C_88708284 stack3 = null;
-      C_88708284 stack4 = null;
-      C_88708284 stack5 = null;
-      C_88708284 stack6 = null;
-      C_88708284 stack7 = null;
-      C_88708284 stack8 = null;
-      boolean flag2 = mc.f_70816363 instanceof C_85589673
+      ItemStack stack = null;
+      ItemStack stack2 = null;
+      ItemStack stack3 = null;
+      ItemStack stack4 = null;
+      ItemStack stack5 = null;
+      ItemStack stack6 = null;
+      ItemStack stack7 = null;
+      ItemStack stack8 = null;
+      boolean flag2 = mc.screen instanceof SurvivalInventoryScreen
          || !this.mode.getSelectedValue().equalsIgnoreCase("OpenInv")
-            && (mc.f_70816363 == null || mc.f_70816363 instanceof C_85589673)
+            && (mc.screen == null || mc.screen instanceof SurvivalInventoryScreen)
             && (!this.noMove.getValue() || this.noMove.getValue() && !MoveUtil.isMoving() || !this.mode.getSelectedValue().equals("SpoofInv"));
       if (flag2 && !this.interactionBlocked) {
-         for (int i = 0; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-            C_88708284 stack9 = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-            if (stack9 != null && stack9.m_23235460() instanceof C_97645581) {
-               if (((C_97645581)stack9.m_23235460()).f_17168120 == 0) {
+         for (int i = 0; i < mc.player.playerMenu.slots.size(); i++) {
+            ItemStack stack9 = mc.player.playerMenu.getSlot(i).getItem();
+            if (stack9 != null && stack9.getItem() instanceof ArmorItem) {
+               if (((ArmorItem)stack9.getItem()).slot == 0) {
                   stack9.setSlotIndex(i);
                   this.helmets.add(stack9);
-               } else if (((C_97645581)stack9.m_23235460()).f_17168120 == 1) {
+               } else if (((ArmorItem)stack9.getItem()).slot == 1) {
                   stack9.setSlotIndex(i);
                   this.chestplates.add(stack9);
-               } else if (((C_97645581)stack9.m_23235460()).f_17168120 == 2) {
+               } else if (((ArmorItem)stack9.getItem()).slot == 2) {
                   stack9.setSlotIndex(i);
                   this.leggings.add(stack9);
-               } else if (((C_97645581)stack9.m_23235460()).f_17168120 == 3) {
+               } else if (((ArmorItem)stack9.getItem()).slot == 3) {
                   stack9.setSlotIndex(i);
                   this.boots.add(stack9);
                }
@@ -451,105 +451,105 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
             }
          }
 
-         for (C_88708284 stack10 : this.helmets) {
+         for (ItemStack stack10 : (Iterable<ItemStack>)(Iterable)this.helmets) {
             if (stack == null) {
                if (stack5 != null) {
                   if (this.scoreArmor(stack10) > this.scoreArmor(stack5)) {
                      stack5 = stack10;
-                  } else if (this.scoreArmor(stack10) == this.scoreArmor(stack5) && stack10.m_30227787() < stack5.m_30227787()) {
+                  } else if (this.scoreArmor(stack10) == this.scoreArmor(stack5) && stack10.getDamage() < stack5.getDamage()) {
                      stack5 = stack10;
                   }
                } else {
                   stack5 = stack10;
                }
-            } else if (stack.m_23235460() instanceof C_97645581) {
+            } else if (stack.getItem() instanceof ArmorItem) {
                if (stack5 != null) {
                   if (this.scoreArmor(stack10) > this.scoreArmor(stack5)) {
                      stack5 = stack10;
-                  } else if (this.scoreArmor(stack10) == this.scoreArmor(stack5) && stack10.m_30227787() < stack5.m_30227787()) {
+                  } else if (this.scoreArmor(stack10) == this.scoreArmor(stack5) && stack10.getDamage() < stack5.getDamage()) {
                      stack5 = stack10;
                   }
                } else if (this.scoreArmor(stack10) > this.scoreArmor(stack)) {
                   stack5 = stack10;
-               } else if (this.scoreArmor(stack10) == this.scoreArmor(stack) && stack10.m_30227787() < stack.m_30227787()) {
+               } else if (this.scoreArmor(stack10) == this.scoreArmor(stack) && stack10.getDamage() < stack.getDamage()) {
                   stack5 = stack10;
                }
             }
          }
 
-         for (C_88708284 stack11 : this.chestplates) {
+         for (ItemStack stack11 : (Iterable<ItemStack>)(Iterable)this.chestplates) {
             if (stack3 == null) {
                if (stack7 != null) {
                   if (this.scoreArmor(stack11) > this.scoreArmor(stack7)) {
                      stack7 = stack11;
-                  } else if (this.scoreArmor(stack11) == this.scoreArmor(stack7) && stack11.m_30227787() < stack7.m_30227787()) {
+                  } else if (this.scoreArmor(stack11) == this.scoreArmor(stack7) && stack11.getDamage() < stack7.getDamage()) {
                      stack7 = stack11;
                   }
                } else {
                   stack7 = stack11;
                }
-            } else if (stack3.m_23235460() instanceof C_97645581) {
+            } else if (stack3.getItem() instanceof ArmorItem) {
                if (stack7 != null) {
                   if (this.scoreArmor(stack11) > this.scoreArmor(stack7)) {
                      stack7 = stack11;
-                  } else if (this.scoreArmor(stack11) == this.scoreArmor(stack7) && stack11.m_30227787() < stack7.m_30227787()) {
+                  } else if (this.scoreArmor(stack11) == this.scoreArmor(stack7) && stack11.getDamage() < stack7.getDamage()) {
                      stack7 = stack11;
                   }
                } else if (this.scoreArmor(stack11) > this.scoreArmor(stack3)) {
                   stack7 = stack11;
-               } else if (this.scoreArmor(stack11) == this.scoreArmor(stack3) && stack11.m_30227787() < stack3.m_30227787()) {
+               } else if (this.scoreArmor(stack11) == this.scoreArmor(stack3) && stack11.getDamage() < stack3.getDamage()) {
                   stack7 = stack11;
                }
             }
          }
 
-         for (C_88708284 stack12 : this.leggings) {
+         for (ItemStack stack12 : (Iterable<ItemStack>)(Iterable)this.leggings) {
             if (stack4 == null) {
                if (stack8 != null) {
                   if (this.scoreArmor(stack12) > this.scoreArmor(stack8)) {
                      stack8 = stack12;
-                  } else if (this.scoreArmor(stack12) == this.scoreArmor(stack8) && stack12.m_30227787() < stack8.m_30227787()) {
+                  } else if (this.scoreArmor(stack12) == this.scoreArmor(stack8) && stack12.getDamage() < stack8.getDamage()) {
                      stack8 = stack12;
                   }
                } else {
                   stack8 = stack12;
                }
-            } else if (stack4.m_23235460() instanceof C_97645581) {
+            } else if (stack4.getItem() instanceof ArmorItem) {
                if (stack8 != null) {
                   if (this.scoreArmor(stack12) > this.scoreArmor(stack8)) {
                      stack8 = stack12;
-                  } else if (this.scoreArmor(stack12) == this.scoreArmor(stack8) && stack12.m_30227787() < stack8.m_30227787()) {
+                  } else if (this.scoreArmor(stack12) == this.scoreArmor(stack8) && stack12.getDamage() < stack8.getDamage()) {
                      stack8 = stack12;
                   }
                } else if (this.scoreArmor(stack12) > this.scoreArmor(stack4)) {
                   stack8 = stack12;
-               } else if (this.scoreArmor(stack12) == this.scoreArmor(stack4) && stack12.m_30227787() < stack4.m_30227787()) {
+               } else if (this.scoreArmor(stack12) == this.scoreArmor(stack4) && stack12.getDamage() < stack4.getDamage()) {
                   stack8 = stack12;
                }
             }
          }
 
-         for (C_88708284 stack13 : this.boots) {
+         for (ItemStack stack13 : (Iterable<ItemStack>)(Iterable)this.boots) {
             if (stack2 == null) {
                if (stack6 != null) {
                   if (this.scoreArmor(stack13) > this.scoreArmor(stack6)) {
                      stack6 = stack13;
-                  } else if (this.scoreArmor(stack13) == this.scoreArmor(stack6) && stack13.m_30227787() < stack6.m_30227787()) {
+                  } else if (this.scoreArmor(stack13) == this.scoreArmor(stack6) && stack13.getDamage() < stack6.getDamage()) {
                      stack6 = stack13;
                   }
                } else {
                   stack6 = stack13;
                }
-            } else if (stack2.m_23235460() instanceof C_97645581) {
+            } else if (stack2.getItem() instanceof ArmorItem) {
                if (stack6 != null) {
                   if (this.scoreArmor(stack13) > this.scoreArmor(stack6)) {
                      stack6 = stack13;
-                  } else if (this.scoreArmor(stack13) == this.scoreArmor(stack6) && stack13.m_30227787() < stack6.m_30227787()) {
+                  } else if (this.scoreArmor(stack13) == this.scoreArmor(stack6) && stack13.getDamage() < stack6.getDamage()) {
                      stack6 = stack13;
                   }
                } else if (this.scoreArmor(stack13) > this.scoreArmor(stack2)) {
                   stack6 = stack13;
-               } else if (this.scoreArmor(stack13) == this.scoreArmor(stack2) && stack13.m_30227787() < stack2.m_30227787()) {
+               } else if (this.scoreArmor(stack13) == this.scoreArmor(stack2) && stack13.getDamage() < stack2.getDamage()) {
                   stack6 = stack13;
                }
             }
@@ -568,52 +568,51 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
    }
 
    private double getSlotDistance(int n, int n2) {
-      C_85589673 currentScreen = (C_85589673)mc.f_70816363;
-      C_12356698 slot = currentScreen.f_76651046.m_89372629(n2);
-      C_12356698 slot2 = currentScreen.f_76651046.m_89372629(n);
-      double d = Math.abs(slot.f_95205544 + 2 + currentScreen.f_86721753 - (slot2.f_95205544 + 2 + currentScreen.f_86721753));
-      double d2 = Math.abs(slot.f_40293340 + 2 + currentScreen.f_86953664 - (slot2.f_40293340 + 2 + currentScreen.f_86953664));
+      SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
+      InventorySlot slot = currentScreen.menu.getSlot(n2);
+      InventorySlot slot2 = currentScreen.menu.getSlot(n);
+      double d = Math.abs(slot.x + 2 + currentScreen.x - (slot2.x + 2 + currentScreen.x));
+      double d2 = Math.abs(slot.y + 2 + currentScreen.y - (slot2.y + 2 + currentScreen.y));
       return Math.sqrt(d * d + d2 * d2);
    }
 
    private double getDistanceFromCursor(double[] doubles, int n) {
-      C_85589673 currentScreen = (C_85589673)mc.f_70816363;
-      C_12356698 slot = currentScreen.f_76651046.m_89372629(n);
-      double d = Math.abs(slot.f_95205544 + 2 + currentScreen.f_86721753 - doubles[0]);
-      double d2 = Math.abs(slot.f_40293340 + 2 + currentScreen.f_86953664 - doubles[1]);
+      SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
+      InventorySlot slot = currentScreen.menu.getSlot(n);
+      double d = Math.abs(slot.x + 2 + currentScreen.x - doubles[0]);
+      double d2 = Math.abs(slot.y + 2 + currentScreen.y - doubles[1]);
       return Math.sqrt(d * d + d2 * d2);
    }
 
    private void closeSpoofedInventory() {
-      if (mc.f_28396371.getSpoofedScreen() != null && this.mode.getSelectedValue().equals("SpoofInv") && mc.f_70816363 == null) {
-         mc.f_28396371.f_92520382.m_43500316(new C_07273679(mc.f_28396371.f_67740326.f_66294390));
-         mc.f_28396371.setSpoofedScreen(null);
+      if (mc.player.getSpoofedScreen() != null && this.mode.getSelectedValue().equals("SpoofInv") && mc.screen == null) {
+         mc.player.networkHandler.sendPacket(new CloseInventoryMenuC2SPacket(mc.player.playerMenu.networkId));
+         mc.player.setSpoofedScreen(null);
       }
    }
 
    private void openSpoofedInventory() {
-      if (this.mode.getSelectedValue().equals("SpoofInv") && mc.f_28396371.getSpoofedScreen() == null && mc.f_70816363 == null) {
-         mc.f_28396371.f_92520382.m_43500316(new C_43232316(C_83211847.f_80764515));
-         mc.f_28396371.setSpoofedScreen(new C_85589673(mc.f_28396371));
+      if (this.mode.getSelectedValue().equals("SpoofInv") && mc.player.getSpoofedScreen() == null && mc.screen == null) {
+         mc.player.networkHandler.sendPacket(new ClientStatusC2SPacket(Status.OPEN_INVENTORY_ACHIEVEMENT));
+         mc.player.setSpoofedScreen(new SurvivalInventoryScreen(mc.player));
       }
    }
 
-   private double scoreArmor(C_88708284 stack) {
+   private double scoreArmor(ItemStack stack) {
       double d = 0.0;
-      if (stack.m_23235460() instanceof C_97645581) {
+      if (stack.getItem() instanceof ArmorItem) {
          d += (
-               ((C_97645581)stack.m_23235460()).f_40879031
-                  + (6 + C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack) * C_47465897.m_17657909(C_24720596.f_88357557.f_24269289, stack))
-                     / 3.0F
+               ((ArmorItem)stack.getItem()).protection
+                  + (6 + EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack) * EnchantmentHelper.getLevel(Enchantment.PROTECTION.id, stack)) / 3.0F
             )
             * 2.0F;
-         d += C_47465897.m_17657909(C_24720596.f_40568055.f_24269289, stack) / 50.0;
-         d += C_47465897.m_17657909(C_24720596.f_88792096.f_24269289, stack) / 50.0;
-         d += C_47465897.m_17657909(C_24720596.f_67989039.f_24269289, stack) / 50.0;
-         d += C_47465897.m_17657909(C_24720596.f_37266794.f_24269289, stack) / 69.0;
-         d += C_47465897.m_17657909(C_24720596.f_56779549.f_24269289, stack) / 50.0;
-         d += C_47465897.m_17657909(C_24720596.f_71526056.f_24269289, stack) / 50.0;
-         if (((C_97645581)stack.m_23235460()).f_17168120 == 0 && ((C_97645581)stack.m_23235460()).m_71370362() == C_40495590.f_55142482) {
+         d += EnchantmentHelper.getLevel(Enchantment.BLAST_PROTECTION.id, stack) / 50.0;
+         d += EnchantmentHelper.getLevel(Enchantment.PROJECTILE_PROTECTION.id, stack) / 50.0;
+         d += EnchantmentHelper.getLevel(Enchantment.FIRE_PROTECTION.id, stack) / 50.0;
+         d += EnchantmentHelper.getLevel(Enchantment.UNBREAKING.id, stack) / 69.0;
+         d += EnchantmentHelper.getLevel(Enchantment.THORNS.id, stack) / 50.0;
+         d += EnchantmentHelper.getLevel(Enchantment.FEATHER_FALLING.id, stack) / 50.0;
+         if (((ArmorItem)stack.getItem()).slot == 0 && ((ArmorItem)stack.getItem()).getTier() == Tier.GOLD) {
             d -= 0.01;
          }
       }
@@ -621,45 +620,45 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
       return d;
    }
 
-   private void queueShiftClick(int n, ArrayList<Runnable> list) {
+   private void queueShiftClick(int n, ArrayList list) {
       this.openSpoofedInventory();
       if (this.mode.getSelectedValue().equals("SpoofInv") && this.eventToClick.getSelectedValue().equals("EventTick")) {
-         list.add(() -> this.executeQueuedShiftClick(n));
+         list.add((Runnable)() -> this.executeQueuedShiftClick(n));
       } else {
          this.shiftClickSlot(n);
       }
    }
 
    private void shiftClickSlot(int n) {
-      if (mc.f_70816363 instanceof C_85589673) {
+      if (mc.screen instanceof SurvivalInventoryScreen) {
          try {
-            C_12356698 slot = mc.f_28396371.f_67740326.m_89372629(n);
-            C_85589673 currentScreen = (C_85589673)mc.f_70816363;
+            InventorySlot slot = mc.player.playerMenu.getSlot(n);
+            SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
             if (this.smartDelay.getValue()) {
-               double d = Math.abs(slot.f_95205544 + 2 + currentScreen.f_86721753 - InventoryUtil.getLastCursorPos().x);
-               double d2 = Math.abs(slot.f_40293340 + 2 + currentScreen.f_86953664 - InventoryUtil.getLastCursorPos().y);
+               double d = Math.abs(slot.x + 2 + currentScreen.x - InventoryUtil.getLastCursorPos().x);
+               double d2 = Math.abs(slot.y + 2 + currentScreen.y - InventoryUtil.getLastCursorPos().y);
                double d3 = Math.sqrt(d * d + d2 * d2);
                double d4 = this.delay.getMinValue() + this.delay.getMaxValue() - this.delay.getMinValue() / 2.0;
                double d5 = d3 / 30.0;
+               if (d3 > 36.0) {
+               }
             }
 
-            InventoryUtil.setLastCursorPos(slot.f_95205544 + 2 + currentScreen.f_86721753, slot.f_40293340 + 2 + currentScreen.f_86953664);
-            String str = this.clickMode.getSelectedValue();
-            switch (str) {
+            InventoryUtil.setLastCursorPos(slot.x + 2 + currentScreen.x, slot.y + 2 + currentScreen.y);
+            switch (this.clickMode.getSelectedValue()) {
                case "Basic":
                   currentScreen.forceShiftClick = true;
-                  currentScreen.m_23755539(slot.f_95205544 + 2 + currentScreen.f_86721753, slot.f_40293340 + 2 + currentScreen.f_86953664, 0);
+                  currentScreen.mouseClicked(slot.x + 2 + currentScreen.x, slot.y + 2 + currentScreen.y, 0);
                case "Other":
                case "Exploit":
             }
-         } catch (Exception e) {
+         } catch (IOException e) {
             e.printStackTrace();
          }
       } else {
-         String str2 = this.clickMode.getSelectedValue();
-         switch (str2) {
+         switch (this.clickMode.getSelectedValue()) {
             case "Basic":
-               mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, n, 0, 1, mc.f_28396371);
+               mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, n, 0, 1, mc.player);
             case "Other":
             case "Exploit":
          }
@@ -668,34 +667,35 @@ public class AutoArmor extends Module implements ClickListener, TickListener, Re
       this.onActionComplete();
    }
 
-   private void queueDropSlot(int n, ArrayList<Runnable> list) {
+   private void queueDropSlot(int n, ArrayList list) {
       this.openSpoofedInventory();
       if (this.mode.getSelectedValue().equals("SpoofInv") && this.eventToClick.getSelectedValue().equals("EventTick")) {
-         list.add(() -> this.executeQueuedDrop(n));
+         list.add((Runnable)() -> this.executeQueuedDrop(n));
       } else {
          this.dropSlot(n);
       }
    }
 
    private void dropSlot(int n) {
-      if (mc.f_70816363 instanceof C_85589673) {
-         C_85589673 currentScreen = (C_85589673)mc.f_70816363;
-         C_12356698 slot = currentScreen.f_76651046.m_89372629(n);
+      if (mc.screen instanceof SurvivalInventoryScreen) {
+         SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
+         InventorySlot slot = currentScreen.menu.getSlot(n);
          if (this.smartDelay.getValue()) {
-            double d = Math.abs(slot.f_95205544 + 2 + currentScreen.f_86721753 - InventoryUtil.getLastCursorPos().x);
-            double d2 = Math.abs(slot.f_40293340 + 2 + currentScreen.f_86953664 - InventoryUtil.getLastCursorPos().y);
+            double d = Math.abs(slot.x + 2 + currentScreen.x - InventoryUtil.getLastCursorPos().x);
+            double d2 = Math.abs(slot.y + 2 + currentScreen.y - InventoryUtil.getLastCursorPos().y);
             double d3 = Math.sqrt(d * d + d2 * d2);
             double d4 = this.delay.getMinValue() + this.delay.getMaxValue() - this.delay.getMinValue() / 2.0;
             double d5 = d3 / 30.0;
+            if (d3 > 36.0) {
+            }
          }
 
-         InventoryUtil.setLastCursorPos(slot.f_95205544 + 2 + currentScreen.f_86721753, slot.f_40293340 + 2 + currentScreen.f_86953664);
+         InventoryUtil.setLastCursorPos(slot.x + 2 + currentScreen.x, slot.y + 2 + currentScreen.y);
       }
 
-      String str = this.clickMode.getSelectedValue();
-      switch (str) {
+      switch (this.clickMode.getSelectedValue()) {
          case "Basic":
-            mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, n, 1, 4, mc.f_28396371);
+            mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, n, 1, 4, mc.player);
          case "Other":
          case "Exploit":
          default:

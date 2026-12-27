@@ -6,7 +6,7 @@ import net.augustus.events.listeners.PotionParticleListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_57778754;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
 
 public class NoPotionParticles extends Module implements PotionParticleListener {
    private final StringValue particlesToRemoveFrom = new StringValue(
@@ -32,7 +32,7 @@ public class NoPotionParticles extends Module implements PotionParticleListener 
 
    @Override
    public void onPotionParticle(EventPotionParticle event) {
-      boolean flag = event.getEntity() instanceof C_57778754;
+      boolean flag = event.getEntity() instanceof LocalClientPlayerEntity;
       if (this.isAllEntitiesMode() || flag && this.isMyselfMode() || !flag && this.isOtherEntitiesMode()) {
          event.setCancelled(true);
       }

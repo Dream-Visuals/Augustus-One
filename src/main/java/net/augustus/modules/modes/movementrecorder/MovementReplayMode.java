@@ -3,7 +3,6 @@ package net.augustus.modules.modes.movementrecorder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -35,10 +34,11 @@ import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.rotation.MoveFixMode;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.network.PacketUtils;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.util.math.Vec3d;
 
 public class MovementReplayMode
    extends AbstractMovementRecorderMode
@@ -81,12 +81,12 @@ public class MovementReplayMode
                this.parentModule, "TimerMode", "Default", new String[]{"None", "Default", "Balanced"}, this.timer
             )
             .withVisibility(() -> this.isSelected()))
-         .withChangeListener(() -> mc.getTimer().f_18308006 = 1.0F))
+         .withChangeListener(() -> mc.getTimer().tpsScale = 1.0F))
       .markVisualOnly();
    private final DoubleValue startTimerAfterXTicksOfTheRecording;
    private final DoubleValue timerSpeedDefault;
    private final DoubleValue timerSpeedBalanced;
-   private final HashMap<Object, MovementRecording> recordingsByName;
+   private final HashMap recordingsByName;
    private boolean awaitingStartOnGround;
    private boolean replaying;
    private final TimeHelper timeHelper;
@@ -136,19 +136,19 @@ public class MovementReplayMode
 
    @Override
    public void onDisable() {
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override
    public void onEarlyTick() {
       MovementRecording selectedRecording = this.getSelectedRecording();
       if (mc.isNotInGui() && selectedRecording != null && this.timeHelper.reached(this.startDelay.getValue())) {
-         if (this.awaitingStartOnGround && mc.f_28396371.f_47825615) {
+         if (this.awaitingStartOnGround && mc.player.onGround) {
             this.replaying = !this.autoDetect.getValue();
             if (this.autoDetect.getValue()) {
                boolean flag = false;
 
-               for (MovementRecording movementRecording : this.recordingsByName.values()) {
+               for (MovementRecording movementRecording : (Iterable<MovementRecording>)(Iterable)this.recordingsByName.values()) {
                   List list = this.captureSurroundingBlocks();
                   if (Arrays.equals(MovementRecording.accessBlockSignature(movementRecording).toArray(new Boolean[0]), list.toArray(new Boolean[0]))) {
                      this.replaying = true;
@@ -213,15 +213,14 @@ public class MovementReplayMode
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
       if (!event.isDelayed()) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_04694721) {
-            PacketUtilsStatics.runOnMainThreadImmediate(() -> this.resetReplayState());
-         } else if (packet instanceof C_24866764) {
-            C_24866764 packet2 = (C_24866764)packet;
-            if (new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941)
-                  .m_74339345(new C_94584382(packet2.m_08637855(), packet2.m_74552989(), packet2.m_29318203()))
+         Packet packet = event.getPacket();
+         if (packet instanceof PlayerRespawnS2CPacket) {
+            PacketUtils.runOnMainThreadImmediate(() -> this.resetReplayState());
+         } else if (packet instanceof PlayerMoveS2CPacket) {
+            PlayerMoveS2CPacket packet2 = (PlayerMoveS2CPacket)packet;
+            if (new Vec3d(mc.player.x, mc.player.y, mc.player.z).distanceTo(new Vec3d(packet2.getX(), packet2.getY(), packet2.getZ()))
                >= this.minTeleportDistanceToStartReplay.getValue()) {
-               PacketUtilsStatics.runOnMainThreadImmediate(() -> this.resetReplayState());
+               PacketUtils.runOnMainThreadImmediate(() -> this.resetReplayState());
             }
          }
       }
@@ -238,11 +237,11 @@ public class MovementReplayMode
    public void onPreMotion(EventMotion event) {
       if (this.timerMode.getSelectedValue().equals("Default")) {
          if (this.replayTickIndex > this.startTimerAfterXTicksOfTheRecording.getValue() && this.replaying) {
-            mc.getTimer().f_18308006 = (float)this.timerSpeedDefault.getValue(true);
+            mc.getTimer().tpsScale = (float)this.timerSpeedDefault.getValue(true);
             this.defaultTimerApplied = true;
          } else if (this.defaultTimerApplied) {
             this.defaultTimerApplied = false;
-            mc.getTimer().f_18308006 = 1.0F;
+            mc.getTimer().tpsScale = 1.0F;
          }
       }
    }
@@ -281,7 +280,7 @@ public class MovementReplayMode
          }
 
          boolean flag = this.recordingsByName.containsKey(this.recordings.getSelectedValue());
-         String[] strings = this.recordingsByName.keySet().stream().sorted().toArray(size -> new String[size]);
+         String[] strings = (String[])this.recordingsByName.keySet().stream().sorted().toArray(x$0 -> new String[x$0]);
          if (!flag && strings.length > 0) {
             String str = strings[0];
             this.recordings.setSelectedValue(str);
@@ -295,31 +294,31 @@ public class MovementReplayMode
       JsonObject json = ClientFileUtil.readJsonObject(file.getParentFile().getAbsolutePath(), file.getName(), (Runnable)null);
       if (json == null) {
          return null;
-      } else {
-         JsonListPropertyCodec booleanListCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanListCodec();
-         ArrayList list = new ArrayList();
-         List list2 = booleanListCodec.readList("Blocks", list, json);
-         if (list2.isEmpty()) {
-            return null;
-         } else {
-            JsonArray asJsonArray = json.get("InputObjects").getAsJsonArray();
-            if (asJsonArray == null) {
-               return null;
-            } else {
-               ArrayList list3 = new ArrayList();
+      }
 
-               for (JsonElement elem : asJsonArray) {
-                  if (elem.isJsonObject()) {
-                     RecordedMovementInput recordedMovementInput2 = new RecordedMovementInput();
-                     recordedMovementInput2.fromJson((JsonObject)elem);
-                     list3.add(recordedMovementInput2);
-                  }
-               }
+      JsonListPropertyCodec booleanListCodec = JsonCodecRegistryHolder.GSON_SERIALIZER_PROVIDER.getBooleanListCodec();
+      ArrayList list = new ArrayList();
+      List list2 = booleanListCodec.readList("Blocks", list, json);
+      if (list2.isEmpty()) {
+         return null;
+      }
 
-               return new MovementRecording(this, file.getName().substring(0, Math.max(file.getName().length() - 5, 0)), list3, list2);
-            }
+      JsonArray asJsonArray = json.get("InputObjects").getAsJsonArray();
+      if (asJsonArray == null) {
+         return null;
+      }
+
+      ArrayList list3 = new ArrayList();
+
+      for (JsonElement elem : asJsonArray) {
+         if (elem.isJsonObject()) {
+            RecordedMovementInput recordedMovementInput2 = new RecordedMovementInput();
+            recordedMovementInput2.fromJson((JsonObject)elem);
+            list3.add(recordedMovementInput2);
          }
       }
+
+      return new MovementRecording(this, file.getName().substring(0, Math.max(file.getName().length() - 5, 0)), list3, list2);
    }
 
    private MovementRecording getSelectedRecording() {

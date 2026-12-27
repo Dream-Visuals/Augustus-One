@@ -3,13 +3,13 @@ package baritone.api.cache;
 import java.util.Set;
 
 public interface IWaypointCollection {
-   void removeWaypoint(IWaypoint waypoint);
+   void removeWaypoint(IWaypoint var1);
 
-   Set<IWaypoint> getByTag(WaypointTag waypointTag);
+   Set getByTag(WaypointTag var1);
 
-   void addWaypoint(IWaypoint waypoint);
+   void addWaypoint(IWaypoint var1);
 
-   IWaypoint getMostRecentByTag(WaypointTag waypointTag);
+   IWaypoint getMostRecentByTag(WaypointTag var1);
 
-   Set<IWaypoint> getAllWaypoints();
+   Set getAllWaypoints();
 }

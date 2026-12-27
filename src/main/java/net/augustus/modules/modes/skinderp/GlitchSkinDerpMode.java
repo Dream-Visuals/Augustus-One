@@ -8,12 +8,12 @@ import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.fun.SkinDerp;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_88812351;
+import net.minecraft.client.render.model.PlayerModelPart;
 
 public class GlitchSkinDerpMode extends SkinDerpMode implements TickListener {
    private final TimeHelper timeHelper = new TimeHelper();
    private final Random random = new Random();
-   private final Map<Object, Boolean> partStates = new HashMap();
+   private final Map partStates = new HashMap();
    private int stepCounter = 0;
 
    public GlitchSkinDerpMode(SkinDerp skinDerp, SettingGroup doubleValue) {
@@ -30,7 +30,7 @@ public class GlitchSkinDerpMode extends SkinDerpMode implements TickListener {
       this.timeHelper.reset();
       this.stepCounter = 0;
 
-      for (C_88812351 enumPlayerModelParts : this.getModelParts()) {
+      for (PlayerModelPart enumPlayerModelParts : this.getModelParts()) {
          this.partStates.put(enumPlayerModelParts, true);
       }
    }
@@ -43,15 +43,15 @@ public class GlitchSkinDerpMode extends SkinDerpMode implements TickListener {
 
    @Override
    public void onPreTick() {
-      if (mc.f_28396371 != null && mc.f_26407825 != null) {
+      if (mc.player != null && mc.world != null) {
          double d = Math.max(1.0, this.getDelayMs() * 0.3);
          if (this.timeHelper.reached(d)) {
             this.timeHelper.reset();
             this.stepCounter++;
 
-            for (C_88812351 enumPlayerModelParts : this.getModelParts()) {
+            for (PlayerModelPart enumPlayerModelParts : this.getModelParts()) {
                if (this.isPartEnabled(enumPlayerModelParts) && this.random.nextInt(100) < 70) {
-                  boolean orDefault = this.partStates.getOrDefault(enumPlayerModelParts, true);
+                  boolean orDefault = (Boolean)this.partStates.getOrDefault(enumPlayerModelParts, true);
                   boolean flag = !orDefault;
                   this.partStates.put(enumPlayerModelParts, flag);
                   this.setModelPartEnabled(enumPlayerModelParts, flag);
@@ -59,7 +59,7 @@ public class GlitchSkinDerpMode extends SkinDerpMode implements TickListener {
             }
 
             if (this.stepCounter % 10 == 0) {
-               for (C_88812351 enumPlayerModelParts2 : this.getModelParts()) {
+               for (PlayerModelPart enumPlayerModelParts2 : this.getModelParts()) {
                   if (this.isPartEnabled(enumPlayerModelParts2)) {
                      this.setModelPartEnabled(enumPlayerModelParts2, true);
                      this.partStates.put(enumPlayerModelParts2, true);

@@ -2,7 +2,7 @@ package baritone.api.schematic;
 
 import baritone.api.schematic.mask.Mask;
 import java.util.List;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public abstract class MaskSchematic extends AbstractSchematic {
    private final ISchematic schematic;
@@ -17,14 +17,14 @@ public abstract class MaskSchematic extends AbstractSchematic {
    }
 
    @Override
-   public boolean inSchematic(int n, int n2, int n3, C_15815210 state) {
+   public boolean inSchematic(int n, int n2, int n3, BlockState state) {
       return this.schematic.inSchematic(n, n2, n3, state) && this.partOfMask(n, n2, n3, state);
    }
 
-   public abstract boolean partOfMask(int n, int n2, int n3, C_15815210 value);
+   public abstract boolean partOfMask(int var1, int var2, int var3, BlockState var4);
 
    @Override
-   public C_15815210 desiredState(int n, int n2, int n3, C_15815210 state, List<C_15815210> list) {
+   public BlockState desiredState(int n, int n2, int n3, BlockState state, List list) {
       return this.schematic.desiredState(n, n2, n3, state, list);
    }
 
@@ -32,7 +32,7 @@ public abstract class MaskSchematic extends AbstractSchematic {
       public final Mask mask;
 
       @Override
-      public boolean partOfMask(int n, int n2, int n3, C_15815210 state) {
+      public boolean partOfMask(int n, int n2, int n3, BlockState state) {
          return this.mask.partOfMask(n, n2, n3, state);
       }
 

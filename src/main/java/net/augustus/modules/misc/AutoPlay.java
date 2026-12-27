@@ -22,18 +22,18 @@ import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.player.SilentSlotManager;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_28706180;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_55401126;
-import net.minecraft.unmapped.C_67358769;
-import net.minecraft.unmapped.C_80147496;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.game.inventory.ChestScreen;
+import net.minecraft.client.gui.screen.menu.GameMenuScreen;
+import net.minecraft.client.sound.SoundCategory;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.network.packet.s2c.play.DisconnectS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 import org.lwjgl.input.Mouse;
 
 public class AutoPlay extends Module implements LoadWorldListener, ClickListener, TickListener, RenderListener, PacketListener, SilentSlotListener {
@@ -105,14 +105,14 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
       this.setSlotAfterRespawn = (BooleanValue)new BooleanValue(this, "SetSlotAfterRespawn", false).markVisualOnly();
       RandomizedRangeSettings randomizedRangeSettings = new RandomizedRangeSettings(this, "DelayToSetSlowAfterRespawn", 5.0, 10.0, 0.0, 20.0, 0)
          .withoutNotInARow();
-      final BooleanValue setSlotAfterRespawn2 = this.setSlotAfterRespawn;
-      this.delayToSetSlowAfterRespawn = (RandomizedRangeSettings)((RandomizedRangeSettings)randomizedRangeSettings.withVisibility(
-            () -> setSlotAfterRespawn2.getValue()
-         ))
+      BooleanValue setSlotAfterRespawn2 = this.setSlotAfterRespawn;
+      BooleanValue booleanValue = setSlotAfterRespawn2;
+      this.delayToSetSlowAfterRespawn = (RandomizedRangeSettings)((RandomizedRangeSettings)randomizedRangeSettings.withVisibility(() -> booleanValue.getValue()))
          .markAllVisualOnly();
       DoubleValue slotToSetAfterRespawnSetting = new DoubleValue(this, "SlotToSetAfterRespawn", 0.0, 0.0, 8.0, 0);
-      final BooleanValue setSlotAfterRespawn3 = this.setSlotAfterRespawn;
-      this.slotToSetAfterRespawn = (DoubleValue)slotToSetAfterRespawnSetting.visibleWhen(() -> setSlotAfterRespawn3.getValue()).markVisualOnly();
+      setSlotAfterRespawn2 = this.setSlotAfterRespawn;
+      BooleanValue booleanValue2 = setSlotAfterRespawn2;
+      this.slotToSetAfterRespawn = (DoubleValue)slotToSetAfterRespawnSetting.visibleWhen(() -> booleanValue2.getValue()).markVisualOnly();
       this.chestClickTimer = new TimeHelper();
       this.pikaPlayAgainTimer = new TimeHelper();
       this.itemUseTimer = new TimeHelper();
@@ -132,9 +132,9 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
 
    @Override
    public void onEnable() {
-      this.savedMasterVolume = mc.f_58088711.m_19614245(C_28706180.f_07609830);
+      this.savedMasterVolume = mc.options.getSoundCategoryVolume(SoundCategory.MASTER);
       if (this.cancelSound.getValue()) {
-         mc.f_58088711.m_81604679(C_28706180.f_07609830, 0.0F);
+         mc.options.setSoundCategoryVolume(SoundCategory.MASTER, 0.0F);
       }
 
       this.autoGambleCompleted = false;
@@ -142,7 +142,7 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
 
    @Override
    public void onDisable() {
-      mc.f_58088711.m_81604679(C_28706180.f_07609830, this.savedMasterVolume);
+      mc.options.setSoundCategoryVolume(SoundCategory.MASTER, this.savedMasterVolume);
    }
 
    @Override
@@ -157,14 +157,14 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
 
    @Override
    public void onRender3D(float partialTicks) {
-      if (mc.f_70816363 instanceof ClickGuiScreen && Mouse.isGrabbed()) {
+      if (mc.screen instanceof ClickGuiScreen && Mouse.isGrabbed()) {
          Mouse.setGrabbed(false);
       }
 
-      if (mc.f_70816363 instanceof C_55401126 && this.removeEscape.getValue()) {
-         mc.f_70816363 = (C_85740840)null;
-         mc.f_28396371.setSpoofedScreen(null);
-         mc.f_92501186 = true;
+      if (mc.screen instanceof GameMenuScreen && this.removeEscape.getValue()) {
+         mc.screen = (Screen)null;
+         mc.player.setSpoofedScreen(null);
+         mc.focused = true;
       }
    }
 
@@ -177,10 +177,10 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_24866764) {
-         C_24866764 packet2 = (C_24866764)packet;
-         if (mc.f_28396371.m_65039111(packet2.m_08637855(), packet2.m_74552989(), packet2.m_29318203()) > 30.0) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerMoveS2CPacket) {
+         PlayerMoveS2CPacket packet2 = (PlayerMoveS2CPacket)packet;
+         if (mc.player.distanceTo(packet2.getX(), packet2.getY(), packet2.getZ()) > 30.0) {
             this.delayToSetSlowAfterRespawn.nextValue();
             this.ticksSinceRespawn = 0;
          }
@@ -189,35 +189,35 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
 
    @Override
    public void onPacketReceiveNetty(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_67358769) {
-         mc.mouseHelper.m_53328103();
+      Packet packet = event.getPacket();
+      if (packet instanceof DisconnectS2CPacket) {
+         mc.mouseHelper.unlock();
       }
 
-      if (packet instanceof C_47185453) {
-         String unformattedText = ((C_47185453)packet).m_02570234().m_30058393();
+      if (packet instanceof ChatMessageS2CPacket) {
+         String unformattedText = ((ChatMessageS2CPacket)packet).getMessage().getString();
          if (this.mode.getSelectedValue().equals("HypixelNormal")) {
             if (unformattedText.contains("You won! Want to play again? Click here!")) {
-               mc.f_28396371.m_83442988("/play solo_normal");
+               mc.player.sendChat("/play solo_normal");
             }
 
             if (unformattedText.contains("You died!")) {
-               mc.f_28396371.m_83442988("/play solo_normal");
+               mc.player.sendChat("/play solo_normal");
             }
          }
 
          if (this.mode.getSelectedValue().equals("HypixelInsane")) {
             if (unformattedText.contains("You won! Want to play again? Click here!")) {
-               mc.f_28396371.m_83442988("/play solo_insane");
+               mc.player.sendChat("/play solo_insane");
             }
 
             if (unformattedText.contains("You died!")) {
-               mc.f_28396371.m_83442988("/play solo_insane");
+               mc.player.sendChat("/play solo_insane");
             }
          }
 
          if (this.mode.getSelectedValue().equals("UniversocraftSkywars") && unformattedText.contains("Jugar de nuevo - Salir")) {
-            mc.f_28396371.m_83442988("/skywars random");
+            mc.player.sendChat("/skywars random");
          }
       }
    }
@@ -225,42 +225,42 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
    @Override
    public void onClick(EventClick event) {
       if (mc.isNotInGui()) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(mc.f_28396371.f_29439708.f_13682807 + 36).m_96527510();
+         ItemStack stack = mc.player.playerMenu.getSlot(mc.player.inventory.selectedSlot + 36).getItem();
          if (stack != null) {
-            if (stack.m_33380262().contains("Unranked") && this.mode.getSelectedValue().equals("MinemenUnranked")) {
+            if (stack.getHoverName().contains("Unranked") && this.mode.getSelectedValue().equals("MinemenUnranked")) {
                event.addRightClicks(1);
             }
 
-            if (!stack.m_33380262().contains("Unranked") && stack.m_33380262().contains("Ranked") && this.mode.getSelectedValue().equals("MinemenRanked")) {
+            if (!stack.getHoverName().contains("Unranked") && stack.getHoverName().contains("Ranked") && this.mode.getSelectedValue().equals("MinemenRanked")) {
                event.addRightClicks(1);
             }
 
-            if (stack.m_33380262().contains("Play Again") && this.mode.getSelectedValue().equals("MinemenUnranked")) {
+            if (stack.getHoverName().contains("Play Again") && this.mode.getSelectedValue().equals("MinemenUnranked")) {
                event.addRightClicks(1);
             }
 
-            if (stack.m_33380262().contains("Play Again") && this.pikaPlayAgainTimer.reached(6000L) && this.mode.getSelectedValue().equals("PikaSkywars")) {
+            if (stack.getHoverName().contains("Play Again") && this.pikaPlayAgainTimer.reached(6000L) && this.mode.getSelectedValue().equals("PikaSkywars")) {
                event.addRightClicks(1);
                this.pikaPlayAgainTimer.reset();
             }
 
             if (this.mode.getSelectedValue().equals("GommeKit1v1Ranked")
-               && (this.matchesGommeKitItemName(stack.m_33380262()) || stack.m_23235460().equals(C_97448347.f_57116402))
-               && this.itemUseTimer.reached((long)DefaultRandomGenerator.instance.nextInt(150, 250))) {
+               && (this.matchesGommeKitItemName(stack.getHoverName()) || stack.getItem().equals(Items.BLAZE_ROD))
+               && this.itemUseTimer.reached(DefaultRandomGenerator.instance.nextInt(150, 250))) {
                event.addRightClicks(1);
                this.itemUseTimer.reset();
             }
 
             if (this.mode.getSelectedValue().equals("GommeKit1v1Unranked")
-               && (this.matchesGommeKitItemName(stack.m_33380262()) || stack.m_23235460().equals(C_97448347.f_57116402))
-               && this.itemUseTimer.reached((long)DefaultRandomGenerator.instance.nextInt(150, 250))) {
+               && (this.matchesGommeKitItemName(stack.getHoverName()) || stack.getItem().equals(Items.BLAZE_ROD))
+               && this.itemUseTimer.reached(DefaultRandomGenerator.instance.nextInt(150, 250))) {
                event.addLeftClicks(1);
                this.itemUseTimer.reset();
             }
 
             if (this.mode.getSelectedValue().equalsIgnoreCase("kitpvp")
-               && this.itemUseTimer.reached((long)DefaultRandomGenerator.instance.nextInt(1000, 2000))
-               && C_98888256.m_06629599((int)this.hotbarItemID.getValue()) == stack.m_23235460()) {
+               && this.itemUseTimer.reached(DefaultRandomGenerator.instance.nextInt(1000, 2000))
+               && Item.byId((int)this.hotbarItemID.getValue()) == stack.getItem()) {
                event.addRightClicks(1);
                this.itemUseTimer.reset();
             }
@@ -268,8 +268,8 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
             if (this.mode.getSelectedValue().equals("AutoGamblePVPDojo")
                && !this.autoGambleCompleted
                && SilentSlotManager.isOwnedBy(this)
-               && this.itemUseTimer.reached((long)DefaultRandomGenerator.instance.nextInt(1000, 2000))
-               && stack.m_33380262().contains("Collection")) {
+               && this.itemUseTimer.reached(DefaultRandomGenerator.instance.nextInt(1000, 2000))
+               && stack.getHoverName().contains("Collection")) {
                event.addRightClicks(1);
                this.itemUseTimer.reset();
             }
@@ -281,7 +281,7 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
    public void onPreSilentSlot() {
       if (mc.isNotInGui() && this.setSlotAfterRespawn.getValue()) {
          if (this.ticksSinceRespawn == Math.max(0, this.delayToSetSlowAfterRespawn.getLastIntValue())) {
-            SilentSlotManager.realHotbarSlot = mc.f_28396371.f_29439708.f_13682807 = (int)this.slotToSetAfterRespawn.getValue(true);
+            SilentSlotManager.realHotbarSlot = mc.player.inventory.selectedSlot = (int)this.slotToSetAfterRespawn.getValue(true);
          }
 
          this.ticksSinceRespawn++;
@@ -291,13 +291,12 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
    @Override
    public void onPostSilentSlot() {
       if (mc.isNotInGui()) {
-         for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
+         for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+            ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
             if (stack != null) {
-               C_98888256 item = stack.m_23235460();
-               String displayName2 = stack.m_33380262();
-               String str = this.mode.getSelectedValue();
-               switch (str) {
+               Item item = stack.getItem();
+               String displayName2 = stack.getHoverName();
+               switch (this.mode.getSelectedValue()) {
                   case "MinemenUnranked":
                      if (displayName2.contains("Unranked")) {
                         SilentSlotManager.requestSlot(this, 20, i - 36, this.silentSlotSwitching.getValue());
@@ -306,7 +305,7 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
                      }
                      break;
                   case "MinemenRanked":
-                     if (!displayName2.contains("Unranked") && stack.m_33380262().contains("Ranked")) {
+                     if (!displayName2.contains("Unranked") && stack.getHoverName().contains("Ranked")) {
                         SilentSlotManager.requestSlot(this, 20, i - 36, this.silentSlotSwitching.getValue());
                      }
                      break;
@@ -321,7 +320,7 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
                         SilentSlotManager.requestSlot(this, 20, i - 36, this.silentSlotSwitching.getValue());
                      }
 
-                     if (item.equals(C_97448347.f_57116402)) {
+                     if (item.equals(Items.BLAZE_ROD)) {
                         SilentSlotManager.requestSlot(this, 20, i - 36, this.silentSlotSwitching.getValue());
                      }
                      break;
@@ -343,15 +342,15 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
       if (mc.isNotInGui()) {
          this.chestClickTimer.reset();
          this.randomChestClickDelay = DefaultRandomGenerator.instance.nextInt(0, 150);
-      } else if (mc.f_70816363 instanceof C_80147496) {
+      } else if (mc.screen instanceof ChestScreen) {
          long l = 350 + this.randomChestClickDelay;
          if (this.chestClickTimer.reached(l)) {
-            C_80147496 currentScreen = (C_80147496)mc.f_70816363;
-            C_88708284 stack = currentScreen.f_76651046.m_89372629(8).m_96527510();
+            ChestScreen currentScreen = (ChestScreen)mc.screen;
+            ItemStack stack = currentScreen.menu.getSlot(8).getItem();
             boolean flag = false;
 
-            for (int i = 0; i < currentScreen.f_76651046.f_84566804.size(); i++) {
-               C_88708284 stack2 = currentScreen.f_76651046.m_89372629(i).m_96527510();
+            for (int i = 0; i < currentScreen.menu.slots.size(); i++) {
+               ItemStack stack2 = currentScreen.menu.getSlot(i).getItem();
                if (i == this.chestslot.getValue() && stack2 != null && this.mode.getSelectedValue().equals("Kitpvp")) {
                   this.clickChestSlot(i);
                   break;
@@ -359,35 +358,34 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
 
                if (stack2 != null) {
                   boolean flag2 = false;
-                  String str = this.mode.getSelectedValue();
-                  switch (str) {
+                  switch (this.mode.getSelectedValue()) {
                      case "MinemenUnranked":
-                        if (stack2.m_33380262().contains(this.gamemodeMMC.getSelectedValue())) {
+                        if (stack2.getHoverName().contains(this.gamemodeMMC.getSelectedValue())) {
                            System.out.println(stack2 + " " + this.gamemodeMMC.getSelectedValue());
                            this.clickChestSlot(i);
                            flag2 = true;
                         }
                         break;
                      case "MinemenRanked":
-                        if (stack2.m_33380262().contains(this.gamemodeMMC.getSelectedValue())) {
+                        if (stack2.getHoverName().contains(this.gamemodeMMC.getSelectedValue())) {
                            this.clickChestSlot(i);
                            flag2 = true;
                         }
                         break;
                      case "GamsterKitpvp":
-                        if (stack2.m_23235460() == C_97448347.f_77207181) {
+                        if (stack2.getItem() == Items.DIAMOND_SWORD) {
                            this.clickChestSlot(i);
                            flag2 = true;
                         }
                         break;
                      case "PvpDojo":
-                        if (stack2.m_23235460() == C_97448347.f_83523079 || stack2.m_23235460() == C_97448347.f_05713967) {
+                        if (stack2.getItem() == Items.STONE_SWORD || stack2.getItem() == Items.NETHER_STAR) {
                            this.clickChestSlot(i);
                            flag2 = true;
                         }
                         break;
                      case "AutoGamblePVPDojo":
-                        if (stack2.m_33380262().contains("Collection") && i < 36) {
+                        if (stack2.getHoverName().contains("Collection") && i < 36) {
                            flag = true;
                            this.clickChestSlot(i);
                         }
@@ -399,31 +397,31 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
                }
             }
 
-            if (this.mode.getSelectedValue().equals("AutoGamblePVPDojo") && !flag && stack != null && stack.m_23235460().equals(C_97448347.f_27304352)) {
+            if (this.mode.getSelectedValue().equals("AutoGamblePVPDojo") && !flag && stack != null && stack.getItem().equals(Items.SIGN)) {
                this.autoGambleCompleted = true;
             }
          }
       }
    }
 
-   private void handleGamsterPlayAgainItem(C_88708284 stack, C_98888256 item) {
-      if (C_97448347.f_15352400.equals(item) && stack.m_33380262().contains("Play") && stack.m_33380262().contains("Again")) {
+   private void handleGamsterPlayAgainItem(ItemStack stack, Item item) {
+      if (Items.PAPER.equals(item) && stack.getHoverName().contains("Play") && stack.getHoverName().contains("Again")) {
          String str = (String)this.gamsterPlayCommands.get(this.gamemodeGamster.getSelectedValue());
          if (str == null) {
             return;
          }
 
-         mc.f_28396371.m_83442988(str);
+         mc.player.sendChat(str);
       }
    }
 
    private void clickChestSlot(int n) {
-      C_80147496 currentScreen = (C_80147496)mc.f_70816363;
-      C_12356698 slot = currentScreen.f_76651046.m_89372629(n);
+      ChestScreen currentScreen = (ChestScreen)mc.screen;
+      InventorySlot slot = currentScreen.menu.getSlot(n);
 
       try {
-         currentScreen.m_23755539(slot.f_95205544 + 2 + currentScreen.f_86721753, slot.f_40293340 + 2 + currentScreen.f_86953664, 0);
-      } catch (Exception e) {
+         currentScreen.mouseClicked(slot.x + 2 + currentScreen.x, slot.y + 2 + currentScreen.y, 0);
+      } catch (IOException e) {
          e.printStackTrace();
       }
 
@@ -431,8 +429,7 @@ public class AutoPlay extends Module implements LoadWorldListener, ClickListener
    }
 
    private boolean matchesGommeKitItemName(String str) {
-      String str2 = this.gamemodeKit1v1.getSelectedValue();
-      switch (str2) {
+      switch (this.gamemodeKit1v1.getSelectedValue()) {
          case "UHC":
             return str.equals("§7Kit: §f§eUHC");
          case "OnlySword":

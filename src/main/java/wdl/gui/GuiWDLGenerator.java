@@ -1,39 +1,39 @@
 package wdl.gui;
 
-import fr.augustusfabric.added.GuiElementStatics;
 import java.io.IOException;
-import net.minecraft.unmapped.C_16178213;
-import net.minecraft.unmapped.C_20463058;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_66111194;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.menu.world.CustomizeWorldScreen;
+import net.minecraft.client.gui.screen.menu.world.FlatWorldPresetsScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.resource.language.I18n;
 import wdl.WDL;
 
-public class GuiWDLGenerator extends C_85740840 {
+public class GuiWDLGenerator extends Screen {
    private String title;
-   private C_85740840 parent;
-   private C_16178213 seedField;
-   private C_85125467 generatorBtn;
-   private C_85125467 generateStructuresBtn;
-   private C_85125467 settingsPageBtn;
+   private Screen parent;
+   private TextFieldWidget seedField;
+   private ButtonWidget generatorBtn;
+   private ButtonWidget generateStructuresBtn;
+   private ButtonWidget settingsPageBtn;
    private String seedText;
 
-   public void m_30778170(C_85125467 button) {
-      if (button.f_89460239) {
-         if (button.f_92999450 == 1) {
+   @Override
+   public void buttonClicked(ButtonWidget button) {
+      if (button.active) {
+         if (button.id == 1) {
             this.cycleGenerator();
-         } else if (button.f_92999450 == 2) {
+         } else if (button.id == 2) {
             this.cycleGenerateStructures();
-         } else if (button.f_92999450 == 3) {
+         } else if (button.id == 3) {
             if (WDL.worldProps.getProperty("MapGenerator", "").equals("flat")) {
-               this.f_78495264.m_52715402(new C_20463058(new GuiWDLGeneratorFlatProxy(this)));
+               this.minecraft.openScreen(new FlatWorldPresetsScreen(new GuiWDLGeneratorFlatProxy(this)));
             } else if (WDL.worldProps.getProperty("MapGenerator", "").equals("custom")) {
-               this.f_78495264.m_52715402(new C_66111194(new GuiWDLGeneratorCustomizeProxy(this), WDL.worldProps.getProperty("GeneratorOptions", "")));
+               this.minecraft.openScreen(new CustomizeWorldScreen(new GuiWDLGeneratorCustomizeProxy(this), WDL.worldProps.getProperty("GeneratorOptions", "")));
             }
-         } else if (button.f_92999450 == 100) {
-            C_85740840 parent2 = this.parent;
-            this.f_78495264.m_52715402(parent2);
+         } else if (button.id == 100) {
+            Screen parent2 = this.parent;
+            this.minecraft.openScreen(parent2);
          }
       }
    }
@@ -77,65 +77,69 @@ public class GuiWDLGenerator extends C_85740840 {
          WDL.worldProps.setProperty("GeneratorOptions", ";0");
       }
 
-      this.generatorBtn.f_35112386 = this.getGeneratorText();
+      this.generatorBtn.message = this.getGeneratorText();
       this.updateSettingsButtonVisibility();
    }
 
-   public GuiWDLGenerator(C_85740840 screen) {
+   public GuiWDLGenerator(Screen screen) {
       this.parent = screen;
    }
 
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
-      this.seedField.m_27301372(mouseX, mouseY, mouseButton);
+   @Override
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
+      this.seedField.mouseClicked(mouseX, mouseY, mouseButton);
    }
 
    private String getGenerateStructuresText() {
-      return C_38554624.m_54126296("wdl.gui.generator.generateStructures." + WDL.worldProps.getProperty("MapFeatures"));
+      return I18n.translate("wdl.gui.generator.generateStructures." + WDL.worldProps.getProperty("MapFeatures"), new Object[0]);
    }
 
    private void updateSettingsButtonVisibility() {
       if (WDL.worldProps.getProperty("MapGenerator", "").equals("flat")) {
-         this.settingsPageBtn.f_59331544 = true;
-         this.settingsPageBtn.f_35112386 = C_38554624.m_54126296("wdl.gui.generator.flatSettings");
+         this.settingsPageBtn.visible = true;
+         this.settingsPageBtn.message = I18n.translate("wdl.gui.generator.flatSettings", new Object[0]);
       } else if (WDL.worldProps.getProperty("MapGenerator", "").equals("custom")) {
-         this.settingsPageBtn.f_59331544 = true;
-         this.settingsPageBtn.f_35112386 = C_38554624.m_54126296("wdl.gui.generator.customSettings");
+         this.settingsPageBtn.visible = true;
+         this.settingsPageBtn.message = I18n.translate("wdl.gui.generator.customSettings", new Object[0]);
       } else {
-         this.settingsPageBtn.f_59331544 = false;
+         this.settingsPageBtn.visible = false;
       }
    }
 
-   public void m_47002234() {
-      WDL.worldProps.setProperty("RandomSeed", this.seedField.m_79292215());
+   @Override
+   public void removed() {
+      WDL.worldProps.setProperty("RandomSeed", this.seedField.getText());
       WDL.saveProps();
    }
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
-      Utils.drawListBackground(23, 32, 0, 0, this.f_07021018, this.f_05230747);
-      GuiElementStatics.drawCenteredString(this.f_11884601, this.title, this.f_05230747 / 2, 8, 16777215);
-      this.m_62884682(this.f_11884601, this.seedText, this.f_05230747 / 2 - 100, this.f_07021018 / 4 - 10, 16777215);
-      this.seedField.m_30049367();
-      super.m_93956703(mouseX, mouseY, partialTicks);
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
+      Utils.drawListBackground(23, 32, 0, 0, this.height, this.width);
+      drawCenteredString(this.textRenderer, this.title, this.width / 2, 8, 16777215);
+      this.drawString(this.textRenderer, this.seedText, this.width / 2 - 100, this.height / 4 - 10, 16777215);
+      this.seedField.render();
+      super.render(mouseX, mouseY, partialTicks);
       String str = null;
       if (Utils.isMouseOverTextBox(mouseX, mouseY, this.seedField)) {
-         str = C_38554624.m_54126296("wdl.gui.generator.seed.description");
-      } else if (this.generatorBtn.m_26949167()) {
-         str = C_38554624.m_54126296("wdl.gui.generator.generator.description");
-      } else if (this.generateStructuresBtn.m_26949167()) {
-         str = C_38554624.m_54126296("wdl.gui.generator.generateStructures.description");
+         str = I18n.translate("wdl.gui.generator.seed.description", new Object[0]);
+      } else if (this.generatorBtn.isHovered()) {
+         str = I18n.translate("wdl.gui.generator.generator.description", new Object[0]);
+      } else if (this.generateStructuresBtn.isHovered()) {
+         str = I18n.translate("wdl.gui.generator.generateStructures.description", new Object[0]);
       }
 
-      Utils.drawGuiInfoBox(str, this.f_05230747, this.f_07021018, 48);
+      Utils.drawGuiInfoBox(str, this.width, this.height, 48);
    }
 
-   public void m_29116903(char typedChar, int keyCode) {
-      super.m_29116903(typedChar, keyCode);
-      this.seedField.m_47314154(typedChar, keyCode);
+   @Override
+   public void keyPressed(char typedChar, int keyCode) throws IOException {
+      super.keyPressed(typedChar, keyCode);
+      this.seedField.keyPressed(typedChar, keyCode);
    }
 
    private String getGeneratorText() {
-      return C_38554624.m_54126296("wdl.gui.generator.generator." + WDL.worldProps.getProperty("MapGenerator"));
+      return I18n.translate("wdl.gui.generator.generator." + WDL.worldProps.getProperty("MapGenerator"), new Object[0]);
    }
 
    private void cycleGenerateStructures() {
@@ -145,32 +149,34 @@ public class GuiWDLGenerator extends C_85740840 {
          WDL.worldProps.setProperty("MapFeatures", "true");
       }
 
-      this.generateStructuresBtn.f_35112386 = this.getGenerateStructuresText();
+      this.generateStructuresBtn.message = this.getGenerateStructuresText();
    }
 
-   public void m_53520780() {
-      this.seedField.m_85307449();
-      super.m_53520780();
+   @Override
+   public void tick() {
+      this.seedField.tick();
+      super.tick();
    }
 
-   public void m_41805697() {
-      this.seedText = C_38554624.m_54126296("wdl.gui.generator.seed");
-      int stringWidth = this.f_11884601.m_09235706(this.seedText + " ");
-      this.f_78519977.clear();
-      this.title = C_38554624.m_54126296("wdl.gui.generator.title", new Object[]{WDL.baseFolderName.replace('@', ':')});
-      int n = this.f_07021018 / 4 - 15;
-      this.seedField = new C_16178213(40, this.f_11884601, this.f_05230747 / 2 - (100 - stringWidth), n, 200 - stringWidth, 18);
-      this.seedField.m_31911570(WDL.worldProps.getProperty("RandomSeed"));
+   @Override
+   public void init() {
+      this.seedText = I18n.translate("wdl.gui.generator.seed", new Object[0]);
+      int stringWidth = this.textRenderer.getWidth(this.seedText + " ");
+      this.buttons.clear();
+      this.title = I18n.translate("wdl.gui.generator.title", WDL.baseFolderName.replace('@', ':'));
+      int n = this.height / 4 - 15;
+      this.seedField = new TextFieldWidget(40, this.textRenderer, this.width / 2 - (100 - stringWidth), n, 200 - stringWidth, 18);
+      this.seedField.setText(WDL.worldProps.getProperty("RandomSeed"));
       n += 22;
-      this.generatorBtn = new C_85125467(1, this.f_05230747 / 2 - 100, n, this.getGeneratorText());
-      this.f_78519977.add(this.generatorBtn);
+      this.generatorBtn = new ButtonWidget(1, this.width / 2 - 100, n, this.getGeneratorText());
+      this.buttons.add(this.generatorBtn);
       n += 22;
-      this.generateStructuresBtn = new C_85125467(2, this.f_05230747 / 2 - 100, n, this.getGenerateStructuresText());
-      this.f_78519977.add(this.generateStructuresBtn);
+      this.generateStructuresBtn = new ButtonWidget(2, this.width / 2 - 100, n, this.getGenerateStructuresText());
+      this.buttons.add(this.generateStructuresBtn);
       n += 22;
-      this.settingsPageBtn = new C_85125467(3, this.f_05230747 / 2 - 100, n, "");
+      this.settingsPageBtn = new ButtonWidget(3, this.width / 2 - 100, n, "");
       this.updateSettingsButtonVisibility();
-      this.f_78519977.add(this.settingsPageBtn);
-      this.f_78519977.add(new C_85125467(100, this.f_05230747 / 2 - 100, this.f_07021018 - 29, C_38554624.m_54126296("gui.done")));
+      this.buttons.add(this.settingsPageBtn);
+      this.buttons.add(new ButtonWidget(100, this.width / 2 - 100, this.height - 29, I18n.translate("gui.done", new Object[0])));
    }
 }

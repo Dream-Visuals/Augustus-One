@@ -1,7 +1,7 @@
 package wdl.api;
 
 public interface IWDLMod {
-   boolean isValidEnvironment(String str);
+   boolean isValidEnvironment(String var1);
 
-   String getEnvironmentErrorMessage(String str);
+   String getEnvironmentErrorMessage(String var1);
 }

@@ -12,7 +12,7 @@ public enum StringInputMode {
    public final boolean hidden;
    public final Set allowedChars = new HashSet();
 
-   private StringInputMode(String str, boolean flag, boolean flag2) {
+   StringInputMode(String str, boolean flag, boolean flag2) {
       for (int i = 0; i < str.length(); i++) {
          this.allowedChars.add(str.charAt(i));
       }

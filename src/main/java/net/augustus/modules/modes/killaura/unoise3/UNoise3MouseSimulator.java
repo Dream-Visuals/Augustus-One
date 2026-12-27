@@ -10,7 +10,7 @@ import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.math.MutableDoubleRef;
 import net.augustus.utils.math.Vec2d;
 import net.augustus.utils.rotation.RotationOvershootController;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class UNoise3MouseSimulator {
    public Runnable onGoalReached;
@@ -305,7 +305,7 @@ public class UNoise3MouseSimulator {
             maxAcceleration = Double.POSITIVE_INFINITY;
          }
 
-         double d5 = C_45510667.m_07556073(d4, -maxAcceleration, maxAcceleration);
+         double d5 = MathHelper.clamp(d4, -maxAcceleration, maxAcceleration);
          mouseTrajectoryConfig.currentVelocity = mouseTrajectoryConfig.currentVelocity + d5 * mouseTrajectoryConfig.stepSize;
          d2 -= mouseTrajectoryConfig.currentVelocity * mouseTrajectoryConfig.stepSize;
          d += mouseTrajectoryConfig.currentVelocity * mouseTrajectoryConfig.stepSize;

@@ -1,7 +1,5 @@
 package net.augustus.modules.misc;
 
-import fr.augustusfabric.added.SimpleSoundInstanceStatics;
-import fr.augustusfabric.compat.Ctors;
 import java.awt.Color;
 import java.io.BufferedReader;
 import java.io.File;
@@ -49,26 +47,27 @@ import net.augustus.utils.file.ClientPaths;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_14614014;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_24802826;
-import net.minecraft.unmapped.C_26792765;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_48216712;
-import net.minecraft.unmapped.C_59311987;
-import net.minecraft.unmapped.C_63704535;
-import net.minecraft.unmapped.C_70759607;
-import net.minecraft.unmapped.C_88014908;
-import net.minecraft.unmapped.C_97147141;
-import net.minecraft.unmapped.C_97595263;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_70759607.C_05019996;
-import net.minecraft.unmapped.C_70759607.C_20916865;
+import net.minecraft.client.gui.screen.game.ChatScreen;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.client.network.handler.ClientPlayNetworkHandler;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.sound.instance.SimpleSoundInstance;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.CommandSuggestionsC2SPacket;
+import net.minecraft.network.packet.s2c.play.CommandSuggestionsS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityStatusEffectS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityTeleportS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket.Action;
+import net.minecraft.network.packet.s2c.play.PlayerInfoS2CPacket.Entry;
+import net.minecraft.scoreboard.team.Team;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.HitResult.Type;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.lwjgl.opengl.GL11;
@@ -108,16 +107,16 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
    private final DoubleValue scale;
    private final BlurShadowSettings blurShadowSettings;
    private final TimeHelper timeHelper;
-   private final ArrayList<String> gommeTabSpectators;
+   private final ArrayList gommeTabSpectators;
    private final HashSet gommeDetectedStaff;
-   private final HashMap<String, Object> gommeSeenPlayersTimestamps;
+   private final HashMap gommeSeenPlayersTimestamps;
    private boolean simpleStaffDetected;
-   private final HashSet<String> listDetectedStaff;
+   private final HashSet listDetectedStaff;
    private final HashSet configuredStaffNames;
    private long otherModeLastDetectedMs;
-   private final HashSet<String> normalDetectedStaff;
-   private final HashMap<String, Object> spectatorOverlayEntries;
-   private final ArrayList<Runnable> pendingLookupTasks;
+   private final HashSet normalDetectedStaff;
+   private final HashMap spectatorOverlayEntries;
+   private final ArrayList pendingLookupTasks;
    private CompletableFuture activeLookupFuture;
 
    public StaffDetector() {
@@ -221,15 +220,17 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
       this.showInSpectatorListListBased = (BooleanValue)booleanValue35.withVisibility(() -> settingGroup16.isVisible());
       BooleanValue booleanValue37 = (BooleanValue)new BooleanValue(this, "Chat message list based", true, this.listbasedModeSettings)
          .withDisplayName("Send chat message");
-      final SettingGroup listbasedModeSettings2 = this.listbasedModeSettings;
-      this.chatMessageListBased = (BooleanValue)booleanValue37.withVisibility(() -> listbasedModeSettings2.isVisible());
+      normalModeSettings2 = this.listbasedModeSettings;
+      SettingGroup settingGroup17 = normalModeSettings2;
+      this.chatMessageListBased = (BooleanValue)booleanValue37.withVisibility(() -> settingGroup17.isVisible());
       this.notificationListBased = (BooleanValue)((BooleanValue)new BooleanValue(this, "Notification list based", true, this.listbasedModeSettings)
             .withDisplayName("Show notification"))
          .withVisibility(() -> this.isListNotificationVisible());
       BooleanValue booleanValue41 = (BooleanValue)new BooleanValue(this, "Acoustic warning list based", true, this.listbasedModeSettings)
          .withDisplayName("Acoustic warning");
-      final SettingGroup listbasedModeSettings3 = this.listbasedModeSettings;
-      this.acousticWarningListBased = (BooleanValue)booleanValue41.withVisibility(() -> listbasedModeSettings3.isVisible());
+      normalModeSettings2 = this.listbasedModeSettings;
+      SettingGroup settingGroup18 = normalModeSettings2;
+      this.acousticWarningListBased = (BooleanValue)booleanValue41.withVisibility(() -> settingGroup18.isVisible());
       DoubleValue acousticWaringVolumeSetting = new DoubleValue(this, "Acoustic waring volume", 93.0, 0.0, 100.0, 0);
       SettingVisibilityCondition condition29 = () -> this.acousticWarningNormal.getValue() && this.acousticWarningNormal.isVisible()
          || this.acousticWarningGomme.getValue() && this.acousticWarningGomme.isVisible()
@@ -286,22 +287,22 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      if (mc.f_70816363 == null && !this.spectatorOverlayEntries.isEmpty() && !KeyboardInputUtil.isKeyDown(15)) {
+   public void onRender2DPost(float partialTicks, Window sr) {
+      if (mc.screen == null && !this.spectatorOverlayEntries.isEmpty() && !KeyboardInputUtil.isKeyDown(15)) {
          GL11.glPushMatrix();
-         GL11.glScaled(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0);
+         GL11.glScaled(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0);
          double value = this.scale.getValue();
          GL11.glScaled(value, value, 1.0);
-         C_43718703 sr2 = Ctors.new_Window(mc.f_31800787 * (1.0 / value), mc.f_74192110 * (1.0 / value), (int)value);
-         C_23014920 fontRendererObj = mc.f_21497584;
-         int n = sr2.m_39119333() / 2;
+         Window sr2 = new Window(mc.width * (1.0 / value), mc.height * (1.0 / value), (int)value);
+         TextRenderer fontRendererObj = mc.textRenderer;
+         int n = sr2.getWidth() / 2;
          String str = "Spectators:";
-         int n2 = fontRendererObj.m_09235706(str) + 4;
-         int n3 = fontRendererObj.f_30706543 + 2;
+         int n2 = fontRendererObj.getWidth(str) + 4;
+         int n3 = fontRendererObj.fontHeight + 2;
 
-         for (String str2 : this.spectatorOverlayEntries.keySet()) {
+         for (String str2 : (Iterable<String>)(Iterable)this.spectatorOverlayEntries.keySet()) {
             n3 += 11;
-            int n4 = fontRendererObj.m_09235706(str2) + 4;
+            int n4 = fontRendererObj.getWidth(str2) + 4;
             if (n4 > n2) {
                n2 = n4;
             }
@@ -309,7 +310,7 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
 
          int n5 = n2;
          int n6 = n3;
-         C_37925375.m_55656894(770, 771, 1, 0);
+         GlStateManager.blendFuncSeparate(770, 771, 1, 0);
          BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> {
             byte b = 1;
@@ -321,14 +322,14 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
 
             RenderUtil.drawRect(n - n5 / 2, 11, n + n5 / 2, 12, 0, 0, 0);
             if (shaderRenderPass == ShaderRenderPass.NONE) {
-               fontRendererObj.m_72964882(str, n - fontRendererObj.m_09235706(str) / 2, b, Augustus.getInstance().getClientColor());
+               fontRendererObj.draw(str, n - fontRendererObj.getWidth(str) / 2, b, Augustus.getInstance().getClientColor());
                b = 13;
 
-               for (String str3 : this.spectatorOverlayEntries.keySet()) {
+               for (String str3 : (Iterable<String>)(Iterable)this.spectatorOverlayEntries.keySet()) {
                   Boolean bool = (Boolean)this.spectatorOverlayEntries.get(str3);
                   if (bool != null) {
                      Color color2 = bool ? Color.RED : Color.LIGHT_GRAY;
-                     fontRendererObj.m_72964882(str3, n - fontRendererObj.m_09235706(str3) / 2, b, color2.getRGB());
+                     fontRendererObj.draw(str3, n - fontRendererObj.getWidth(str3) / 2, b, color2.getRGB());
                      b = (byte)(b + 11);
                   }
                }
@@ -342,33 +343,31 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
    @Override
    public void onTick() {
       this.rebuildSpectatorOverlayMap();
-      if (StaffDetectorModeOption.GOMME.isSelected()
-         && this.timeHelper.reached((long)this.checkDelay.getLastIntValue())
-         && !(mc.f_70816363 instanceof C_63704535)) {
+      if (StaffDetectorModeOption.GOMME.isSelected() && this.timeHelper.reached(this.checkDelay.getLastIntValue()) && !(mc.screen instanceof ChatScreen)) {
          this.checkDelay.nextValue();
          this.timeHelper.reset();
          this.sendGommeTabCompleteProbe();
 
-         for (C_97147141 networkPlayerInfo : mc.m_55181026().m_14477822()) {
-            String name2 = networkPlayerInfo.m_15269411().getName();
+         for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
+            String name2 = networkPlayerInfo.getProfile().getName();
             this.gommeSeenPlayersTimestamps.remove(name2);
             this.gommeSeenPlayersTimestamps.put(name2, System.currentTimeMillis());
          }
 
-         LinkedList<String> list = new LinkedList();
+         LinkedList list = new LinkedList();
 
-         for (String str : this.gommeSeenPlayersTimestamps.keySet()) {
+         for (String str : (Iterable<String>)(Iterable)this.gommeSeenPlayersTimestamps.keySet()) {
             Long val = (Long)this.gommeSeenPlayersTimestamps.get(str);
             if (val == null || val + 15000L < System.currentTimeMillis() && !this.gommeTabSpectators.contains(str)) {
                list.add(str);
             }
          }
 
-         for (String str2 : list) {
+         for (String str2 : (Iterable<String>)(Iterable)list) {
             this.gommeSeenPlayersTimestamps.remove(str2);
          }
 
-         for (String str3 : this.gommeTabSpectators) {
+         for (String str3 : (Iterable<String>)(Iterable)this.gommeTabSpectators) {
             if (this.gommeSeenPlayersTimestamps.get(str3) == null) {
                if (this.acousticWarningGomme.getValue()) {
                   this.playWarningSound();
@@ -381,15 +380,15 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
       }
 
       if (StaffDetectorModeOption.LIST_BASED.isSelected() && !this.configuredStaffNames.isEmpty()) {
-         for (C_97147141 networkPlayerInfo2 : mc.m_55181026().m_14477822()) {
-            if (networkPlayerInfo2 != null && networkPlayerInfo2.m_15269411() != null) {
-               this.checkListBasedStaffName(networkPlayerInfo2.m_15269411().getName());
+         for (PlayerInfo networkPlayerInfo2 : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
+            if (networkPlayerInfo2 != null && networkPlayerInfo2.getProfile() != null) {
+               this.checkListBasedStaffName(networkPlayerInfo2.getProfile().getName());
             }
          }
 
-         for (C_42232651 entity : mc.f_26407825.f_97717459) {
-            if (entity instanceof C_40996800) {
-               this.checkListBasedStaffName(((C_40996800)entity).m_37763343().getName());
+         for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+            if (entity instanceof PlayerEntity) {
+               this.checkListBasedStaffName(((PlayerEntity)entity).getGameProfile().getName());
             }
          }
       }
@@ -411,19 +410,17 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (mc.f_26407825 != null && mc.f_28396371 != null) {
-         if (StaffDetectorModeOption.NORMAL.isSelected() && packet instanceof C_70759607) {
-            C_70759607 packet2 = (C_70759607)packet;
-            if (Objects.requireNonNull(packet2.m_57710028()) == C_20916865.f_34018823) {
-               this.pendingLookupTasks
-                  .add(
-                     () -> {
+      Packet packet = event.getPacket();
+      if (mc.world != null && mc.player != null) {
+         if (StaffDetectorModeOption.NORMAL.isSelected() && packet instanceof PlayerInfoS2CPacket) {
+            PlayerInfoS2CPacket packet2 = (PlayerInfoS2CPacket)packet;
+            if (Objects.requireNonNull(packet2.getAction()) == Action.UPDATE_PING) {
+               this.pendingLookupTasks.add((Runnable)() -> {
                         LinkedList list = new LinkedList();
 
-                        for (C_05019996 addPlayerData : packet2.getPlayers()) {
-                           if (!mc.m_55181026().getPlayerInfoMap2().containsKey(addPlayerData.m_76633095().getId())) {
-                              UUID id = addPlayerData.m_76633095().getId();
+                        for (Entry addPlayerData : (Iterable<Entry>)(Iterable)packet2.getPlayers()) {
+                           if (!mc.getNetworkHandler().getPlayerInfoMap2().containsKey(addPlayerData.getProfile().getId())) {
+                              UUID id = addPlayerData.getProfile().getId();
 
                               try {
                                  HttpURLConnection conn = (HttpURLConnection)new URL("https://sessionserver.mojang.com/session/minecraft/profile/" + id)
@@ -444,7 +441,7 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
                                  String[] parts = sb.toString().split("\"");
                                  this.handleNormalStaffDetected(parts[7]);
                                  list.add(parts[7]);
-                              } catch (Exception var11x) {
+                              } catch (Exception e) {
                                  if (!this.excludeRawUuids.getValue()) {
                                     String str3 = id.toString();
                                     this.handleNormalStaffDetected(str3);
@@ -460,13 +457,13 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
             }
          }
 
-         if (StaffDetectorModeOption.SIMPLE.isSelected() && packet instanceof C_70759607) {
-            C_70759607 packet4 = (C_70759607)packet;
-            if (packet4.m_57710028() == C_20916865.f_34018823) {
+         if (StaffDetectorModeOption.SIMPLE.isSelected() && packet instanceof PlayerInfoS2CPacket) {
+            PlayerInfoS2CPacket packet4 = (PlayerInfoS2CPacket)packet;
+            if (packet4.getAction() == Action.UPDATE_PING) {
                List players = packet4.getPlayers();
                int n = players == null ? 0 : players.size();
-               C_88014908 netHandler = mc.m_55181026();
-               if (n != (netHandler == null ? 0 : netHandler.m_14477822().size())) {
+               ClientPlayNetworkHandler netHandler = mc.getNetworkHandler();
+               if (n != (netHandler == null ? 0 : netHandler.getOnlinePlayers().size())) {
                   if (!this.simpleStaffDetected) {
                      if (this.acousticWarningSimple.getValue()) {
                         this.playWarningSound();
@@ -490,18 +487,18 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
             }
          }
 
-         if (StaffDetectorModeOption.GOMME.isSelected() && packet instanceof C_24802826 && !(mc.f_70816363 instanceof C_63704535)) {
-            String[] matches = ((C_24802826)packet).getMatches();
-            ArrayList<String> list2 = new ArrayList();
+         if (StaffDetectorModeOption.GOMME.isSelected() && packet instanceof CommandSuggestionsS2CPacket && !(mc.screen instanceof ChatScreen)) {
+            String[] matches = ((CommandSuggestionsS2CPacket)packet).getMatches();
+            ArrayList list2 = new ArrayList();
 
             for (String str6 : matches) {
-               boolean flag = !str6.equals(mc.f_69329575.m_46001946());
+               boolean flag = !str6.equals(mc.session.getUsername());
 
-               for (C_97147141 networkPlayerInfo : mc.m_55181026().m_14477822()) {
-                  if (!networkPlayerInfo.m_15269411().getName().equals(mc.f_28396371.m_37763343().getName())) {
-                     String str7 = networkPlayerInfo.m_93267006() != null
-                        ? networkPlayerInfo.m_93267006().m_30058393()
-                        : C_97595263.m_12027240(networkPlayerInfo.m_04726704(), networkPlayerInfo.m_15269411().getName());
+               for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
+                  if (!networkPlayerInfo.getProfile().getName().equals(mc.player.getGameProfile().getName())) {
+                     String str7 = networkPlayerInfo.getDisplayName() != null
+                        ? networkPlayerInfo.getDisplayName().getString()
+                        : Team.getMemberDisplayName(networkPlayerInfo.getTeam(), networkPlayerInfo.getProfile().getName());
                      if (str7.contains(str6)) {
                         flag = false;
                         break;
@@ -514,7 +511,7 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
                }
 
                if (this.chatMessageGomme.getValue() || this.notificationGomme.getValue()) {
-                  for (String str8 : list2) {
+                  for (String str8 : (Iterable<String>)(Iterable)list2) {
                      if (!this.gommeTabSpectators.contains(str8)) {
                         if (this.chatMessageGomme.getValue()) {
                            this.sendStaffChatAlert(StaffDetectorModeOption.GOMME, str8);
@@ -534,9 +531,9 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
 
          if (StaffDetectorModeOption.OTHER.isSelected()) {
             long currentTimeMs = System.currentTimeMillis();
-            if (packet instanceof C_26792765 && mc.f_26407825.m_99124674(((C_26792765)packet).m_99921793()) == null
-               || packet instanceof C_48216712 && mc.f_26407825.m_99124674(((C_48216712)packet).getEntityId()) == null
-               || packet instanceof C_14614014 && mc.f_26407825.m_99124674(((C_14614014)packet).m_55292927()) == null) {
+            if (packet instanceof EntityStatusEffectS2CPacket && mc.world.getEntity(((EntityStatusEffectS2CPacket)packet).getId()) == null
+               || packet instanceof EntityMoveS2CPacket && mc.world.getEntity(((EntityMoveS2CPacket)packet).getEntityId()) == null
+               || packet instanceof EntityTeleportS2CPacket && mc.world.getEntity(((EntityTeleportS2CPacket)packet).getId()) == null) {
                if (this.getOtherModeLastDetectedMs() == 0L) {
                   if (this.acousticWarningOther.getValue()) {
                      this.playWarningSound();
@@ -611,18 +608,18 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
    }
 
    private void sendGommeTabCompleteProbe() {
-      C_32594356 pos = null;
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
-         pos = mc.f_81460813.m_76126067();
+      BlockPos pos = null;
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK) {
+         pos = mc.crosshairTarget.getPos();
       }
 
-      mc.f_28396371.f_92520382.m_43500316(new C_59311987("/tp ", pos));
+      mc.player.networkHandler.sendPacket(new CommandSuggestionsC2SPacket("/tp ", pos));
    }
 
    private void rebuildSpectatorOverlayMap() {
       this.spectatorOverlayEntries.clear();
       if (StaffDetectorModeOption.GOMME.isSelected() && this.showInSpectatorListGomme.getValue()) {
-         for (String str : this.gommeTabSpectators) {
+         for (String str : (Iterable<String>)(Iterable)this.gommeTabSpectators) {
             this.spectatorOverlayEntries.put(str, this.gommeDetectedStaff.contains(str));
          }
       }
@@ -636,13 +633,13 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
       }
 
       if (StaffDetectorModeOption.LIST_BASED.isSelected() && this.showInSpectatorListListBased.getValue()) {
-         for (String str2 : this.listDetectedStaff) {
+         for (String str2 : (Iterable<String>)(Iterable)this.listDetectedStaff) {
             this.spectatorOverlayEntries.put(str2, true);
          }
       }
 
       if (StaffDetectorModeOption.NORMAL.isSelected() && this.showInSpectatorListNormal.getValue()) {
-         for (String str3 : this.normalDetectedStaff) {
+         for (String str3 : (Iterable<String>)(Iterable)this.normalDetectedStaff) {
             this.spectatorOverlayEntries.put(str3, true);
          }
       }
@@ -677,15 +674,20 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
 
    private void extractDefaultStaffLists() {
       String str = Augustus.getInstance().getName().toLowerCase() + "/stafflists";
-      ClientFileUtil.extractResource("assets/augustus/stafflists/BlocksMCDefault.txt", str, true);
+      String str2 = str;
+      ClientFileUtil.extractResource("assets/augustus/stafflists/BlocksMCDefault.txt", str2, true);
       str = Augustus.getInstance().getName().toLowerCase() + "/stafflists";
-      ClientFileUtil.extractResource("assets/augustus/stafflists/HypixelDefault.txt", str, true);
+      String str3 = str;
+      ClientFileUtil.extractResource("assets/augustus/stafflists/HypixelDefault.txt", str3, true);
       str = Augustus.getInstance().getName().toLowerCase() + "/stafflists";
-      ClientFileUtil.extractResource("assets/augustus/stafflists/GamsterDefault.txt", str, true);
+      String str4 = str;
+      ClientFileUtil.extractResource("assets/augustus/stafflists/GamsterDefault.txt", str4, true);
       str = Augustus.getInstance().getName().toLowerCase() + "/stafflists";
-      ClientFileUtil.extractResource("assets/augustus/stafflists/GommeHDDefault.txt", str, true);
+      String str5 = str;
+      ClientFileUtil.extractResource("assets/augustus/stafflists/GommeHDDefault.txt", str5, true);
       str = Augustus.getInstance().getName().toLowerCase() + "/stafflists";
-      ClientFileUtil.extractResource("assets/augustus/stafflists/PikaDefault.txt", str, true);
+      String str6 = str;
+      ClientFileUtil.extractResource("assets/augustus/stafflists/PikaDefault.txt", str6, true);
       this.refreshStaffListOptions();
    }
 
@@ -694,12 +696,12 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
       ClientFileUtil.ensureDirectory(STAFF_LISTS_DIR);
       File[] files = file.listFiles();
       if (files != null) {
-         List<String> list = Arrays.stream(files)
+         List list = Arrays.stream(files)
             .filter(file2 -> file2 != null && file2.getName().endsWith(".txt"))
             .map(file3 -> file3.getName().substring(0, Math.max(0, file3.getName().length() - 4)))
             .collect(Collectors.toList());
          boolean flag = list.contains(this.lists.getSelectedValue());
-         String[] strings = list.toArray(new String[0]);
+         String[] strings = (String[])list.toArray(new String[0]);
          if (!flag) {
             String str = strings[0];
             this.lists.setSelectedValue(str);
@@ -716,7 +718,7 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
       File[] files = file.listFiles();
       if (files != null) {
          Stream<File> stream = Arrays.stream(files);
-         File file2 = stream.filter(obj -> obj.getName().equals(this.lists.getSelectedValue() + ".txt")).findFirst().orElse(null);
+         File file2 = (File)stream.filter(obj -> obj.getName().equals(this.lists.getSelectedValue() + ".txt")).findFirst().orElse(null);
          if (file2 != null) {
             ArrayList list = new ArrayList(ClientFileUtil.readAllLines(file2.getAbsolutePath()));
             list.replaceAll(obj2 -> {
@@ -734,8 +736,7 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
    }
 
    private void playWarningSound() {
-      mc.m_08508000()
-         .m_76360080(SimpleSoundInstanceStatics.createWithVolume(ClientSounds.AUGUSTUS_TEXTURE7, (float)(this.acousticWaringVolume.getValue() / 100.0)));
+      mc.getSoundManager().play(SimpleSoundInstance.createWithVolume(ClientSounds.AUGUSTUS_TEXTURE7, (float)(this.acousticWaringVolume.getValue() / 100.0)));
    }
 
    private synchronized long getOtherModeLastDetectedMs() {
@@ -747,7 +748,7 @@ public class StaffDetector extends Module implements LoadWorldListener, RenderLi
    }
 
    public boolean hasConfirmedStaff() {
-      for (String str : this.spectatorOverlayEntries.keySet()) {
+      for (String str : (Iterable<String>)(Iterable)this.spectatorOverlayEntries.keySet()) {
          Boolean bool = (Boolean)this.spectatorOverlayEntries.get(str);
          if (bool != null && bool) {
             return true;

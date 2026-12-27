@@ -1,6 +1,5 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.added.GlStateManagerStatics;
 import java.awt.Color;
 import net.augustus.events.EventRenderGuiBackground;
 import net.augustus.events.listeners.RenderGuiBackgroundListener;
@@ -14,8 +13,8 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.settings.options.CustomGuiBgScreenOption;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.render.platform.GlStateManager;
 
 public class CustomGuiBGColor extends Module implements RenderGuiBackgroundListener {
    public CustomGuiBGColor() {
@@ -51,18 +50,18 @@ public class CustomGuiBGColor extends Module implements RenderGuiBackgroundListe
 
    @Override
    public void onRenderGuiBackground(EventRenderGuiBackground event) {
-      C_85740840 guiScreen = event.getGuiScreen();
+      Screen guiScreen = event.getGuiScreen();
 
       for (CustomGuiBgScreenOption customGuiBgScreenOption : CustomGuiBgScreenOption.values()) {
          if (customGuiBgScreenOption.isSelected() && (Boolean)CustomGuiBgScreenOption.getScreenMatcher(customGuiBgScreenOption).apply(guiScreen)) {
             boolean isGuiLayerEnabled = BlurShadowManager.isGuiLayerEnabled();
             BlurShadowManager.disableGuiLayer();
-            int alphaFunc = GlStateManagerStatics.getAlphaFunc();
-            float alphaRef = GlStateManagerStatics.getAlphaRef();
-            C_37925375.m_65380947(alphaFunc, 0.0F);
+            int alphaFunc = GlStateManager.getAlphaFunc();
+            float alphaRef = GlStateManager.getAlphaRef();
+            GlStateManager.alphaFunc(alphaFunc, 0.0F);
             BlurShadowManager.enableOneShotPass(CustomGuiBgScreenOption.getBlurSetting(customGuiBgScreenOption).getValue(), false);
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> renderGuiBackgroundPass(guiScreen, customGuiBgScreenOption, shaderRenderPass));
-            C_37925375.m_65380947(alphaFunc, alphaRef);
+            GlStateManager.alphaFunc(alphaFunc, alphaRef);
             if (isGuiLayerEnabled) {
                BlurShadowManager.enableGuiLayer();
             }
@@ -73,13 +72,11 @@ public class CustomGuiBGColor extends Module implements RenderGuiBackgroundListe
       }
    }
 
-   private static void renderGuiBackgroundPass(C_85740840 screen, CustomGuiBgScreenOption customGuiBgScreenOption, ShaderRenderPass shaderRenderPass) {
+   private static void renderGuiBackgroundPass(Screen screen, CustomGuiBgScreenOption customGuiBgScreenOption, ShaderRenderPass shaderRenderPass) {
       if (shaderRenderPass == ShaderRenderPass.BLUR) {
-         RenderUtil.drawRect(0, 0, screen.f_05230747, screen.f_07021018, -1);
+         RenderUtil.drawRect(0, 0, screen.width, screen.height, -1);
       } else {
-         RenderUtil.drawRect(
-            0, 0, screen.f_05230747, screen.f_07021018, CustomGuiBgScreenOption.getBackgroundColorSetting(customGuiBgScreenOption).getColorInt(0)
-         );
+         RenderUtil.drawRect(0, 0, screen.width, screen.height, CustomGuiBgScreenOption.getBackgroundColorSetting(customGuiBgScreenOption).getColorInt(0));
       }
    }
 }

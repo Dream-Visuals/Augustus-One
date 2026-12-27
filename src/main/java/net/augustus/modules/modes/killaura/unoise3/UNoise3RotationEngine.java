@@ -19,28 +19,28 @@ import net.augustus.utils.rotation.DynamicAimController;
 import net.augustus.utils.rotation.EntityBoundsUtil;
 import net.augustus.utils.rotation.HitboxAngleUtil;
 import net.augustus.utils.rotation.Rotation;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.opengl.GL11;
 
 public class UNoise3RotationEngine implements RenderListener, MC {
    private BooleanValue uNoise3DebugPrediction;
    private IntervalNoiseSetting uNoise3SpeedAtInitialRotation;
-   private C_74425583 lastTarget;
-   private C_94584382 prevPredictedTargetPos;
+   private LivingEntity lastTarget;
+   private Vec3d prevPredictedTargetPos;
    private RandomizedRangeSettings uNoise3resyncdelay;
    private DoubleValue uNoise3highspeed;
    private DoubleValue uNoise3RemoveNoiseChance;
    private IntervalNoiseSetting uNoise3DecelerationFactorPostHighspeed;
    private UNoise3SettingContext uNoise3SettingContext;
-   public static ArrayList<UNoise3RotationEngine> ENGINES = new ArrayList();
+   public static ArrayList ENGINES = new ArrayList();
    private IntervalNoiseSetting uNoise3SpeedAtLargeRotation;
    private double actualPitch;
-   private C_94584382 predictedTargetPos;
-   private C_94584382 prevPredictedPlayerPos;
+   private Vec3d predictedTargetPos;
+   private Vec3d prevPredictedPlayerPos;
    private RandomizedRangeSettings uNoise3ResyncUpdateDelay;
    private boolean resyncPending = false;
    private StringValue pointSelectionMode;
@@ -50,7 +50,7 @@ public class UNoise3RotationEngine implements RenderListener, MC {
    private DoubleValue uNoise3LargeRotation;
    private IntervalNoiseSetting uNoise3DecelerationFactorPre;
    private RandomizedRangeSettings uNoise3RecalcRemoveNoise;
-   private C_94584382 predictedPlayerPos;
+   private Vec3d predictedPlayerPos;
    private Vec2d cachedAimGoal;
    private DoubleValue uNoise3ResyncChanceAtAimgoal;
    private IntervalNoiseSetting uNoise3Aimspeed;
@@ -70,8 +70,8 @@ public class UNoise3RotationEngine implements RenderListener, MC {
    private double actualYaw;
 
    private Vec2d resolveAimGoal(
-      C_74425583 entity,
-      C_57778754 player,
+      LivingEntity entity,
+      LocalClientPlayerEntity player,
       float f,
       float f2,
       double d,
@@ -79,42 +79,42 @@ public class UNoise3RotationEngine implements RenderListener, MC {
       UNoise3PredictionEntry[] uNoise3PredictionEntrys,
       UNoise3PredictionEntry[] uNoise3PredictionEntrys2
    ) {
-      if (this.cachedAimGoal != null && this.uNoise3PredictionScheduler.lookaheadEndTick >= player.f_41909716 && this.remainingLookaheadTicks > 0) {
+      if (this.cachedAimGoal != null && this.uNoise3PredictionScheduler.lookaheadEndTick >= player.ticks && this.remainingLookaheadTicks > 0) {
          this.remainingLookaheadTicks--;
          return this.cachedAimGoal;
-      } else {
-         Vec2d vec2d;
-         if (this.pointSelectionMode.getSelectedValue().equals("Prediction")) {
-            double d3 = (uNoise3PredictionEntrys[0].angularVelocity + uNoise3PredictionEntrys[1].angularVelocity) / 2.0;
-            double d4 = (uNoise3PredictionEntrys2[0].angularVelocity + uNoise3PredictionEntrys2[1].angularVelocity) / 2.0;
-            UNoise3PointSelector uNoise3PointSelector2 = this.uNoise3PointSelector;
-            UNoise3PredictionScheduler scheduler = this.uNoise3PredictionScheduler;
-            vec2d = uNoise3PointSelector2.selectTargetAngles(
-               scheduler,
-               player,
-               entity,
-               uNoise3PredictionEntrys[0].predictedPlayerPos,
-               uNoise3PredictionEntrys[0].predictedTargetPos,
-               uNoise3PredictionEntrys2[0].predictedPlayerPos,
-               uNoise3PredictionEntrys2[0].predictedTargetPos,
-               f,
-               f2,
-               d,
-               d2,
-               this.uNoise3PredictionScheduler.uNoise3MovementFilter.predictMinDistance(player, entity, 4),
-               d3,
-               d4
-            );
-         } else {
-            vec2d = new Vec2d(d, d2);
-            this.uNoise3PointSelector.resetState(d, d2);
-         }
-
-         this.cachedAimGoal = vec2d;
-         this.remainingLookaheadTicks = this.uNoise3PredictionScheduler.lookaheadTicks;
-         this.uNoise3MouseSimulator.clearAccelerationCap();
-         return vec2d;
       }
+
+      Vec2d vec2d;
+      if (this.pointSelectionMode.getSelectedValue().equals("Prediction")) {
+         double d3 = (uNoise3PredictionEntrys[0].angularVelocity + uNoise3PredictionEntrys[1].angularVelocity) / 2.0;
+         double d4 = (uNoise3PredictionEntrys2[0].angularVelocity + uNoise3PredictionEntrys2[1].angularVelocity) / 2.0;
+         UNoise3PointSelector uNoise3PointSelector2 = this.uNoise3PointSelector;
+         UNoise3PredictionScheduler scheduler = this.uNoise3PredictionScheduler;
+         vec2d = uNoise3PointSelector2.selectTargetAngles(
+            scheduler,
+            player,
+            entity,
+            uNoise3PredictionEntrys[0].predictedPlayerPos,
+            uNoise3PredictionEntrys[0].predictedTargetPos,
+            uNoise3PredictionEntrys2[0].predictedPlayerPos,
+            uNoise3PredictionEntrys2[0].predictedTargetPos,
+            f,
+            f2,
+            d,
+            d2,
+            this.uNoise3PredictionScheduler.uNoise3MovementFilter.predictMinDistance(player, entity, 4),
+            d3,
+            d4
+         );
+      } else {
+         vec2d = new Vec2d(d, d2);
+         this.uNoise3PointSelector.resetState(d, d2);
+      }
+
+      this.cachedAimGoal = vec2d;
+      this.remainingLookaheadTicks = this.uNoise3PredictionScheduler.lookaheadTicks;
+      this.uNoise3MouseSimulator.clearAccelerationCap();
+      return vec2d;
    }
 
    private boolean isPointSelectionVisible() {
@@ -274,29 +274,29 @@ public class UNoise3RotationEngine implements RenderListener, MC {
    }
 
    public static void syncAllEngines(double d, double d2) {
-      for (UNoise3RotationEngine uNoise3RotationEngine : ENGINES) {
+      for (UNoise3RotationEngine uNoise3RotationEngine : (Iterable<UNoise3RotationEngine>)(Iterable)ENGINES) {
          uNoise3RotationEngine.syncAngles(d, d2);
       }
    }
 
-   public Rotation computeRotation(C_74425583 entity, C_57778754 player, float f, float f2, double d, double d2, C_94584382 vec, C_94584382 vec2) {
-      f = C_45510667.m_83449261(f);
+   public Rotation computeRotation(LivingEntity entity, LocalClientPlayerEntity player, float f, float f2, double d, double d2, Vec3d vec, Vec3d vec2) {
+      f = MathHelper.wrapDegrees(f);
       this.uNoise3PredictionScheduler.uNoise3MovementFilter.player = player;
       this.uNoise3PointSelector.player = player;
       boolean flag = HitboxAngleUtil.getShortestAngularDistance(f, this.actualYaw) > 1.0 || Math.abs(this.actualPitch - f2) > 1.0;
       if (this.lastTarget != entity
-         || this.lastUpdateTick + 1 != player.f_41909716
+         || this.lastUpdateTick + 1 != player.ticks
             && (!mc.ranMultipleTicks || ClientManagers.moduleManager.rotationHandler.rotationMode.getSelectedValue().equals("Tick"))
          || flag) {
          this.initializeForNewTarget(f, f2);
          double d6 = f;
          double d7 = f2;
          this.uNoise3PointSelector.resetState(d6, d7);
-         int ticksExisted = player.f_41909716;
+         int ticksExisted = player.ticks;
          this.uNoise3PredictionScheduler.resetSnapshotTick(ticksExisted);
-         double d9 = C_45510667.m_26112402(player.prevReportedYaw);
-         double d10 = C_45510667.m_26112402(player.f_65100635);
-         double lastReportedPitch = player.f_61765645;
+         double d9 = MathHelper.wrapDegrees((double)player.prevReportedYaw);
+         double d10 = MathHelper.wrapDegrees((double)player.sentYaw);
+         double lastReportedPitch = player.sentPitch;
          double prevReportedPitch = player.prevReportedPitch;
          this.uNoise3MouseSimulator.currentVelocity = new Vec2d(
             EntityBoundsUtil.getShortestSignedAngleDelta(d9, d10) / 0.15 / 3.0, (lastReportedPitch - prevReportedPitch) / 0.15 / 3.0
@@ -305,7 +305,7 @@ public class UNoise3RotationEngine implements RenderListener, MC {
       }
 
       this.lastTarget = entity;
-      this.lastUpdateTick = player.f_41909716;
+      this.lastUpdateTick = player.ticks;
       if (!Double.isFinite(this.actualYaw)) {
          this.actualYaw = f;
          ChatUtil.sendChat("Fixed flaw (1)");
@@ -342,9 +342,9 @@ public class UNoise3RotationEngine implements RenderListener, MC {
 
       UNoise3PredictionEntry[] uNoise3PredictionEntrys = null;
       UNoise3PredictionEntry[] uNoise3PredictionEntrys2 = null;
-      C_94584382 interpolatedPos = player.getInterpolatedPos(1.0F);
-      C_94584382 positionEyes = player.m_53162711(1.0F);
-      C_94584382 interpolatedPos2 = entity.getInterpolatedPos(1.0F);
+      Vec3d interpolatedPos = player.getInterpolatedPos(1.0F);
+      Vec3d positionEyes = player.getEyePosition(1.0F);
+      Vec3d interpolatedPos2 = entity.getInterpolatedPos(1.0F);
       this.uNoise3PredictionScheduler.updatePredictions(player, entity);
       if (this.uNoise3PredictionScheduler.yawPredictions == null
          || !this.uNoise3PredictionScheduler.yawPredictions[0].tooClose && !this.uNoise3PredictionScheduler.yawPredictions[0].filtered) {
@@ -379,7 +379,7 @@ public class UNoise3RotationEngine implements RenderListener, MC {
       this.predictedTargetPos = uNoise3PredictionEntrys2[0].predictedTargetPos;
       this.predictedPlayerPos = uNoise3PredictionEntrys2[0].predictedPlayerPos;
       Vec2d vec2d = this.resolveAimGoal(entity, player, f, f2, d, d2, uNoise3PredictionEntrys, uNoise3PredictionEntrys2);
-      MutableDoubleRef mutableDoubleRef = new MutableDoubleRef(EntityBoundsUtil.getShortestSignedAngleDelta(this.baseYaw, C_45510667.m_26112402(vec2d.x)));
+      MutableDoubleRef mutableDoubleRef = new MutableDoubleRef(EntityBoundsUtil.getShortestSignedAngleDelta(this.baseYaw, MathHelper.wrapDegrees(vec2d.x)));
       MutableDoubleRef mutableDoubleRef2 = new MutableDoubleRef(vec2d.y - this.basePitch);
       double d13 = (uNoise3PredictionEntrys[0].angularVelocity + uNoise3PredictionEntrys[1].angularVelocity) / 2.0;
       if (Math.sqrt(mutableDoubleRef.getValue() * mutableDoubleRef.getValue() + mutableDoubleRef2.getValue() * mutableDoubleRef2.getValue())
@@ -431,19 +431,19 @@ public class UNoise3RotationEngine implements RenderListener, MC {
          this.processQueuedResync();
          if (!this.suppressTrailLogging) {
             ClientManagers.moduleManager.line.rotationLineTimestamps.add((long)(System.currentTimeMillis() - (1.0 - (n3 + 1) / 3.0) * 50.0));
-            ClientManagers.moduleManager.line.rotationLineEyePositions.add(mc.f_28396371.m_53162711((n3 + 1) / 3.0F));
+            ClientManagers.moduleManager.line.rotationLineEyePositions.add(mc.player.getEyePosition((n3 + 1) / 3.0F));
             ClientManagers.moduleManager
                .line
                .rotationLineAngles
                .add(
                   new float[]{
-                     (float)C_45510667.m_26112402(this.actualYaw + d19 * 0.15), C_45510667.m_08389758((float)(this.actualPitch + d20 * 0.15), -90.0F, 90.0F)
+                     (float)MathHelper.wrapDegrees(this.actualYaw + d19 * 0.15), MathHelper.clamp((float)(this.actualPitch + d20 * 0.15), -90.0F, 90.0F)
                   }
                );
 
             while (
                !ClientManagers.moduleManager.line.rotationLineTimestamps.isEmpty()
-                  && System.currentTimeMillis() - ClientManagers.moduleManager.line.rotationLineTimestamps.get(0)
+                  && System.currentTimeMillis() - ((Long)ClientManagers.moduleManager.line.rotationLineTimestamps.get(0))
                      > ClientManagers.moduleManager.line.auraLineTime.getValue()
             ) {
                ClientManagers.moduleManager.line.rotationLineTimestamps.remove(0);
@@ -455,7 +455,7 @@ public class UNoise3RotationEngine implements RenderListener, MC {
          if (this.resyncPending) {
             this.baseYaw = this.actualYaw;
             this.basePitch = this.actualPitch;
-            mutableDoubleRef.setValue(EntityBoundsUtil.getShortestSignedAngleDelta(this.baseYaw, C_45510667.m_26112402(vec2d.x)));
+            mutableDoubleRef.setValue(EntityBoundsUtil.getShortestSignedAngleDelta(this.baseYaw, MathHelper.wrapDegrees(vec2d.x)));
             mutableDoubleRef2.setValue(vec2d.y - this.basePitch);
             this.resyncPending = false;
          }
@@ -469,10 +469,10 @@ public class UNoise3RotationEngine implements RenderListener, MC {
       this.uNoise3DecelerationFactorPostHighspeed.stepLayers();
       double d24 = mouseSimulationDelta.noisyDelta.x * 0.15;
       double d25 = mouseSimulationDelta.noisyDelta.y * 0.15;
-      this.baseYaw = C_45510667.m_26112402(this.baseYaw + mouseSimulationDelta.baseDelta.x * 0.15);
-      this.basePitch = C_45510667.m_07556073(this.basePitch + mouseSimulationDelta.baseDelta.y * 0.15, -90.0, 90.0);
-      this.actualYaw = C_45510667.m_26112402(this.actualYaw + d24);
-      this.actualPitch = C_45510667.m_07556073(this.actualPitch + d25, -90.0, 90.0);
+      this.baseYaw = MathHelper.wrapDegrees(this.baseYaw + mouseSimulationDelta.baseDelta.x * 0.15);
+      this.basePitch = MathHelper.clamp(this.basePitch + mouseSimulationDelta.baseDelta.y * 0.15, -90.0, 90.0);
+      this.actualYaw = MathHelper.wrapDegrees(this.actualYaw + d24);
+      this.actualPitch = MathHelper.clamp(this.actualPitch + d25, -90.0, 90.0);
       return new Rotation((float)this.actualYaw, (float)this.actualPitch);
    }
 
@@ -493,14 +493,14 @@ public class UNoise3RotationEngine implements RenderListener, MC {
    @Override
    public void onRender3D(float partialTicks) {
       if (this.uNoise3DebugPrediction.getValue()) {
-         C_94584382 vec = null;
-         C_94584382 vec2 = null;
+         Vec3d vec = null;
+         Vec3d vec2 = null;
          if (this.prevPredictedTargetPos != null
             && this.prevPredictedPlayerPos != null
             && this.predictedTargetPos != null
             && this.lastTarget != null
             && this.predictedPlayerPos != null
-            && mc.f_28396371 != null) {
+            && mc.player != null) {
             vec = this.prevPredictedTargetPos.lerp(this.predictedTargetPos, partialTicks);
             vec2 = this.prevPredictedPlayerPos.lerp(this.predictedPlayerPos, partialTicks);
          }
@@ -509,11 +509,15 @@ public class UNoise3RotationEngine implements RenderListener, MC {
             RenderUtil.begin3DRender();
             GL11.glPushMatrix();
             GL11.glLineWidth(3.0F);
-            GL11.glTranslated(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
-            C_37925375.m_64365553(1.0F, 0.0F, 0.0F, 1.0F);
+            GL11.glTranslated(
+               -mc.getEntityRenderDispatcher().getRenderPosX(),
+               -mc.getEntityRenderDispatcher().getRenderPosY(),
+               -mc.getEntityRenderDispatcher().getRenderPosZ()
+            );
+            GlStateManager.color4f(1.0F, 0.0F, 0.0F, 1.0F);
             RenderUtil.drawOutlinedBoundingBox(EntityBoundsUtil.getEntityBoundingBoxAt(this.lastTarget, vec, true));
-            C_37925375.m_64365553(0.0F, 0.0F, 1.0F, 1.0F);
-            RenderUtil.drawOutlinedBoundingBox(EntityBoundsUtil.getEntityBoundingBoxAt(mc.f_28396371, vec2, true));
+            GlStateManager.color4f(0.0F, 0.0F, 1.0F, 1.0F);
+            RenderUtil.drawOutlinedBoundingBox(EntityBoundsUtil.getEntityBoundingBoxAt(mc.player, vec2, true));
             GL11.glPopMatrix();
             RenderUtil.end3DRender();
          }
@@ -531,8 +535,8 @@ public class UNoise3RotationEngine implements RenderListener, MC {
    }
 
    public void syncAngles(double d, double d2) {
-      d = C_45510667.m_26112402(d);
-      d2 = C_45510667.m_07556073(d2, -90.0, 90.0);
+      d = MathHelper.wrapDegrees(d);
+      d2 = MathHelper.clamp(d2, -90.0, 90.0);
       this.uNoise3PointSelector.resetState(d, d2);
       this.baseYaw = d;
       this.basePitch = d2;

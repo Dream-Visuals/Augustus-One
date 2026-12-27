@@ -9,7 +9,7 @@ public enum ModelRendererTargetOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private ModelRendererTargetOption(String str) {
+   ModelRendererTargetOption(String str) {
       this.name = str;
    }
 

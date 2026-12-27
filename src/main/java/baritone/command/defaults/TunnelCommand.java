@@ -9,8 +9,8 @@ import baritone.api.pathing.goals.GoalStrictDirection;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 public class TunnelCommand extends Command {
    @Override
@@ -45,26 +45,26 @@ public class TunnelCommand extends Command {
          if (flag) {
             n--;
             n2--;
-            C_28786548 horizontalFacing = this.ctx.player().m_84238342();
+            Direction horizontalFacing = this.ctx.player().getHorizontalFacing();
             int n4 = n2 % 2 == 0 ? 0 : 1;
-            C_32594356 pos;
-            C_32594356 pos2;
+            BlockPos pos;
+            BlockPos pos2;
             switch (horizontalFacing) {
-               case f_13837784:
-                  pos = new C_32594356(this.ctx.playerFeet().x2, this.ctx.playerFeet().y2, this.ctx.playerFeet().z2 - n2 / 2);
-                  pos2 = new C_32594356(this.ctx.playerFeet().x2 + n3, this.ctx.playerFeet().y2 + n, this.ctx.playerFeet().z2 + n2 / 2 + n4);
+               case EAST:
+                  pos = new BlockPos(this.ctx.playerFeet().x2, this.ctx.playerFeet().y2, this.ctx.playerFeet().z2 - n2 / 2);
+                  pos2 = new BlockPos(this.ctx.playerFeet().x2 + n3, this.ctx.playerFeet().y2 + n, this.ctx.playerFeet().z2 + n2 / 2 + n4);
                   break;
-               case f_22873477:
-                  pos = new C_32594356(this.ctx.playerFeet().x2, this.ctx.playerFeet().y2, this.ctx.playerFeet().z2 + n2 / 2 + n4);
-                  pos2 = new C_32594356(this.ctx.playerFeet().x2 - n3, this.ctx.playerFeet().y2 + n, this.ctx.playerFeet().z2 - n2 / 2);
+               case WEST:
+                  pos = new BlockPos(this.ctx.playerFeet().x2, this.ctx.playerFeet().y2, this.ctx.playerFeet().z2 + n2 / 2 + n4);
+                  pos2 = new BlockPos(this.ctx.playerFeet().x2 - n3, this.ctx.playerFeet().y2 + n, this.ctx.playerFeet().z2 - n2 / 2);
                   break;
-               case f_85894169:
-                  pos = new C_32594356(this.ctx.playerFeet().x2 - n2 / 2, this.ctx.playerFeet().y2, this.ctx.playerFeet().z2);
-                  pos2 = new C_32594356(this.ctx.playerFeet().x2 + n2 / 2 + n4, this.ctx.playerFeet().y2 + n, this.ctx.playerFeet().z2 - n3);
+               case NORTH:
+                  pos = new BlockPos(this.ctx.playerFeet().x2 - n2 / 2, this.ctx.playerFeet().y2, this.ctx.playerFeet().z2);
+                  pos2 = new BlockPos(this.ctx.playerFeet().x2 + n2 / 2 + n4, this.ctx.playerFeet().y2 + n, this.ctx.playerFeet().z2 - n3);
                   break;
-               case f_69435489:
-                  pos = new C_32594356(this.ctx.playerFeet().x2 + n2 / 2 + n4, this.ctx.playerFeet().y2, this.ctx.playerFeet().z2);
-                  pos2 = new C_32594356(this.ctx.playerFeet().x2 - n2 / 2, this.ctx.playerFeet().y2 + n, this.ctx.playerFeet().z2 + n3);
+               case SOUTH:
+                  pos = new BlockPos(this.ctx.playerFeet().x2 + n2 / 2 + n4, this.ctx.playerFeet().y2, this.ctx.playerFeet().z2);
+                  pos2 = new BlockPos(this.ctx.playerFeet().x2 - n2 / 2, this.ctx.playerFeet().y2 + n, this.ctx.playerFeet().z2 + n3);
                   break;
                default:
                   throw new IllegalStateException("Unexpected value: " + horizontalFacing);
@@ -74,7 +74,7 @@ public class TunnelCommand extends Command {
             this.baritone.getBuilderProcess().clearArea(pos, pos2);
          }
       } else {
-         GoalStrictDirection goalStrictDirection = new GoalStrictDirection(this.ctx.playerFeet(), this.ctx.player().m_84238342());
+         GoalStrictDirection goalStrictDirection = new GoalStrictDirection(this.ctx.playerFeet(), this.ctx.player().getHorizontalFacing());
          this.baritone.getCustomGoalProcess().setGoalAndPath(goalStrictDirection);
          this.logDirect2(String.format("Goal: %s", goalStrictDirection.toString()));
       }

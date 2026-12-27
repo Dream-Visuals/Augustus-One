@@ -16,32 +16,31 @@ import baritone.api.utils.interfaces.IGoalRenderPos;
 import baritone.behavior.PathingBehavior;
 import baritone.pathing.calc.AbstractNodeCostSearch;
 import baritone.pathing.path.PathExecutor;
-import fr.augustusfabric.added.BeaconRendererStatics;
 import java.awt.Color;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_42182049;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.block.entity.BeaconRenderer;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
 
 public final class PathRenderer implements IRenderer {
-   public static void drawManySelectionBoxes(C_42232651 entity, Collection items, Color color2) {
+   public static void drawManySelectionBoxes(Entity entity, Collection items, Color color2) {
       IRenderer.startLines(color2, (Float)settings.pathRenderLineWidthPixels.value, (Boolean)settings.renderSelectionBoxesIgnoreDepth.value);
       BlockStateInterface blockStateInterface = new BlockStateInterface(BaritoneAPI.getProvider().getPrimaryBaritone().getPlayerContext());
       items.forEach(obj -> {
-         C_15815210 state = blockStateInterface.get0((C_32594356)obj);
-         C_82690114 box;
-         if (state.m_41958956().equals(C_53524147.f_11276734)) {
-            box = C_53524147.f_61331968.m_52891069().m_41958956().m_25332652(entity.f_94306729, (C_32594356)obj);
+         BlockState state = blockStateInterface.get0((BlockPos)obj);
+         Box box;
+         if (state.getBlock().equals(Blocks.AIR)) {
+            box = Blocks.DIRT.defaultState().getBlock().getOutlineShape(entity.entityWorld, (BlockPos)obj);
          } else {
-            box = state.m_41958956().m_25332652(entity.f_94306729, (C_32594356)obj);
+            box = state.getBlock().getOutlineShape(entity.entityWorld, (BlockPos)obj);
          }
 
          IRenderer.emitAABB(box, 0.002);
@@ -51,59 +50,59 @@ public final class PathRenderer implements IRenderer {
 
    private static void drawHorizontalQuad(double d, double d2, double d3, double d4, double d5) {
       if (d5 != 0.0) {
-         buffer.m_07150154(d, d5, d3).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d2, d5, d3).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d2, d5, d3).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d2, d5, d4).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d2, d5, d4).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d, d5, d4).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d, d5, d4).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d, d5, d3).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
+         buffer.vertex(d, d5, d3).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d2, d5, d3).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d2, d5, d3).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d2, d5, d4).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d2, d5, d4).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d, d5, d4).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d, d5, d4).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d, d5, d3).color(color[0], color[1], color[2], color[3]).nextVertex();
       }
    }
 
    private static void emitLine(double d, double d2, double d3, double d4, double d5, double d6, double d7) {
       double d8 = d7 + 0.03;
-      double viewerPosX = renderManager.f_38088493;
-      double viewerPosY = renderManager.f_85335818;
-      double viewerPosZ = renderManager.f_51446732;
+      double viewerPosX = renderManager.cameraX;
+      double viewerPosY = renderManager.cameraY;
+      double viewerPosZ = renderManager.cameraZ;
       boolean flag = !(Boolean)settings.renderPathAsLine.value;
-      buffer.m_07150154(d + d7 - viewerPosX, d2 + d7 - viewerPosY, d3 + d7 - viewerPosZ).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(d4 + d7 - viewerPosX, d5 + d7 - viewerPosY, d6 + d7 - viewerPosZ).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
+      buffer.vertex(d + d7 - viewerPosX, d2 + d7 - viewerPosY, d3 + d7 - viewerPosZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(d4 + d7 - viewerPosX, d5 + d7 - viewerPosY, d6 + d7 - viewerPosZ).color(color[0], color[1], color[2], color[3]).nextVertex();
       if (flag) {
-         buffer.m_07150154(d4 + d7 - viewerPosX, d5 + d7 - viewerPosY, d6 + d7 - viewerPosZ).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d4 + d7 - viewerPosX, d5 + d8 - viewerPosY, d6 + d7 - viewerPosZ).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d4 + d7 - viewerPosX, d5 + d8 - viewerPosY, d6 + d7 - viewerPosZ).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d + d7 - viewerPosX, d2 + d8 - viewerPosY, d3 + d7 - viewerPosZ).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d + d7 - viewerPosX, d2 + d8 - viewerPosY, d3 + d7 - viewerPosZ).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-         buffer.m_07150154(d + d7 - viewerPosX, d2 + d7 - viewerPosY, d3 + d7 - viewerPosZ).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
+         buffer.vertex(d4 + d7 - viewerPosX, d5 + d7 - viewerPosY, d6 + d7 - viewerPosZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d4 + d7 - viewerPosX, d5 + d8 - viewerPosY, d6 + d7 - viewerPosZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d4 + d7 - viewerPosX, d5 + d8 - viewerPosY, d6 + d7 - viewerPosZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d + d7 - viewerPosX, d2 + d8 - viewerPosY, d3 + d7 - viewerPosZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d + d7 - viewerPosX, d2 + d8 - viewerPosY, d3 + d7 - viewerPosZ).color(color[0], color[1], color[2], color[3]).nextVertex();
+         buffer.vertex(d + d7 - viewerPosX, d2 + d7 - viewerPosY, d3 + d7 - viewerPosZ).color(color[0], color[1], color[2], color[3]).nextVertex();
       }
    }
 
-   private static void drawGoal(C_42232651 entity, Goal goal, float f, Color color2, boolean flag) {
-      double viewerPosX = renderManager.f_38088493;
-      double viewerPosY = renderManager.f_85335818;
-      double viewerPosZ = renderManager.f_51446732;
+   private static void drawGoal(Entity entity, Goal goal, float f, Color color2, boolean flag) {
+      double viewerPosX = renderManager.cameraX;
+      double viewerPosY = renderManager.cameraY;
+      double viewerPosZ = renderManager.cameraZ;
       double d;
       if (!(Boolean)settings.renderGoalAnimated.value) {
          d = 0.999F;
       } else {
-         d = C_45510667.m_64246150((float)((float)(System.nanoTime() / 100000L % 20000L) / 20000.0F * Math.PI * 2.0));
+         d = MathHelper.cos((float)((float)(System.nanoTime() / 100000L % 20000L) / 20000.0F * Math.PI * 2.0));
       }
 
       if (goal instanceof IGoalRenderPos) {
-         C_32594356 goalPos = ((IGoalRenderPos)goal).getGoalPos();
-         double d2 = goalPos.m_32364273() + 0.002 - viewerPosX;
-         double d3 = goalPos.m_32364273() + 1 - 0.002 - viewerPosX;
-         double d4 = goalPos.m_23514936() + 0.002 - viewerPosZ;
-         double d5 = goalPos.m_23514936() + 1 - 0.002 - viewerPosZ;
+         BlockPos goalPos = ((IGoalRenderPos)goal).getGoalPos();
+         double d2 = goalPos.getX() + 0.002 - viewerPosX;
+         double d3 = goalPos.getX() + 1 - 0.002 - viewerPosX;
+         double d4 = goalPos.getZ() + 0.002 - viewerPosZ;
+         double d5 = goalPos.getZ() + 1 - 0.002 - viewerPosZ;
          if (goal instanceof GoalGetToBlock || goal instanceof GoalTwoBlocks) {
             d /= 2.0;
          }
 
-         double d6 = 1.0 + d + goalPos.m_62825721() - viewerPosY;
-         double d7 = 1.0 - d + goalPos.m_62825721() - viewerPosY;
-         double d8 = goalPos.m_62825721() - viewerPosY;
+         double d6 = 1.0 + d + goalPos.getY() - viewerPosY;
+         double d7 = 1.0 - d + goalPos.getY() - viewerPosY;
+         double d8 = goalPos.getY() - viewerPosY;
          double d9 = d8 + 2.0;
          if (goal instanceof GoalGetToBlock || goal instanceof GoalTwoBlocks) {
             d6 -= 0.5;
@@ -115,22 +114,22 @@ public final class PathRenderer implements IRenderer {
       } else if (goal instanceof GoalXZ) {
          GoalXZ goalXZ = (GoalXZ)goal;
          if ((Boolean)settings.renderGoalXZBeacon.value) {
-            textureManager.m_69671809(C_42182049.f_39056873);
+            textureManager.bind(BeaconRenderer.BEACON_BEAM_LOCATION);
             if ((Boolean)settings.renderGoalIgnoreDepth.value) {
-               C_37925375.m_21251773();
+               GlStateManager.disableDepthTest();
             }
 
-            BeaconRendererStatics.renderBeaconBeam(
+            BeaconRenderer.renderBeaconBeam(
                goalXZ.getX() - viewerPosX,
                -viewerPosY,
                goalXZ.getZ() - viewerPosZ,
                (Boolean)settings.renderGoalAnimated.value ? f : 0.0F,
-               (Boolean)settings.renderGoalAnimated.value ? entity.f_94306729.m_13949261() : 0L,
+               (Boolean)settings.renderGoalAnimated.value ? entity.entityWorld.getTime() : 0L,
                256,
                color2.getColorComponents(null)
             );
             if ((Boolean)settings.renderGoalIgnoreDepth.value) {
-               C_37925375.m_62426402();
+               GlStateManager.enableDepthTest();
             }
 
             return;
@@ -160,10 +159,10 @@ public final class PathRenderer implements IRenderer {
          drawGoal(entity, ((GoalInverted)goal).origin, f, (Color)settings.colorInvertedGoalBox.value);
       } else if (goal instanceof GoalYLevel) {
          GoalYLevel goalYLevel = (GoalYLevel)goal;
-         double d18 = entity.f_78826675 - (Double)settings.yLevelBoxSize.value - viewerPosX;
-         double d19 = entity.f_97691941 - (Double)settings.yLevelBoxSize.value - viewerPosZ;
-         double d20 = entity.f_78826675 + (Double)settings.yLevelBoxSize.value - viewerPosX;
-         double d21 = entity.f_97691941 + (Double)settings.yLevelBoxSize.value - viewerPosZ;
+         double d18 = entity.x - (Double)settings.yLevelBoxSize.value - viewerPosX;
+         double d19 = entity.z - (Double)settings.yLevelBoxSize.value - viewerPosZ;
+         double d20 = entity.x + (Double)settings.yLevelBoxSize.value - viewerPosX;
+         double d21 = entity.z + (Double)settings.yLevelBoxSize.value - viewerPosZ;
          double d22 = ((GoalYLevel)goal).level - viewerPosY;
          drawDankLitGoalBox(color2, d18, d20, d19, d21, d22, d22 + 2.0, 1.0 + d + goalYLevel.level - viewerPosY, 1.0 - d + goalYLevel.level - viewerPosY, flag);
       }
@@ -175,13 +174,13 @@ public final class PathRenderer implements IRenderer {
    public static void render(RenderEvent renderEvent, PathingBehavior pathingBehavior) {
       IPlayerContext ctx = pathingBehavior.ctx;
       if (ctx.world() != null) {
-         if (ctx.getMc().f_70816363 instanceof GuiClick) {
-            ((GuiClick)ctx.getMc().f_70816363).onRender();
+         if (ctx.getMc().screen instanceof GuiClick) {
+            ((GuiClick)ctx.getMc().screen).onRender();
          }
 
          float partialTicks = renderEvent.getPartialTicks();
          Goal goal = pathingBehavior.getGoal();
-         if (ctx.world().f_00524883.m_94051470() == BaritoneAPI.getProvider().getPrimaryBaritone().getPlayerContext().world().f_00524883.m_94051470()) {
+         if (ctx.world().dimension.getId() == BaritoneAPI.getProvider().getPrimaryBaritone().getPlayerContext().world().dimension.getId()) {
             if (goal != null && (Boolean)settings.renderGoal.value) {
                drawGoal(ctx.player(), goal, partialTicks, (Color)settings.colorGoalBox.value);
             }
@@ -231,7 +230,7 @@ public final class PathRenderer implements IRenderer {
       }
    }
 
-   public static void drawGoal(C_42232651 entity, Goal goal, float f, Color color2) {
+   public static void drawGoal(Entity entity, Goal goal, float f, Color color2) {
       drawGoal(entity, goal, f, color2, true);
    }
 
@@ -292,14 +291,14 @@ public final class PathRenderer implements IRenderer {
 
       drawHorizontalQuad(d, d2, d3, d4, d7);
       drawHorizontalQuad(d, d2, d3, d4, d8);
-      buffer.m_07150154(d, d5, d3).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(d, d6, d3).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(d2, d5, d3).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(d2, d6, d3).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(d2, d5, d4).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(d2, d6, d4).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(d, d5, d4).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
-      buffer.m_07150154(d, d6, d4).m_01677209(color[0], color[1], color[2], color[3]).m_27858740();
+      buffer.vertex(d, d5, d3).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(d, d6, d3).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(d2, d5, d3).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(d2, d6, d3).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(d2, d5, d4).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(d2, d6, d4).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(d, d5, d4).color(color[0], color[1], color[2], color[3]).nextVertex();
+      buffer.vertex(d, d6, d4).color(color[0], color[1], color[2], color[3]).nextVertex();
       if (flag) {
          IRenderer.endLines((Boolean)settings.renderGoalIgnoreDepth.value);
       }

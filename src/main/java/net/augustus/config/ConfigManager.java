@@ -9,7 +9,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class ConfigManager {
-   public static final ArrayList<JsonConfigFile> CONFIG_FILES = new ArrayList();
+   public static final ArrayList CONFIG_FILES = new ArrayList();
    private final Object ioLock = new Object();
    private volatile boolean shuttingDown = false;
    private final ExecutorService saveExecutor = Executors.newSingleThreadExecutor(r -> {
@@ -30,7 +30,7 @@ public class ConfigManager {
    }
 
    public void loadAll() {
-      CONFIG_FILES.forEach(jsonConfigFile -> {
+      ((java.util.List<JsonConfigFile>)(java.util.List)CONFIG_FILES).forEach(jsonConfigFile -> {
          if (jsonConfigFile.isAutoManaged()) {
             jsonConfigFile.load();
          }
@@ -52,7 +52,7 @@ public class ConfigManager {
       if (!this.shuttingDown) {
          Map<JsonConfigFile, JsonElement> snapshots = new LinkedHashMap<>();
 
-         for (JsonConfigFile jsonConfigFile : CONFIG_FILES) {
+         for (JsonConfigFile jsonConfigFile : (Iterable<JsonConfigFile>)(Iterable)CONFIG_FILES) {
             if (jsonConfigFile.isAutoManaged()) {
                jsonConfigFile.captureSnapshot();
                JsonElement snapshot = jsonConfigFile.getCachedJson();
@@ -69,8 +69,8 @@ public class ConfigManager {
                      for (Entry<JsonConfigFile, JsonElement> entry : snapshots.entrySet()) {
                         try {
                            entry.getKey().writeSnapshot(entry.getValue());
-                        } catch (Throwable e) {
-                           e.printStackTrace();
+                        } catch (Throwable t) {
+                           t.printStackTrace();
                         }
                      }
                   }

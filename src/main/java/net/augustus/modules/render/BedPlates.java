@@ -1,7 +1,6 @@
 package net.augustus.modules.render;
 
 import com.google.common.collect.Maps;
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.awt.Color;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -31,20 +30,21 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_14999373;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_75957563;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_97313606;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_75957563.C_68309369;
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.BedBlock.Part;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.platform.Lighting;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.network.PacketUtils;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 
 public class BedPlates extends Module implements RenderListener, RenderBlockListener, TickListener, LoadWorldListener, ChunkUnloadListener, BlockChangeListener {
    private final DoubleValue displayDistance = new DoubleValue(this, "DisplayDistance", 40.0, 5.0, 100.0, 0);
@@ -53,11 +53,11 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
    private final BooleanValue showDistance = new BooleanValue(this, "ShowDistance", true);
    private final ColorSetting backgroundColor = new ColorSetting(this, "Background", new Color(0, 0, 0, 140));
    private final BlurShadowSettings blurShadowSettings = new BlurShadowSettings(this);
-   private static final Map<C_32594356, Object> TRACKED_BED_POSITIONS = Maps.newConcurrentMap();
-   private static final Map<Long, HashSet<C_32594356>> BEDS_BY_CHUNK = Maps.newConcurrentMap();
+   private static final Map TRACKED_BED_POSITIONS = Maps.newConcurrentMap();
+   private static final Map BEDS_BY_CHUNK = Maps.newConcurrentMap();
    private static final long SCAN_INTERVAL_MS = 500L;
    private long lastScanTimeMs = 0L;
-   private final Map<C_32594356, Object> cachedBedDefenses = new LinkedHashMap();
+   private final Map cachedBedDefenses = new LinkedHashMap();
    private final Map projectedBedCoords = new LinkedHashMap();
 
    public BedPlates() {
@@ -67,7 +67,7 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
    @Override
    public void onEnable() {
       this.clearTrackedBeds();
-      mc.f_48619021.m_12518137();
+      mc.worldRenderer.reload();
    }
 
    @Override
@@ -92,35 +92,33 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
 
    @Override
    public void onRenderBlock(EventRenderBlock event) {
-      C_15815210 blockState = event.getBlockState();
-      if (blockState != null && blockState.m_41958956() == C_53524147.f_43394770 && blockState.m_55588988(C_75957563.f_65057992) == C_68309369.f_03685706) {
-         C_32594356 immutableBlockPos = event.getImmutableBlockPos();
+      BlockState blockState = event.getBlockState();
+      if (blockState != null && blockState.getBlock() == Blocks.BED && blockState.get(BedBlock.PART) == Part.FOOT) {
+         BlockPos immutableBlockPos = event.getImmutableBlockPos();
          if (immutableBlockPos != null && !TRACKED_BED_POSITIONS.containsKey(immutableBlockPos)) {
-            PacketUtilsStatics.runOnMainThreadImmediate(() -> this.trackBedPosition(immutableBlockPos));
+            PacketUtils.runOnMainThreadImmediate(() -> this.trackBedPosition(immutableBlockPos));
          }
       }
    }
 
    @Override
    public void onBlockChange(EventBlockChange event) {
-      C_32594356 blockPos = event.getBlockPos();
-      C_15815210 blockState = event.getBlockState();
+      BlockPos blockPos = event.getBlockPos();
+      BlockState blockState = event.getBlockState();
       if (TRACKED_BED_POSITIONS.containsKey(blockPos)) {
-         if (blockState == null || blockState.m_41958956() != C_53524147.f_43394770 || blockState.m_55588988(C_75957563.f_65057992) != C_68309369.f_03685706) {
-            PacketUtilsStatics.runOnMainThreadImmediate(() -> this.untrackBedPosition(blockPos));
+         if (blockState == null || blockState.getBlock() != Blocks.BED || blockState.get(BedBlock.PART) != Part.FOOT) {
+            PacketUtils.runOnMainThreadImmediate(() -> this.untrackBedPosition(blockPos));
          }
-      } else if (blockState != null
-         && blockState.m_41958956() == C_53524147.f_43394770
-         && blockState.m_55588988(C_75957563.f_65057992) == C_68309369.f_03685706) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.trackBedPosition(blockPos));
+      } else if (blockState != null && blockState.getBlock() == Blocks.BED && blockState.get(BedBlock.PART) == Part.FOOT) {
+         PacketUtils.runOnMainThreadImmediate(() -> this.trackBedPosition(blockPos));
       }
    }
 
    @Override
    public void onChunkUnload(long chunkKey) {
-      HashSet<C_32594356> set = (HashSet)BEDS_BY_CHUNK.get(chunkKey);
+      HashSet set = (HashSet)BEDS_BY_CHUNK.get(chunkKey);
       if (set != null) {
-         for (C_32594356 pos : set) {
+         for (BlockPos pos : (Iterable<BlockPos>)(Iterable)set) {
             TRACKED_BED_POSITIONS.remove(pos);
             this.cachedBedDefenses.remove(pos);
          }
@@ -129,16 +127,16 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
       }
    }
 
-   private void trackBedPosition(C_32594356 pos) {
+   private void trackBedPosition(BlockPos pos) {
       TRACKED_BED_POSITIONS.put(pos, Boolean.TRUE);
-      long l = C_97313606.m_72770831(pos.m_32364273() >> 4, pos.m_23514936() >> 4);
-      BEDS_BY_CHUNK.computeIfAbsent(l, obj -> new HashSet<>()).add(pos);
+      long l = ChunkPos.toLong(pos.getX() >> 4, pos.getZ() >> 4);
+      ((java.util.Collection)BEDS_BY_CHUNK.computeIfAbsent(l, obj -> new HashSet<>())).add(pos);
    }
 
-   private void untrackBedPosition(C_32594356 pos) {
+   private void untrackBedPosition(BlockPos pos) {
       TRACKED_BED_POSITIONS.remove(pos);
       this.cachedBedDefenses.remove(pos);
-      long l = C_97313606.m_72770831(pos.m_32364273() >> 4, pos.m_23514936() >> 4);
+      long l = ChunkPos.toLong(pos.getX() >> 4, pos.getZ() >> 4);
       HashSet set = (HashSet)BEDS_BY_CHUNK.get(l);
       if (set != null) {
          set.remove(pos);
@@ -150,7 +148,7 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
 
    @Override
    public void onTick() {
-      if (mc.f_28396371 != null && mc.f_26407825 != null) {
+      if (mc.player != null && mc.world != null) {
          long currentTimeMs = System.currentTimeMillis();
          if (currentTimeMs - this.lastScanTimeMs >= 500L) {
             this.lastScanTimeMs = currentTimeMs;
@@ -158,8 +156,8 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
             int value2 = (int)this.scanRadius.getValue();
             LinkedHashMap map = new LinkedHashMap();
 
-            for (C_32594356 pos : TRACKED_BED_POSITIONS.keySet()) {
-               if (!(mc.f_28396371.m_65039111(pos.m_32364273() + 0.5, pos.m_62825721() + 0.5, pos.m_23514936() + 0.5) > value)) {
+            for (BlockPos pos : (Iterable<BlockPos>)(Iterable)TRACKED_BED_POSITIONS.keySet()) {
+               if (!(mc.player.distanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > value)) {
                   map.put(pos, this.scanBedDefenseLayers(pos, value2));
                }
             }
@@ -172,17 +170,22 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
 
    @Override
    public void onRender3D(float partialTicks) {
-      if (mc.f_28396371 != null && mc.f_26407825 != null && !this.cachedBedDefenses.isEmpty()) {
-         C_43718703 sr = new C_43718703(mc);
+      if (mc.player != null && mc.world != null && !this.cachedBedDefenses.isEmpty()) {
+         Window sr = new Window(mc);
          LinkedHashMap map = new LinkedHashMap();
 
-         for (C_32594356 pos : this.cachedBedDefenses.keySet()) {
-            double d = pos.m_32364273() + 0.5;
-            double d2 = pos.m_62825721() + 1.4;
-            double d3 = pos.m_23514936() + 0.5;
+         for (BlockPos pos : (Iterable<BlockPos>)(Iterable)this.cachedBedDefenses.keySet()) {
+            double d = pos.getX() + 0.5;
+            double d2 = pos.getY() + 1.4;
+            double d3 = pos.getZ() + 0.5;
             map.put(
                pos,
-               ProjectionUtil.project3DTo2D(d - mc.m_64046137().getRenderPosX(), d2 - mc.m_64046137().getRenderPosY(), d3 - mc.m_64046137().getRenderPosZ(), sr)
+               ProjectionUtil.project3DTo2D(
+                  d - mc.getEntityRenderDispatcher().getRenderPosX(),
+                  d2 - mc.getEntityRenderDispatcher().getRenderPosY(),
+                  d3 - mc.getEntityRenderDispatcher().getRenderPosZ(),
+                  sr
+               )
             );
          }
 
@@ -192,22 +195,22 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      if (mc.f_28396371 != null && mc.f_26407825 != null && !this.cachedBedDefenses.isEmpty() && !this.projectedBedCoords.isEmpty()) {
-         for (Entry entry : this.cachedBedDefenses.entrySet()) {
-            C_32594356 key = (C_32594356)entry.getKey();
+   public void onRender2DPost(float partialTicks, Window sr) {
+      if (mc.player != null && mc.world != null && !this.cachedBedDefenses.isEmpty() && !this.projectedBedCoords.isEmpty()) {
+         for (Entry entry : (Iterable<Entry>)(Iterable)this.cachedBedDefenses.entrySet()) {
+            BlockPos key = (BlockPos)entry.getKey();
             BedDefenseLayers value = (BedDefenseLayers)entry.getValue();
-            C_94584382 vec = (C_94584382)this.projectedBedCoords.get(key);
-            if (vec != null && !(vec.f_88390642 < 0.0) && !(vec.f_88390642 > 1.0)) {
-               double xCoord = vec.f_96140729;
-               double yCoord = vec.f_95060918;
-               C_37925375.m_55305366();
+            Vec3d vec = (Vec3d)this.projectedBedCoords.get(key);
+            if (vec != null && !(vec.z < 0.0) && !(vec.z > 1.0)) {
+               double xCoord = vec.x;
+               double yCoord = vec.y;
+               GlStateManager.pushMatrix();
                double value2 = this.scale.getValue();
-               C_37925375.m_89474766(xCoord, yCoord, 0.0);
-               C_37925375.m_55521633(value2, value2, 1.0);
-               C_37925375.m_89474766(-xCoord, -yCoord, 0.0);
+               GlStateManager.translated(xCoord, yCoord, 0.0);
+               GlStateManager.scaled(value2, value2, 1.0);
+               GlStateManager.translated(-xCoord, -yCoord, 0.0);
                this.renderBedPlate(xCoord, yCoord, value, key);
-               C_37925375.m_23590488();
+               GlStateManager.popMatrix();
             }
          }
 
@@ -215,31 +218,31 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
       }
    }
 
-   private void renderBedPlate(double d, double d2, BedDefenseLayers bedDefenseLayers, C_32594356 pos) {
+   private void renderBedPlate(double d, double d2, BedDefenseLayers bedDefenseLayers, BlockPos pos) {
       byte b = 4;
       byte b2 = 16;
       byte b3 = 2;
-      int fontheight = mc.f_21497584.f_30706543;
+      int fontheight = mc.textRenderer.fontHeight;
       String str = null;
       int n = 0;
       if (this.showDistance.getValue()) {
-         double distance = mc.f_28396371.m_65039111(pos.m_32364273() + 0.5, pos.m_62825721() + 0.5, pos.m_23514936() + 0.5);
+         double distance = mc.player.distanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
          str = "§7" + String.format("%.1f", distance) + "m";
-         n = mc.f_21497584.m_09235706(str);
+         n = mc.textRenderer.getWidth(str);
       }
 
       if (bedDefenseLayers.blocks.isEmpty()) {
          String str2 = "§cUnprotected";
-         double stringWidth = mc.f_21497584.m_09235706(str2);
-         double d3 = Math.max(stringWidth, (double)n) + b * 2;
+         double stringWidth = mc.textRenderer.getWidth(str2);
+         double d3 = Math.max(stringWidth, n) + b * 2;
          double d4 = fontheight + (str != null ? fontheight + 2 : 0) + b * 2;
          double d5 = d - d3 / 2.0;
          double d6 = d2 - d4 - 2.0;
          BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderUnprotectedBackground(d5, d6, d3, d4, shaderRenderPass));
-         mc.f_21497584.m_27673420(str2, (float)(d - stringWidth / 2.0), (float)(d6 + b), -1);
+         mc.textRenderer.drawWithShadow(str2, (float)(d - stringWidth / 2.0), (float)(d6 + b), -1);
          if (str != null) {
-            mc.f_21497584.m_27673420(str, (float)(d - n / 2.0F), (float)(d6 + b + fontheight + 2.0), -1);
+            mc.textRenderer.drawWithShadow(str, (float)(d - n / 2.0F), (float)(d6 + b + fontheight + 2.0), -1);
          }
       } else {
          int size = bedDefenseLayers.blocks.size();
@@ -252,70 +255,70 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
          BlurShadowManager.submitRenderTask(false, shaderRenderPass2 -> this.renderProtectedBackground(d9, d10, d7, d8, shaderRenderPass2));
          double d11 = d10 + b;
          if (str != null) {
-            mc.f_21497584.m_27673420(str, (float)(d - n / 2.0F), (float)d11, -1);
+            mc.textRenderer.drawWithShadow(str, (float)(d - n / 2.0F), (float)d11, -1);
             d11 += fontheight + 3;
          }
 
          int n3 = (int)d - n2 / 2;
-         C_14999373.m_28358909();
+         Lighting.turnOnGui();
 
          for (int i = 0; i < size; i++) {
-            C_81592558 block = (C_81592558)bedDefenseLayers.blocks.get(i);
+            Block block = (Block)bedDefenseLayers.blocks.get(i);
             int n4 = n3 + i * (b2 + b3);
-            if (C_98888256.m_11873116(block) != null) {
-               RenderUtil.renderItemIntoGuiElevated(new C_88708284(block), n4, (int)d11, false);
+            if (Item.byBlock(block) != null) {
+               RenderUtil.renderItemIntoGuiElevated(new ItemStack(block), n4, (int)d11, false);
             }
          }
 
-         C_14999373.m_94129982();
+         Lighting.turnOff();
       }
    }
 
-   private BedDefenseLayers scanBedDefenseLayers(C_32594356 pos, int n) {
-      C_15815210 blockState = mc.f_26407825.m_77852500(pos);
-      if (blockState.m_41958956() != C_53524147.f_43394770) {
+   private BedDefenseLayers scanBedDefenseLayers(BlockPos pos, int n) {
+      BlockState blockState = mc.world.getBlockState(pos);
+      if (blockState.getBlock() != Blocks.BED) {
          return new BedDefenseLayers(null);
-      } else {
-         C_32594356 pos2 = pos.m_39481470((C_28786548)blockState.m_55588988(C_75957563.f_68133861));
-         int y = pos.m_62825721();
-         HashSet set = new HashSet();
-         set.add(pos);
-         set.add(pos2);
-         Set<C_32594356> set2 = new HashSet<>();
-         set2.add(pos);
-         set2.add(pos2);
-         LinkedHashSet set3 = new LinkedHashSet();
+      }
 
-         for (int i = 1; i <= n; i++) {
-            LinkedHashSet set4 = new LinkedHashSet();
+      BlockPos pos2 = pos.offset((Direction)blockState.get(BedBlock.FACING));
+      int y = pos.getY();
+      HashSet set = new HashSet();
+      set.add(pos);
+      set.add(pos2);
+      Set<BlockPos> set2 = new HashSet<>();
+      set2.add(pos);
+      set2.add(pos2);
+      LinkedHashSet set3 = new LinkedHashSet();
 
-            for (C_32594356 pos3 : set2) {
-               for (C_28786548 facing : C_28786548.values()) {
-                  if (facing != C_28786548.f_49145803 || pos3.m_62825721() > y) {
-                     C_32594356 pos4 = pos3.m_39481470(facing);
-                     if (set.add(pos4) && pos4.m_62825721() >= y) {
-                        C_81592558 block = mc.f_26407825.m_77852500(pos4).m_41958956();
-                        if (block != C_53524147.f_43394770 && block != C_53524147.f_11276734) {
-                           set3.add(block);
-                           set4.add(pos4);
-                        }
+      for (int i = 1; i <= n; i++) {
+         LinkedHashSet set4 = new LinkedHashSet();
+
+         for (BlockPos pos3 : set2) {
+            for (Direction facing : Direction.values()) {
+               if (facing != Direction.DOWN || pos3.getY() > y) {
+                  BlockPos pos4 = pos3.offset(facing);
+                  if (set.add(pos4) && pos4.getY() >= y) {
+                     Block block = mc.world.getBlockState(pos4).getBlock();
+                     if (block != Blocks.BED && block != Blocks.AIR) {
+                        set3.add(block);
+                        set4.add(pos4);
                      }
                   }
                }
             }
-
-            set2 = set4;
-            if (set4.isEmpty()) {
-               break;
-            }
          }
 
-         java.util.ArrayList list = new java.util.ArrayList(set3);
-         list.sort(Comparator.comparingDouble(obj -> getBlockSortKey((C_81592558)obj)));
-         BedDefenseLayers bedDefenseLayers = new BedDefenseLayers(null);
-         bedDefenseLayers.blocks = list;
-         return bedDefenseLayers;
+         set2 = set4;
+         if (set4.isEmpty()) {
+            break;
+         }
       }
+
+      java.util.ArrayList list = new java.util.ArrayList(set3);
+      list.sort(Comparator.comparingDouble(obj -> getBlockSortKey((Block)obj)));
+      BedDefenseLayers bedDefenseLayers = new BedDefenseLayers(null);
+      bedDefenseLayers.blocks = list;
+      return bedDefenseLayers;
    }
 
    private void clearTrackedBeds() {
@@ -326,28 +329,46 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
       this.lastScanTimeMs = 0L;
    }
 
-   private static float getBlockDefenseStrength(C_81592558 block) {
-      if (block == C_53524147.f_17954586) {
+   private static float getBlockDefenseStrength(Block block) {
+      if (block == Blocks.OBSIDIAN) {
          return 50.0F;
-      } else if (block == C_53524147.f_97447241) {
+      }
+
+      if (block == Blocks.END_STONE) {
          return 3.0F;
-      } else if (block == C_53524147.f_20528538) {
+      }
+
+      if (block == Blocks.IRON_BLOCK) {
          return 5.0F;
-      } else if (block == C_53524147.f_17806193) {
+      }
+
+      if (block == Blocks.DIAMOND_BLOCK) {
          return 5.0F;
-      } else if (block == C_53524147.f_28383203) {
+      }
+
+      if (block == Blocks.EMERALD_BLOCK) {
          return 5.0F;
-      } else if (block == C_53524147.f_61414588 || block == C_53524147.f_23521663) {
+      }
+
+      if (block == Blocks.STAINED_HARDENED_CLAY || block == Blocks.HARDENED_CLAY) {
          return 1.25F;
-      } else if (block == C_53524147.f_57569845 || block == C_53524147.f_55862445) {
+      }
+
+      if (block == Blocks.COBBLESTONE || block == Blocks.STONE) {
          return 2.0F;
-      } else if (block == C_53524147.f_63873065) {
+      }
+
+      if (block == Blocks.PLANKS) {
          return 2.0F;
-      } else if (block == C_53524147.f_06064716) {
+      }
+
+      if (block == Blocks.WOOL) {
          return 0.8F;
-      } else if (block != C_53524147.f_75048302 && block != C_53524147.f_21511884) {
+      }
+
+      if (block != Blocks.GLASS && block != Blocks.STAINED_GLASS) {
          try {
-            return block.m_01230849(null, null);
+            return block.getMiningTime(null, null);
          } catch (Exception e) {
             return 1.0F;
          }
@@ -356,7 +377,7 @@ public class BedPlates extends Module implements RenderListener, RenderBlockList
       }
    }
 
-   private static double getBlockSortKey(C_81592558 block) {
+   private static double getBlockSortKey(Block block) {
       return -getBlockDefenseStrength(block);
    }
 

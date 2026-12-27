@@ -4,8 +4,8 @@ import baritone.api.schematic.ISchematic;
 import java.io.File;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_93816630;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3i;
 
 public interface IBuilderProcess extends IBaritoneProcess {
    String f = "schematics";
@@ -16,16 +16,16 @@ public interface IBuilderProcess extends IBaritoneProcess {
 
    void pause();
 
-   boolean build(String str, File file, C_93816630 value);
+   boolean build(String var1, File var2, Vec3i var3);
 
    void resume();
 
    @Deprecated
-   default boolean build(String str, C_32594356 pos) {
-      return this.build(str, new File(new File(Minecraft.m_20213497().f_25803373, "schematics"), str), pos);
+   default boolean build(String str, BlockPos pos) {
+      return this.build(str, new File(new File(Minecraft.getInstance().gameDir, "schematics"), str), pos);
    }
 
-   void clearArea(C_32594356 value, C_32594356 value2);
+   void clearArea(BlockPos var1, BlockPos var2);
 
-   void build2(String str, ISchematic schematic, C_93816630 value);
+   void build2(String var1, ISchematic var2, Vec3i var3);
 }

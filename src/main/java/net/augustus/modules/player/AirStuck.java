@@ -20,10 +20,10 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.TickCounter;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_20099658.C_04602016;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Angles;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 
 public class AirStuck
    extends Module
@@ -75,7 +75,7 @@ public class AirStuck
    @Override
    public void onDisable() {
       if (this.mode.getSelectedValue().equals("Dead") && !this.shouldMarkDead) {
-         mc.f_28396371.f_42219270 = false;
+         mc.player.removed = false;
       }
    }
 
@@ -123,14 +123,14 @@ public class AirStuck
       this.setSuffix(this.mode.getSelectedValue());
       if (this.shouldFreeze()) {
          if (this.mode.getSelectedValue().equals("Dead") && this.shouldMarkDead) {
-            mc.f_28396371.f_42219270 = true;
+            mc.player.removed = true;
             this.shouldMarkDead = false;
          }
 
          if (this.motionstopLegacy.getValue()) {
-            mc.f_28396371.f_35148123 = 0.0;
-            mc.f_28396371.f_24826402 = 0.0;
-            mc.f_28396371.f_21201587 = 0.0;
+            mc.player.velocityY = 0.0;
+            mc.player.velocityX = 0.0;
+            mc.player.velocityZ = 0.0;
          } else {
             event.cancel();
          }
@@ -161,15 +161,14 @@ public class AirStuck
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_20099658 && this.shouldFreeze()) {
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerMoveC2SPacket && this.shouldFreeze()) {
+         switch (this.mode.getSelectedValue()) {
             case "NoRotate":
                event.cancel();
                break;
             case "CanRotate":
-               if (!(packet instanceof C_04602016)) {
+               if (!(packet instanceof Angles)) {
                   event.cancel();
                }
          }
@@ -178,18 +177,18 @@ public class AirStuck
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (mc.f_28396371 == null) {
+      Packet packet = event.getPacket();
+      if (mc.player == null) {
          this.setToggled(false);
       }
 
-      if (this.mode.getSelectedValue().equals("Intave") && packet instanceof C_24866764) {
+      if (this.mode.getSelectedValue().equals("Intave") && packet instanceof PlayerMoveS2CPacket) {
          event.cancel();
       }
    }
 
    private boolean shouldFreeze() {
-      boolean flag = mc.f_28396371 != null && (!mc.f_28396371.f_47825615 || !this.onlyInAir.getValue());
+      boolean flag = mc.player != null && (!mc.player.onGround || !this.onlyInAir.getValue());
       if (flag && this.intervals.getValue()) {
          TickCounter tickCounter2 = this.tickCounter;
          if (tickCounter2.hasReached(this.interval.getLastIntValue())) {

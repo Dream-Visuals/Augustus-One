@@ -1,12 +1,12 @@
 package net.augustus.utils.rotation;
 
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class EntityBoundsUtil {
-   public static C_82690114 getEntityBoundingBox(C_42232651 entity, boolean flag) {
+   public static Box getEntityBoundingBox(Entity entity, boolean flag) {
       return getEntityBoundingBoxAt(entity, entity.getInterpolatedPos(1.0F), flag);
    }
 
@@ -26,15 +26,13 @@ public class EntityBoundsUtil {
       return shortestAngleDistance;
    }
 
-   public static C_82690114 createBoundingBox(C_94584382 vec, float f, float f2, float f3) {
+   public static Box createBoundingBox(Vec3d vec, float f, float f2, float f3) {
       if (vec == null) {
          return null;
-      } else {
-         f2 /= 2.0F;
-         return new C_82690114(
-            vec.f_96140729 - f2 - f, vec.f_95060918 - f, vec.f_88390642 - f2 - f, vec.f_96140729 + f2 + f, vec.f_95060918 + f3 + f, vec.f_88390642 + f2 + f
-         );
       }
+
+      f2 /= 2.0F;
+      return new Box(vec.x - f2 - f, vec.y - f, vec.z - f2 - f, vec.x + f2 + f, vec.y + f3 + f, vec.z + f2 + f);
    }
 
    public static double wrapAngle180(double d) {
@@ -50,16 +48,16 @@ public class EntityBoundsUtil {
       return d;
    }
 
-   public static C_82690114 getEntityBoundingBoxAt(C_42232651 entity, C_94584382 vec, boolean flag) {
-      float f = flag ? entity.m_27118460() : 0.0F;
-      float height = entity.f_80245663;
-      return createBoundingBox(vec, f, entity.f_89295741, height);
+   public static Box getEntityBoundingBoxAt(Entity entity, Vec3d vec, boolean flag) {
+      float f = flag ? entity.getPickRadius() : 0.0F;
+      float height = entity.height;
+      return createBoundingBox(vec, f, entity.width, height);
    }
 
    public static double getShortestSignedAngleDelta(double d, double d2) {
       double shortestAngularDistance = HitboxAngleUtil.getShortestAngularDistance(d, d2);
-      double d4 = C_45510667.m_26112402(d + shortestAngularDistance);
-      double d5 = C_45510667.m_26112402(d - shortestAngularDistance);
+      double d4 = MathHelper.wrapDegrees(d + shortestAngularDistance);
+      double d5 = MathHelper.wrapDegrees(d - shortestAngularDistance);
       if (HitboxAngleUtil.getShortestAngularDistance(d4, d2) > HitboxAngleUtil.getShortestAngularDistance(d5, d2)) {
          shortestAngularDistance = -shortestAngularDistance;
       }
@@ -67,7 +65,7 @@ public class EntityBoundsUtil {
       return shortestAngularDistance;
    }
 
-   public static C_82690114 createPlayerBoundingBox(C_94584382 vec, boolean flag) {
+   public static Box createPlayerBoundingBox(Vec3d vec, boolean flag) {
       float f = flag ? 0.1F : 0.0F;
       float f2 = 1.8F;
       return createBoundingBox(vec, f, 0.6F, f2);

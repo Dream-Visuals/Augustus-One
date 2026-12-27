@@ -8,8 +8,8 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.RangeSetting;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
 public class PacketEditCriticalsMode extends PacketCriticalsModeBase implements PacketListener {
    private final BooleanValue setOnGroundToFalse = (BooleanValue)new BooleanValue(this.parentModule, "SetOnGroundToFalse", false, this.modeSetting)
@@ -37,14 +37,14 @@ public class PacketEditCriticalsMode extends PacketCriticalsModeBase implements 
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_20099658 && this.shouldCrit()) {
-         C_20099658 packet2 = (C_20099658)packet;
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerMoveC2SPacket && this.shouldCrit()) {
+         PlayerMoveC2SPacket packet2 = (PlayerMoveC2SPacket)packet;
          if (this.setOnGroundToFalse.getValue()) {
             packet2.setOnGround(false);
          }
 
-         packet2.setPositionY(packet2.m_73525502() + DefaultRandomGenerator.instance.nextDouble(this.yadd.getMinValue(), this.yadd.getMaxValue()));
+         packet2.setPositionY(packet2.getMinY() + DefaultRandomGenerator.instance.nextDouble(this.yadd.getMinValue(), this.yadd.getMaxValue()));
       }
    }
 }

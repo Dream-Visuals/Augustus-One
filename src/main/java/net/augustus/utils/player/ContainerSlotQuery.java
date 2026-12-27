@@ -10,10 +10,10 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.augustus.utils.InventorySlotEntry;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_46053237;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
 public class ContainerSlotQuery {
    private int endSlot;
@@ -22,8 +22,8 @@ public class ContainerSlotQuery {
    private int startSlot;
    private Predicate<InventorySlotEntry> slotPredicate;
    private static final Predicate<InventorySlotEntry> NON_EMPTY_STACK = inventorySlotEntry2 -> inventorySlotEntry2.stack != null
-      && inventorySlotEntry2.stack.f_60602012 > 0;
-   private final C_46053237 container;
+      && inventorySlotEntry2.stack.size > 0;
+   private final InventoryMenu container;
 
    public boolean hasAnyNonEmpty() {
       return this.streamEntries().anyMatch(NON_EMPTY_STACK);
@@ -38,12 +38,12 @@ public class ContainerSlotQuery {
       return this.streamEntries().noneMatch(inventorySlotEntry -> biPredicate.test(inventorySlotEntry.stack, inventorySlotEntry.slotIndex));
    }
 
-   public boolean hasNoneOfItem(C_98888256 item) {
-      return this.streamEntries().noneMatch(inventorySlotEntry -> inventorySlotEntry.stack != null && inventorySlotEntry.stack.m_23235460().equals(item));
+   public boolean hasNoneOfItem(Item item) {
+      return this.streamEntries().noneMatch(inventorySlotEntry -> inventorySlotEntry.stack != null && inventorySlotEntry.stack.getItem().equals(item));
    }
 
-   public boolean allMatchItem(C_98888256 item) {
-      return this.streamEntries().allMatch(inventorySlotEntry -> inventorySlotEntry.stack != null && inventorySlotEntry.stack.m_23235460().equals(item));
+   public boolean allMatchItem(Item item) {
+      return this.streamEntries().allMatch(inventorySlotEntry -> inventorySlotEntry.stack != null && inventorySlotEntry.stack.getItem().equals(item));
    }
 
    public ContainerSlotQuery fromSlot(int n) {
@@ -58,15 +58,14 @@ public class ContainerSlotQuery {
    }
 
    public boolean noneMatchItem(Predicate predicate) {
-      return this.streamEntries()
-         .noneMatch(inventorySlotEntry -> predicate.test(inventorySlotEntry.stack != null ? inventorySlotEntry.stack.m_23235460() : null));
+      return this.streamEntries().noneMatch(inventorySlotEntry -> predicate.test(inventorySlotEntry.stack != null ? inventorySlotEntry.stack.getItem() : null));
    }
 
    public boolean anyMatchStackAndSlot(BiPredicate biPredicate) {
       return this.streamEntries().anyMatch(inventorySlotEntry -> biPredicate.test(inventorySlotEntry.stack, inventorySlotEntry.slotIndex));
    }
 
-   private Stream<C_88708284> streamStacks() {
+   private Stream streamStacks() {
       return this.streamEntries().map(inventorySlotEntry -> inventorySlotEntry.stack);
    }
 
@@ -79,14 +78,13 @@ public class ContainerSlotQuery {
    }
 
    public boolean allMatchItemPredicate(Predicate predicate) {
-      return this.streamEntries()
-         .allMatch(inventorySlotEntry -> predicate.test(inventorySlotEntry.stack != null ? inventorySlotEntry.stack.m_23235460() : null));
+      return this.streamEntries().allMatch(inventorySlotEntry -> predicate.test(inventorySlotEntry.stack != null ? inventorySlotEntry.stack.getItem() : null));
    }
 
    public ContainerSlotQuery filterItem(Predicate predicate) {
       Objects.requireNonNull(predicate, "filter");
       this.slotPredicate = this.slotPredicate
-         .and(inventorySlotEntry -> predicate.test(inventorySlotEntry.stack != null ? inventorySlotEntry.stack.m_23235460() : null));
+         .and(inventorySlotEntry -> predicate.test(inventorySlotEntry.stack != null ? inventorySlotEntry.stack.getItem() : null));
       return this;
    }
 
@@ -98,8 +96,8 @@ public class ContainerSlotQuery {
       return this.streamStacks().findFirst();
    }
 
-   public boolean hasAnyOfItem(C_98888256 item) {
-      return this.streamEntries().anyMatch(inventorySlotEntry -> inventorySlotEntry.stack != null && inventorySlotEntry.stack.m_23235460().equals(item));
+   public boolean hasAnyOfItem(Item item) {
+      return this.streamEntries().anyMatch(inventorySlotEntry -> inventorySlotEntry.stack != null && inventorySlotEntry.stack.getItem().equals(item));
    }
 
    public ContainerSlotQuery emptyOnly() {
@@ -109,8 +107,8 @@ public class ContainerSlotQuery {
 
    private Stream<InventorySlotEntry> streamEntries() {
       return IntStream.range(this.startSlot, this.endSlot).mapToObj(n -> {
-         C_12356698 slot = this.container.m_89372629(n);
-         C_88708284 stack = slot.m_96527510();
+         InventorySlot slot = this.container.getSlot(n);
+         ItemStack stack = slot.getItem();
          return new InventorySlotEntry(n, slot, stack, null);
       }).filter(this.slotPredicate);
    }
@@ -119,12 +117,12 @@ public class ContainerSlotQuery {
       return this.streamEntries().allMatch(NON_EMPTY_STACK);
    }
 
-   public List<C_88708284> toStackList() {
-      return this.streamStacks().collect(Collectors.toList());
+   public List toStackList() {
+      return (List)this.streamStacks().collect(Collectors.toList());
    }
 
    public ContainerSlotQuery toSlot(int n) {
-      this.endSlot = Math.min(n, this.container.f_84566804.size());
+      this.endSlot = Math.min(n, this.container.slots.size());
       return this;
    }
 
@@ -141,22 +139,22 @@ public class ContainerSlotQuery {
       return this.streamEntries().count();
    }
 
-   public static ContainerSlotQuery of(C_46053237 container2) {
+   public static ContainerSlotQuery of(InventoryMenu container2) {
       return new ContainerSlotQuery(container2);
    }
 
-   public List<C_12356698> toSlotList() {
-      return this.streamSlots().collect(Collectors.toList());
+   public List toSlotList() {
+      return (List)this.streamSlots().collect(Collectors.toList());
    }
 
-   private ContainerSlotQuery(C_46053237 container2) {
+   private ContainerSlotQuery(InventoryMenu container2) {
       this.container = Objects.requireNonNull(container2, "container");
       this.startSlot = 0;
-      this.endSlot = container2.f_84566804.size();
+      this.endSlot = container2.slots.size();
       this.slotPredicate = inventorySlotEntry -> true;
    }
 
-   private Stream<C_12356698> streamSlots() {
+   private Stream streamSlots() {
       return this.streamEntries().map(inventorySlotEntry -> inventorySlotEntry.slot);
    }
 
@@ -164,7 +162,7 @@ public class ContainerSlotQuery {
       return this.streamEntries().noneMatch(NON_EMPTY_STACK);
    }
 
-   public List<Integer> toSlotIndexList() {
+   public List toSlotIndexList() {
       return this.streamSlotIndices().boxed().collect(Collectors.toList());
    }
 
@@ -177,17 +175,16 @@ public class ContainerSlotQuery {
    }
 
    public boolean anyMatchItem(Predicate predicate) {
-      return this.streamEntries()
-         .anyMatch(inventorySlotEntry -> predicate.test(inventorySlotEntry.stack != null ? inventorySlotEntry.stack.m_23235460() : null));
+      return this.streamEntries().anyMatch(inventorySlotEntry -> predicate.test(inventorySlotEntry.stack != null ? inventorySlotEntry.stack.getItem() : null));
    }
 
    public boolean hasAnyEmptySlot() {
       return this.streamEntries().anyMatch(EMPTY_SLOT);
    }
 
-   public ContainerSlotQuery filterItemExact(C_98888256 item) {
+   public ContainerSlotQuery filterItemExact(Item item) {
       Objects.requireNonNull(item, "filter");
-      this.slotPredicate = this.slotPredicate.and(inventorySlotEntry -> inventorySlotEntry.stack != null && inventorySlotEntry.stack.m_23235460().equals(item));
+      this.slotPredicate = this.slotPredicate.and(inventorySlotEntry -> inventorySlotEntry.stack != null && inventorySlotEntry.stack.getItem().equals(item));
       return this;
    }
 }

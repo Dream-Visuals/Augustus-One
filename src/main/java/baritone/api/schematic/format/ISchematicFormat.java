@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 public interface ISchematicFormat {
-   boolean isFileType(File file);
+   boolean isFileType(File var1);
 
-   IStaticSchematic parse(InputStream inputStream) throws IOException;
+   IStaticSchematic parse(InputStream var1) throws IOException;
 }

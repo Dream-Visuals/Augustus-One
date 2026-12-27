@@ -27,7 +27,7 @@ public abstract class CosmeticsMenuEntry extends CosmeticsMenuElement {
    @Override
    public void keyTyped(char typedChar, int keyCode) {
       if (this.isExpanded()) {
-         for (CosmeticsMenuEntry cosmeticsMenuEntry : this.children) {
+         for (CosmeticsMenuEntry cosmeticsMenuEntry : (Iterable<CosmeticsMenuEntry>)(Iterable)this.children) {
             cosmeticsMenuEntry.keyTyped(typedChar, keyCode);
          }
       }
@@ -41,7 +41,7 @@ public abstract class CosmeticsMenuEntry extends CosmeticsMenuElement {
    @Override
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
       if (this.isExpanded()) {
-         for (CosmeticsMenuElement cosmeticsMenuElement : this.children) {
+         for (CosmeticsMenuElement cosmeticsMenuElement : (Iterable<CosmeticsMenuElement>)(Iterable)this.children) {
             cosmeticsMenuElement.mouseClicked(mouseX, mouseY, mouseButton);
          }
       }
@@ -63,7 +63,7 @@ public abstract class CosmeticsMenuEntry extends CosmeticsMenuElement {
 
    public void mouseReleased(int mouseX, int mouseY, int state) {
       if (this.isExpanded()) {
-         for (CosmeticsMenuEntry cosmeticsMenuEntry : this.children) {
+         for (CosmeticsMenuEntry cosmeticsMenuEntry : (Iterable<CosmeticsMenuEntry>)(Iterable)this.children) {
             cosmeticsMenuEntry.mouseReleased(mouseX, mouseY, state);
          }
       }

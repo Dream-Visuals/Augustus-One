@@ -11,7 +11,7 @@ import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 
 public class GlStateDiffDebugger {
-   private static final Map<Integer, String> GL_CONSTANT_NAMES = new HashMap();
+   private static final Map GL_CONSTANT_NAMES = new HashMap();
    private static final int[] TRACKED_INTEGERS = new int[]{
       2976,
       2900,
@@ -93,7 +93,7 @@ public class GlStateDiffDebugger {
    private static final int[] TRACKED_FLOATS = new int[]{2833, 2849, 2816, 2818, 3106, 2931, 2961, 2914, 2915, 2916, 3010};
 
    private static String resolveGlConstantName(int n) {
-      return n == 0 ? "NONE/ZERO" : GL_CONSTANT_NAMES.getOrDefault(n, "UNKNOWN_" + n);
+      return n == 0 ? "NONE/ZERO" : (String)GL_CONSTANT_NAMES.getOrDefault(n, "UNKNOWN_" + n);
    }
 
    private static void registerGlConstants(Class clazz) {
@@ -103,7 +103,7 @@ public class GlStateDiffDebugger {
                field.setAccessible(true);
                int n = field.getInt(null);
                GL_CONSTANT_NAMES.putIfAbsent(n, field.getName());
-            } catch (IllegalAccessException e) {
+            } catch (IllegalAccessException var6) {
             }
          }
       }
@@ -115,21 +115,21 @@ public class GlStateDiffDebugger {
       for (int cap : TRACKED_CAPABILITIES) {
          try {
             snapshot.capabilities.put(cap, GL11.glIsEnabled(cap));
-         } catch (Exception e) {
+         } catch (Exception var8) {
          }
       }
 
       for (int param : TRACKED_INTEGERS) {
          try {
             snapshot.integers.put(param, GL11.glGetInteger(param));
-         } catch (Exception e) {
+         } catch (Exception var7) {
          }
       }
 
       for (int param : TRACKED_FLOATS) {
          try {
             snapshot.floats.put(param, GL11.glGetFloat(param));
-         } catch (Exception e) {
+         } catch (Exception var6) {
          }
       }
 
@@ -148,7 +148,7 @@ public class GlStateDiffDebugger {
             continue;
          }
 
-         boolean orDefault = glStateDiffSnapshot.capabilities.getOrDefault(n, flag2);
+         boolean orDefault = (Boolean)glStateDiffSnapshot.capabilities.getOrDefault(n, flag2);
          if (flag2 != orDefault) {
             System.out.printf("DIFF: Cap %s | Alt: %b -> Neu: %b%n", resolveGlConstantName(n), orDefault, flag2);
             flag = true;
@@ -159,11 +159,11 @@ public class GlStateDiffDebugger {
          int n3;
          try {
             n3 = GL11.glGetInteger(n2);
-         } catch (Exception e) {
+         } catch (Exception e2) {
             continue;
          }
 
-         int orDefault2 = glStateDiffSnapshot.integers.getOrDefault(n2, n3);
+         int orDefault2 = (Integer)glStateDiffSnapshot.integers.getOrDefault(n2, n3);
          if (n3 != orDefault2) {
             String str = resolveGlConstantName(orDefault2);
             String str2 = resolveGlConstantName(n3);
@@ -176,11 +176,11 @@ public class GlStateDiffDebugger {
          float f;
          try {
             f = GL11.glGetFloat(n4);
-         } catch (Exception e) {
+         } catch (Exception e3) {
             continue;
          }
 
-         float orDefault3 = glStateDiffSnapshot.floats.getOrDefault(n4, f);
+         float orDefault3 = (Float)glStateDiffSnapshot.floats.getOrDefault(n4, f);
          if (Math.abs(f - orDefault3) > 1.0E-4F) {
             System.out.printf("DIFF: Float %s | Alt: %.4f -> Neu: %.4f%n", resolveGlConstantName(n4), orDefault3, f);
             flag = true;

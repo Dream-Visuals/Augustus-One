@@ -29,11 +29,11 @@ public class CatmullRomRotationSmoother {
       return (f + 360.0F) % 360.0F;
    }
 
-   public Rotation smoothRotation(List<Rotation> list, List<Rotation> list2, Rotation rotation) {
+   public Rotation smoothRotation(List list, List list2, Rotation rotation) {
       Rotation rotation2 = list.size() > 0 ? (Rotation)list.get(list.size() - 1) : new Rotation();
       if (list.size() >= 4 && list2.size() >= 4) {
-         Rotation[] rotations = list.subList(Math.max(0, list.size() - 4), list.size()).toArray(new Rotation[0]);
-         Rotation[] rotations2 = list2.subList(Math.max(0, list2.size() - 4), list2.size()).toArray(new Rotation[0]);
+         Rotation[] rotations = (Rotation[])list.subList(Math.max(0, list.size() - 4), list.size()).toArray(new Rotation[0]);
+         Rotation[] rotations2 = (Rotation[])list2.subList(Math.max(0, list2.size() - 4), list2.size()).toArray(new Rotation[0]);
          return this.blendWithTarget(this.evaluateCatmullRom(rotations, 0.5F), this.evaluateCatmullRom(rotations2, 0.5F), rotation);
       } else {
          return rotation2;

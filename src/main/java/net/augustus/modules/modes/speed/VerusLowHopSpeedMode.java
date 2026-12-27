@@ -33,16 +33,17 @@ public class VerusLowHopSpeedMode extends SpeedMode {
    @Override
    public void onMotion(EventMotion event) {
       if (MoveUtil.isMoving()) {
-         if (ClientManagers.moduleManager.step.isToggled() && (!ClientManagers.moduleManager.step.postStepTimer.reached(500L) || mc.f_28396371.f_76585361)) {
+         if (ClientManagers.moduleManager.step.isToggled()
+            && (!ClientManagers.moduleManager.step.postStepTimer.reached(500L) || mc.player.collidingHorizontally)) {
             return;
          }
 
-         if (mc.f_28396371.f_47825615) {
-            mc.f_28396371.m_47773948();
+         if (mc.player.onGround) {
+            mc.player.jump();
             this.justJumped = true;
          } else if (this.justJumped) {
-            if (!mc.f_28396371.f_76585361) {
-               mc.f_28396371.f_35148123 = -0.0784000015258789;
+            if (!mc.player.collidingHorizontally) {
+               mc.player.velocityY = -0.0784000015258789;
             }
 
             this.justJumped = false;
@@ -50,7 +51,7 @@ public class VerusLowHopSpeedMode extends SpeedMode {
 
          MoveUtil.setSpeed(0.34);
       } else {
-         mc.f_28396371.f_24826402 = mc.f_28396371.f_21201587 = 0.0;
+         mc.player.velocityX = mc.player.velocityZ = 0.0;
       }
    }
 

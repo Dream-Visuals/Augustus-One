@@ -1,14 +1,14 @@
 package net.augustus.utils.render;
 
-import fr.augustusfabric.compat.optifine.Config;
-import fr.augustusfabric.compat.optifine.Shaders;
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
 import net.augustus.render.GlStateSnapshot;
 import net.augustus.render.RenderPassTask;
 import net.augustus.utils.ChatUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
+import fr.augustusfabric.compat.optifine.Config;
+import fr.augustusfabric.compat.optifine.Shaders;
 
 public final class BlurShadowManager {
    public static byte shadowState = 0;
@@ -127,7 +127,7 @@ public final class BlurShadowManager {
    }
 
    private static void warnIncompatibleSettings() {
-      if (shouldWarnIncompatibleSettings && Minecraft.m_20213497().f_28396371 != null) {
+      if (shouldWarnIncompatibleSettings && Minecraft.getInstance().player != null) {
          ChatUtil.sendChat("Shadow/Blur error: Please make sure you have the minecraft options Fastrender, Antialiasing and Anisotropicfiltering disabled.");
          shouldWarnIncompatibleSettings = false;
       }
@@ -214,7 +214,7 @@ public final class BlurShadowManager {
       }
    }
 
-   public static void flushRenderQueues(C_43718703 sr, boolean flag) {
+   public static void flushRenderQueues(Window sr, boolean flag) {
       if (!isShadersCompatible()) {
          warnIncompatibleSettings();
       } else {

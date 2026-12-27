@@ -32,7 +32,7 @@ public class RadioStreamThread extends Thread {
                this.player = new Player(new URL(this.streamUrl).openStream());
                this.player.setGain((float)(ClientManagers.moduleManager.radio.volume.getValue(true) * 0.86F - 80.0));
                this.player.play(this.playing);
-            } catch (Throwable e) {
+            } catch (Throwable var2) {
             }
          } else if (this.restartRequested.get()) {
             this.restartRequested.set(false);

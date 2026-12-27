@@ -1,15 +1,15 @@
 package net.augustus.ui.notifications;
 
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.augustus.Augustus;
 import net.augustus.modules.render.Notifications;
 import net.augustus.utils.TimeHelper;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.PacketUtils;
 
 public class NotificationManager {
-   private static final List<HudNotification> ACTIVE_NOTIFICATIONS = new CopyOnWriteArrayList();
+   private static final List ACTIVE_NOTIFICATIONS = new CopyOnWriteArrayList();
 
    private static void enqueueOnMainThread(String str, String str2, NotificationLevel notificationLevel) {
       addOrStackNotification(str, str2, notificationLevel);
@@ -18,7 +18,7 @@ public class NotificationManager {
    public static void updateNotifications() {
       Notifications notifications = Augustus.getInstance().getModuleManager().notifications;
 
-      for (HudNotification hudNotification : ACTIVE_NOTIFICATIONS) {
+      for (HudNotification hudNotification : (Iterable<HudNotification>)(Iterable)ACTIVE_NOTIFICATIONS) {
          if (hudNotification.stackCount > 0) {
             TimeHelper elapsedTimer = hudNotification.elapsedTimer;
             elapsedTimer.setLastTime(System.currentTimeMillis() - 750L);
@@ -53,8 +53,8 @@ public class NotificationManager {
    }
 
    public static void pushNotification(String str, String str2, NotificationLevel notificationLevel) {
-      if (!Minecraft.m_20213497().m_33616981()) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> enqueueOnMainThread(str, str2, notificationLevel));
+      if (!Minecraft.getInstance().isOnSameThread()) {
+         PacketUtils.runOnMainThreadImmediate(() -> enqueueOnMainThread(str, str2, notificationLevel));
       } else {
          addOrStackNotification(str, str2, notificationLevel);
       }
@@ -62,7 +62,7 @@ public class NotificationManager {
 
    private static void addOrStackNotification(String str, String str2, NotificationLevel notificationLevel) {
       if (Augustus.getInstance().getModuleManager().notifications.avoidDuplications.getValue()) {
-         for (HudNotification hudNotification : ACTIVE_NOTIFICATIONS) {
+         for (HudNotification hudNotification : (Iterable<HudNotification>)(Iterable)ACTIVE_NOTIFICATIONS) {
             if (hudNotification.getDescription().equals(str2) && hudNotification.getTitle().equals(str)) {
                hudNotification.incrementStack();
                return;

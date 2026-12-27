@@ -3,7 +3,7 @@ package net.augustus.modules.modes.anticheat.aim;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.math.StatisticalSampleBuffer;
 import net.augustus.utils.rotation.Rotation;
-import net.minecraft.unmapped.C_03562565;
+import net.minecraft.network.packet.Packet;
 
 public class TrackAimCheck extends AbstractAimTrackCheck {
    private final StatisticalSampleBuffer yawRatioBuffer;
@@ -31,7 +31,7 @@ public class TrackAimCheck extends AbstractAimTrackCheck {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    @Override

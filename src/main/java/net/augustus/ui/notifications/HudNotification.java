@@ -5,8 +5,8 @@ import net.augustus.modules.render.Notifications;
 import net.augustus.render.RenderUtil;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.Window;
 import org.lwjgl.opengl.GL11;
 
 public class HudNotification implements MC {
@@ -28,24 +28,22 @@ public class HudNotification implements MC {
       double d = this.calculateSlideOffset();
       float f = (float)(3.0 + d - this.width);
       float f2 = 3 + n * 28;
-      C_43718703 sr = new C_43718703(mc);
+      Window sr = new Window(mc);
       GL11.glPushMatrix();
-      GL11.glTranslatef(
-         selectedIndex != 1 && selectedIndex != 3 ? sr.m_39119333() - this.width - f : f, selectedIndex < 2 ? f2 : sr.m_16103615() - 25 - f2, 0.0F
-      );
+      GL11.glTranslatef(selectedIndex != 1 && selectedIndex != 3 ? sr.getWidth() - this.width - f : f, selectedIndex < 2 ? f2 : sr.getHeight() - 25 - f2, 0.0F);
       RenderUtil.drawRect(0, 0, this.width, 25, Integer.MIN_VALUE);
       if (this.stackCount <= 0) {
          int n2 = notifications.resolveNotificationColor(this, notifications.progressColorMode.getSelectedValue());
-         RenderUtil.drawRect(0.0, 23.0, (double)(this.width / 100.0F * (float)this.elapsedTimer.getTime() * (100.0F / this.getTotalDuration())), 25.0, n2);
+         RenderUtil.drawRect(0.0, 23.0, this.width / 100.0F * (float)this.elapsedTimer.getTime() * (100.0F / this.getTotalDuration()), 25.0, n2);
       }
 
-      C_23014920 fontRendererObj = mc.f_21497584;
+      TextRenderer fontRendererObj = mc.textRenderer;
       String title2 = this.title;
       String selectedValue2 = notifications.groupColorMode.getSelectedValue();
-      fontRendererObj.m_27673420(title2, 2.0F, 2.0F, notifications.resolveNotificationColor(this, selectedValue2));
-      mc.f_21497584.m_27673420(this.description, 2.0F, 4 + mc.f_21497584.f_30706543, -1);
+      fontRendererObj.drawWithShadow(title2, 2.0F, 2.0F, notifications.resolveNotificationColor(this, selectedValue2));
+      mc.textRenderer.drawWithShadow(this.description, 2.0F, 4 + mc.textRenderer.fontHeight, -1);
       if (this.stackCount > 0) {
-         mc.f_21497584.m_27673420("x" + (this.stackCount + 1), this.width - 2 - mc.f_21497584.m_09235706("x" + (this.stackCount + 1)), 2.0F, -1);
+         mc.textRenderer.drawWithShadow("x" + (this.stackCount + 1), this.width - 2 - mc.textRenderer.getWidth("x" + (this.stackCount + 1)), 2.0F, -1);
       }
 
       GL11.glPopMatrix();
@@ -60,7 +58,7 @@ public class HudNotification implements MC {
    }
 
    public boolean isExpired() {
-      return this.elapsedTimer.reached((long)this.getTotalDuration());
+      return this.elapsedTimer.reached(this.getTotalDuration());
    }
 
    public NotificationLevel getLevel() {
@@ -71,7 +69,7 @@ public class HudNotification implements MC {
       this.title = str;
       this.description = str2;
       this.level = notificationLevel;
-      this.width = Math.max(mc.f_21497584.m_09235706(str), mc.f_21497584.m_09235706(str2)) + 3;
+      this.width = Math.max(mc.textRenderer.getWidth(str), mc.textRenderer.getWidth(str2)) + 3;
       this.slideOutStartMillis = 750 + (int)(Augustus.getInstance().getModuleManager().notifications.showDuration.getValue() * 1000.0);
       this.elapsedTimer = new TimeHelper();
    }

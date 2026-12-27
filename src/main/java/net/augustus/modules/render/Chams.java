@@ -8,7 +8,7 @@ import net.augustus.settings.ColorSetting;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.TargetSelectionSettings;
 import net.augustus.utils.combat.TargetFilterPresets;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 import org.lwjgl.opengl.GL11;
 
 public class Chams extends Module {
@@ -28,8 +28,9 @@ public class Chams extends Module {
    public Chams() {
       super("Chams", "Röntgenblick", new Color(91, 152, 222), Categorys.RENDER);
       BooleanValue booleanValue = new BooleanValue(this, "OnlyThroughWallsEntities", false);
-      final BooleanValue coloredEntityChams2 = this.coloredEntityChams;
-      this.onlyThroughWallsEntities = (BooleanValue)booleanValue.withVisibility(() -> coloredEntityChams2.getValue());
+      BooleanValue coloredEntityChams2 = this.coloredEntityChams;
+      BooleanValue booleanValue2 = coloredEntityChams2;
+      this.onlyThroughWallsEntities = (BooleanValue)booleanValue.withVisibility(() -> booleanValue2.getValue());
       BooleanValue booleanValue3 = new BooleanValue(this, "RenderTextureEntity", false);
       SettingVisibilityCondition condition2 = () -> this.coloredEntityChams.getValue() && !this.onlyThroughWallsEntities.getValue();
       this.renderTextureEntity = (BooleanValue)booleanValue3.withVisibility(condition2);
@@ -38,8 +39,9 @@ public class Chams extends Module {
       this.entityColor = (ColorSetting)colorSetting.withVisibility(condition3);
       this.chests = new BooleanValue(this, "Chests", false);
       BooleanValue booleanValue4 = new BooleanValue(this, "ColoredChestChams", true);
-      final BooleanValue chests2 = this.chests;
-      this.coloredChestChams = (BooleanValue)booleanValue4.withVisibility(() -> chests2.getValue());
+      coloredEntityChams2 = this.chests;
+      BooleanValue booleanValue5 = coloredEntityChams2;
+      this.coloredChestChams = (BooleanValue)booleanValue4.withVisibility(() -> booleanValue5.getValue());
       this.onlyThroughWalls = (BooleanValue)new BooleanValue(this, "OnlyThroughWalls", false).withVisibility(() -> this.isChestOnlyThroughWallsVisible());
       this.renderTexture = (BooleanValue)new BooleanValue(this, "RenderTexture", false).withVisibility(() -> this.isChestRenderTextureVisible());
       ColorSetting colorSetting2 = new ColorSetting(this, "ColorChest", new Color(0, 233, 255, 100));
@@ -61,7 +63,7 @@ public class Chams extends Module {
    public void updateEventSubscriptions() {
    }
 
-   public void beginEntityChams(C_42232651 entity) {
+   public void beginEntityChams(Entity entity) {
       if (!this.coloredEntityChams.getValue() && this.shouldRenderEntityChams(entity)) {
          GL11.glEnable(32823);
          GL11.glPolygonOffset(1.0F, -1100000.0F);
@@ -75,7 +77,7 @@ public class Chams extends Module {
       }
    }
 
-   public boolean shouldRenderEntityChams(C_42232651 entity) {
+   public boolean shouldRenderEntityChams(Entity entity) {
       return this.entities.getTargetFilter().matches(entity);
    }
 

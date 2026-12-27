@@ -7,7 +7,7 @@ public enum AntiCheatCategory {
 
    private final String displayName;
 
-   private AntiCheatCategory(String str) {
+   AntiCheatCategory(String str) {
       this.displayName = str;
    }
 

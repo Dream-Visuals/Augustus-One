@@ -16,14 +16,13 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_93318205;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.Blocks;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.chunk.EmptyChunk;
 
 public final class BackfillProcess extends BaritoneProcessHelper {
-   public HashMap<C_32594356, C_15815210> blocksToReplace = new HashMap();
+   public HashMap blocksToReplace = new HashMap();
 
    @Override
    public double priority() {
@@ -39,34 +38,36 @@ public final class BackfillProcess extends BaritoneProcessHelper {
       if (this.ctx.player() != null && this.ctx.world() != null) {
          if (!(Boolean)Baritone.settings().backfill.value) {
             return false;
-         } else if ((Boolean)Baritone.settings().allowParkour.value) {
+         }
+
+         if ((Boolean)Baritone.settings().allowParkour.value) {
             this.logDirect2("Backfill cannot be used with allowParkour true");
             Baritone.settings().backfill.value = false;
             return false;
-         } else {
-            for (C_32594356 pos : new ArrayList<C_32594356>(this.blocksToReplace.keySet())) {
-               if (this.ctx.world().m_41814513(pos) instanceof C_93318205 || this.ctx.world().m_77852500(pos).m_41958956() != C_53524147.f_11276734) {
-                  this.blocksToReplace.remove(pos);
-               }
-            }
-
-            this.amIBreakingABlockHMMMMMMM();
-            this.baritone.getInputOverrideHandler2().clearAllKeys();
-            return !this.toFillIn().isEmpty();
          }
+
+         for (BlockPos pos : (Iterable<BlockPos>)(Iterable)new ArrayList(this.blocksToReplace.keySet())) {
+            if (this.ctx.world().getChunk(pos) instanceof EmptyChunk || this.ctx.world().getBlockState(pos).getBlock() != Blocks.AIR) {
+               this.blocksToReplace.remove(pos);
+            }
+         }
+
+         this.amIBreakingABlockHMMMMMMM();
+         this.baritone.getInputOverrideHandler2().clearAllKeys();
+         return !this.toFillIn().isEmpty();
       } else {
          return false;
       }
    }
 
-   public List<C_32594356> toFillIn() {
-      return this.blocksToReplace
+   public List toFillIn() {
+      return (List)this.blocksToReplace
          .keySet()
          .stream()
-         .filter(obj -> this.ctx.world().m_77852500((C_32594356)obj).m_41958956() == C_53524147.f_11276734)
-         .filter(obj2 -> this.ctx.world().m_84267582(C_53524147.f_61331968, (C_32594356)obj2, false, C_28786548.f_59813843, null, null))
-         .filter(obj3 -> !this.partOfCurrentMovement((C_32594356)obj3))
-         .sorted(Comparator.comparingDouble(this.ctx.player()::m_46150961).reversed())
+         .filter(obj -> this.ctx.world().getBlockState((BlockPos)obj).getBlock() == Blocks.AIR)
+         .filter(obj2 -> this.ctx.world().canPlace(Blocks.DIRT, (BlockPos)obj2, false, Direction.UP, null, null))
+         .filter(obj3 -> !this.partOfCurrentMovement((BlockPos)obj3))
+         .sorted(Comparator.comparingDouble(this.ctx.player()::getSquaredDistanceTo).reversed())
          .collect(Collectors.toList());
    }
 
@@ -77,7 +78,7 @@ public final class BackfillProcess extends BaritoneProcessHelper {
 
    private void amIBreakingABlockHMMMMMMM() {
       if (this.ctx.getSelectedBlock().isPresent() && this.baritone.getPathingBehavior2().isPathing()) {
-         this.blocksToReplace.put(this.ctx.getSelectedBlock().get(), this.ctx.world().m_77852500((C_32594356)this.ctx.getSelectedBlock().get()));
+         this.blocksToReplace.put(this.ctx.getSelectedBlock().get(), this.ctx.world().getBlockState((BlockPos)this.ctx.getSelectedBlock().get()));
       }
    }
 
@@ -93,7 +94,7 @@ public final class BackfillProcess extends BaritoneProcessHelper {
       return "Backfill";
    }
 
-   private boolean partOfCurrentMovement(C_32594356 pos) {
+   private boolean partOfCurrentMovement(BlockPos pos) {
       PathExecutor current2 = this.baritone.getPathingBehavior2().getCurrent2();
       return current2 != null && !current2.finished() && !current2.isFailed()
          ? Arrays.asList(((Movement)current2.getPath().movements().get(current2.getPosition())).getPositionsToBreak()).contains(pos)
@@ -104,26 +105,26 @@ public final class BackfillProcess extends BaritoneProcessHelper {
    public PathingCommand onTick(boolean flag, boolean flag2) {
       if (!flag2) {
          return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
-      } else {
-         this.baritone.getInputOverrideHandler2().clearAllKeys();
-
-         for (C_32594356 pos : this.toFillIn()) {
-            MovementState movementState = new MovementState();
-            switch (MovementHelper.attemptToPlaceABlock(movementState, this.baritone, pos, false, false)) {
-               case NO_OPTION:
-                  break;
-               case READY_TO_PLACE:
-                  this.baritone.getInputOverrideHandler2().setInputForceState(Input.CLICK_RIGHT, true);
-                  return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
-               case ATTEMPTING:
-                  this.baritone.getLookBehavior2().updateTarget((Rotation)movementState.getTarget().getRotation().get(), true);
-                  return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
-               default:
-                  throw new IllegalStateException();
-            }
-         }
-
-         return new PathingCommand(null, PathingCommandType.DEFER);
       }
+
+      this.baritone.getInputOverrideHandler2().clearAllKeys();
+
+      for (BlockPos pos : (Iterable<BlockPos>)(Iterable)this.toFillIn()) {
+         MovementState movementState = new MovementState();
+         switch (MovementHelper.attemptToPlaceABlock(movementState, this.baritone, pos, false, false)) {
+            case NO_OPTION:
+               break;
+            case READY_TO_PLACE:
+               this.baritone.getInputOverrideHandler2().setInputForceState(Input.CLICK_RIGHT, true);
+               return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
+            case ATTEMPTING:
+               this.baritone.getLookBehavior2().updateTarget((Rotation)movementState.getTarget().getRotation().get(), true);
+               return new PathingCommand(null, PathingCommandType.REQUEST_PAUSE);
+            default:
+               throw new IllegalStateException();
+         }
+      }
+
+      return new PathingCommand(null, PathingCommandType.DEFER);
    }
 }

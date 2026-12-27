@@ -6,10 +6,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import baritone.api.command.ICommand;
 
 public final class DefaultCommands {
-   public static List<ICommand> createAll(IBaritone baritone) {
+   public static List createAll(IBaritone baritone) {
       Objects.requireNonNull(baritone);
       ArrayList list = new ArrayList<>(
          Arrays.asList(

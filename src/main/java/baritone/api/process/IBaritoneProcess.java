@@ -16,7 +16,7 @@ public interface IBaritoneProcess {
 
    String displayName0();
 
-   PathingCommand onTick(boolean flag, boolean flag2);
+   PathingCommand onTick(boolean var1, boolean var2);
 
    default String displayName() {
       return !this.isActive() ? "INACTIVE" : this.displayName0();

@@ -1,11 +1,10 @@
 package net.augustus.render;
 
-import fr.augustusfabric.added.GlStateManagerStatics;
 import java.nio.Buffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_37925375;
+import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
@@ -62,93 +61,93 @@ public class GlStateSnapshot {
    private boolean matricesEqual(FloatBuffer floatBuffer, FloatBuffer floatBuffer2) {
       if (floatBuffer.capacity() != floatBuffer2.capacity()) {
          return false;
-      } else {
-         for (int i = 0; i < floatBuffer.capacity(); i++) {
-            if (Math.abs(floatBuffer.get(i) - floatBuffer2.get(i)) > 0.001F) {
-               return false;
-            }
-         }
-
-         return true;
       }
+
+      for (int i = 0; i < floatBuffer.capacity(); i++) {
+         if (Math.abs(floatBuffer.get(i) - floatBuffer2.get(i)) > 0.001F) {
+            return false;
+         }
+      }
+
+      return true;
    }
 
    public void printStateDiff(String str) {
       StringBuilder sb = new StringBuilder();
       sb.append("\n====== State Difference Check [" + str + "] ======\n");
       boolean flag = false;
-      float red = C_37925375.f_82897829.f_50730622;
+      float red = GlStateManager.COLOR.r;
       if (this.floatDiffers(this.colorRed, red)) {
-         sb.append(String.format("  DIFF Color Red: Snapshot=%.2f, Current=%.2f\n", this.colorRed, C_37925375.f_82897829.f_50730622));
+         sb.append(String.format("  DIFF Color Red: Snapshot=%.2f, Current=%.2f\n", this.colorRed, GlStateManager.COLOR.r));
          flag = true;
       }
 
-      float green = C_37925375.f_82897829.f_19852135;
+      float green = GlStateManager.COLOR.g;
       if (this.floatDiffers(this.colorGreen, green)) {
-         sb.append(String.format("  DIFF Color Green: Snapshot=%.2f, Current=%.2f\n", this.colorGreen, C_37925375.f_82897829.f_19852135));
+         sb.append(String.format("  DIFF Color Green: Snapshot=%.2f, Current=%.2f\n", this.colorGreen, GlStateManager.COLOR.g));
          flag = true;
       }
 
-      float blue = C_37925375.f_82897829.f_24032310;
+      float blue = GlStateManager.COLOR.b;
       if (this.floatDiffers(this.colorBlue, blue)) {
-         sb.append(String.format("  DIFF Color Blue: Snapshot=%.2f, Current=%.2f\n", this.colorBlue, C_37925375.f_82897829.f_24032310));
+         sb.append(String.format("  DIFF Color Blue: Snapshot=%.2f, Current=%.2f\n", this.colorBlue, GlStateManager.COLOR.b));
          flag = true;
       }
 
-      float alpha = C_37925375.f_82897829.f_38592913;
+      float alpha = GlStateManager.COLOR.a;
       if (this.floatDiffers(this.colorAlpha, alpha)) {
-         sb.append(String.format("  DIFF Color Alpha: Snapshot=%.2f, Current=%.2f\n", this.colorAlpha, C_37925375.f_82897829.f_38592913));
+         sb.append(String.format("  DIFF Color Alpha: Snapshot=%.2f, Current=%.2f\n", this.colorAlpha, GlStateManager.COLOR.a));
          flag = true;
       }
 
-      boolean isAlphaEnabled = GlStateManagerStatics.isAlphaEnabled();
+      boolean isAlphaEnabled = GlStateManager.isAlphaEnabled();
       if (this.alphaTestEnabled != isAlphaEnabled) {
          sb.append("  DIFF Alpha Enabled: Snapshot=" + this.alphaTestEnabled + ", Current=" + isAlphaEnabled + "\n");
          flag = true;
       }
 
-      int alphaFunc2 = GlStateManagerStatics.getAlphaFunc();
+      int alphaFunc2 = GlStateManager.getAlphaFunc();
       if (this.alphaFunc != alphaFunc2) {
          sb.append("  DIFF Alpha Func: Snapshot=" + this.alphaFunc + ", Current=" + alphaFunc2 + "\n");
          flag = true;
       }
 
-      float alphaRef2 = GlStateManagerStatics.getAlphaRef();
+      float alphaRef2 = GlStateManager.getAlphaRef();
       if (this.floatDiffers(this.alphaRef, alphaRef2)) {
          sb.append("  DIFF Alpha Ref: Snapshot=" + this.alphaRef + ", Current=" + alphaRef2 + "\n");
          flag = true;
       }
 
-      boolean isLightingEnabled = GlStateManagerStatics.isLightingEnabled();
+      boolean isLightingEnabled = GlStateManager.isLightingEnabled();
       if (this.lightingEnabled != isLightingEnabled) {
          sb.append("  DIFF Lighting Enabled: Snapshot=" + this.lightingEnabled + ", Current=" + isLightingEnabled + "\n");
          flag = true;
       }
 
       for (int i = 0; i < 8; i++) {
-         boolean isLightEnabled = GlStateManagerStatics.isLightEnabled(i);
+         boolean isLightEnabled = GlStateManager.isLightEnabled(i);
          if (this.lightsEnabled[i] != isLightEnabled) {
             sb.append("  DIFF Light[" + i + "] Enabled: Snapshot=" + this.lightsEnabled[i] + ", Current=" + isLightEnabled + "\n");
             flag = true;
          }
       }
 
-      boolean isColorMaterialEnabled = GlStateManagerStatics.isColorMaterialEnabled();
+      boolean isColorMaterialEnabled = GlStateManager.isColorMaterialEnabled();
       if (this.colorMaterialEnabled != isColorMaterialEnabled) {
          sb.append("  DIFF ColorMaterial Enabled: Snapshot=" + this.colorMaterialEnabled + ", Current=" + isColorMaterialEnabled + "\n");
          flag = true;
       }
 
-      boolean isBlendEnabled = GlStateManagerStatics.isBlendEnabled();
+      boolean isBlendEnabled = GlStateManager.isBlendEnabled();
       if (this.blendEnabled != isBlendEnabled) {
          sb.append("  DIFF Blend Enabled: Snapshot=" + this.blendEnabled + ", Current=" + isBlendEnabled + "\n");
          flag = true;
       }
 
-      int blendSrcFactor2 = GlStateManagerStatics.getBlendSrcFactor();
-      int blendDstFactor2 = GlStateManagerStatics.getBlendDstFactor();
-      int blendSrcFactorAlpha = GlStateManagerStatics.getBlendSrcFactorAlpha();
-      int blendDstFactorAlpha = GlStateManagerStatics.getBlendDstFactorAlpha();
+      int blendSrcFactor2 = GlStateManager.getBlendSrcFactor();
+      int blendDstFactor2 = GlStateManager.getBlendDstFactor();
+      int blendSrcFactorAlpha = GlStateManager.getBlendSrcFactorAlpha();
+      int blendDstFactorAlpha = GlStateManager.getBlendDstFactorAlpha();
       if (this.blendSrcRgb != blendSrcFactor2) {
          sb.append("  DIFF Blend Src RGB: Snapshot=" + this.blendSrcRgb + ", Current=" + blendSrcFactor2 + "\n");
          flag = true;
@@ -169,57 +168,57 @@ public class GlStateSnapshot {
          flag = true;
       }
 
-      boolean isDepthEnabled = GlStateManagerStatics.isDepthEnabled();
+      boolean isDepthEnabled = GlStateManager.isDepthEnabled();
       if (this.depthTestEnabled != isDepthEnabled) {
          sb.append("  DIFF DepthTest Enabled: Snapshot=" + this.depthTestEnabled + ", Current=" + isDepthEnabled + "\n");
          flag = true;
       }
 
-      int depthFunc2 = GlStateManagerStatics.getDepthFunc();
+      int depthFunc2 = GlStateManager.getDepthFunc();
       if (this.depthFunc != depthFunc2) {
          sb.append("  DIFF Depth Func: Snapshot=" + this.depthFunc + ", Current=" + depthFunc2 + "\n");
          flag = true;
       }
 
-      boolean isDepthMaskEnabled = GlStateManagerStatics.isDepthMaskEnabled();
+      boolean isDepthMaskEnabled = GlStateManager.isDepthMaskEnabled();
       if (this.depthMask != isDepthMaskEnabled) {
          sb.append("  DIFF DepthMask: Snapshot=" + this.depthMask + ", Current=" + isDepthMaskEnabled + "\n");
          flag = true;
       }
 
-      boolean isFogEnabled = GlStateManagerStatics.isFogEnabled();
+      boolean isFogEnabled = GlStateManager.isFogEnabled();
       if (this.fogEnabled != isFogEnabled) {
          sb.append("  DIFF Fog Enabled: Snapshot=" + this.fogEnabled + ", Current=" + isFogEnabled + "\n");
          flag = true;
       }
 
-      boolean isCullEnabled = GlStateManagerStatics.isCullEnabled();
+      boolean isCullEnabled = GlStateManager.isCullEnabled();
       if (this.cullEnabled != isCullEnabled) {
          sb.append("  DIFF Cull Enabled: Snapshot=" + this.cullEnabled + ", Current=" + isCullEnabled + "\n");
          flag = true;
       }
 
-      int cullFaceMode = GlStateManagerStatics.getCullFaceMode();
+      int cullFaceMode = GlStateManager.getCullFaceMode();
       if (this.cullMode != cullFaceMode) {
          sb.append("  DIFF Cull Mode: Snapshot=" + this.cullMode + ", Current=" + cullFaceMode + "\n");
          flag = true;
       }
 
-      for (int j = 0; j < 8; j++) {
-         boolean isTexture2DEnabled = GlStateManagerStatics.isTexture2DEnabled(j);
+      for (int j = 0; j < 8; j++) { // port Fabric : 8 unités de texture en vanilla (32 avec OptiFine)
+         boolean isTexture2DEnabled = GlStateManager.isTexture2DEnabled(j);
          if (this.textureUnitsEnabled[j] != isTexture2DEnabled) {
             sb.append("  DIFF TextureUnit[" + j + "] Enabled: Snapshot=" + this.textureUnitsEnabled[j] + ", Current=" + isTexture2DEnabled + "\n");
             flag = true;
          }
 
-         int boundTexture = GlStateManagerStatics.getBoundTexture(j);
+         int boundTexture = GlStateManager.getBoundTexture(j);
          if (this.boundTextureIds[j] != boundTexture) {
             sb.append("  DIFF TextureUnit[" + j + "] Bound ID: Snapshot=" + this.boundTextureIds[j] + ", Current=" + boundTexture + "\n");
             flag = true;
          }
       }
 
-      int activeTextureUnit2 = GlStateManagerStatics.getActiveTextureUnit();
+      int activeTextureUnit2 = GlStateManager.getActiveTextureUnit();
       if (this.activeTextureUnit != activeTextureUnit2) {
          sb.append("  DIFF Active Texture Unit: Snapshot=" + this.activeTextureUnit + ", Current=" + activeTextureUnit2 + "\n");
          flag = true;
@@ -255,55 +254,55 @@ public class GlStateSnapshot {
 
    public void capture(RenderPassTask renderPassTask) {
       this.restoreCallback = renderPassTask;
-      this.colorRed = C_37925375.f_82897829.f_50730622;
-      this.colorGreen = C_37925375.f_82897829.f_19852135;
-      this.colorBlue = C_37925375.f_82897829.f_24032310;
-      this.colorAlpha = C_37925375.f_82897829.f_38592913;
+      this.colorRed = GlStateManager.COLOR.r;
+      this.colorGreen = GlStateManager.COLOR.g;
+      this.colorBlue = GlStateManager.COLOR.b;
+      this.colorAlpha = GlStateManager.COLOR.a;
       int n = GL11.glGetInteger(2976);
-      this.alphaTestEnabled = GlStateManagerStatics.isAlphaEnabled();
-      this.alphaFunc = GlStateManagerStatics.getAlphaFunc();
-      this.alphaRef = GlStateManagerStatics.getAlphaRef();
-      this.lightingEnabled = GlStateManagerStatics.isLightingEnabled();
+      this.alphaTestEnabled = GlStateManager.isAlphaEnabled();
+      this.alphaFunc = GlStateManager.getAlphaFunc();
+      this.alphaRef = GlStateManager.getAlphaRef();
+      this.lightingEnabled = GlStateManager.isLightingEnabled();
 
       for (int i = 0; i < 8; i++) {
-         this.lightsEnabled[i] = GlStateManagerStatics.isLightEnabled(i);
+         this.lightsEnabled[i] = GlStateManager.isLightEnabled(i);
       }
 
-      this.colorMaterialEnabled = GlStateManagerStatics.isColorMaterialEnabled();
-      this.colorMaterialFace = GlStateManagerStatics.getColorMaterialFace();
-      this.colorMaterialMode = GlStateManagerStatics.getColorMaterialMode();
-      this.blendEnabled = GlStateManagerStatics.isBlendEnabled();
-      this.blendSrcFactor = GlStateManagerStatics.getBlendSrcFactor();
-      this.blendDstFactor = GlStateManagerStatics.getBlendDstFactor();
-      this.blendSrcRgb = GlStateManagerStatics.getBlendSrcFactor();
-      this.blendDstRgb = GlStateManagerStatics.getBlendDstFactor();
-      this.blendSrcAlpha = GlStateManagerStatics.getBlendSrcFactorAlpha();
-      this.blendDstAlpha = GlStateManagerStatics.getBlendDstFactorAlpha();
-      this.depthTestEnabled = GlStateManagerStatics.isDepthEnabled();
-      this.depthFunc = GlStateManagerStatics.getDepthFunc();
-      this.depthMask = GlStateManagerStatics.isDepthMaskEnabled();
-      this.fogEnabled = GlStateManagerStatics.isFogEnabled();
-      this.fogMode = GlStateManagerStatics.getFogMode();
-      this.fogDensity = GlStateManagerStatics.getFogDensity();
-      this.fogStart = GlStateManagerStatics.getFogStart();
-      this.fogEnd = GlStateManagerStatics.getFogEnd();
-      this.cullEnabled = GlStateManagerStatics.isCullEnabled();
-      this.cullMode = GlStateManagerStatics.getCullFaceMode();
-      this.polygonOffsetEnabled = GlStateManagerStatics.isPolygonOffsetEnabled();
-      this.polygonOffsetFactor = GlStateManagerStatics.getPolygonOffsetFactor();
-      this.polygonOffsetUnits = GlStateManagerStatics.getPolygonOffsetUnits();
-      this.colorLogicEnabled = GlStateManagerStatics.isColorLogicEnabled();
-      this.colorLogicOp = GlStateManagerStatics.getColorLogicOp();
-      this.normalizeEnabled = GlStateManagerStatics.isNormalizeEnabled();
-      this.rescaleNormalEnabled = GlStateManagerStatics.isRescaleNormalEnabled();
-      this.shadeModel = GlStateManagerStatics.getActiveShadeModel();
+      this.colorMaterialEnabled = GlStateManager.isColorMaterialEnabled();
+      this.colorMaterialFace = GlStateManager.getColorMaterialFace();
+      this.colorMaterialMode = GlStateManager.getColorMaterialMode();
+      this.blendEnabled = GlStateManager.isBlendEnabled();
+      this.blendSrcFactor = GlStateManager.getBlendSrcFactor();
+      this.blendDstFactor = GlStateManager.getBlendDstFactor();
+      this.blendSrcRgb = GlStateManager.getBlendSrcFactor();
+      this.blendDstRgb = GlStateManager.getBlendDstFactor();
+      this.blendSrcAlpha = GlStateManager.getBlendSrcFactorAlpha();
+      this.blendDstAlpha = GlStateManager.getBlendDstFactorAlpha();
+      this.depthTestEnabled = GlStateManager.isDepthEnabled();
+      this.depthFunc = GlStateManager.getDepthFunc();
+      this.depthMask = GlStateManager.isDepthMaskEnabled();
+      this.fogEnabled = GlStateManager.isFogEnabled();
+      this.fogMode = GlStateManager.getFogMode();
+      this.fogDensity = GlStateManager.getFogDensity();
+      this.fogStart = GlStateManager.getFogStart();
+      this.fogEnd = GlStateManager.getFogEnd();
+      this.cullEnabled = GlStateManager.isCullEnabled();
+      this.cullMode = GlStateManager.getCullFaceMode();
+      this.polygonOffsetEnabled = GlStateManager.isPolygonOffsetEnabled();
+      this.polygonOffsetFactor = GlStateManager.getPolygonOffsetFactor();
+      this.polygonOffsetUnits = GlStateManager.getPolygonOffsetUnits();
+      this.colorLogicEnabled = GlStateManager.isColorLogicEnabled();
+      this.colorLogicOp = GlStateManager.getColorLogicOp();
+      this.normalizeEnabled = GlStateManager.isNormalizeEnabled();
+      this.rescaleNormalEnabled = GlStateManager.isRescaleNormalEnabled();
+      this.shadeModel = GlStateManager.getActiveShadeModel();
 
-      for (int j = 0; j < 8; j++) {
-         this.textureUnitsEnabled[j] = GlStateManagerStatics.isTexture2DEnabled(j);
-         this.boundTextureIds[j] = GlStateManagerStatics.getBoundTexture(j);
+      for (int j = 0; j < 8; j++) { // port Fabric : 8 unités de texture en vanilla (32 avec OptiFine)
+         this.textureUnitsEnabled[j] = GlStateManager.isTexture2DEnabled(j);
+         this.boundTextureIds[j] = GlStateManager.getBoundTexture(j);
       }
 
-      this.activeTextureUnit = GlStateManagerStatics.getActiveTextureUnit();
+      this.activeTextureUnit = GlStateManager.getActiveTextureUnit();
       ((Buffer)this.modelViewMatrix).clear();
       ((Buffer)this.projectionMatrix).clear();
       GL11.glGetFloat(2982, this.modelViewMatrix);
@@ -326,107 +325,107 @@ public class GlStateSnapshot {
       GL11.glLoadIdentity();
       GL11.glLoadMatrix(this.modelViewMatrix);
       GL11.glMatrixMode(n);
-      C_37925375.m_46595713();
-      C_37925375.m_64365553(this.colorRed, this.colorGreen, this.colorBlue, this.colorAlpha);
+      GlStateManager.clearColor();
+      GlStateManager.color4f(this.colorRed, this.colorGreen, this.colorBlue, this.colorAlpha);
       if (this.alphaTestEnabled) {
-         C_37925375.m_65692258();
+         GlStateManager.enableAlphaTest();
       } else {
-         C_37925375.m_34926523();
+         GlStateManager.disableAlphaTest();
       }
 
-      C_37925375.m_65380947(this.alphaFunc, this.alphaRef);
+      GlStateManager.alphaFunc(this.alphaFunc, this.alphaRef);
       if (this.lightingEnabled) {
-         C_37925375.m_58735801();
+         GlStateManager.enableLighting();
       } else {
-         C_37925375.m_04437956();
+         GlStateManager.disableLighting();
       }
 
       for (int i = 0; i < 8; i++) {
          if (this.lightsEnabled[i]) {
-            C_37925375.m_39744458(i);
+            GlStateManager.enableLight(i);
          } else {
-            C_37925375.m_33324377(i);
+            GlStateManager.disableLight(i);
          }
       }
 
       if (this.colorMaterialEnabled) {
-         C_37925375.m_60522809();
+         GlStateManager.enableColorMaterial();
       } else {
-         C_37925375.m_71790378();
+         GlStateManager.disableColorMaterial();
       }
 
-      C_37925375.m_36138394(this.colorMaterialFace, this.colorMaterialMode);
+      GlStateManager.colorMaterial(this.colorMaterialFace, this.colorMaterialMode);
       if (this.blendEnabled) {
-         C_37925375.m_94088189();
+         GlStateManager.enableBlend();
       } else {
-         C_37925375.m_72824863();
+         GlStateManager.disableBlend();
       }
 
-      C_37925375.m_55656894(this.blendSrcRgb, this.blendDstRgb, this.blendSrcAlpha, this.blendDstAlpha);
+      GlStateManager.blendFuncSeparate(this.blendSrcRgb, this.blendDstRgb, this.blendSrcAlpha, this.blendDstAlpha);
       if (this.depthTestEnabled) {
-         C_37925375.m_62426402();
+         GlStateManager.enableDepthTest();
       } else {
-         C_37925375.m_21251773();
+         GlStateManager.disableDepthTest();
       }
 
-      C_37925375.m_85656715(this.depthFunc);
-      C_37925375.m_94091499(this.depthMask);
+      GlStateManager.depthFunc(this.depthFunc);
+      GlStateManager.depthMask(this.depthMask);
       if (this.fogEnabled) {
-         C_37925375.m_95177463();
+         GlStateManager.enableFog();
       } else {
-         C_37925375.m_31619385();
+         GlStateManager.disableFog();
       }
 
-      C_37925375.m_53945506(this.fogMode);
-      C_37925375.m_42286697(this.fogDensity);
-      C_37925375.m_66720540(this.fogStart);
-      C_37925375.m_72576272(this.fogEnd);
+      GlStateManager.fogMode(this.fogMode);
+      GlStateManager.fogDensity(this.fogDensity);
+      GlStateManager.fogStart(this.fogStart);
+      GlStateManager.fogEnd(this.fogEnd);
       if (this.cullEnabled) {
-         C_37925375.m_15324905();
+         GlStateManager.enableCull();
       } else {
-         C_37925375.m_96682108();
+         GlStateManager.disableCull();
       }
 
-      C_37925375.m_87800947(this.cullMode);
+      GlStateManager.cullFace(this.cullMode);
       if (this.polygonOffsetEnabled) {
-         C_37925375.m_23346504();
+         GlStateManager.enablePolygonOffset();
       } else {
-         C_37925375.m_78776460();
+         GlStateManager.disablePolygonOffset();
       }
 
-      C_37925375.m_46775712(this.polygonOffsetFactor, this.polygonOffsetUnits);
+      GlStateManager.polygonOffset(this.polygonOffsetFactor, this.polygonOffsetUnits);
       if (this.colorLogicEnabled) {
-         C_37925375.m_59888575();
+         GlStateManager.enableColorLogicOp();
       } else {
-         C_37925375.m_39598186();
+         GlStateManager.disableColorLogicOp();
       }
 
-      C_37925375.m_53319513(this.colorLogicOp);
+      GlStateManager.logicOp(this.colorLogicOp);
       if (this.normalizeEnabled) {
-         C_37925375.m_48861109();
+         GlStateManager.enableNormalize();
       } else {
-         C_37925375.m_94175814();
+         GlStateManager.disableNormalize();
       }
 
       if (this.rescaleNormalEnabled) {
-         C_37925375.m_64123799();
+         GlStateManager.enableRescaleNormal();
       } else {
-         C_37925375.m_73776498();
+         GlStateManager.disableRescaleNormal();
       }
 
-      C_37925375.m_10475227(this.shadeModel);
+      GlStateManager.shadeModel(this.shadeModel);
 
-      for (int j = 0; j < 8; j++) {
+      for (int j = 0; j < 8; j++) { // port Fabric : 8 unités de texture en vanilla (32 avec OptiFine)
          if (this.textureUnitsEnabled[j]) {
-            GlStateManagerStatics.enableTexture2D(j);
+            GlStateManager.enableTexture2D(j);
          } else {
-            GlStateManagerStatics.disableTexture2D(j);
+            GlStateManager.disableTexture2D(j);
          }
 
-         C_37925375.m_20466433(this.boundTextureIds[j]);
+         GlStateManager.bindTexture(this.boundTextureIds[j]);
       }
 
-      C_37925375.m_79158255(this.activeTextureUnit);
+      GlStateManager.activeTexture(this.activeTextureUnit);
       GL11.glLineWidth(this.lineWidth);
       GL11.glPointSize(this.pointSize);
       if (this.lineSmoothEnabled) {
@@ -459,86 +458,74 @@ public class GlStateSnapshot {
       sb.append(" [General]\n");
       sb.append(
          String.format(
-            "  Color: R=%.2f, G=%.2f, B=%.2f, A=%.2f\n",
-            C_37925375.f_82897829.f_50730622,
-            C_37925375.f_82897829.f_19852135,
-            C_37925375.f_82897829.f_24032310,
-            C_37925375.f_82897829.f_38592913
+            "  Color: R=%.2f, G=%.2f, B=%.2f, A=%.2f\n", GlStateManager.COLOR.r, GlStateManager.COLOR.g, GlStateManager.COLOR.b, GlStateManager.COLOR.a
          )
       );
       sb.append(
-         String.format(
-            "  Alpha Test: %b (Func: %d, Ref: %.2f)\n",
-            GlStateManagerStatics.isAlphaEnabled(),
-            GlStateManagerStatics.getAlphaFunc(),
-            GlStateManagerStatics.getAlphaRef()
-         )
+         String.format("  Alpha Test: %b (Func: %d, Ref: %.2f)\n", GlStateManager.isAlphaEnabled(), GlStateManager.getAlphaFunc(), GlStateManager.getAlphaRef())
       );
       sb.append(
          String.format(
             "  Blend: %b (Src: %d, Dst: %d, SrcAlpha: %d, DstAlpha: %d)\n",
-            GlStateManagerStatics.isBlendEnabled(),
-            GlStateManagerStatics.getBlendSrcFactor(),
-            GlStateManagerStatics.getBlendDstFactor(),
-            GlStateManagerStatics.getBlendSrcFactorAlpha(),
-            GlStateManagerStatics.getBlendDstFactorAlpha()
+            GlStateManager.isBlendEnabled(),
+            GlStateManager.getBlendSrcFactor(),
+            GlStateManager.getBlendDstFactor(),
+            GlStateManager.getBlendSrcFactorAlpha(),
+            GlStateManager.getBlendDstFactorAlpha()
          )
       );
       sb.append(" [Depth & Geometry]\n");
       sb.append(
          String.format(
-            "  Depth Test: %b (Func: %d, Mask: %b)\n",
-            GlStateManagerStatics.isDepthEnabled(),
-            GlStateManagerStatics.getDepthFunc(),
-            GlStateManagerStatics.isDepthMaskEnabled()
+            "  Depth Test: %b (Func: %d, Mask: %b)\n", GlStateManager.isDepthEnabled(), GlStateManager.getDepthFunc(), GlStateManager.isDepthMaskEnabled()
          )
       );
-      sb.append(String.format("  Cull Face: %b (Mode: %d)\n", GlStateManagerStatics.isCullEnabled(), GlStateManagerStatics.getCullFaceMode()));
+      sb.append(String.format("  Cull Face: %b (Mode: %d)\n", GlStateManager.isCullEnabled(), GlStateManager.getCullFaceMode()));
       sb.append(
          String.format(
             "  Polygon Offset: %b (Factor: %.2f, Units: %.2f)\n",
-            GlStateManagerStatics.isPolygonOffsetEnabled(),
-            GlStateManagerStatics.getPolygonOffsetFactor(),
-            GlStateManagerStatics.getPolygonOffsetUnits()
+            GlStateManager.isPolygonOffsetEnabled(),
+            GlStateManager.getPolygonOffsetFactor(),
+            GlStateManager.getPolygonOffsetUnits()
          )
       );
       sb.append(
          String.format(
             "  Fog: %b (Mode: %d, Density: %.2f, Start: %.2f, End: %.2f)\n",
-            GlStateManagerStatics.isFogEnabled(),
-            GlStateManagerStatics.getFogMode(),
-            GlStateManagerStatics.getFogDensity(),
-            GlStateManagerStatics.getFogStart(),
-            GlStateManagerStatics.getFogEnd()
+            GlStateManager.isFogEnabled(),
+            GlStateManager.getFogMode(),
+            GlStateManager.getFogDensity(),
+            GlStateManager.getFogStart(),
+            GlStateManager.getFogEnd()
          )
       );
       sb.append(" [Lighting]\n");
-      sb.append(String.format("  Lighting Enabled: %b\n", GlStateManagerStatics.isLightingEnabled()));
+      sb.append(String.format("  Lighting Enabled: %b\n", GlStateManager.isLightingEnabled()));
       sb.append(
          String.format(
             "  Color Material: %b (Face: %d, Mode: %d)\n",
-            GlStateManagerStatics.isColorMaterialEnabled(),
-            GlStateManagerStatics.getColorMaterialFace(),
-            GlStateManagerStatics.getColorMaterialMode()
+            GlStateManager.isColorMaterialEnabled(),
+            GlStateManager.getColorMaterialFace(),
+            GlStateManager.getColorMaterialMode()
          )
       );
-      sb.append(String.format("  Shade Model: %d\n", GlStateManagerStatics.getActiveShadeModel()));
+      sb.append(String.format("  Shade Model: %d\n", GlStateManager.getActiveShadeModel()));
       sb.append("  Lights: ");
 
       for (int i = 0; i < 8; i++) {
-         if (GlStateManagerStatics.isLightEnabled(i)) {
+         if (GlStateManager.isLightEnabled(i)) {
             sb.append("[").append(i).append(":ON] ");
          }
       }
 
       sb.append("\n");
       sb.append(" [Textures]\n");
-      sb.append("  Active Unit: ").append(GlStateManagerStatics.getActiveTextureUnit()).append("\n");
+      sb.append("  Active Unit: ").append(GlStateManager.getActiveTextureUnit()).append("\n");
       boolean flag = false;
 
-      for (int j = 0; j < 8; j++) {
-         boolean isTexture2DEnabled = GlStateManagerStatics.isTexture2DEnabled(j);
-         int boundTexture = GlStateManagerStatics.getBoundTexture(j);
+      for (int j = 0; j < 8; j++) { // port Fabric : 8 unités de texture en vanilla (32 avec OptiFine)
+         boolean isTexture2DEnabled = GlStateManager.isTexture2DEnabled(j);
+         int boundTexture = GlStateManager.getBoundTexture(j);
          if (isTexture2DEnabled || boundTexture != 0) {
             sb.append(String.format("  Unit %d: Enabled=%-5b BoundID=%d\n", j, isTexture2DEnabled, boundTexture));
             flag = true;
@@ -552,10 +539,8 @@ public class GlStateSnapshot {
       sb.append(" [Misc]\n");
       sb.append(String.format("  Line: Width=%.2f, Smooth=%b\n", GL11.glGetFloat(2849), GL11.glIsEnabled(2848)));
       sb.append(String.format("  Point: Size=%.2f, Smooth=%b\n", GL11.glGetFloat(2833), GL11.glIsEnabled(2832)));
-      sb.append(String.format("  Color Logic: %b (Op: %d)\n", GlStateManagerStatics.isColorLogicEnabled(), GlStateManagerStatics.getColorLogicOp()));
-      sb.append(
-         String.format("  Normalize: %b, RescaleNormal: %b\n", GlStateManagerStatics.isNormalizeEnabled(), GlStateManagerStatics.isRescaleNormalEnabled())
-      );
+      sb.append(String.format("  Color Logic: %b (Op: %d)\n", GlStateManager.isColorLogicEnabled(), GlStateManager.getColorLogicOp()));
+      sb.append(String.format("  Normalize: %b, RescaleNormal: %b\n", GlStateManager.isNormalizeEnabled(), GlStateManager.isRescaleNormalEnabled()));
       IntBuffer intBuffer = BufferUtils.createIntBuffer(16);
       GL11.glGetInteger(2978, intBuffer);
       sb.append(String.format(" [Viewport] X=%d, Y=%d, W=%d, H=%d\n", intBuffer.get(0), intBuffer.get(1), intBuffer.get(2), intBuffer.get(3)));
@@ -571,21 +556,21 @@ public class GlStateSnapshot {
       StringBuilder sb = new StringBuilder();
       sb.append("\n====== GL State Desync Check [" + str + "] ======\n");
       boolean flag = false;
-      boolean isTexture2DEnabled = GlStateManagerStatics.isTexture2DEnabled();
+      boolean isTexture2DEnabled = GlStateManager.isTexture2DEnabled();
       boolean flag2 = GL11.glIsEnabled(3553);
       if (isTexture2DEnabled != flag2) {
          sb.append("  DESYNC Texture2D: GlStateManager=" + isTexture2DEnabled + " GL11=" + flag2 + "\n");
          flag = true;
       }
 
-      int boundTexture = GlStateManagerStatics.getBoundTexture();
+      int boundTexture = GlStateManager.getBoundTexture();
       int n = GL11.glGetInteger(32873);
       if (boundTexture != n) {
          sb.append("  DESYNC BoundTexture: GlStateManager=" + boundTexture + " GL11=" + n + "\n");
          flag = true;
       }
 
-      boolean isBlendEnabled = GlStateManagerStatics.isBlendEnabled();
+      boolean isBlendEnabled = GlStateManager.isBlendEnabled();
       boolean flag3 = GL11.glIsEnabled(3042);
       if (isBlendEnabled != flag3) {
          sb.append("  DESYNC Blend: GlStateManager=" + isBlendEnabled + " GL11=" + flag3 + "\n");
@@ -594,17 +579,17 @@ public class GlStateSnapshot {
 
       int n2 = GL11.glGetInteger(3041);
       int n3 = GL11.glGetInteger(3040);
-      int blendSrcFactor2 = GlStateManagerStatics.getBlendSrcFactor();
-      int blendDstFactor2 = GlStateManagerStatics.getBlendDstFactor();
+      int blendSrcFactor2 = GlStateManager.getBlendSrcFactor();
+      int blendDstFactor2 = GlStateManager.getBlendDstFactor();
       if (blendSrcFactor2 != n2 || blendDstFactor2 != n3) {
          sb.append("  DESYNC BlendFunc: GlStateManager src=" + blendSrcFactor2 + " dst=" + blendDstFactor2 + " GL11 src=" + n2 + " dst=" + n3 + "\n");
          flag = true;
       }
 
-      int blendSrcFactor3 = GlStateManagerStatics.getBlendSrcFactor();
-      int blendDstFactor3 = GlStateManagerStatics.getBlendDstFactor();
-      int blendSrcFactorAlpha = GlStateManagerStatics.getBlendSrcFactorAlpha();
-      int blendDstFactorAlpha = GlStateManagerStatics.getBlendDstFactorAlpha();
+      int blendSrcFactor3 = GlStateManager.getBlendSrcFactor();
+      int blendDstFactor3 = GlStateManager.getBlendDstFactor();
+      int blendSrcFactorAlpha = GlStateManager.getBlendSrcFactorAlpha();
+      int blendDstFactorAlpha = GlStateManager.getBlendDstFactorAlpha();
       int n4 = GL11.glGetInteger(32969);
       int n5 = GL11.glGetInteger(32968);
       int n6 = GL11.glGetInteger(32971);
@@ -632,15 +617,15 @@ public class GlStateSnapshot {
          flag = true;
       }
 
-      boolean isAlphaEnabled = GlStateManagerStatics.isAlphaEnabled();
+      boolean isAlphaEnabled = GlStateManager.isAlphaEnabled();
       boolean flag4 = GL11.glIsEnabled(3008);
       if (isAlphaEnabled != flag4) {
          sb.append("  DESYNC AlphaTest: GlStateManager=" + isAlphaEnabled + " GL11=" + flag4 + "\n");
          flag = true;
       }
 
-      int alphaFunc2 = GlStateManagerStatics.getAlphaFunc();
-      float alphaRef2 = GlStateManagerStatics.getAlphaRef();
+      int alphaFunc2 = GlStateManager.getAlphaFunc();
+      float alphaRef2 = GlStateManager.getAlphaRef();
       int n8 = GL11.glGetInteger(3009);
       float f = GL11.glGetFloat(3010);
       if (alphaFunc2 != n8 || Math.abs(alphaRef2 - f) > 0.001F) {
@@ -648,70 +633,70 @@ public class GlStateSnapshot {
          flag = true;
       }
 
-      boolean isDepthEnabled = GlStateManagerStatics.isDepthEnabled();
+      boolean isDepthEnabled = GlStateManager.isDepthEnabled();
       boolean flag5 = GL11.glIsEnabled(2929);
       if (isDepthEnabled != flag5) {
          sb.append("  DESYNC DepthTest: GlStateManager=" + isDepthEnabled + " GL11=" + flag5 + "\n");
          flag = true;
       }
 
-      int depthFunc2 = GlStateManagerStatics.getDepthFunc();
+      int depthFunc2 = GlStateManager.getDepthFunc();
       int n9 = GL11.glGetInteger(2932);
       if (depthFunc2 != n9) {
          sb.append("  DESYNC DepthFunc: GlStateManager=" + depthFunc2 + " GL11=" + n9 + "\n");
          flag = true;
       }
 
-      boolean isDepthMaskEnabled = GlStateManagerStatics.isDepthMaskEnabled();
+      boolean isDepthMaskEnabled = GlStateManager.isDepthMaskEnabled();
       boolean flag6 = GL11.glGetBoolean(2930);
       if (isDepthMaskEnabled != flag6) {
          sb.append("  DESYNC DepthMask: GlStateManager=" + isDepthMaskEnabled + " GL11=" + flag6 + "\n");
          flag = true;
       }
 
-      boolean isLightingEnabled = GlStateManagerStatics.isLightingEnabled();
+      boolean isLightingEnabled = GlStateManager.isLightingEnabled();
       boolean flag7 = GL11.glIsEnabled(2896);
       if (isLightingEnabled != flag7) {
          sb.append("  DESYNC Lighting: GlStateManager=" + isLightingEnabled + " GL11=" + flag7 + "\n");
          flag = true;
       }
 
-      boolean isCullEnabled = GlStateManagerStatics.isCullEnabled();
+      boolean isCullEnabled = GlStateManager.isCullEnabled();
       boolean flag8 = GL11.glIsEnabled(2884);
       if (isCullEnabled != flag8) {
          sb.append("  DESYNC CullFace: GlStateManager=" + isCullEnabled + " GL11=" + flag8 + "\n");
          flag = true;
       }
 
-      boolean isFogEnabled = GlStateManagerStatics.isFogEnabled();
+      boolean isFogEnabled = GlStateManager.isFogEnabled();
       boolean flag9 = GL11.glIsEnabled(2912);
       if (isFogEnabled != flag9) {
          sb.append("  DESYNC Fog: GlStateManager=" + isFogEnabled + " GL11=" + flag9 + "\n");
          flag = true;
       }
 
-      boolean isColorMaterialEnabled = GlStateManagerStatics.isColorMaterialEnabled();
+      boolean isColorMaterialEnabled = GlStateManager.isColorMaterialEnabled();
       boolean flag10 = GL11.glIsEnabled(2903);
       if (isColorMaterialEnabled != flag10) {
          sb.append("  DESYNC ColorMaterial: GlStateManager=" + isColorMaterialEnabled + " GL11=" + flag10 + "\n");
          flag = true;
       }
 
-      boolean isNormalizeEnabled = GlStateManagerStatics.isNormalizeEnabled();
+      boolean isNormalizeEnabled = GlStateManager.isNormalizeEnabled();
       boolean flag11 = GL11.glIsEnabled(2977);
       if (isNormalizeEnabled != flag11) {
          sb.append("  DESYNC Normalize: GlStateManager=" + isNormalizeEnabled + " GL11=" + flag11 + "\n");
          flag = true;
       }
 
-      boolean isColorLogicEnabled = GlStateManagerStatics.isColorLogicEnabled();
+      boolean isColorLogicEnabled = GlStateManager.isColorLogicEnabled();
       boolean flag12 = GL11.glIsEnabled(3058);
       if (isColorLogicEnabled != flag12) {
          sb.append("  DESYNC ColorLogicOp: GlStateManager=" + isColorLogicEnabled + " GL11=" + flag12 + "\n");
          flag = true;
       }
 
-      boolean isPolygonOffsetEnabled = GlStateManagerStatics.isPolygonOffsetEnabled();
+      boolean isPolygonOffsetEnabled = GlStateManager.isPolygonOffsetEnabled();
       boolean flag13 = GL11.glIsEnabled(32823);
       if (isPolygonOffsetEnabled != flag13) {
          sb.append("  DESYNC PolygonOffset: GlStateManager=" + isPolygonOffsetEnabled + " GL11=" + flag13 + "\n");
@@ -724,10 +709,10 @@ public class GlStateSnapshot {
       float f3 = floatBuffer.get(1);
       float f4 = floatBuffer.get(2);
       float f5 = floatBuffer.get(3);
-      float red = C_37925375.f_82897829.f_50730622;
-      float green = C_37925375.f_82897829.f_19852135;
-      float blue = C_37925375.f_82897829.f_24032310;
-      float alpha = C_37925375.f_82897829.f_38592913;
+      float red = GlStateManager.COLOR.r;
+      float green = GlStateManager.COLOR.g;
+      float blue = GlStateManager.COLOR.b;
+      float alpha = GlStateManager.COLOR.a;
       if (red >= 0.0F
          && green >= 0.0F
          && blue >= 0.0F

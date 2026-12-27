@@ -11,8 +11,8 @@ import net.augustus.utils.ActionRateAccumulator;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.RandomNumberGenerator;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.HitResult.Type;
 
 public class LegacyAdvancedClickMode extends AbstractLegacyClickMode {
    private final RandomizedRangeSettings advancedCPS = (RandomizedRangeSettings)new RandomizedRangeSettings(
@@ -95,15 +95,17 @@ public class LegacyAdvancedClickMode extends AbstractLegacyClickMode {
          )
          .withoutNotInARow()
          .withDisplayNamePrefix("ReduceRecalculateDelay");
-      final BooleanValue advancedReduceHitsInAir2 = this.advancedReduceHitsInAir;
-      this.advancedReduceRecalculateDelay = (RandomizedRangeSettings)randomizedRangeSettings8.withVisibility(() -> advancedReduceHitsInAir2.getValue());
+      advancedSpikes2 = this.advancedReduceHitsInAir;
+      BooleanValue booleanValue10 = advancedSpikes2;
+      this.advancedReduceRecalculateDelay = (RandomizedRangeSettings)randomizedRangeSettings8.withVisibility(() -> booleanValue10.getValue());
       RandomizedRangeSettings randomizedRangeSettings10 = (RandomizedRangeSettings)new RandomizedRangeSettings(
             this.parentModule, "AdvancedReduceMultiplier", 0.4, 0.4, 0.0, 1.0, 2, this.modeSetting
          )
          .withoutNotInARow()
          .withDisplayNamePrefix("ReduceMultiplier");
-      final BooleanValue advancedReduceHitsInAir3 = this.advancedReduceHitsInAir;
-      this.advancedReduceMultiplier = (RandomizedRangeSettings)randomizedRangeSettings10.withVisibility(() -> advancedReduceHitsInAir3.getValue());
+      advancedSpikes2 = this.advancedReduceHitsInAir;
+      BooleanValue booleanValue11 = advancedSpikes2;
+      this.advancedReduceMultiplier = (RandomizedRangeSettings)randomizedRangeSettings10.withVisibility(() -> booleanValue11.getValue());
       this.advancedReduceHitsOnWall = (BooleanValue)new BooleanValue(this.parentModule, "AdvancedReduceHitsOnWall", false, this.modeSetting)
          .withDisplayName("ReduceHitsOnWall");
       RandomizedRangeSettings randomizedRangeSettings12 = (RandomizedRangeSettings)new RandomizedRangeSettings(
@@ -111,15 +113,17 @@ public class LegacyAdvancedClickMode extends AbstractLegacyClickMode {
          )
          .withoutNotInARow()
          .withDisplayNamePrefix("ReduceRecalculateDelayOnWall");
-      final BooleanValue booleanValue13 = this.advancedReduceHitsOnWall;
-      this.advancedReduceRecalculateDelayOnWall = (RandomizedRangeSettings)randomizedRangeSettings12.withVisibility(() -> booleanValue13.getValue());
+      BooleanValue booleanValue13 = this.advancedReduceHitsOnWall;
+      BooleanValue booleanValue14 = booleanValue13;
+      this.advancedReduceRecalculateDelayOnWall = (RandomizedRangeSettings)randomizedRangeSettings12.withVisibility(() -> booleanValue14.getValue());
       RandomizedRangeSettings randomizedRangeSettings14 = (RandomizedRangeSettings)new RandomizedRangeSettings(
             this.parentModule, "AdvancedReduceMultiplierOnWall", 0.4, 0.4, 0.0, 1.0, 2, this.modeSetting
          )
          .withoutNotInARow()
          .withDisplayNamePrefix("ReduceMultiplierOnWall");
-      final BooleanValue advancedReduceHitsOnWall2 = this.advancedReduceHitsOnWall;
-      this.advancedReduceMultiplierOnWall = (RandomizedRangeSettings)randomizedRangeSettings14.withVisibility(() -> advancedReduceHitsOnWall2.getValue());
+      booleanValue13 = this.advancedReduceHitsOnWall;
+      BooleanValue booleanValue15 = booleanValue13;
+      this.advancedReduceMultiplierOnWall = (RandomizedRangeSettings)randomizedRangeSettings14.withVisibility(() -> booleanValue15.getValue());
       this.actionRateAccumulator = new ActionRateAccumulator(20, 0.0);
       this.cpsRecalcTimer = new TimeHelper();
       this.dropTimer = new TimeHelper();
@@ -131,9 +135,9 @@ public class LegacyAdvancedClickMode extends AbstractLegacyClickMode {
    }
 
    @Override
-   public int computeClicks(C_74425583 entity) {
+   public int computeClicks(LivingEntity entity) {
       TimeHelper cpsRecalcTimer2 = this.cpsRecalcTimer;
-      if (cpsRecalcTimer2.reached((long)this.advancedCPSRecalculateDelay.getLastIntValue())) {
+      if (cpsRecalcTimer2.reached(this.advancedCPSRecalculateDelay.getLastIntValue())) {
          this.advancedCPS.nextSecureValue();
          this.advancedCPSRecalculateDelay.nextValue();
          this.cpsRecalcTimer.reset();
@@ -178,9 +182,9 @@ public class LegacyAdvancedClickMode extends AbstractLegacyClickMode {
          }
       }
 
-      if (this.advancedReduceHitsInAir.getValue() && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_05942551) {
+      if (this.advancedReduceHitsInAir.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.MISS) {
          cpsRecalcTimer2 = this.airReduceTimer;
-         if (cpsRecalcTimer2.reached((long)this.advancedReduceRecalculateDelay.getLastIntValue())) {
+         if (cpsRecalcTimer2.reached(this.advancedReduceRecalculateDelay.getLastIntValue())) {
             this.advancedReduceRecalculateDelay.nextValue();
             this.advancedReduceMultiplier.nextValue();
             this.airReduceTimer.reset();
@@ -189,9 +193,9 @@ public class LegacyAdvancedClickMode extends AbstractLegacyClickMode {
          lastIntValue2 = (int)Math.round(this.advancedCPS.getLastIntValue() * this.advancedReduceMultiplier.getLastValue());
       }
 
-      if (this.advancedReduceHitsOnWall.getValue() && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
+      if (this.advancedReduceHitsOnWall.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK) {
          cpsRecalcTimer2 = this.wallReduceTimer;
-         if (cpsRecalcTimer2.reached((long)this.advancedReduceRecalculateDelayOnWall.getLastIntValue())) {
+         if (cpsRecalcTimer2.reached(this.advancedReduceRecalculateDelayOnWall.getLastIntValue())) {
             this.advancedReduceRecalculateDelayOnWall.nextValue();
             this.advancedReduceMultiplierOnWall.nextValue();
             this.wallReduceTimer.reset();
@@ -204,7 +208,7 @@ public class LegacyAdvancedClickMode extends AbstractLegacyClickMode {
    }
 
    @Override
-   public void onClickPerformed(C_74425583 entity) {
+   public void onClickPerformed(LivingEntity entity) {
    }
 
    @Override

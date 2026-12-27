@@ -21,15 +21,15 @@ public enum RelativeGoal implements IDatatypePost {
       GoalBlock goalBlock = (GoalBlock)consumer.peekDatatypePostOrNull(RelativeGoalBlock.INSTANCE, betterBlockPos);
       if (goalBlock != null) {
          return goalBlock;
-      } else {
-         GoalXZ goalXZ = (GoalXZ)consumer.peekDatatypePostOrNull(RelativeGoalXZ.INSTANCE, betterBlockPos);
-         if (goalXZ != null) {
-            return goalXZ;
-         } else {
-            GoalYLevel goalYLevel = (GoalYLevel)consumer.peekDatatypePostOrNull(RelativeGoalYLevel.INSTANCE, betterBlockPos);
-            return (Goal)(goalYLevel != null ? goalYLevel : new GoalBlock(betterBlockPos));
-         }
       }
+
+      GoalXZ goalXZ = (GoalXZ)consumer.peekDatatypePostOrNull(RelativeGoalXZ.INSTANCE, betterBlockPos);
+      if (goalXZ != null) {
+         return goalXZ;
+      }
+
+      GoalYLevel goalYLevel = (GoalYLevel)consumer.peekDatatypePostOrNull(RelativeGoalYLevel.INSTANCE, betterBlockPos);
+      return goalYLevel != null ? goalYLevel : new GoalBlock(betterBlockPos);
    }
 
    @Override

@@ -23,12 +23,12 @@ public final class PathNode {
       this.estimatedCostToGoal = goal.heuristic(n, n2, n3);
       if (Double.isNaN(this.estimatedCostToGoal)) {
          throw new IllegalStateException(goal + " calculated implausible heuristic");
-      } else {
-         this.heapPosition = -1;
-         this.x = n;
-         this.y = n2;
-         this.z = n3;
       }
+
+      this.heapPosition = -1;
+      this.x = n;
+      this.y = n2;
+      this.z = n3;
    }
 
    public boolean isOpen() {

@@ -7,8 +7,8 @@ import net.augustus.modules.Module;
 import net.augustus.settings.RangeSetting;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_72377497;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.game.DeathScreen;
 
 public class AutoRespawn extends Module implements TickListener {
    private final TimeHelper deathScreenTimer = new TimeHelper();
@@ -34,13 +34,13 @@ public class AutoRespawn extends Module implements TickListener {
 
    @Override
    public void onTick() {
-      if (mc.f_70816363 instanceof C_72377497) {
-         if (mc.f_28396371.f_42219270
-            && this.deathScreenTimer.reached((long)DefaultRandomGenerator.instance.nextInt(this.delay.getMinValue(), this.delay.getMaxValue()))
+      if (mc.screen instanceof DeathScreen) {
+         if (mc.player.removed
+            && this.deathScreenTimer.reached(DefaultRandomGenerator.instance.nextInt(this.delay.getMinValue(), this.delay.getMaxValue()))
             && this.respawnCooldownTimer.reached(10000L)) {
-            mc.f_28396371.m_74340941();
-            C_85740840 screen = (C_85740840)null;
-            mc.m_52715402(screen);
+            mc.player.respawn();
+            Screen screen = (Screen)null;
+            mc.openScreen(screen);
             this.deathScreenTimer.reset();
             this.respawnCooldownTimer.reset();
          }

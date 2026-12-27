@@ -2,13 +2,13 @@ package net.augustus.commands.impl;
 
 import io.netty.buffer.Unpooled;
 import net.augustus.commands.Command;
-import net.minecraft.unmapped.C_04635774;
-import net.minecraft.unmapped.C_19596493;
-import net.minecraft.unmapped.C_74087615;
-import net.minecraft.unmapped.C_74891195;
-import net.minecraft.unmapped.C_79370641;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97448347;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtString;
+import net.minecraft.network.PacketByteBuf;
+import net.minecraft.network.packet.c2s.play.CustomPayloadC2SPacket;
 import org.apache.commons.lang3.RandomStringUtils;
 
 public class CrashCommand extends Command {
@@ -40,21 +40,21 @@ public class CrashCommand extends Command {
       }
 
       sb.append("text:a}");
-      C_88708284 stack = new C_88708284(C_97448347.f_96948059);
-      C_74087615 tag = new C_74087615();
-      C_79370641 tagList = new C_79370641();
+      ItemStack stack = new ItemStack(Items.WRITABLE_BOOK);
+      NbtCompound tag = new NbtCompound();
+      NbtList tagList = new NbtList();
 
       for (int k = 0; k < 2; k++) {
-         tagList.m_43125067(new C_74891195(sb.toString()));
+         tagList.addElement(new NbtString(sb.toString()));
       }
 
-      tag.m_91017064("author", RandomStringUtils.random(20));
-      tag.m_91017064("title", RandomStringUtils.random(20));
-      tag.m_41884431("resolved", (byte)1);
-      tag.m_21770494("pages", tagList);
-      stack.m_71422766(tag);
-      C_04635774 buf = new C_04635774(Unpooled.buffer());
-      buf.m_68255848(stack);
+      tag.putString("author", RandomStringUtils.random(20));
+      tag.putString("title", RandomStringUtils.random(20));
+      tag.putByte("resolved", (byte)1);
+      tag.put("pages", tagList);
+      stack.setNbt(tag);
+      PacketByteBuf buf = new PacketByteBuf(Unpooled.buffer());
+      buf.writeItem(stack);
       String str3;
       if (Math.random() > 0.5) {
          str3 = "MC|BEdit";
@@ -63,7 +63,8 @@ public class CrashCommand extends Command {
          str3 = "MC|BSign";
       }
 
-      mc.m_55181026().m_43500316(new C_19596493(str3, buf));
+      String str4 = str3;
+      mc.getNetworkHandler().sendPacket(new CustomPayloadC2SPacket(str4, buf));
       this.sendChat("XDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD");
    }
 

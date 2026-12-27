@@ -6,14 +6,14 @@ import baritone.api.command.argument.IArgConsumer;
 import baritone.api.command.datatypes.IDatatypeFor;
 import baritone.api.command.exception.CommandException;
 import baritone.api.command.helpers.TabCompleteHelper;
-import fr.augustusfabric.added.EntitiesStatics;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entities;
+import net.minecraft.entity.Entity;
 
 public class FollowCommand extends Command {
    public FollowCommand(IBaritone baritone2) {
@@ -24,24 +24,24 @@ public class FollowCommand extends Command {
    public Stream tabComplete(String str, IArgConsumer argConsumer) throws CommandException {
       if (argConsumer.hasExactlyOne()) {
          return new TabCompleteHelper().append3(FollowGroup.class).append3(FollowList.class).filterPrefix(argConsumer.getString()).getStream();
-      } else {
-         IDatatypeFor datatypeFor;
-         try {
-            datatypeFor = ((FollowList)argConsumer.getEnum(FollowList.class)).datatype;
-         } catch (NullPointerException e) {
+      }
+
+      IDatatypeFor datatypeFor;
+      try {
+         datatypeFor = ((FollowList)argConsumer.getEnum(FollowList.class)).datatype;
+      } catch (NullPointerException e) {
+         return Stream.empty();
+      }
+
+      while (argConsumer.has(2)) {
+         if (argConsumer.peekDatatypeOrNull(datatypeFor) == null) {
             return Stream.empty();
          }
 
-         while (argConsumer.has(2)) {
-            if (argConsumer.peekDatatypeOrNull(datatypeFor) == null) {
-               return Stream.empty();
-            }
-
-            argConsumer.get();
-         }
-
-         return argConsumer.tabCompleteDatatype(datatypeFor);
+         argConsumer.get();
       }
+
+      return argConsumer.tabCompleteDatatype(datatypeFor);
    }
 
    @Override
@@ -80,7 +80,7 @@ public class FollowCommand extends Command {
             if (datatypeFor instanceof Class) {
                list2.add((Class)datatypeFor);
             } else if (datatypeFor != null) {
-               list.add((C_42232651)datatypeFor);
+               list.add((Entity)datatypeFor);
             }
          }
 
@@ -95,13 +95,10 @@ public class FollowCommand extends Command {
          }
 
          this.logDirect2("Following these entities:");
-         list.stream().map(obj3 -> ((C_42232651)obj3).toString()).forEach(obj4 -> this.logDirect2((String)obj4));
+         list.stream().map(obj3 -> ((Entity)obj3).toString()).forEach(obj4 -> this.logDirect2((String)obj4));
       } else {
          this.logDirect2("Following these types of entities:");
-         list2.stream()
-            .map(obj5 -> EntitiesStatics.getEntityStringFromClass((Class)obj5))
-            .map(Objects::requireNonNull)
-            .forEach(obj6 -> this.logDirect2((String)obj6));
+         list2.stream().map(obj5 -> Entities.getEntityStringFromClass((Class)obj5)).map(Objects::requireNonNull).forEach(obj6 -> this.logDirect2((String)obj6));
       }
    }
 }

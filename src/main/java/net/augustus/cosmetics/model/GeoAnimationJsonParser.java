@@ -23,13 +23,13 @@ public class GeoAnimationJsonParser {
    }
 
    public static List convertJsonArrayToList(JsonArray array) {
-      return (List)new Gson().fromJson(array, ArrayList.class);
+      return new Gson().fromJson(array, ArrayList.class);
    }
 
-   private static double calculateAnimationLength(List<GeoBoneAnimation> list) {
+   private static double calculateAnimationLength(List list) {
       double d = 0.0;
 
-      for (GeoBoneAnimation geoBoneAnimation : list) {
+      for (GeoBoneAnimation geoBoneAnimation : (Iterable<GeoBoneAnimation>)(Iterable)list) {
          double lastKeyframeTime = geoBoneAnimation.rotationKeyFrames.getLastKeyframeTime();
          double lastKeyframeTime2 = geoBoneAnimation.positionKeyFrames.getLastKeyframeTime();
          double lastKeyframeTime3 = geoBoneAnimation.scaleKeyFrames.getLastKeyframeTime();
@@ -76,9 +76,9 @@ public class GeoAnimationJsonParser {
       geoAnimation.boneAnimations = new ArrayList();
       JsonElement elem2 = asJsonObject.get("loop");
       geoAnimation.loop = elem2 != null && elem2.getAsBoolean();
-      ArrayList<Entry> soundEffectFrames = getSoundEffectFrames(asJsonObject);
+      ArrayList soundEffectFrames = getSoundEffectFrames(asJsonObject);
       if (soundEffectFrames != null) {
-         for (Entry entry2 : soundEffectFrames) {
+         for (Entry entry2 : (Iterable<Entry>)(Iterable)soundEffectFrames) {
             geoAnimation.soundKeyFrames
                .add(
                   new GeoEventKeyFrame(
@@ -88,9 +88,9 @@ public class GeoAnimationJsonParser {
          }
       }
 
-      ArrayList<Entry> particleEffectFrames = getParticleEffectFrames(asJsonObject);
+      ArrayList particleEffectFrames = getParticleEffectFrames(asJsonObject);
       if (particleEffectFrames != null) {
-         for (Entry entry3 : particleEffectFrames) {
+         for (Entry entry3 : (Iterable<Entry>)(Iterable)particleEffectFrames) {
             JsonObject asJsonObject2 = ((JsonElement)entry3.getValue()).getAsJsonObject();
             JsonElement elem3 = asJsonObject2.get("effect");
             JsonElement elem4 = asJsonObject2.get("locator");
@@ -108,9 +108,9 @@ public class GeoAnimationJsonParser {
          }
       }
 
-      ArrayList<Entry> list = getCustomInstructionKeyFrames(asJsonObject);
+      ArrayList list = getCustomInstructionKeyFrames(asJsonObject);
       if (list != null) {
-         for (Entry entry4 : list) {
+         for (Entry entry4 : (Iterable<Entry>)(Iterable)list) {
             geoAnimation.customInstructionKeyframes
                .add(
                   new GeoEventKeyFrame(
@@ -120,7 +120,7 @@ public class GeoAnimationJsonParser {
          }
       }
 
-      for (Entry entry5 : getBones(asJsonObject)) {
+      for (Entry entry5 : (Iterable<Entry>)(Iterable)getBones(asJsonObject)) {
          GeoBoneAnimation geoBoneAnimation = new GeoBoneAnimation();
          geoBoneAnimation.boneName = (String)entry5.getKey();
          JsonObject asJsonObject3 = ((JsonElement)entry5.getValue()).getAsJsonObject();
@@ -135,14 +135,14 @@ public class GeoAnimationJsonParser {
          try {
             Set positionKeyFrames = getPositionKeyFrames(asJsonObject3);
             geoBoneAnimation.positionKeyFrames = AnimationKeyframeParser.convertJsonToKeyFrames(new ArrayList(positionKeyFrames), molangParser);
-         } catch (Exception e) {
+         } catch (Exception e2) {
             geoBoneAnimation.positionKeyFrames = new GeoVectorKeyFrameList();
          }
 
          try {
             Set rotationKeyFrames = getRotationKeyFrames(asJsonObject3);
             geoBoneAnimation.rotationKeyFrames = AnimationKeyframeParser.convertJsonToRotationKeyFrames(new ArrayList(rotationKeyFrames), molangParser);
-         } catch (Exception e) {
+         } catch (Exception e3) {
             geoBoneAnimation.rotationKeyFrames = new GeoVectorKeyFrameList();
          }
 
@@ -169,12 +169,12 @@ public class GeoAnimationJsonParser {
       }
    }
 
-   private static JsonElement getElementByKey(Set<Entry> set, String str) throws JsonParseException {
-      Optional<Entry> optional = set.stream().filter(obj -> ((String)obj.getKey()).equals(str)).findFirst();
+   private static JsonElement getElementByKey(Set set, String str) throws JsonParseException {
+      Optional<Entry> optional = set.stream().filter(obj -> ((String)((Entry)obj).getKey()).equals(str)).findFirst();
       return (JsonElement)optional.orElseThrow(() -> new JsonParseException("Could not find key: " + str)).getValue();
    }
 
-   public static Set<Entry> getAnimations(JsonObject json) {
+   public static Set getAnimations(JsonObject json) {
       return getObjectListAsArray(json.getAsJsonObject("animations"));
    }
 
@@ -191,7 +191,7 @@ public class GeoAnimationJsonParser {
       }
    }
 
-   public static List<Entry> getBones(JsonObject json) {
+   public static List getBones(JsonObject json) {
       JsonObject asJsonObject = json.getAsJsonObject("bones");
       return asJsonObject == null ? new ArrayList() : new ArrayList(getObjectListAsArray(asJsonObject));
    }

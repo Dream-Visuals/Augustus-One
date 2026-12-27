@@ -10,16 +10,16 @@ import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.network.PacketFlushMarker;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_11134548;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_31847740;
-import net.minecraft.unmapped.C_44929569;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_67358769;
+import net.minecraft.block.AirBlock;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
+import net.minecraft.network.packet.s2c.play.DisconnectS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityAnimationS2CPacket;
+import net.minecraft.network.packet.s2c.play.EntityEventS2CPacket;
+import net.minecraft.network.packet.s2c.play.InventoryMenuConfirmS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.MathHelper;
 
 public class IntavePolarFlagVelocityMode extends VelocityMode implements PacketListener, UpdateListener {
    private final BooleanValue polar = (BooleanValue)new BooleanValue(this.parentModule, "Polar", false).withVisibility(() -> this.isSelected());
@@ -40,13 +40,13 @@ public class IntavePolarFlagVelocityMode extends VelocityMode implements PacketL
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          this.queuedPackets.forEach(obj -> {
             try {
                if (!(obj instanceof PacketFlushMarker)) {
-                  ((C_03562565)obj).m_04853589(mc.m_55181026().m_35397109().m_00769931());
+                  ((Packet)obj).handle(mc.getNetworkHandler().getConnection().getListener());
                }
-            } catch (Exception e) {
+            } catch (Exception var2) {
             }
          });
       }
@@ -72,8 +72,8 @@ public class IntavePolarFlagVelocityMode extends VelocityMode implements PacketL
          }
 
          this.sinkingActive = false;
-      } else if (mc.f_28396371 != null && mc.f_28396371.f_41909716 >= 100) {
-         if (event.getPacket() instanceof C_31847740 && !this.sinkingActive) {
+      } else if (mc.player != null && mc.player.ticks >= 100) {
+         if (event.getPacket() instanceof InventoryMenuConfirmS2CPacket && !this.sinkingActive) {
             this.transactionCounter++;
             if (this.polar.getValue() ? this.transactionCounter > 2 : this.transactionCounter > 0) {
                this.transactionCounter = 0;
@@ -81,27 +81,27 @@ public class IntavePolarFlagVelocityMode extends VelocityMode implements PacketL
             }
          }
 
-         if (event.getPacket() instanceof C_11134548) {
-            C_11134548 packet = (C_11134548)event.getPacket();
-            if (packet.m_16748207(mc.f_26407825) == mc.f_28396371 && packet.m_59227312() == 2 && mc.f_28396371.f_47825615) {
+         if (event.getPacket() instanceof EntityEventS2CPacket) {
+            EntityEventS2CPacket packet = (EntityEventS2CPacket)event.getPacket();
+            if (packet.getEntity(mc.world) == mc.player && packet.getEvent() == 2 && mc.player.onGround) {
                if (!this.sinkingActive) {
-                  this.hurtStartY = mc.f_28396371.f_31030949;
+                  this.hurtStartY = mc.player.y;
                }
 
                this.sinkingActive = true;
             }
          }
 
-         if (!(event.getPacket() instanceof C_47185453)
-            && !(event.getPacket() instanceof C_11134548)
-            && !(event.getPacket() instanceof C_67358769)
-            && !(event.getPacket() instanceof C_44929569)) {
+         if (!(event.getPacket() instanceof ChatMessageS2CPacket)
+            && !(event.getPacket() instanceof EntityEventS2CPacket)
+            && !(event.getPacket() instanceof DisconnectS2CPacket)
+            && !(event.getPacket() instanceof EntityAnimationS2CPacket)) {
             this.queuedPackets.add(event.getPacket());
             event.setCancelled(true);
          }
 
-         if (event.getPacket() instanceof C_24866764) {
-            C_24866764 packet2 = (C_24866764)event.getPacket();
+         if (event.getPacket() instanceof PlayerMoveS2CPacket) {
+            PlayerMoveS2CPacket packet2 = (PlayerMoveS2CPacket)event.getPacket();
             this.sinkingActive = false;
          }
       } else {
@@ -111,25 +111,25 @@ public class IntavePolarFlagVelocityMode extends VelocityMode implements PacketL
 
    @Override
    public void onPreUpdate() {
-      if (this.canApplyVelocity() && mc.f_28396371 != null && !this.sinkingActive) {
-         int n = C_45510667.m_80489169(mc.f_28396371.m_41837471().f_80314167);
-         int n2 = C_45510667.m_78771816(mc.f_28396371.m_41837471().f_80314167);
-         if (Math.abs(n - mc.f_28396371.m_41837471().f_80314167) < 1.0E-4) {
-            mc.f_28396371.m_70517412(mc.f_28396371.f_78826675, n, mc.f_28396371.f_97691941);
-         } else if (Math.abs(n2 - mc.f_28396371.m_41837471().f_80314167) < 1.0E-4) {
-            mc.f_28396371.m_70517412(mc.f_28396371.f_78826675, n2, mc.f_28396371.f_97691941);
+      if (this.canApplyVelocity() && mc.player != null && !this.sinkingActive) {
+         int n = MathHelper.floor(mc.player.getShape().minY);
+         int n2 = MathHelper.ceil(mc.player.getShape().minY);
+         if (Math.abs(n - mc.player.getShape().minY) < 1.0E-4) {
+            mc.player.setPosition(mc.player.x, n, mc.player.z);
+         } else if (Math.abs(n2 - mc.player.getShape().minY) < 1.0E-4) {
+            mc.player.setPosition(mc.player.x, n2, mc.player.z);
          }
       }
    }
 
    @Override
    public void onPostUpdate() {
-      if (this.canApplyVelocity() && mc.f_28396371 != null && mc.f_26407825 != null) {
+      if (this.canApplyVelocity() && mc.player != null && mc.world != null) {
          if (this.sinkingActive) {
-            mc.f_28396371.f_31030949 -= 1.0E-7;
+            mc.player.y -= 1.0E-7;
          }
 
-         if (this.hurtStartY - mc.f_28396371.f_31030949 > 0.03 || !(mc.f_26407825.m_77852500(mc.f_28396371.m_07161287()).m_41958956() instanceof C_63816781)) {
+         if (this.hurtStartY - mc.player.y > 0.03 || !(mc.world.getBlockState(mc.player.getCommandSourceBlockPos()).getBlock() instanceof AirBlock)) {
             this.sinkingActive = false;
          }
       }
@@ -137,8 +137,8 @@ public class IntavePolarFlagVelocityMode extends VelocityMode implements PacketL
 
    @Override
    public void onPacketSend(EventPacket event) {
-      if (event.getPacket() instanceof C_20099658 && ((C_20099658)event.getPacket()).m_30439642()) {
-         mc.f_28396371.m_70517412(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941);
+      if (event.getPacket() instanceof PlayerMoveC2SPacket && ((PlayerMoveC2SPacket)event.getPacket()).hasPos()) {
+         mc.player.setPosition(mc.player.x, mc.player.y, mc.player.z);
       }
    }
 
@@ -146,9 +146,9 @@ public class IntavePolarFlagVelocityMode extends VelocityMode implements PacketL
       this.queuedPackets.forEach(obj -> {
          try {
             if (!(obj instanceof PacketFlushMarker)) {
-               ((C_03562565)obj).m_04853589(mc.m_55181026().m_35397109().m_00769931());
+               ((Packet)obj).handle(mc.getNetworkHandler().getConnection().getListener());
             }
-         } catch (Exception e) {
+         } catch (Exception var2) {
          }
       });
       this.queuedPackets.clear();

@@ -12,14 +12,14 @@ import baritone.command.defaults.DefaultCommands;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_22977370;
+import net.minecraft.util.Pair;
 
 public class CommandManager implements ICommandManager {
-   private final Registry<ICommand> registry = new Registry();
+   private final Registry registry = new Registry();
    private final Baritone baritone;
 
    @Override
-   public boolean execute2(C_22977370 tuple) {
+   public boolean execute2(Pair tuple) {
       ExecutionWrapper executionWrapper = this.from(tuple);
       if (executionWrapper != null) {
          ExecutionWrapper.execute(executionWrapper);
@@ -29,7 +29,7 @@ public class CommandManager implements ICommandManager {
    }
 
    @Override
-   public Registry<ICommand> getRegistry() {
+   public Registry getRegistry() {
       return this.registry;
    }
 
@@ -38,9 +38,9 @@ public class CommandManager implements ICommandManager {
       return this.execute2(expand(str));
    }
 
-   private ExecutionWrapper from(C_22977370 tuple) {
-      String first = (String)tuple.m_78984803();
-      ArgConsumer argConsumer = new ArgConsumer(this, (List)tuple.m_25244225());
+   private ExecutionWrapper from(Pair tuple) {
+      String first = (String)tuple.getLeft();
+      ArgConsumer argConsumer = new ArgConsumer(this, (List)tuple.getRight());
       ICommand command = this.getCommand(first);
       return command == null ? null : new ExecutionWrapper(command, first, argConsumer, null);
    }
@@ -56,33 +56,33 @@ public class CommandManager implements ICommandManager {
    }
 
    @Override
-   public Stream tabComplete(C_22977370 tuple) {
+   public Stream tabComplete(Pair tuple) {
       ExecutionWrapper executionWrapper = this.from(tuple);
       return executionWrapper == null ? Stream.empty() : ExecutionWrapper.tabComplete(executionWrapper);
    }
 
    @Override
    public Stream tabComplete2(String str) {
-      C_22977370 tuple = expand(str, true);
-      String first = (String)tuple.m_78984803();
-      return ((List)tuple.m_25244225()).isEmpty()
+      Pair tuple = expand(str, true);
+      String first = (String)tuple.getLeft();
+      return ((List)tuple.getRight()).isEmpty()
          ? new TabCompleteHelper().addCommands(this.baritone.getCommandManager2()).filterPrefix(first).getStream()
          : this.tabComplete(tuple);
    }
 
-   public static C_22977370 expand(String str) {
+   public static Pair expand(String str) {
       return expand(str, false);
    }
 
-   private static C_22977370 expand(String str, boolean flag) {
+   private static Pair expand(String str, boolean flag) {
       String str2 = str.split("\\s", 2)[0];
       List list = CommandArguments.from(str.substring(str2.length()), flag);
-      return new C_22977370(str2, list);
+      return new Pair(str2, list);
    }
 
    @Override
    public ICommand getCommand(String str) {
-      for (ICommand command : this.registry.registry) {
+      for (ICommand command : (Iterable<ICommand>)(Iterable)this.registry.registry) {
          if (command.getNames().contains(str.toLowerCase(Locale.US))) {
             return command;
          }

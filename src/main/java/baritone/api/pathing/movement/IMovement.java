@@ -1,7 +1,7 @@
 package baritone.api.pathing.movement;
 
 import baritone.api.utils.BetterBlockPos;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public interface IMovement {
    boolean calculatedWhileLoaded();
@@ -14,7 +14,7 @@ public interface IMovement {
 
    double getCost();
 
-   C_32594356 getDirection();
+   BlockPos getDirection();
 
    void reset();
 

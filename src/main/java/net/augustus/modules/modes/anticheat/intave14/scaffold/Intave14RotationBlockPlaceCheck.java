@@ -6,8 +6,8 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatCategory;
 import net.augustus.modules.modes.anticheat.AntiCheatCheckTracker;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.util.math.BlockPos;
 
 public class Intave14RotationBlockPlaceCheck extends ModuleMode {
    private long lastPlaceTime = 0L;
@@ -27,9 +27,9 @@ public class Intave14RotationBlockPlaceCheck extends ModuleMode {
       this.antiCheatCheckTracker = new AntiCheatCheckTracker(1337, "high rotation activity while placing blocks", AntiCheatCategory.SCAFFOLD);
    }
 
-   private boolean containsBlockPos(C_32594356 pos) {
+   private boolean containsBlockPos(BlockPos pos) {
       for (Object obj : this.recentPlacedBlocks) {
-         if (Math.sqrt(((C_32594356)obj).m_44736775(pos.m_32364273(), pos.m_62825721(), pos.m_23514936())) == 0.0) {
+         if (Math.sqrt(((BlockPos)obj).squaredDistanceTo(pos.getX(), pos.getY(), pos.getZ())) == 0.0) {
             return true;
          }
       }
@@ -38,6 +38,6 @@ public class Intave14RotationBlockPlaceCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 }

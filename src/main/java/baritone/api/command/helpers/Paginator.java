@@ -7,13 +7,12 @@ import baritone.api.utils.Helper;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
-import net.minecraft.unmapped.C_47749898;
-import net.minecraft.unmapped.C_49122968;
-import net.minecraft.unmapped.C_63482794;
-import net.minecraft.unmapped.C_69136080;
-import net.minecraft.unmapped.C_95231345;
-import net.minecraft.unmapped.C_47749898.C_56863378;
-import net.minecraft.unmapped.C_63482794.C_03200280;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Text;
+import net.minecraft.text.ClickEvent.Action;
 
 public class Paginator implements Helper {
    public final List entries;
@@ -25,39 +24,39 @@ public class Paginator implements Helper {
 
       for (int j = n; j < n + this.pageSize; j++) {
          if (j < this.entries.size()) {
-            this.logDirect(new C_95231345[]{(C_95231345)function.apply(this.entries.get(j))});
+            this.logDirect(new Text[]{(Text)function.apply(this.entries.get(j))});
          } else {
-            this.logDirect3("--", C_49122968.f_66329312);
+            this.logDirect3("--", Formatting.DARK_GRAY);
          }
       }
 
       boolean flag = str != null && this.validPage(this.page - 1);
       boolean flag2 = str != null && this.validPage(this.page + 1);
-      C_69136080 chatComponentText = new C_69136080("<<");
+      LiteralText chatComponentText = new LiteralText("<<");
       if (flag) {
-         chatComponentText.m_07293437()
-            .m_77998104(new C_63482794(C_03200280.f_01872002, String.format("%s %d", str, this.page - 1)))
-            .m_34059425(new C_47749898(C_56863378.f_02587035, new C_69136080("Click to view previous page")));
+         chatComponentText.getStyle()
+            .setClickEvent(new ClickEvent(Action.RUN_COMMAND, String.format("%s %d", str, this.page - 1)))
+            .setHoverEvent(new HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT, new LiteralText("Click to view previous page")));
       } else {
-         chatComponentText.m_07293437().m_28212849(C_49122968.f_66329312);
+         chatComponentText.getStyle().setColor(Formatting.DARK_GRAY);
       }
 
-      C_69136080 chatComponentText2 = new C_69136080(">>");
+      LiteralText chatComponentText2 = new LiteralText(">>");
       if (flag2) {
-         chatComponentText2.m_07293437()
-            .m_77998104(new C_63482794(C_03200280.f_01872002, String.format("%s %d", str, this.page + 1)))
-            .m_34059425(new C_47749898(C_56863378.f_02587035, new C_69136080("Click to view next page")));
+         chatComponentText2.getStyle()
+            .setClickEvent(new ClickEvent(Action.RUN_COMMAND, String.format("%s %d", str, this.page + 1)))
+            .setHoverEvent(new HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT, new LiteralText("Click to view next page")));
       } else {
-         chatComponentText2.m_07293437().m_28212849(C_49122968.f_66329312);
+         chatComponentText2.getStyle().setColor(Formatting.DARK_GRAY);
       }
 
-      C_69136080 chatComponentText3 = new C_69136080("");
-      chatComponentText3.m_07293437().m_28212849(C_49122968.f_63112394);
-      chatComponentText3.m_17670681(chatComponentText);
-      chatComponentText3.m_37287536(" | ");
-      chatComponentText3.m_17670681(chatComponentText2);
-      chatComponentText3.m_37287536(String.format(" %d/%d", this.page, this.getMaxPage()));
-      this.logDirect(new C_95231345[]{chatComponentText3});
+      LiteralText chatComponentText3 = new LiteralText("");
+      chatComponentText3.getStyle().setColor(Formatting.GRAY);
+      chatComponentText3.append(chatComponentText);
+      chatComponentText3.append(" | ");
+      chatComponentText3.append(chatComponentText2);
+      chatComponentText3.append(String.format(" %d/%d", this.page, this.getMaxPage()));
+      this.logDirect(new Text[]{chatComponentText3});
    }
 
    public void display(Function function) {

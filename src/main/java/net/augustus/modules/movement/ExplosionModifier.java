@@ -8,9 +8,9 @@ import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04411667;
-import net.minecraft.unmapped.C_27971442;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
 
 public class ExplosionModifier extends Module implements PacketListener {
    private final DoubleValue xzMultiplierExplosion = new DoubleValue(this, "XZMultiplierExplosion", 1.0, 0.0, 10.0, 4);
@@ -39,10 +39,10 @@ public class ExplosionModifier extends Module implements PacketListener {
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_04411667) {
-         C_04411667 packet2 = (C_04411667)packet;
-         if (mc.f_28396371.m_65039111(packet2.m_50487949(), packet2.m_14237130(), packet2.m_40151697()) < 5.0) {
+      Packet packet = event.getPacket();
+      if (packet instanceof ExplosionS2CPacket) {
+         ExplosionS2CPacket packet2 = (ExplosionS2CPacket)packet;
+         if (mc.player.distanceTo(packet2.getX(), packet2.getY(), packet2.getZ()) < 5.0) {
             this.timeHelper.reset();
          }
 
@@ -51,11 +51,11 @@ public class ExplosionModifier extends Module implements PacketListener {
          packet2.setMotionZ((float)(packet2.getMotionZ() * this.xzMultiplierExplosion.getValue()));
       }
 
-      if (packet instanceof C_27971442 && !this.timeHelper.reached(200L) && this.modifyVelocityAfterExplosion.getValue()) {
-         C_27971442 packet3 = (C_27971442)packet;
-         packet3.setMotionX((int)(packet3.m_07745354() * this.xzMultiplierVelocity.getValue()));
-         packet3.setMotionY((int)(packet3.m_20197962() * this.yMultiplierVelocity.getValue()));
-         packet3.setMotionZ((int)(packet3.m_21923455() * this.xzMultiplierVelocity.getValue()));
+      if (packet instanceof EntityVelocityS2CPacket && !this.timeHelper.reached(200L) && this.modifyVelocityAfterExplosion.getValue()) {
+         EntityVelocityS2CPacket packet3 = (EntityVelocityS2CPacket)packet;
+         packet3.setMotionX((int)(packet3.getVelocityX() * this.xzMultiplierVelocity.getValue()));
+         packet3.setMotionY((int)(packet3.getVelocityY() * this.yMultiplierVelocity.getValue()));
+         packet3.setMotionZ((int)(packet3.getVelocityZ() * this.xzMultiplierVelocity.getValue()));
       }
    }
 }

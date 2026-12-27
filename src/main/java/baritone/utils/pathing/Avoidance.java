@@ -8,12 +8,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_10494696;
-import net.minecraft.unmapped.C_12192847;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_62568306;
-import net.minecraft.unmapped.C_83194342;
+import net.minecraft.entity.living.mob.monster.EndermanEntity;
+import net.minecraft.entity.living.mob.monster.MonsterEntity;
+import net.minecraft.entity.living.mob.monster.SpiderEntity;
+import net.minecraft.entity.living.mob.monster.ZombiePigmanEntity;
+import net.minecraft.util.math.BlockPos;
 
 public class Avoidance {
    private final int x;
@@ -36,37 +35,37 @@ public class Avoidance {
       }
    }
 
-   public static List<Avoidance> create(IPlayerContext playerContext) {
+   public static List create(IPlayerContext playerContext) {
       if (!(Boolean)Baritone.settings().avoidance.value) {
          return Collections.emptyList();
-      } else {
-         ArrayList list = new ArrayList();
-         double value = (Double)Baritone.settings().mobSpawnerAvoidanceCoefficient.value;
-         double value2 = (Double)Baritone.settings().mobAvoidanceCoefficient.value;
-         if (value != 1.0) {
-            playerContext.worldData()
-               .getCachedWorld()
-               .getLocationsOf("mob_spawner", 1, playerContext.playerFeet().x2, playerContext.playerFeet().z2, 2)
-               .forEach(obj -> list.add(new Avoidance((C_32594356)obj, value, (Integer)Baritone.settings().mobSpawnerAvoidanceRadius.value)));
-         }
-
-         if (value2 != 1.0) {
-            playerContext.world()
-               .f_97717459
-               .stream()
-               .filter(obj2 -> obj2 instanceof C_12192847)
-               .filter(obj3 -> !(obj3 instanceof C_83194342) || playerContext.player().m_95186532(Minecraft.m_20213497().f_45385386.f_09102819) < 0.5)
-               .filter(obj4 -> !(obj4 instanceof C_62568306) || ((C_62568306)obj4).m_67457505())
-               .filter(obj5 -> !(obj5 instanceof C_10494696) || ((C_10494696)obj5).m_97816983())
-               .forEach(obj6 -> list.add(new Avoidance(new C_32594356((C_42232651)obj6), value2, (Integer)Baritone.settings().mobAvoidanceRadius.value)));
-         }
-
-         return list;
       }
+
+      ArrayList list = new ArrayList();
+      double value = (Double)Baritone.settings().mobSpawnerAvoidanceCoefficient.value;
+      double value2 = (Double)Baritone.settings().mobAvoidanceCoefficient.value;
+      if (value != 1.0) {
+         playerContext.worldData()
+            .getCachedWorld()
+            .getLocationsOf("mob_spawner", 1, playerContext.playerFeet().x2, playerContext.playerFeet().z2, 2)
+            .forEach(obj -> list.add(new Avoidance((BlockPos)obj, value, (Integer)Baritone.settings().mobSpawnerAvoidanceRadius.value)));
+      }
+
+      if (value2 != 1.0) {
+         playerContext.world()
+            .entities
+            .stream()
+            .filter(obj2 -> obj2 instanceof MonsterEntity)
+            .filter(obj3 -> !(obj3 instanceof SpiderEntity) || playerContext.player().getBrightness(Minecraft.getInstance().timer.partialTick) < 0.5)
+            .filter(obj4 -> !(obj4 instanceof ZombiePigmanEntity) || ((ZombiePigmanEntity)obj4).isAngry())
+            .filter(obj5 -> !(obj5 instanceof EndermanEntity) || ((EndermanEntity)obj5).isAngry())
+            .forEach(obj6 -> list.add(new Avoidance(new BlockPos((net.minecraft.entity.Entity)obj6), value2, (Integer)Baritone.settings().mobAvoidanceRadius.value)));
+      }
+
+      return list;
    }
 
-   public Avoidance(C_32594356 pos, double d, int n) {
-      this(pos.m_32364273(), pos.m_62825721(), pos.m_23514936(), d, n);
+   public Avoidance(BlockPos pos, double d, int n) {
+      this(pos.getX(), pos.getY(), pos.getZ(), d, n);
    }
 
    public Avoidance(int n, int n2, int n3, double d, int n4) {

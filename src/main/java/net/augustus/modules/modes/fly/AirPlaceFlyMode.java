@@ -11,12 +11,12 @@ import net.augustus.utils.player.ContainerSlotQuery;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.block.material.Material;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 
 public class AirPlaceFlyMode extends FlyMode {
    private int targetYLevel = 0;
@@ -28,7 +28,7 @@ public class AirPlaceFlyMode extends FlyMode {
 
    @Override
    public void onEnable() {
-      this.targetYLevel = (int)mc.f_28396371.lastGroundY;
+      this.targetYLevel = (int)mc.player.lastGroundY;
    }
 
    @Override
@@ -41,7 +41,7 @@ public class AirPlaceFlyMode extends FlyMode {
 
    @Override
    public void onMoveInput(EventMoveInput event) {
-      if (mc.f_28396371.airTicks == 1) {
+      if (mc.player.airTicks == 1) {
          this.targetYLevel = this.targetYLevel + this.verticalStepDir;
          System.out.println(this.verticalStepDir);
       }
@@ -61,16 +61,15 @@ public class AirPlaceFlyMode extends FlyMode {
    public void onClick(EventClick event) {
       event.setBlockAllClicks(true);
       event.setIgnoreVanillaClicks(true);
-      if (mc.f_28396371.f_31030949 - 0.5 < this.targetYLevel && !mc.f_28396371.f_47825615 && mc.f_28396371.f_35148123 < 0.0) {
-         double d = mc.f_28396371.f_78826675 + mc.f_28396371.lastMotionX * 2.0;
-         double d2 = mc.f_28396371.f_97691941 + mc.f_28396371.lastMotionZ * 2.0;
-         C_32594356 pos = new C_32594356(d, this.targetYLevel - 1, d2);
-         if (mc.f_26407825.m_77852500(pos).m_41958956().m_80029306() == C_89604096.f_74758574
-            && mc.f_28396371.m_01577449() != null
-            && mc.f_28396371.m_01577449().m_23235460() instanceof C_71827890
-            && mc.f_17639899
-               .m_10759796(mc.f_28396371, mc.f_26407825, mc.f_28396371.m_01577449(), pos, C_28786548.f_59813843, new C_94584382(d, pos.m_62825721(), d2))) {
-            mc.f_28396371.m_68509015();
+      if (mc.player.y - 0.5 < this.targetYLevel && !mc.player.onGround && mc.player.velocityY < 0.0) {
+         double d = mc.player.x + mc.player.lastMotionX * 2.0;
+         double d2 = mc.player.z + mc.player.lastMotionZ * 2.0;
+         BlockPos pos = new BlockPos(d, this.targetYLevel - 1, d2);
+         if (mc.world.getBlockState(pos).getBlock().getMaterial() == Material.AIR
+            && mc.player.getItemInHand() != null
+            && mc.player.getItemInHand().getItem() instanceof BlockItem
+            && mc.interactionManager.useBlock(mc.player, mc.world, mc.player.getItemInHand(), pos, Direction.UP, new Vec3d(d, pos.getY(), d2))) {
+            mc.player.swingArm();
          }
       }
    }
@@ -99,15 +98,15 @@ public class AirPlaceFlyMode extends FlyMode {
    }
 
    private int findBlockHotbarSlot() {
-      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
+      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
       containerSlotQuery = containerSlotQuery.fromSlot(36);
-      containerSlotQuery = containerSlotQuery.filterItem(obj -> obj instanceof C_71827890);
-      OptionalInt optionalInt = containerSlotQuery.filterStackAndSlot((obj2, obj3) -> isValidPlaceableBlock((C_88708284)obj2, (Integer)obj3))
+      containerSlotQuery = containerSlotQuery.filterItem(obj -> obj instanceof BlockItem);
+      OptionalInt optionalInt = containerSlotQuery.filterStackAndSlot((obj2, obj3) -> isValidPlaceableBlock((ItemStack)obj2, (Integer)obj3))
          .findFirstSlotIndex();
       return optionalInt.isPresent() ? optionalInt.getAsInt() - 36 : -1;
    }
 
-   private static boolean isValidPlaceableBlock(C_88708284 stack, Integer num) {
-      return stack != null && stack.f_60602012 > 0 && BlockUtil.isValidScaffoldBlock(stack);
+   private static boolean isValidPlaceableBlock(ItemStack stack, Integer num) {
+      return stack != null && stack.size > 0 && BlockUtil.isValidScaffoldBlock(stack);
    }
 }

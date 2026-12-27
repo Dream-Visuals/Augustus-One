@@ -28,7 +28,7 @@ import net.augustus.ui.widgets.SmoothScrollBar;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.audio.ClientSounds;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
 import org.lwjgl.opengl.GL11;
 
 public class MainClickGuiWindow extends ClickGuiWindow {
@@ -47,7 +47,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    private int moduleScrollOffset;
    private Module contextMenuModule;
    public Module selectedModule;
-   private final ArrayList<CategoryTabButton> categoryTabs = new ArrayList();
+   private final ArrayList categoryTabs = new ArrayList();
    public int contextMenuY;
    public int contextMenuX;
    private static final Queue PENDING_SETTING_LISTENERS = new ConcurrentLinkedQueue();
@@ -71,28 +71,28 @@ public class MainClickGuiWindow extends ClickGuiWindow {
             }
          } else if (RenderUtil.isHovered(this.contextMenuX, this.contextMenuY + 40, 130.0F, 19.0F, n, n2) && this.selectedCategory != null) {
             int n3 = 0;
-            List<Module> modulesByCategory = ClientManagers.moduleManager.getModulesByCategory(this.selectedCategory.getCategorys());
+            List modulesByCategory = ClientManagers.moduleManager.getModulesByCategory(this.selectedCategory.getCategorys());
 
-            for (Module module : modulesByCategory) {
+            for (Module module : (Iterable<Module>)(Iterable)modulesByCategory) {
                n3 += module.isLoadFromConfig() ? 1 : 0;
             }
 
             boolean flag3 = (double)n3 / modulesByCategory.size() < 0.5;
 
-            for (Module module2 : modulesByCategory) {
+            for (Module module2 : (Iterable<Module>)(Iterable)modulesByCategory) {
                module2.setLoadFromConfig(flag3);
             }
          } else if (RenderUtil.isHovered(this.contextMenuX, this.contextMenuY + 59, 130.0F, 19.0F, n, n2) && this.selectedCategory != null) {
             int n4 = 0;
-            List<Module> modulesByCategory2 = ClientManagers.moduleManager.getModulesByCategory(this.selectedCategory.getCategorys());
+            List modulesByCategory2 = ClientManagers.moduleManager.getModulesByCategory(this.selectedCategory.getCategorys());
 
-            for (Module module3 : modulesByCategory2) {
+            for (Module module3 : (Iterable<Module>)(Iterable)modulesByCategory2) {
                n4 += module3.isShownInArrayList() ? 1 : 0;
             }
 
             boolean flag4 = (double)n4 / modulesByCategory2.size() < 0.5;
 
-            for (Module module4 : modulesByCategory2) {
+            for (Module module4 : (Iterable<Module>)(Iterable)modulesByCategory2) {
                module4.setShowInArrayList(flag4);
             }
          }
@@ -109,7 +109,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          SettingVisibilityRegistry.registerAll();
          ClickGuiListener.postClickGuiUpdate();
 
-         for (Module module : ClientManagers.moduleManager.getModules()) {
+         for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
             if (module instanceof RotationModule) {
                ((RotationModule)module).initVisibilityConditions();
             } else if (module instanceof EntityRotationModule) {
@@ -118,11 +118,11 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          }
 
          super.drawWindow(n, n2, f);
-         C_43718703 sr = new C_43718703(mc);
+         Window sr = new Window(mc);
          GL11.glPushMatrix();
-         GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-         n *= sr.m_51467571();
-         n2 *= sr.m_51467571();
+         GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+         n *= sr.getScale();
+         n2 *= sr.getScale();
          GL11.glPushMatrix();
          n -= this.getX();
          n2 -= this.getY();
@@ -153,7 +153,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          this.hoveringCategoryContextMenu = this.contextMenuCategory != null
             && RenderUtil.isHovered(this.contextMenuX, this.contextMenuY, 130.0F, 78.0F, n, n2);
 
-         for (CategoryTabButton categoryTabButton : this.categoryTabs) {
+         for (CategoryTabButton categoryTabButton : (Iterable<CategoryTabButton>)(Iterable)this.categoryTabs) {
             categoryTabButton.drawTab(n, n2, 220 + n3 + this.categoryScrollOffset, 50, this.hoveringModuleContextMenu);
             n3 += categoryTabButton.getTextWidth() + 30;
          }
@@ -180,7 +180,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          RenderUtil.scissorRectScaled(this.getX(), this.getY() + 30, this.getX() + 195, this.getY() + this.getHeight() - this.cornerRadius, 1.0);
          int n19 = 0;
 
-         for (Module module2 : this.selectedCategory.getModules()) {
+         for (Module module2 : (Iterable<Module>)(Iterable)this.selectedCategory.getModules()) {
             if (!module2.isHiddenInGui()) {
                n7 = 40 + n19 + this.moduleScrollOffset;
                boolean flag2 = this.hoveringModuleContextMenu;
@@ -236,7 +236,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
 
                boolean flag5 = false;
 
-               for (Module module3 : this.selectedCategory.getModules()) {
+               for (Module module3 : (Iterable<Module>)(Iterable)this.selectedCategory.getModules()) {
                   if (!module3.isHiddenInGui()) {
                      n6 = 40 + n19 + this.moduleScrollOffset;
                      n7 = (int)(this.moduleFont.getFontHeight() + 2.0F);
@@ -306,7 +306,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          }
       }
 
-      for (Setting setting : this.selectedModule.getSettings()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)this.selectedModule.getSettings()) {
          setting.updateVisibility();
       }
    }
@@ -335,12 +335,16 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          double d = this.contextMenuX + 2;
          double d2 = this.contextMenuY + 2;
          int hoveredColor = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY, 130, 19);
-         consolas30.drawString("Import Settings", d, d2, hoveredColor);
+         double d3 = d2;
+         double d4 = d;
+         consolas30.drawString("Import Settings", d4, d3, hoveredColor);
          consolas30 = FontManager.consolas30;
          d = this.contextMenuX + 2;
          d2 = this.contextMenuY + 2 + 19;
          int hoveredColor2 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 21, 130, 19);
-         consolas30.drawString("Export Settings", d, d2, hoveredColor2);
+         double d5 = d2;
+         double d6 = d;
+         consolas30.drawString("Export Settings", d6, d5, hoveredColor2);
       }
    }
 
@@ -360,11 +364,11 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    @Override
    public void mouseClickMove(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
       super.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
-      C_43718703 sr = new C_43718703(mc);
+      Window sr = new Window(mc);
       GL11.glPushMatrix();
-      GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-      mouseX *= sr.m_51467571();
-      mouseY *= sr.m_51467571();
+      GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+      mouseX *= sr.getScale();
+      mouseY *= sr.getScale();
       GL11.glPushMatrix();
       mouseX -= this.getX();
       mouseY -= this.getY();
@@ -395,7 +399,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       StringProperty stringProperty4 = (StringProperty)new StringProperty(this, "SelectedCategory", "")
          .withValueSupplier(() -> this.getSelectedCategory().getCategorys().name());
       Consumer consumer2 = obj2 -> {
-         for (CategoryTabButton categoryTabButton : this.getCategoryTabs()) {
+         for (CategoryTabButton categoryTabButton : (Iterable<CategoryTabButton>)(Iterable)this.getCategoryTabs()) {
             if (categoryTabButton.getCategorys().name().equals(obj2)) {
                this.setSelectedCategory(categoryTabButton);
                break;
@@ -431,11 +435,11 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    @Override
    public void mouseReleased(int mouseX, int mouseY, int state) {
       super.mouseReleased(mouseX, mouseY, state);
-      C_43718703 sr = new C_43718703(mc);
+      Window sr = new Window(mc);
       GL11.glPushMatrix();
-      GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-      mouseX *= sr.m_51467571();
-      mouseY *= sr.m_51467571();
+      GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+      mouseX *= sr.getScale();
+      mouseY *= sr.getScale();
       GL11.glPushMatrix();
       mouseX -= this.getX();
       mouseY -= this.getY();
@@ -460,12 +464,16 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          double d = this.contextMenuX + 2;
          double d2 = this.contextMenuY + 2;
          int hoveredColor = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY, 130, 19);
-         consolas30.drawString("Import Settings", d, d2, hoveredColor);
+         double d3 = d2;
+         double d4 = d;
+         consolas30.drawString("Import Settings", d4, d3, hoveredColor);
          consolas30 = FontManager.consolas30;
          d = this.contextMenuX + 2;
          d2 = this.contextMenuY + 2 + 19;
          int hoveredColor2 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 21, 130, 19);
-         consolas30.drawString("Export Settings", d, d2, hoveredColor2);
+         double d5 = d2;
+         double d6 = d;
+         consolas30.drawString("Export Settings", d6, d5, hoveredColor2);
       }
    }
 
@@ -491,11 +499,11 @@ public class MainClickGuiWindow extends ClickGuiWindow {
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       if (this.isVisible()) {
          super.mouseClicked(mouseX, mouseY, mouseButton);
-         C_43718703 sr = new C_43718703(mc);
+         Window sr = new Window(mc);
          GL11.glPushMatrix();
-         GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-         mouseX *= sr.m_51467571();
-         mouseY *= sr.m_51467571();
+         GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+         mouseX *= sr.getScale();
+         mouseY *= sr.getScale();
          GL11.glPushMatrix();
          mouseX -= this.getX();
          mouseY -= this.getY();
@@ -514,7 +522,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
 
             n2 = this.getWidth() - this.cornerRadius - 210;
             if (this.isMouseOver(210, 30, n2, 60, mouseX, mouseY) && !this.hoveringModuleContextMenu) {
-               for (CategoryTabButton categoryTabButton : this.categoryTabs) {
+               for (CategoryTabButton categoryTabButton : (Iterable<CategoryTabButton>)(Iterable)this.categoryTabs) {
                   int height2 = categoryTabButton.height;
                   int width2 = categoryTabButton.width;
                   int top = categoryTabButton.top;
@@ -547,7 +555,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
                this.contextMenuModule = null;
             }
 
-            for (Module module : this.selectedCategory.getModules()) {
+            for (Module module : (Iterable<Module>)(Iterable)this.selectedCategory.getModules()) {
                if (!module.isHiddenInGui()) {
                   int n9 = module.getGuiX() - 2;
                   n = module.getGuiY();
@@ -634,22 +642,30 @@ public class MainClickGuiWindow extends ClickGuiWindow {
          double d = this.contextMenuX + 2;
          double d2 = this.contextMenuY + 2;
          int hoveredColor = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY, 130, 19);
-         consolas30.drawString("Import Settings", d, d2, hoveredColor);
+         double d3 = d2;
+         double d4 = d;
+         consolas30.drawString("Import Settings", d4, d3, hoveredColor);
          consolas30 = FontManager.consolas30;
          d = this.contextMenuX + 2;
          d2 = this.contextMenuY + 21;
          int hoveredColor2 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 21, 130, 19);
-         consolas30.drawString("Export Settings", d, d2, hoveredColor2);
+         double d5 = d2;
+         double d6 = d;
+         consolas30.drawString("Export Settings", d6, d5, hoveredColor2);
          consolas30 = FontManager.consolas30;
          d = this.contextMenuX + 2;
          d2 = this.contextMenuY + 40;
          int hoveredColor3 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 40, 130, 19);
-         consolas30.drawString("LoadFromConfig", d, d2, hoveredColor3);
+         double d7 = d2;
+         double d8 = d;
+         consolas30.drawString("LoadFromConfig", d8, d7, hoveredColor3);
          consolas30 = FontManager.consolas30;
          d = this.contextMenuX + 2;
          d2 = this.contextMenuY + 59;
          int hoveredColor4 = RenderUtil.getHoveredColor(colorInt, 0.2, n, n2, this.contextMenuX, this.contextMenuY + 59, 130, 19);
-         consolas30.drawString("ShowInArrayList", d, d2, hoveredColor4);
+         double d9 = d2;
+         double d10 = d;
+         consolas30.drawString("ShowInArrayList", d10, d9, hoveredColor4);
       }
    }
 
@@ -661,7 +677,7 @@ public class MainClickGuiWindow extends ClickGuiWindow {
       return this.getSelectedModule().getName();
    }
 
-   public ArrayList<CategoryTabButton> getCategoryTabs() {
+   public ArrayList getCategoryTabs() {
       return this.categoryTabs;
    }
 

@@ -1,13 +1,13 @@
 package net.augustus.modules.world.scaffold;
 
 import net.augustus.events.EventMoveInput;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class ScaffoldSimStep {
    private float strafeYawOffset;
    private EventMoveInput moveInput;
    private float yaw;
-   private C_32594356 targetBlockPos;
+   private BlockPos targetBlockPos;
    private int offGroundTicks;
 
    public void setOffGroundTicks(int n) {
@@ -22,7 +22,7 @@ public class ScaffoldSimStep {
       this.moveInput = event;
    }
 
-   public C_32594356 getTargetBlockPos() {
+   public BlockPos getTargetBlockPos() {
       return this.targetBlockPos;
    }
 
@@ -42,7 +42,7 @@ public class ScaffoldSimStep {
       return this.moveInput;
    }
 
-   public ScaffoldSimStep(EventMoveInput event, float f, float f2, C_32594356 pos, int n) {
+   public ScaffoldSimStep(EventMoveInput event, float f, float f2, BlockPos pos, int n) {
       this.moveInput = event;
       this.yaw = f;
       this.strafeYawOffset = f2;
@@ -54,7 +54,7 @@ public class ScaffoldSimStep {
       return this.offGroundTicks;
    }
 
-   public void setTargetBlockPos(C_32594356 pos) {
+   public void setTargetBlockPos(BlockPos pos) {
       this.targetBlockPos = pos;
    }
 }

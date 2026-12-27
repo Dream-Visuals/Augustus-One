@@ -1,21 +1,22 @@
 package net.augustus.utils;
 
 import com.google.common.base.Predicate;
-import net.minecraft.unmapped.C_03140863;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.entity.Entity;
 
 public class EntityCollidablePredicate implements Predicate {
-   public final C_03140863 entityRenderer;
+   public final GameRenderer entityRenderer;
 
-   public EntityCollidablePredicate(C_03140863 entityRenderer2) {
+   public EntityCollidablePredicate(GameRenderer entityRenderer2) {
       this.entityRenderer = entityRenderer2;
    }
 
+   @Override
    public boolean apply(Object obj) {
-      return this.apply2((C_42232651)obj);
+      return this.apply2((Entity)obj);
    }
 
-   public boolean apply2(C_42232651 entity) {
-      return entity.m_23617273();
+   public boolean apply2(Entity entity) {
+      return entity.hasCollision();
    }
 }

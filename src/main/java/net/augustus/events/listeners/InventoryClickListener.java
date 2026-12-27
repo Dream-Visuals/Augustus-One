@@ -12,5 +12,5 @@ public interface InventoryClickListener {
       return INVENTORY_CLICK_EVENT;
    }
 
-   void onInventoryClick(EventInventoryClick eventInventoryClick);
+   void onInventoryClick(EventInventoryClick var1);
 }

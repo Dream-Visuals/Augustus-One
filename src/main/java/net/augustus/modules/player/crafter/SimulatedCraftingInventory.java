@@ -1,11 +1,11 @@
 package net.augustus.modules.player.crafter;
 
 import java.util.Map;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.item.Item;
 
 public class SimulatedCraftingInventory {
-   private final Map<Object, Integer> totalCountByItem;
-   private final Map<Object, Integer> slotCountByItem;
+   private final Map totalCountByItem;
+   private final Map slotCountByItem;
    private int emptySlotCount;
 
    public SimulatedCraftingInventory(CraftingInventorySnapshot snapshot) {
@@ -14,22 +14,22 @@ public class SimulatedCraftingInventory {
       this.emptySlotCount = snapshot.getEmptySlotCount();
    }
 
-   public int getItemCount(C_98888256 item) {
-      return this.totalCountByItem.getOrDefault(item, 0);
+   public int getItemCount(Item item) {
+      return (Integer)this.totalCountByItem.getOrDefault(item, 0);
    }
 
-   public void consumeItem(C_98888256 item, int n) {
-      int orDefault = this.totalCountByItem.getOrDefault(item, 0);
+   public void consumeItem(Item item, int n) {
+      int orDefault = (Integer)this.totalCountByItem.getOrDefault(item, 0);
       int n2 = Math.max(0, orDefault - n);
       this.totalCountByItem.put(item, n2);
       if (n2 <= 0) {
-         int orDefault2 = this.slotCountByItem.getOrDefault(item, 0);
+         int orDefault2 = (Integer)this.slotCountByItem.getOrDefault(item, 0);
          this.emptySlotCount += orDefault2;
          this.slotCountByItem.put(item, 0);
       } else {
-         int itemStackLimit = item.m_03156313();
+         int itemStackLimit = item.getMaxStackSize();
          int n3 = (n2 + itemStackLimit - 1) / itemStackLimit;
-         int orDefault3 = this.slotCountByItem.getOrDefault(item, 0);
+         int orDefault3 = (Integer)this.slotCountByItem.getOrDefault(item, 0);
          if (n3 < orDefault3) {
             this.emptySlotCount += orDefault3 - n3;
             this.slotCountByItem.put(item, n3);
@@ -37,18 +37,18 @@ public class SimulatedCraftingInventory {
       }
    }
 
-   public boolean canFitItem(C_98888256 item, int n) {
-      int orDefault = this.totalCountByItem.getOrDefault(item, 0);
-      int itemStackLimit = item.m_03156313();
-      int orDefault2 = this.slotCountByItem.getOrDefault(item, 0);
+   public boolean canFitItem(Item item, int n) {
+      int orDefault = (Integer)this.totalCountByItem.getOrDefault(item, 0);
+      int itemStackLimit = item.getMaxStackSize();
+      int orDefault2 = (Integer)this.slotCountByItem.getOrDefault(item, 0);
       int n4 = (orDefault + n + itemStackLimit - 1) / itemStackLimit - orDefault2;
       return n4 <= 0 || this.emptySlotCount >= n4;
    }
 
-   public void addItem(C_98888256 item, int n) {
-      int orDefault = this.totalCountByItem.getOrDefault(item, 0);
-      int itemStackLimit = item.m_03156313();
-      int orDefault2 = this.slotCountByItem.getOrDefault(item, 0);
+   public void addItem(Item item, int n) {
+      int orDefault = (Integer)this.totalCountByItem.getOrDefault(item, 0);
+      int itemStackLimit = item.getMaxStackSize();
+      int orDefault2 = (Integer)this.slotCountByItem.getOrDefault(item, 0);
       int n2 = orDefault + n;
       int n3 = (n2 + itemStackLimit - 1) / itemStackLimit;
       int n4 = n3 - orDefault2;

@@ -27,9 +27,9 @@ import net.augustus.settings.ModeSetting;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_71827890;
+import net.minecraft.item.BlockItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
 
 public class NoWeb extends Module implements MoveEntityListener, MoveInputListener, UpdateListener, PacketListener {
    public final ModeSetting modes;
@@ -78,17 +78,17 @@ public class NoWeb extends Module implements MoveEntityListener, MoveInputListen
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.setSpeedInAir(0.02F);
-         mc.f_28396371.setSpeedOnGround(0.1F);
+      if (mc.player != null) {
+         mc.player.setSpeedInAir(0.02F);
+         mc.player.setSpeedOnGround(0.1F);
       }
    }
 
    @Override
    public void onDisable() {
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.setSpeedInAir(0.02F);
-         mc.f_28396371.setSpeedOnGround(0.1F);
+      if (mc.player != null) {
+         mc.player.setSpeedInAir(0.02F);
+         mc.player.setSpeedOnGround(0.1F);
       }
    }
 
@@ -103,7 +103,7 @@ public class NoWeb extends Module implements MoveEntityListener, MoveInputListen
    @Override
    public void onPreUpdate() {
       this.setSuffix(this.modes.getSelectedValue());
-      if (!mc.f_28396371.isInWeb()) {
+      if (!mc.player.isInWeb()) {
          this.inWebTimer.reset();
       }
    }
@@ -118,21 +118,21 @@ public class NoWeb extends Module implements MoveEntityListener, MoveInputListen
 
    @Override
    public void onPreMoveEntity(EventMoveEntity event) {
-      if (mc.f_28396371.isInWeb()
+      if (mc.player.isInWeb()
          && this.noDown.getValue()
-         && mc.f_28396371.f_35148123 < 0.0
-         && (!this.upDown.getValue() || !mc.f_58088711.f_89071996.m_70603120())
-         && (mc.f_28396371.f_51635995 <= 0 || !this.noNoDownWhileVelocity.getValue())) {
+         && mc.player.velocityY < 0.0
+         && (!this.upDown.getValue() || !mc.options.sneakKey.isPressed())
+         && (mc.player.damagedTimer <= 0 || !this.noNoDownWhileVelocity.getValue())) {
          event.setY(0.0);
       }
    }
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_18902094) {
-         C_18902094 packet2 = (C_18902094)packet;
-         if (packet2.m_16292275() < 5 && packet2.m_52538235() != null && packet2.m_52538235().m_23235460() instanceof C_71827890) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerUseC2SPacket) {
+         PlayerUseC2SPacket packet2 = (PlayerUseC2SPacket)packet;
+         if (packet2.getFace() < 5 && packet2.getItemInHand() != null && packet2.getItemInHand().getItem() instanceof BlockItem) {
             this.blockPlaceTimer.reset();
          }
       }

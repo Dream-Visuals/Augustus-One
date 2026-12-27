@@ -5,18 +5,18 @@ import baritone.api.pathing.path.IPathExecutor;
 import java.util.Optional;
 
 public interface IPathingBehavior extends IBehavior {
-   Optional<Double> estimatedTicksToGoal();
+   Optional estimatedTicksToGoal();
 
    Optional getInProgress();
 
-   default Optional<Double> ticksRemainingInSegment(boolean flag) {
+   default Optional ticksRemainingInSegment(boolean flag) {
       IPathExecutor current = this.getCurrent();
       if (current == null) {
          return Optional.empty();
-      } else {
-         int n = flag ? current.getPosition() : current.getPosition() + 1;
-         return Optional.of(current.getPath().ticksRemainingFrom(n));
       }
+
+      int n = flag ? current.getPosition() : current.getPosition() + 1;
+      return Optional.of(current.getPath().ticksRemainingFrom(n));
    }
 
    boolean isPathing();
@@ -27,7 +27,7 @@ public interface IPathingBehavior extends IBehavior {
 
    IPathExecutor getCurrent();
 
-   default Optional<Double> ticksRemainingInSegment() {
+   default Optional ticksRemainingInSegment() {
       return this.ticksRemainingInSegment(true);
    }
 

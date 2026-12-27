@@ -41,24 +41,24 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.world.BlockUtil;
 import net.augustus.viaversion.ViaAugustus;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_19120995;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_35870192;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_89914243;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_97987537;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.FenceBlock;
+import net.minecraft.block.FenceGateBlock;
+import net.minecraft.block.SlimeBlock;
+import net.minecraft.block.WallBlock;
+import net.minecraft.block.material.Material;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
 
 public class BugUp
    extends Module
@@ -154,37 +154,36 @@ public class BugUp
    @Override
    public void onTick() {
       this.setSuffix(this.mode.getSelectedValue());
-      if (mc.f_28396371.f_47825615) {
-         this.lastGroundPos = new double[]{mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941};
+      if (mc.player.onGround) {
+         this.lastGroundPos = new double[]{mc.player.x, mc.player.y, mc.player.z};
       }
 
       if (this.shouldBugUp()) {
          this.buggingUp = true;
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+         switch (this.mode.getSelectedValue()) {
             case "Teleport":
                if (this.actionCooldownTimer.reached(200L)) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(this.lastGroundPos[0], this.lastGroundPos[1], this.lastGroundPos[2], true));
+                  mc.player.networkHandler.sendPacket(new Position(this.lastGroundPos[0], this.lastGroundPos[1], this.lastGroundPos[2], true));
                   this.actionCooldownTimer.reset();
                }
                break;
             case "SetPosition":
-               mc.f_28396371.m_70517412(this.lastGroundPos[0], this.lastGroundPos[1], this.lastGroundPos[2]);
+               mc.player.setPosition(this.lastGroundPos[0], this.lastGroundPos[1], this.lastGroundPos[2]);
                break;
             case "OnGround":
-               mc.f_28396371.f_92520382.m_43500316(new C_20099658(true));
+               mc.player.networkHandler.sendPacket(new PlayerMoveC2SPacket(true));
                break;
             case "AirStuck":
-               mc.f_58088711.f_15607202.setPressed(false);
-               mc.f_58088711.f_46759128.setPressed(false);
-               mc.f_58088711.f_20678369.setPressed(false);
-               mc.f_58088711.f_25268871.setPressed(false);
+               mc.options.forwardKey.setPressed(false);
+               mc.options.backKey.setPressed(false);
+               mc.options.leftKey.setPressed(false);
+               mc.options.rightKey.setPressed(false);
                break;
             case "Speed":
                MoveUtil.setSpeed(1.0F);
                break;
             case "Jump":
-               mc.f_28396371.m_47773948();
+               mc.player.jump();
          }
       } else {
          this.buggingUp = false;
@@ -194,10 +193,9 @@ public class BugUp
    @Override
    public void onPreMoveEntity(EventMoveEntity event) {
       if (!this.shouldBugUp()) {
-         this.collisionFloorY = mc.f_28396371.f_31030949 + event.getY();
+         this.collisionFloorY = mc.player.y + event.getY();
       } else {
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+         switch (this.mode.getSelectedValue()) {
             case "AirStuck":
                event.setX(0.0);
                event.setY(0.0);
@@ -210,17 +208,17 @@ public class BugUp
    @Override
    public void onPreUpdate() {
       if (this.shouldBugUp() && this.mode.getSelectedValue().equals("AirStuck")) {
-         mc.f_28396371.f_35148123 = 0.0;
-         mc.f_28396371.f_24826402 = 0.0;
-         mc.f_28396371.f_21201587 = 0.0;
+         mc.player.velocityY = 0.0;
+         mc.player.velocityX = 0.0;
+         mc.player.velocityZ = 0.0;
       }
    }
 
    @Override
    public void onPostUpdate() {
       if ((this.mode.getSelectedValue().equals("BlinkOutgoing") || this.mode.getSelectedValue().equals("BlinkBoth"))
-         && mc.f_28396371.f_41909716 > 50
-         && mc.f_17639899.m_65722964()) {
+         && mc.player.ticks > 50
+         && mc.interactionManager.hasXpBar()) {
          if (this.wasOnGround && (this.actionCooldownTimer.reached(2000L) || this.receivedPosLook) && !BlockUtil.isScaffoldActiveAndValid()) {
             this.blinking = this.predictWillFallIntoVoid();
             this.blinkedPacketCount = 0;
@@ -242,54 +240,53 @@ public class BugUp
          }
       }
 
-      this.wasOnGround = mc.f_28396371.f_47825615;
+      this.wasOnGround = mc.player.onGround;
    }
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (mc.f_28396371 != null && mc.f_26407825 != null) {
+      Packet packet = event.getPacket();
+      if (mc.player != null && mc.world != null) {
          if (this.shouldBugUp()) {
-            String str = this.mode.getSelectedValue();
-            switch (str) {
+            switch (this.mode.getSelectedValue()) {
                case "AirStuck":
-                  if (packet instanceof C_20099658) {
+                  if (packet instanceof PlayerMoveC2SPacket) {
                      event.cancel();
                   }
                   break;
                case "OnGroundSpoof":
-                  if (packet instanceof C_20099658) {
-                     ((C_20099658)packet).setOnGround(true);
+                  if (packet instanceof PlayerMoveC2SPacket) {
+                     ((PlayerMoveC2SPacket)packet).setOnGround(true);
                   }
             }
          }
 
-         if (this.mode.getSelectedValue().equals("NCP") && !ClientManagers.moduleManager.speed.isToggled() && packet instanceof C_20099658) {
+         if (this.mode.getSelectedValue().equals("NCP") && !ClientManagers.moduleManager.speed.isToggled() && packet instanceof PlayerMoveC2SPacket) {
             if (!this.isBlockBelow()) {
-               if (mc.f_28396371.f_80036488 < this.fallDistance.getValue()) {
+               if (mc.player.fallDistance < this.fallDistance.getValue()) {
                   event.cancel();
                   this.queuedNcpPackets.add(event.getPacket());
                } else if (!this.queuedNcpPackets.isEmpty()) {
                   this.queuedNcpPackets.forEach(obj -> {
-                     C_20099658 packet3 = (C_20099658)obj;
-                     packet3.setPositionY(mc.f_28396371.lastGroundY);
-                     mc.f_28396371.f_92520382.addToSendQueueUnchecked(packet3);
+                     PlayerMoveC2SPacket packet3 = (PlayerMoveC2SPacket)obj;
+                     packet3.setPositionY(mc.player.lastGroundY);
+                     mc.player.networkHandler.addToSendQueueUnchecked(packet3);
                   });
                   this.queuedNcpPackets.clear();
                }
             } else if (!this.queuedNcpPackets.isEmpty()) {
-               this.queuedNcpPackets.forEach(obj2 -> mc.f_28396371.f_92520382.addToSendQueueUnchecked((C_03562565)obj2));
+               this.queuedNcpPackets.forEach(obj2 -> mc.player.networkHandler.addToSendQueueUnchecked((Packet)obj2));
                this.queuedNcpPackets.clear();
             }
          }
 
-         if (packet instanceof C_20099658
+         if (packet instanceof PlayerMoveC2SPacket
             && this.blinking
             && (this.mode.getSelectedValue().equals("BlinkOutgoing") || this.mode.getSelectedValue().equals("BlinkBoth"))) {
             this.blinkedPacketCount++;
          }
 
-         if (packet instanceof C_24866764) {
+         if (packet instanceof PlayerMoveS2CPacket) {
             this.receivedPosLook = true;
          }
       }
@@ -297,7 +294,7 @@ public class BugUp
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_24866764) {
+      if (event.getPacket() instanceof PlayerMoveS2CPacket) {
          this.buggingUp = false;
       }
    }
@@ -306,19 +303,10 @@ public class BugUp
    public void onBlockBoundingBox(EventBlockBoundingBox event) {
       if (this.buggingUp
          && this.mode.getSelectedValue().equals("Collision")
-         && event.getBlock() instanceof C_63816781
-         && event.getBlockPos().m_62825721() + 1 < this.collisionFloorY) {
-         C_32594356 blockPos = event.getBlockPos();
-         event.setBoundingBox(
-            new C_82690114(
-               blockPos.m_32364273(),
-               blockPos.m_62825721(),
-               blockPos.m_23514936(),
-               blockPos.m_32364273() + 1,
-               blockPos.m_62825721() + 1,
-               blockPos.m_23514936() + 1
-            )
-         );
+         && event.getBlock() instanceof AirBlock
+         && event.getBlockPos().getY() + 1 < this.collisionFloorY) {
+         BlockPos blockPos = event.getBlockPos();
+         event.setBoundingBox(new Box(blockPos.getX(), blockPos.getY(), blockPos.getZ(), blockPos.getX() + 1, blockPos.getY() + 1, blockPos.getZ() + 1));
       }
    }
 
@@ -360,15 +348,15 @@ public class BugUp
       this.blazeRodSlot = -1;
       if (this.mode.getSelectedValue().equalsIgnoreCase("AutoPlatform") && this.shouldBugUp()) {
          for (int i = 0; i < 9; i++) {
-            C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i + 36).m_96527510();
-            if (stack != null && stack.m_23235460().equals(C_97448347.f_57116402)) {
+            ItemStack stack = mc.player.playerMenu.getSlot(i + 36).getItem();
+            if (stack != null && stack.getItem().equals(Items.BLAZE_ROD)) {
                this.blazeRodSlot = i;
                this.platformReady = false;
                break;
             }
          }
 
-         if (mc.f_28396371.f_29439708.f_13682807 != this.blazeRodSlot) {
+         if (mc.player.inventory.selectedSlot != this.blazeRodSlot) {
             this.platformSwitchDelay = DefaultRandomGenerator.instance.nextInt(1, 3);
             this.tickCounter.reset();
          }
@@ -380,27 +368,27 @@ public class BugUp
    }
 
    private boolean isBlockBelow() {
-      if (mc.f_28396371.f_31030949 < 0.0) {
-         return false;
-      } else {
-         for (int i = 0; i < (int)mc.f_28396371.f_31030949 + 2; i += 2) {
-            C_82690114 box = mc.f_28396371.m_41837471().m_64578311(0.0, -i, 0.0);
-            if (!mc.f_26407825.getCollidingBoundingBoxesCapped(mc.f_28396371, box).isEmpty()) {
-               return true;
-            }
-         }
-
+      if (mc.player.y < 0.0) {
          return false;
       }
+
+      for (int i = 0; i < (int)mc.player.y + 2; i += 2) {
+         Box box = mc.player.getShape().moved(0.0, -i, 0.0);
+         if (!mc.world.getCollidingBoundingBoxesCapped(mc.player, box).isEmpty()) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    private boolean shouldBugUp() {
-      if (mc.f_28396371 == null) {
+      if (mc.player == null) {
          return false;
       } else if (!ClientManagers.moduleManager.longJump.isToggled()
          && !ClientManagers.moduleManager.fly.isToggled()
          && (
-            !(mc.f_28396371.f_80036488 < DefaultRandomGenerator.instance.nextFloat(this.backFlagDist.getMinValue(), this.backFlagDist.getMaxValue()))
+            !(mc.player.fallDistance < DefaultRandomGenerator.instance.nextFloat(this.backFlagDist.getMinValue(), this.backFlagDist.getMaxValue()))
                || this.buggingUp
          )) {
          return this.buggingUp && this.mode.getSelectedValue().equals("Collision") ? true : this.predictWillFallIntoVoid();
@@ -410,35 +398,30 @@ public class BugUp
    }
 
    private boolean predictWillFallIntoVoid() {
-      C_57778754 thePlayer = mc.f_28396371;
-      double posX = thePlayer.f_78826675;
-      double posY = thePlayer.f_31030949;
-      double posZ = thePlayer.f_97691941;
-      double motionX = thePlayer.f_24826402;
-      double motionY = thePlayer.f_35148123;
-      double motionZ = thePlayer.f_21201587;
-      boolean jumping = thePlayer.f_69621501;
+      LocalClientPlayerEntity thePlayer = mc.player;
+      double posX = thePlayer.x;
+      double posY = thePlayer.y;
+      double posZ = thePlayer.z;
+      double motionX = thePlayer.velocityX;
+      double motionY = thePlayer.velocityY;
+      double motionZ = thePlayer.velocityZ;
+      boolean jumping = thePlayer.jumping;
       int jumpTicks = thePlayer.getJumpTicks();
-      boolean onGround = thePlayer.f_47825615;
-      float moveStrafe = thePlayer.f_92990329.f_54482307;
-      float moveForward = thePlayer.f_92990329.f_81168741;
-      C_82690114 entityBoundingBox = thePlayer.m_41837471();
-      C_82690114 box = new C_82690114(
-         entityBoundingBox.f_87518512,
-         entityBoundingBox.f_80314167,
-         entityBoundingBox.f_85940458,
-         entityBoundingBox.f_89130367,
-         entityBoundingBox.f_98553650,
-         entityBoundingBox.f_24562106
+      boolean onGround = thePlayer.onGround;
+      float moveStrafe = thePlayer.input.movementSideways;
+      float moveForward = thePlayer.input.movementForward;
+      Box entityBoundingBox = thePlayer.getShape();
+      Box box = new Box(
+         entityBoundingBox.minX, entityBoundingBox.minY, entityBoundingBox.minZ, entityBoundingBox.maxX, entityBoundingBox.maxY, entityBoundingBox.maxZ
       );
-      boolean isCollidedVertically = thePlayer.f_09676126;
-      boolean isSprinting = thePlayer.m_27780286();
+      boolean isCollidedVertically = thePlayer.collidingVertically;
+      boolean isSprinting = thePlayer.isSprinting();
 
       for (int i = 0; i <= 200; i++) {
-         moveStrafe = thePlayer.f_92990329.f_54482307;
-         moveForward = thePlayer.f_92990329.f_81168741;
+         moveStrafe = thePlayer.input.movementSideways;
+         moveForward = thePlayer.input.movementForward;
          EventSlowDown event = SlowDownListener.onSlowDown(0.2F, 0.2F);
-         if (thePlayer.m_14571956() && !thePlayer.m_38054694()) {
+         if (thePlayer.hasItemInUse() && !thePlayer.isRiding()) {
             moveStrafe *= event.getStrafeMultiplier();
             moveForward *= event.getForwardMultiplier();
          }
@@ -462,15 +445,15 @@ public class BugUp
 
          if (jumping) {
             if (onGround && jumpTicks == 0) {
-               motionY = thePlayer.m_59322099();
-               if (thePlayer.m_27258118(C_26934808.f_92758341)) {
-                  motionY += (thePlayer.m_71815087(C_26934808.f_92758341).m_93377630() + 1) * 0.1F;
+               motionY = thePlayer.getJumpStrength();
+               if (thePlayer.hasStatusEffect(StatusEffect.JUMP_BOOST)) {
+                  motionY += (thePlayer.getEffectInstance(StatusEffect.JUMP_BOOST).getAmplifier() + 1) * 0.1F;
                }
 
                if (isSprinting) {
-                  float f = thePlayer.f_80130373 * (float) (Math.PI / 180.0);
-                  motionX -= C_45510667.m_61414107(f) * 0.2F;
-                  motionZ += C_45510667.m_64246150(f) * 0.2F;
+                  float f = thePlayer.yaw * (float) (Math.PI / 180.0);
+                  motionX -= MathHelper.sin(f) * 0.2F;
+                  motionZ += MathHelper.cos(f) * 0.2F;
                }
 
                jumpTicks = 10;
@@ -483,25 +466,22 @@ public class BugUp
          moveForward *= 0.98F;
          float f2 = 0.91F;
          if (onGround) {
-            f2 = thePlayer.f_94306729
-                  .m_77852500(new C_32594356(C_45510667.m_80489169(posX), C_45510667.m_80489169(posY) - 1, C_45510667.m_80489169(posZ)))
-                  .m_41958956()
-                  .f_87235200
+            f2 = thePlayer.entityWorld.getBlockState(new BlockPos(MathHelper.floor(posX), MathHelper.floor(posY) - 1, MathHelper.floor(posZ))).getBlock().slipperiness
                * 0.91F;
          }
 
          float f3 = 0.16277136F / (f2 * f2 * f2);
          float f4;
          if (onGround) {
-            f4 = thePlayer.m_77759738() * f3;
+            f4 = thePlayer.getSpeed() * f3;
          } else {
-            f4 = thePlayer.f_12506421;
+            f4 = thePlayer.speedInAir;
          }
 
-         EventMove event2 = MoveListener.onMove(thePlayer.f_80130373, MoveEventType.MOVE_FLYING);
+         EventMove event2 = MoveListener.onMove(thePlayer.yaw, MoveEventType.MOVE_FLYING);
          float f5 = moveStrafe * moveStrafe + moveForward * moveForward;
          if (f5 >= 1.0E-4F) {
-            f5 = C_45510667.m_51290972(f5);
+            f5 = MathHelper.sqrt(f5);
             if (f5 < 1.0F) {
                f5 = 1.0F;
             }
@@ -509,18 +489,15 @@ public class BugUp
             f5 = f4 / f5;
             moveStrafe *= f5;
             moveForward *= f5;
-            float f6 = C_45510667.m_61414107(event2.getYaw() * (float) Math.PI / 180.0F);
-            float f7 = C_45510667.m_64246150(event2.getYaw() * (float) Math.PI / 180.0F);
+            float f6 = MathHelper.sin(event2.getYaw() * (float) Math.PI / 180.0F);
+            float f7 = MathHelper.cos(event2.getYaw() * (float) Math.PI / 180.0F);
             motionX += moveStrafe * f7 - moveForward * f6;
             motionZ += moveForward * f7 + moveStrafe * f6;
          }
 
          f2 = 0.91F;
          if (onGround) {
-            f2 = mc.f_26407825
-                  .m_77852500(new C_32594356(C_45510667.m_80489169(posX), C_45510667.m_80489169(posY) - 1, C_45510667.m_80489169(posZ)))
-                  .m_41958956()
-                  .f_87235200
+            f2 = mc.world.getBlockState(new BlockPos(MathHelper.floor(posX), MathHelper.floor(posY) - 1, MathHelper.floor(posZ))).getBlock().slipperiness
                * 0.91F;
          }
 
@@ -529,10 +506,11 @@ public class BugUp
          double d3 = motionZ;
          double d4 = motionX;
          double d5 = motionZ;
-         boolean isSneaking = thePlayer.m_40164672();
-         if (thePlayer.f_47825615 && isSneaking) {
-            double d6;
-            for (d6 = 0.05; d != 0.0 && mc.f_26407825.getCollidingBoundingBoxesCapped(thePlayer, box.m_64578311(d, -1.0, 0.0)).isEmpty(); d4 = d) {
+         boolean isSneaking = thePlayer.isSneaking();
+         if (thePlayer.onGround && isSneaking) {
+            double d6 = 0.05;
+
+            while (d != 0.0 && mc.world.getCollidingBoundingBoxesCapped(thePlayer, box.moved(d, -1.0, 0.0)).isEmpty()) {
                if (d < d6 && d >= -d6) {
                   d = 0.0;
                } else if (d > 0.0) {
@@ -540,9 +518,11 @@ public class BugUp
                } else {
                   d += d6;
                }
+
+               d4 = d;
             }
 
-            for (; d3 != 0.0 && mc.f_26407825.getCollidingBoundingBoxesCapped(thePlayer, box.m_64578311(0.0, -1.0, d3)).isEmpty(); d5 = d3) {
+            for (; d3 != 0.0 && mc.world.getCollidingBoundingBoxesCapped(thePlayer, box.moved(0.0, -1.0, d3)).isEmpty(); d5 = d3) {
                if (d3 < d6 && d3 >= -d6) {
                   d3 = 0.0;
                } else if (d3 > 0.0) {
@@ -552,7 +532,7 @@ public class BugUp
                }
             }
 
-            for (; d != 0.0 && d3 != 0.0 && mc.f_26407825.getCollidingBoundingBoxesCapped(thePlayer, box.m_64578311(d, -1.0, d3)).isEmpty(); d5 = d3) {
+            for (; d != 0.0 && d3 != 0.0 && mc.world.getCollidingBoundingBoxesCapped(thePlayer, box.moved(d, -1.0, d3)).isEmpty(); d5 = d3) {
                if (d < d6 && d >= -d6) {
                   d = 0.0;
                } else if (d > 0.0) {
@@ -572,79 +552,79 @@ public class BugUp
             }
          }
 
-         List<C_82690114> list = mc.f_26407825.getCollidingBoundingBoxesCapped(thePlayer, box.m_92810883(d, motionY, d3));
-         C_82690114 box2 = box;
+         List list = mc.world.getCollidingBoundingBoxesCapped(thePlayer, box.expanded(d, motionY, d3));
+         Box box2 = box;
 
-         for (C_82690114 box3 : list) {
-            d2 = box3.m_08070438(box, d2);
+         for (Box box3 : (Iterable<Box>)(Iterable)list) {
+            d2 = box3.intersectY(box, d2);
          }
 
-         box = box.m_64578311(0.0, d2, 0.0);
+         box = box.moved(0.0, d2, 0.0);
          boolean flag2 = onGround || motionY != d2 && motionY < 0.0;
 
-         for (C_82690114 box4 : list) {
-            d = box4.m_02398608(box, d);
+         for (Box box4 : (Iterable<Box>)(Iterable)list) {
+            d = box4.intersectX(box, d);
          }
 
-         box = box.m_64578311(d, 0.0, 0.0);
+         box = box.moved(d, 0.0, 0.0);
 
-         for (C_82690114 box5 : list) {
-            d3 = box5.m_03668526(box, d3);
+         for (Box box5 : (Iterable<Box>)(Iterable)list) {
+            d3 = box5.intersectZ(box, d3);
          }
 
-         box = box.m_64578311(0.0, 0.0, d3);
-         EventStep event3 = StepListener.onStep(thePlayer.f_02077150, StateTypes.PRE);
+         box = box.moved(0.0, 0.0, d3);
+         EventStep event3 = StepListener.onStep(thePlayer.stepHeight, StateTypes.PRE);
          if (event3.getStepHeight() > 0.0F && flag2 && (d4 != d || d5 != d3)) {
             double d7 = d;
             double d8 = d2;
             double d9 = d3;
-            C_82690114 box6 = box;
+            Box box6 = box;
             d2 = event3.getStepHeight();
-            List<C_82690114> list2 = mc.f_26407825.getCollidingBoundingBoxesCapped(thePlayer, box2.m_92810883(d4, d2, d5));
-            C_82690114 box7 = box2.m_92810883(d4, 0.0, d5);
+            List list2 = mc.world.getCollidingBoundingBoxesCapped(thePlayer, box2.expanded(d4, d2, d5));
+            Box box7 = box2.expanded(d4, 0.0, d5);
             double d10 = d2;
 
-            for (C_82690114 box8 : list2) {
-               d10 = box8.m_08070438(box7, d10);
+            for (Box box8 : (Iterable<Box>)(Iterable)list2) {
+               d10 = box8.intersectY(box7, d10);
             }
 
-            C_82690114 box9 = box2.m_64578311(0.0, d10, 0.0);
+            Box box9 = box2.moved(0.0, d10, 0.0);
             double d11 = d4;
 
-            for (C_82690114 box10 : list2) {
-               d11 = box10.m_02398608(box9, d11);
+            for (Box box10 : (Iterable<Box>)(Iterable)list2) {
+               d11 = box10.intersectX(box9, d11);
             }
 
-            box9 = box9.m_64578311(d11, 0.0, 0.0);
+            box9 = box9.moved(d11, 0.0, 0.0);
             double d12 = d5;
 
-            for (C_82690114 box11 : list2) {
-               d12 = box11.m_03668526(box9, d12);
+            for (Box box11 : (Iterable<Box>)(Iterable)list2) {
+               d12 = box11.intersectZ(box9, d12);
             }
 
-            box9 = box9.m_64578311(0.0, 0.0, d12);
-            C_82690114 box12 = box2;
+            box9 = box9.moved(0.0, 0.0, d12);
+            Box box12 = box2;
             double d13 = d2;
 
-            for (C_82690114 box13 : list2) {
-               d13 = box13.m_08070438(box12, d13);
+            for (Box box13 : (Iterable<Box>)(Iterable)list2) {
+               d13 = box13.intersectY(box12, d13);
             }
 
-            box12 = box12.m_64578311(0.0, d13, 0.0);
+            box12 = box12.moved(0.0, d13, 0.0);
             double d14 = d4;
 
-            for (C_82690114 box14 : list2) {
-               d14 = box14.m_02398608(box12, d14);
+            for (Box box14 : (Iterable<Box>)(Iterable)list2) {
+               d14 = box14.intersectX(box12, d14);
             }
 
-            box12 = box12.m_64578311(d14, 0.0, 0.0);
+            box12 = box12.moved(d14, 0.0, 0.0);
             double d15 = d5;
 
-            for (C_82690114 box15 : list2) {
-               d15 = box15.m_03668526(box12, d15);
+            for (Box box15 : (Iterable<Box>)(Iterable)list2) {
+               d15 = box15.intersectZ(box12, d15);
             }
 
-            box12 = box12.m_64578311(0.0, 0.0, d15);
+            box12 = box12.moved(0.0, 0.0, d15);
             if (d11 * d11 + d12 * d12 > d14 * d14 + d15 * d15) {
                d = d11;
                d3 = d12;
@@ -657,11 +637,11 @@ public class BugUp
                box = box12;
             }
 
-            for (C_82690114 box16 : list2) {
-               d2 = box16.m_08070438(box, d2);
+            for (Box box16 : (Iterable<Box>)(Iterable)list2) {
+               d2 = box16.intersectY(box, d2);
             }
 
-            box = box.m_64578311(0.0, d2, 0.0);
+            box = box.moved(0.0, d2, 0.0);
             if (d7 * d7 + d9 * d9 >= d * d + d3 * d3) {
                d = d7;
                d2 = d8;
@@ -670,21 +650,21 @@ public class BugUp
             }
          }
 
-         posX = (box.f_87518512 + box.f_89130367) / 2.0;
-         posY = box.f_80314167;
-         posZ = (box.f_85940458 + box.f_24562106) / 2.0;
+         posX = (box.minX + box.maxX) / 2.0;
+         posY = box.minY;
+         posZ = (box.minZ + box.maxZ) / 2.0;
          isCollidedVertically = motionY != d2;
          onGround = isCollidedVertically && motionY < 0.0;
-         int n = C_45510667.m_80489169(posX);
-         int n2 = C_45510667.m_80489169(posY - 0.2F);
-         int n3 = C_45510667.m_80489169(posZ);
-         C_32594356 pos = new C_32594356(n, n2, n3);
-         C_81592558 block = mc.f_26407825.m_77852500(pos).m_41958956();
-         if (block.m_80029306() == C_89604096.f_74758574) {
-            C_81592558 block2 = mc.f_26407825.m_77852500(pos.m_23145905()).m_41958956();
-            if (block2 instanceof C_89914243 || block2 instanceof C_97987537 || block2 instanceof C_19120995) {
+         int n = MathHelper.floor(posX);
+         int n2 = MathHelper.floor(posY - 0.2F);
+         int n3 = MathHelper.floor(posZ);
+         BlockPos pos = new BlockPos(n, n2, n3);
+         Block block = mc.world.getBlockState(pos).getBlock();
+         if (block.getMaterial() == Material.AIR) {
+            Block block2 = mc.world.getBlockState(pos.down()).getBlock();
+            if (block2 instanceof FenceBlock || block2 instanceof WallBlock || block2 instanceof FenceGateBlock) {
                block = block2;
-               pos = pos.m_23145905();
+               pos = pos.down();
             }
          }
 
@@ -697,8 +677,8 @@ public class BugUp
          }
 
          if (motionY != d2) {
-            if (block instanceof C_35870192) {
-               if (thePlayer.m_40164672()) {
+            if (block instanceof SlimeBlock) {
+               if (thePlayer.isSneaking()) {
                   motionY = 0.0;
                } else if (motionY < 0.0) {
                   motionY = -motionY;
@@ -708,10 +688,10 @@ public class BugUp
             }
          }
 
-         if (thePlayer.f_94306729.f_50876584
+         if (thePlayer.entityWorld.isClient
             && (
-               !thePlayer.f_94306729.m_09893682(new C_32594356((int)posX, 0, (int)posZ))
-                  || !thePlayer.f_94306729.m_41814513(new C_32594356((int)posX, 0, (int)posZ)).m_78175674()
+               !thePlayer.entityWorld.isChunkLoaded(new BlockPos((int)posX, 0, (int)posZ))
+                  || !thePlayer.entityWorld.getChunk(new BlockPos((int)posX, 0, (int)posZ)).isLoaded()
             )) {
             if (posY > 0.0) {
                motionY = -0.1;
@@ -729,7 +709,7 @@ public class BugUp
             return false;
          }
 
-         if (Math.abs(mc.f_28396371.f_31030949 - posY) > this.maxDistance.getValue() && !this.bugUpOnlyIfFallingIntoVoid.getValue() || posY < 0.0) {
+         if (Math.abs(mc.player.y - posY) > this.maxDistance.getValue() && !this.bugUpOnlyIfFallingIntoVoid.getValue() || posY < 0.0) {
             break;
          }
       }

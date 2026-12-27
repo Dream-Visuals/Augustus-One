@@ -30,8 +30,8 @@ public class VerusSpiderMode extends AbstractSpiderMode implements MotionListene
 
    @Override
    public void onPreMotion(EventMotion event) {
-      if (this.canClimbWall() && mc.f_28396371.f_76585361 && mc.f_28396371.f_41909716 % 4 != 0) {
-         mc.f_28396371.f_35148123 = 0.5;
+      if (this.canClimbWall() && mc.player.collidingHorizontally && mc.player.ticks % 4 != 0) {
+         mc.player.velocityY = 0.5;
       }
    }
 }

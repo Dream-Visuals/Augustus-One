@@ -5,7 +5,7 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.WeaponFilterSettings;
-import net.minecraft.unmapped.C_50456764;
+import net.minecraft.item.PickaxeItem;
 
 public class NoMiningTrace extends Module {
    public final BooleanValue alwaysAtRightClicking = (BooleanValue)new BooleanValue(this, "AlwaysAtRightClicking", true).markVisualOnly();
@@ -33,10 +33,10 @@ public class NoMiningTrace extends Module {
 
    public boolean shouldIgnoreEntities() {
       return this.isToggled()
+         && (!this.onlypickaxesWhenLeftclicking.getValue() || mc.player.getItemInHand() != null && mc.player.getItemInHand().getItem() instanceof PickaxeItem)
          && (
-            !this.onlypickaxesWhenLeftclicking.getValue()
-               || mc.f_28396371.m_01577449() != null && mc.f_28396371.m_01577449().m_23235460() instanceof C_50456764
-         )
-         && (!this.excludedWeapons.isItemAllowed(mc.f_28396371.m_01577449()) || mc.f_17639899.f_02920086 && this.alwaysAfterBlockBreakStarted.getValue());
+            !this.excludedWeapons.isItemAllowed(mc.player.getItemInHand())
+               || mc.interactionManager.isMiningBlock && this.alwaysAfterBlockBreakStarted.getValue()
+         );
    }
 }

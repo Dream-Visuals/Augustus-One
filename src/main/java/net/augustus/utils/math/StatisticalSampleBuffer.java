@@ -6,7 +6,7 @@ import java.util.Collections;
 
 public class StatisticalSampleBuffer {
    public int maxSize;
-   public ArrayList<Double> samples;
+   public ArrayList samples;
 
    public int getMaxSize() {
       return this.maxSize;
@@ -15,19 +15,19 @@ public class StatisticalSampleBuffer {
    public double covariance(StatisticalSampleBuffer statisticalSampleBuffer) {
       if (statisticalSampleBuffer.getSamples().size() != this.samples.size()) {
          return Double.NaN;
-      } else {
-         double d = statisticalSampleBuffer.mean();
-         double d2 = this.mean();
-         double d3 = 0.0;
-
-         for (int i = 0; i < this.samples.size(); i++) {
-            double d4 = (Double)this.samples.get(i) - d2;
-            double d5 = (Double)statisticalSampleBuffer.getSamples().get(i) - d;
-            d3 += d4 * d5;
-         }
-
-         return d3 / this.samples.size();
       }
+
+      double d = statisticalSampleBuffer.mean();
+      double d2 = this.mean();
+      double d3 = 0.0;
+
+      for (int i = 0; i < this.samples.size(); i++) {
+         double d4 = (Double)this.samples.get(i) - d2;
+         double d5 = (Double)statisticalSampleBuffer.getSamples().get(i) - d;
+         d3 += d4 * d5;
+      }
+
+      return d3 / this.samples.size();
    }
 
    public StatisticalSampleBuffer subBuffer(int n, int n2) {
@@ -97,25 +97,25 @@ public class StatisticalSampleBuffer {
       int size = this.samples.size();
       if (size != statisticalSampleBuffer.size()) {
          return null;
-      } else {
-         double[] doubles = new double[size];
-         double d = this.mean();
-         double d2 = statisticalSampleBuffer.mean();
+      }
 
-         for (int i = 0; i < size; i++) {
-            double d3 = 0.0;
+      double[] doubles = new double[size];
+      double d = this.mean();
+      double d2 = statisticalSampleBuffer.mean();
 
-            for (int j = 0; j < size - i; j++) {
-               double d4 = (Double)this.samples.get(j) - d;
-               int n = j + i;
-               d3 += d4 * (statisticalSampleBuffer.get(n) - d2);
-            }
+      for (int i = 0; i < size; i++) {
+         double d3 = 0.0;
 
-            doubles[i] = d3 / (size - i);
+         for (int j = 0; j < size - i; j++) {
+            double d4 = (Double)this.samples.get(j) - d;
+            int n = j + i;
+            d3 += d4 * (statisticalSampleBuffer.get(n) - d2);
          }
 
-         return doubles;
+         doubles[i] = d3 / (size - i);
       }
+
+      return doubles;
    }
 
    public double pearsonCorrelationDirect(StatisticalSampleBuffer statisticalSampleBuffer) {
@@ -138,7 +138,7 @@ public class StatisticalSampleBuffer {
 
    public int countIqrOutliers() {
       ArrayList list = new ArrayList();
-      ArrayList<Double> list2 = new ArrayList(this.samples);
+      ArrayList list2 = new ArrayList(this.samples);
       Collections.sort(list2);
       int n = (int)Math.ceil(list2.size() * 0.25);
       int n2 = (int)Math.floor(list2.size() * 0.75);
@@ -148,7 +148,7 @@ public class StatisticalSampleBuffer {
       double d4 = d - 1.5 * d3;
       double d5 = d2 + 1.5 * d3;
 
-      for (double d6 : list2) {
+      for (double d6 : (Iterable<Double>)(Iterable)list2) {
          if (d6 < d4 || d6 > d5) {
             list.add(d6);
          }
@@ -169,7 +169,7 @@ public class StatisticalSampleBuffer {
    public double sum() {
       double d = 0.0;
 
-      for (double d2 : this.samples) {
+      for (double d2 : (Iterable<Double>)(Iterable)this.samples) {
          d += d2;
       }
 
@@ -179,25 +179,25 @@ public class StatisticalSampleBuffer {
    public double min() {
       if (this.samples.size() == 0) {
          return Double.NaN;
-      } else {
-         double d = (Double)this.samples.get(0);
-
-         for (Double d2 : this.samples) {
-            double d3 = d2;
-            if (d > d3) {
-               d = d3;
-            }
-         }
-
-         return d;
       }
+
+      double d = (Double)this.samples.get(0);
+
+      for (Double d2 : (Iterable<Double>)(Iterable)this.samples) {
+         double d3 = d2;
+         if (d > d3) {
+            d = d3;
+         }
+      }
+
+      return d;
    }
 
    public double variance() {
       double d = this.mean();
       double d2 = 0.0;
 
-      for (double d3 : this.samples) {
+      for (double d3 : (Iterable<Double>)(Iterable)this.samples) {
          d2 += (d3 - d) * (d3 - d);
       }
 
@@ -219,18 +219,18 @@ public class StatisticalSampleBuffer {
    public double max() {
       if (this.samples.size() == 0) {
          return Double.NaN;
-      } else {
-         double d = (Double)this.samples.get(0);
-
-         for (Double d2 : this.samples) {
-            double d3 = d2;
-            if (d < d3) {
-               d = d3;
-            }
-         }
-
-         return d;
       }
+
+      double d = (Double)this.samples.get(0);
+
+      for (Double d2 : (Iterable<Double>)(Iterable)this.samples) {
+         double d3 = d2;
+         if (d < d3) {
+            d = d3;
+         }
+      }
+
+      return d;
    }
 
    public double[] linearRegression(StatisticalSampleBuffer statisticalSampleBuffer) {
@@ -268,31 +268,31 @@ public class StatisticalSampleBuffer {
    public double kendallTau(StatisticalSampleBuffer statisticalSampleBuffer) {
       if (this.samples.size() != statisticalSampleBuffer.size()) {
          return Double.NaN;
-      } else {
-         int n3 = 0;
-         int n4 = 0;
+      }
 
-         for (int i = 0; i < this.samples.size() - 1; i++) {
-            for (int j = i + 1; j < this.samples.size(); j++) {
-               double d = (Double)this.samples.get(i) - (Double)this.samples.get(j);
-               double d2 = statisticalSampleBuffer.get(i) - statisticalSampleBuffer.get(j);
-               if (d * d2 > 0.0) {
-                  n3++;
-               } else if (d * d2 < 0.0) {
-                  n4++;
-               }
+      int n3 = 0;
+      int n4 = 0;
+
+      for (int i = 0; i < this.samples.size() - 1; i++) {
+         for (int j = i + 1; j < this.samples.size(); j++) {
+            double d = (Double)this.samples.get(i) - (Double)this.samples.get(j);
+            double d2 = statisticalSampleBuffer.get(i) - statisticalSampleBuffer.get(j);
+            if (d * d2 > 0.0) {
+               n3++;
+            } else if (d * d2 < 0.0) {
+               n4++;
             }
          }
-
-         return (double)(n3 - n4) / (n3 + n4);
       }
+
+      return (double)(n3 - n4) / (n3 + n4);
    }
 
    public double meanAbsoluteDeviation() {
       double d = this.mean();
       double d2 = 0.0;
 
-      for (double d3 : this.samples) {
+      for (double d3 : (Iterable<Double>)(Iterable)this.samples) {
          double d4 = Math.abs(d - d3);
          d2 += d4;
       }
@@ -307,11 +307,11 @@ public class StatisticalSampleBuffer {
       }
    }
 
-   private double[] computeRanks(ArrayList<Double> list) {
+   private double[] computeRanks(ArrayList list) {
       int size = list.size();
       double[] doubles = new double[size];
-      Double[] doubles2 = list.toArray(new Double[0]);
-      Arrays.sort((Object[])doubles2);
+      Double[] doubles2 = (Double[])list.toArray(new Double[0]);
+      Arrays.sort(doubles2);
 
       for (int i = 0; i < size; i++) {
          doubles[i] = Arrays.asList(doubles2).indexOf(list.get(i)) + 1;
@@ -342,7 +342,7 @@ public class StatisticalSampleBuffer {
       double d = this.mean();
       double d2 = 0.0;
 
-      for (double d3 : this.samples) {
+      for (double d3 : (Iterable<Double>)(Iterable)this.samples) {
          d2 += Math.abs(d3 - d);
       }
 
@@ -370,18 +370,18 @@ public class StatisticalSampleBuffer {
    public double pearsonCorrelation(StatisticalSampleBuffer statisticalSampleBuffer) {
       if (statisticalSampleBuffer.getSamples().size() != this.samples.size()) {
          return Double.NaN;
-      } else {
-         double d = statisticalSampleBuffer.stdDev();
-         double d2 = this.stdDev();
-         return this.covariance(statisticalSampleBuffer) / (d * d2);
       }
+
+      double d = statisticalSampleBuffer.stdDev();
+      double d2 = this.stdDev();
+      return this.covariance(statisticalSampleBuffer) / (d * d2);
    }
 
    public double stdDev() {
       double d = 0.0;
       double d2 = this.mean();
 
-      for (double d3 : this.samples) {
+      for (double d3 : (Iterable<Double>)(Iterable)this.samples) {
          d += Math.pow(d3 - d2, 2.0);
       }
 
@@ -390,15 +390,15 @@ public class StatisticalSampleBuffer {
 
    public double medianAbsoluteDeviation() {
       double d = this.median();
-      ArrayList<Double> list = new ArrayList();
+      ArrayList list = new ArrayList();
 
-      for (double d2 : this.samples) {
+      for (double d2 : (Iterable<Double>)(Iterable)this.samples) {
          list.add(Math.abs(d2 - d));
       }
 
       StatisticalSampleBuffer statisticalSampleBuffer = new StatisticalSampleBuffer(list.size());
 
-      for (double d3 : list) {
+      for (double d3 : (Iterable<Double>)(Iterable)list) {
          statisticalSampleBuffer.add(d3);
       }
 

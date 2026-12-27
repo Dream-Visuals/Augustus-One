@@ -43,7 +43,7 @@ public class LongJump extends Module implements MotionListener {
 
    @Override
    public void onDisable() {
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override
@@ -54,7 +54,7 @@ public class LongJump extends Module implements MotionListener {
    @Override
    public void onPreMotion(EventMotion event) {
       this.setSuffix(this.modes.getSelectedValue());
-      if (!this.modes.getSelectedValue().equals("IntaveBoat") && mc.f_28396371.f_47825615) {
+      if (!this.modes.getSelectedValue().equals("IntaveBoat") && mc.player.onGround) {
          if (this.groundTicks > 0 && this.autoDisable.getValue()) {
             this.setToggled(false);
             return;

@@ -42,7 +42,7 @@ public class KeyboardInputUtil implements MC {
    }
 
    public static int getForwardAxis() {
-      return getAxisInput(mc.f_58088711.f_15607202.m_31350030(), mc.f_58088711.f_46759128.m_31350030());
+      return getAxisInput(mc.options.forwardKey.getKeyCode(), mc.options.backKey.getKeyCode());
    }
 
    public static boolean isCtrlKeyCombo(int n) {
@@ -62,7 +62,7 @@ public class KeyboardInputUtil implements MC {
    }
 
    public static int getStrafeAxis() {
-      return getAxisInput(mc.f_58088711.f_20678369.m_31350030(), mc.f_58088711.f_25268871.m_31350030());
+      return getAxisInput(mc.options.leftKey.getKeyCode(), mc.options.rightKey.getKeyCode());
    }
 
    public static boolean isForwardDiagonal(float f, float f2) {

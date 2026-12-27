@@ -29,13 +29,13 @@ public class TeleportHopSpeedMode extends SpeedMode {
 
    @Override
    public void onMotion(EventMotion event) {
-      if (mc.f_28396371.f_47825615) {
+      if (mc.player.onGround) {
          MoveUtil.addMotion(0.2, true);
-         mc.f_28396371.f_35148123 = 0.0;
-         mc.f_28396371.m_70517412(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 0.42, mc.f_28396371.f_97691941);
+         mc.player.velocityY = 0.0;
+         mc.player.setPosition(mc.player.x, mc.player.y + 0.42, mc.player.z);
       } else {
-         mc.f_28396371.f_35148123 *= 1.3;
-         if (mc.f_28396371.f_41909716 % 5 == 0) {
+         mc.player.velocityY *= 1.3;
+         if (mc.player.ticks % 5 == 0) {
             MoveUtil.addMotion(0.02, true);
          }
       }

@@ -3,14 +3,14 @@ package net.augustus.settings.options;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SelectableOption;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_26036426;
-import net.minecraft.unmapped.C_31847740;
-import net.minecraft.unmapped.C_89996999;
+import net.minecraft.network.packet.s2c.play.InventoryMenuConfirmS2CPacket;
+import net.minecraft.network.packet.s2c.play.KeepAliveS2CPacket;
+import net.minecraft.network.packet.s2c.play.ResourcePackS2CPacket;
 
 public enum VelocityCancelPacketOption implements SelectableOption {
-   S00PacketKeepAlive("S00PacketKeepAlive", C_26036426.class),
-   S32PacketConfirmTransaction("S32PacketConfirmTransaction", C_31847740.class),
-   S48PacketResourcePackSend("S48PacketResourcePackSend", C_89996999.class);
+   S00PacketKeepAlive("S00PacketKeepAlive", KeepAliveS2CPacket.class),
+   S32PacketConfirmTransaction("S32PacketConfirmTransaction", InventoryMenuConfirmS2CPacket.class),
+   S48PacketResourcePackSend("S48PacketResourcePackSend", ResourcePackS2CPacket.class);
 
    private String name;
    private boolean selected;
@@ -19,7 +19,7 @@ public enum VelocityCancelPacketOption implements SelectableOption {
    private DoubleValue packetCountSetting;
    private int remainingCancelCount = 0;
 
-   private VelocityCancelPacketOption(String str, Class clazz) {
+   VelocityCancelPacketOption(String str, Class clazz) {
       this.name = str;
       this.packetClass = clazz;
    }

@@ -1,19 +1,19 @@
 package net.augustus.utils;
 
-public class TuplePair<A, B> {
-   private final B second;
-   private final A first;
+public class TuplePair {
+   private final Object second;
+   private final Object first;
 
-   public TuplePair(A obj, B obj2) {
+   public TuplePair(Object obj, Object obj2) {
       this.first = obj;
       this.second = obj2;
    }
 
-   public B getSecond() {
+   public Object getSecond() {
       return this.second;
    }
 
-   public A getFirst() {
+   public Object getFirst() {
       return this.first;
    }
 }

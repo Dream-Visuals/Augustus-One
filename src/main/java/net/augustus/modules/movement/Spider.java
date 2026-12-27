@@ -34,7 +34,7 @@ public class Spider extends Module implements TickListener, MotionListener {
 
    @Override
    public void onDisable() {
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override
@@ -46,9 +46,9 @@ public class Spider extends Module implements TickListener, MotionListener {
    @Override
    public void onPreMotion(EventMotion event) {
       if (this.canClimbWall()) {
-         mc.getTimer().f_18308006 = (float)Math.max(0.1, this.timer.getValue());
+         mc.getTimer().tpsScale = (float)Math.max(0.1, this.timer.getValue());
       } else {
-         mc.getTimer().f_18308006 = 1.0F;
+         mc.getTimer().tpsScale = 1.0F;
       }
    }
 
@@ -58,6 +58,6 @@ public class Spider extends Module implements TickListener, MotionListener {
    }
 
    private boolean canClimbWall() {
-      return mc.f_28396371 != null && mc.f_28396371.f_76585361 && !mc.f_28396371.m_05676876() && !mc.f_28396371.m_26067036() && !mc.f_28396371.m_16897760();
+      return mc.player != null && mc.player.collidingHorizontally && !mc.player.isClimbing() && !mc.player.isInWater() && !mc.player.isInLava();
    }
 }

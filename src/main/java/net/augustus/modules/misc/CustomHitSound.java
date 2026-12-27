@@ -8,7 +8,7 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.file.ClientPaths;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 
 public class CustomHitSound extends Module implements AttackEntityListener {
    public CustomHitSound() {
@@ -31,7 +31,7 @@ public class CustomHitSound extends Module implements AttackEntityListener {
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (event.getTarget() instanceof C_74425583) {
+      if (event.getTarget() instanceof LivingEntity) {
          this.playHitSound();
       }
    }

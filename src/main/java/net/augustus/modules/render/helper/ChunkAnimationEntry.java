@@ -1,12 +1,12 @@
 package net.augustus.modules.render.helper;
 
-import net.minecraft.unmapped.C_28786548;
+import net.minecraft.util.math.Direction;
 
 public final class ChunkAnimationEntry {
    public long startTimeMs;
-   public C_28786548 slideDirection;
+   public Direction slideDirection;
 
-   public ChunkAnimationEntry(long l, C_28786548 facing) {
+   public ChunkAnimationEntry(long l, Direction facing) {
       this.startTimeMs = l;
       this.slideDirection = facing;
    }

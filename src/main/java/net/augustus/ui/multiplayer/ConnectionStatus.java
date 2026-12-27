@@ -14,7 +14,7 @@ public enum ConnectionStatus {
 
    private final String message;
 
-   private ConnectionStatus(String str) {
+   ConnectionStatus(String str) {
       this.message = str;
    }
 

@@ -13,9 +13,11 @@ import net.raphimc.vialegacy.protocol.release.r1_6_4tor1_7_2_5.provider.Encrypti
 import net.raphimc.vialegacy.protocol.release.r1_7_6_10tor1_8.provider.GameProfileFetcher;
 
 public final class ViaAugustusPlatformLoader implements ViaPlatformLoader {
+   @Override
    public void unload() {
    }
 
+   @Override
    public void load() {
       ViaProviders providers = Via.getManager().getProviders();
       providers.use(VersionProvider.class, new ViaAugustusVersionProvider());

@@ -2,39 +2,39 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.BlockBoundingBoxListener;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.block.Block;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 
 public class EventBlockBoundingBox extends AbstractEvent<BlockBoundingBoxListener> {
    public static final int ID = 3;
-   private C_32594356 blockPos;
-   private C_81592558 block;
-   private C_82690114 boundingBox;
+   private BlockPos blockPos;
+   private Block block;
+   private Box boundingBox;
 
-   public C_82690114 getBoundingBox() {
+   public Box getBoundingBox() {
       return this.boundingBox;
    }
 
-   public void setBlock(C_81592558 block2) {
+   public void setBlock(Block block2) {
       this.block = block2;
    }
 
-   public void setBlockPos(C_32594356 pos) {
+   public void setBlockPos(BlockPos pos) {
       this.blockPos = pos;
    }
 
-   public EventBlockBoundingBox(C_82690114 box, C_81592558 block2, C_32594356 pos) {
+   public EventBlockBoundingBox(Box box, Block block2, BlockPos pos) {
       this.boundingBox = box;
       this.block = block2;
       this.blockPos = pos;
    }
 
-   public C_32594356 getBlockPos() {
+   public BlockPos getBlockPos() {
       return this.blockPos;
    }
 
-   private void reset(C_82690114 box, C_81592558 block2, C_32594356 pos) {
+   private void reset(Box box, Block block2, BlockPos pos) {
       this.boundingBox = box;
       this.block = block2;
       this.blockPos = pos;
@@ -43,7 +43,7 @@ public class EventBlockBoundingBox extends AbstractEvent<BlockBoundingBoxListene
    public EventBlockBoundingBox() {
    }
 
-   public void setBoundingBox(C_82690114 box) {
+   public void setBoundingBox(Box box) {
       this.boundingBox = box;
    }
 
@@ -51,7 +51,7 @@ public class EventBlockBoundingBox extends AbstractEvent<BlockBoundingBoxListene
       listener.onBlockBoundingBox(this);
    }
 
-   public C_81592558 getBlock() {
+   public Block getBlock() {
       return this.block;
    }
 }

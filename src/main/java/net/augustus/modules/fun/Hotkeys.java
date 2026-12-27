@@ -33,11 +33,11 @@ public class Hotkeys extends Module implements KeyListener {
 
    @Override
    public void onToggleKey(EventKey event) {
-      for (SettingGroup settingGroup : this.hotkeys.getEntries()) {
+      for (SettingGroup settingGroup : (Iterable<SettingGroup>)(Iterable)this.hotkeys.getEntries()) {
          KeybindSetting keybindSetting = null;
          TextInputSetting textInputSetting = null;
 
-         for (Setting setting : settingGroup.getChildren()) {
+         for (Setting setting : (Iterable<Setting>)(Iterable)settingGroup.getChildren()) {
             if (setting instanceof KeybindSetting) {
                keybindSetting = (KeybindSetting)setting;
             } else if (setting instanceof TextInputSetting) {
@@ -45,8 +45,8 @@ public class Hotkeys extends Module implements KeyListener {
             }
          }
 
-         if (keybindSetting != null && textInputSetting != null && event.getKeyCode() == keybindSetting.getKeyCode() && mc.f_28396371 != null) {
-            mc.f_28396371.m_83442988(textInputSetting.getValue());
+         if (keybindSetting != null && textInputSetting != null && event.getKeyCode() == keybindSetting.getKeyCode() && mc.player != null) {
+            mc.player.sendChat(textInputSetting.getValue());
          }
       }
    }

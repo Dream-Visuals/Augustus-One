@@ -7,7 +7,7 @@ import net.augustus.events.EventMoveInput;
 import net.augustus.modules.movement.Speed;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_26934808;
+import net.minecraft.entity.living.effect.StatusEffect;
 
 public class OldHypixelSpeedMode extends SpeedMode {
    public OldHypixelSpeedMode(String str, Speed speed2) {
@@ -36,7 +36,7 @@ public class OldHypixelSpeedMode extends SpeedMode {
 
    @Override
    public void onMoveEntity(EventMoveEntity event) {
-      if (mc.f_28396371.m_71815087(C_26934808.f_83121517) != null) {
+      if (mc.player.getEffectInstance(StatusEffect.SPEED) != null) {
          double d = 0.01;
          double d2 = 0.009;
          double[] doubles = MoveUtil.calculateForwardMotion(DefaultRandomGenerator.instance.nextFloat(d2, d), MoveUtil.getDirectionDegrees(false));
@@ -55,7 +55,7 @@ public class OldHypixelSpeedMode extends SpeedMode {
    @Override
    public void onJumpMove(EventMove event) {
       super.onJumpMove(event);
-      if (MoveUtil.isMoving() && mc.f_28396371.m_71815087(C_26934808.f_83121517) != null) {
+      if (MoveUtil.isMoving() && mc.player.getEffectInstance(StatusEffect.SPEED) != null) {
          double speed2 = MoveUtil.getSpeed();
          double d = 0.1;
          double d2 = 0.09;

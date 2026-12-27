@@ -25,7 +25,7 @@ public class DolphinJesusMode extends AbstractJesusMode implements MoveInputList
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if ((mc.f_28396371.m_26067036() || mc.f_28396371.m_16897760()) && !mc.f_58088711.f_89071996.m_70603120()) {
+      if ((mc.player.isInWater() || mc.player.isInLava()) && !mc.options.sneakKey.isPressed()) {
          event.setJump(true);
       }
    }

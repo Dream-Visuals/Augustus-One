@@ -9,8 +9,8 @@ import net.augustus.ui.BungeeHackScreen;
 import net.augustus.ui.menu.QuickMenuBuilder;
 import net.augustus.ui.widgets.QuickActionsSidebar;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_87604186;
+import net.minecraft.client.Session;
+import net.minecraft.client.gui.screen.Screen;
 
 public class MultiplayerProtocolMenu {
    private static final QuickActionsSidebar SIDEBAR;
@@ -22,8 +22,7 @@ public class MultiplayerProtocolMenu {
    }
 
    private static void cycleBansDisplayMode(StringValue booleansSetting) {
-      String str = Augustus.getInstance().getModuleManager().clientSettings.banStatistics.getSelectedValue();
-      switch (str) {
+      switch (Augustus.getInstance().getModuleManager().clientSettings.banStatistics.getSelectedValue()) {
          case "Icon":
             booleansSetting.setSelectedValue("Left");
             break;
@@ -51,14 +50,14 @@ public class MultiplayerProtocolMenu {
       quickMenuBuilder.addHeader("Quick actions");
       quickMenuBuilder.addSpacer();
       Runnable runnable = () -> {
-         BungeeHackScreen bungeeHackScreen = new BungeeHackScreen(Minecraft.m_20213497().f_70816363);
-         Minecraft.m_20213497().m_52715402(bungeeHackScreen);
+         BungeeHackScreen bungeeHackScreen = new BungeeHackScreen(Minecraft.getInstance().screen);
+         Minecraft.getInstance().openScreen(bungeeHackScreen);
       };
       quickMenuBuilder.addAction("Bungee Hack", runnable);
       Runnable runnable2 = () -> {
-         C_87604186 session = Minecraft.m_20213497().f_69329575;
+         Session session = Minecraft.getInstance().session;
          if (session != null) {
-            C_85740840.m_80874759(session.m_46001946());
+            Screen.setClipboard(session.getUsername());
          }
       };
       quickMenuBuilder.addAction("Copy IGN", runnable2);

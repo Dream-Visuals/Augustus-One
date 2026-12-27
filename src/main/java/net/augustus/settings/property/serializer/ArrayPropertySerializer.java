@@ -21,13 +21,12 @@ public interface ArrayPropertySerializer extends JsonPropertyCodec {
       return this.readArray(str, (Object[])obj, json);
    }
 
-   void writeElement(JsonArray jsonArray, Object obj);
+   void writeElement(JsonArray var1, Object var2);
 
    default Object[] readArray(String str, Object[] array, JsonObject json) {
       JsonElement elem = json.get(str);
       if (elem != null && elem.isJsonArray()) {
-         ArrayList list = new ArrayList();
-         elem.getAsJsonArray().forEach(list::add);
+         List list = elem.getAsJsonArray().asList();
          ArrayList list2 = Lists.newArrayList();
          list.forEach(obj -> this.collectElement(list2, (JsonElement)obj));
          return list.toArray();
@@ -45,7 +44,7 @@ public interface ArrayPropertySerializer extends JsonPropertyCodec {
       this.writeArray(str, (Object[])obj, json);
    }
 
-   void readElement(List list, JsonElement jsonElement);
+   void readElement(List var1, JsonElement var2);
 
    default void appendElement(JsonArray array, Object obj) {
       this.writeElement(array, obj);

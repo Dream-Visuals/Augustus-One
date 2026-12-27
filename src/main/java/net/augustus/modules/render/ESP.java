@@ -47,16 +47,16 @@ import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.GlStateSaver;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_60973827;
-import net.minecraft.unmapped.C_66554568;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.render.FrustumCuller;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.texture.DynamicTexture;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.resource.Identifier;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.opengl.GL11;
 
 public class ESP extends Module implements RenderListener, TickListener {
@@ -134,11 +134,11 @@ public class ESP extends Module implements RenderListener, TickListener {
    public final ColorSetting hitColor5;
    private final TargetSelectionSettings entities;
    public final DoubleValue maximumRenderDistance;
-   public final java.util.ArrayList<C_74425583> visibleEntities;
+   public final java.util.ArrayList visibleEntities;
    public final HashMap projectedEntityBounds;
-   private final C_60973827 frustum;
+   private final FrustumCuller frustum;
    private final Int2ObjectAVLTreeMap render2DPassesByPriority;
-   private final Int2ObjectAVLTreeMap<Runnable> render3DPassesByPriority;
+   private final Int2ObjectAVLTreeMap render3DPassesByPriority;
    private final Map loadedOverlayImages;
    private final GlStateSaver glStateSaver;
    private EspOverlayImage espOverlayImage;
@@ -158,13 +158,15 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.teamColorAlphaBox = teamColorAlphaBoxSetting.visibleWhen(() -> booleanValue4.getValue());
       Color color7 = new Color(21, 121, 230, 65);
       SettingGroup box3 = this.box;
+      Color color8 = color7;
       String str3 = "BoxColor";
-      this.color6 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("Color");
+      this.color6 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("Color");
       this.boxHitColorBool = new BooleanValue(this, "BoxHitColorBool", false, this.box);
       color7 = new Color(255, 0, 0, 65);
       box3 = this.box;
+      color8 = color7;
       str3 = "BoxHitColor";
-      ColorSetting colorSetting3 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("HitColor");
+      ColorSetting colorSetting3 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("HitColor");
       markMurderer2 = this.boxHitColorBool;
       BooleanValue booleanValue5 = markMurderer2;
       this.hitColor = (ColorSetting)colorSetting3.withVisibility(() -> booleanValue5.getValue());
@@ -181,13 +183,15 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.hitBoxTeamColorAlpha = hitBoxTeamColorAlphaSetting.visibleWhen(() -> booleanValue7.getValue());
       color7 = new Color(21, 121, 230, 65);
       box3 = this.hitBox;
+      color8 = color7;
       str3 = "HitBoxColor";
-      this.color2 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("Color");
+      this.color2 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("Color");
       this.hitBoxHitColorBool = new BooleanValue(this, "HitBoxHitColorBool", false, this.hitBox);
       color7 = new Color(255, 0, 0, 65);
       box3 = this.hitBox;
+      color8 = color7;
       str3 = "HitBoxHitColor";
-      ColorSetting colorSetting6 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("HitColor");
+      ColorSetting colorSetting6 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("HitColor");
       markMurderer2 = this.hitBoxHitColorBool;
       BooleanValue booleanValue8 = markMurderer2;
       this.hitColor2 = (ColorSetting)colorSetting6.withVisibility(() -> booleanValue8.getValue());
@@ -207,13 +211,15 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.collisionBoxTeamColorAlpha = collisionBoxTeamColorAlpha2.visibleWhen(() -> booleanValue10.getValue());
       color7 = new Color(21, 121, 230, 65);
       box3 = this.collisionBox;
+      color8 = color7;
       str3 = "CollisionBoxColor";
-      this.color3 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("Color");
+      this.color3 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("Color");
       this.collisionBoxHitColorBool = new BooleanValue(this, "CollisionBoxHitColorBool", false, this.collisionBox);
       color7 = new Color(255, 0, 0, 65);
       box3 = this.collisionBox;
+      color8 = color7;
       str3 = "CollisionBoxHitColor";
-      ColorSetting colorSetting9 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("HitColor");
+      ColorSetting colorSetting9 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("HitColor");
       markMurderer2 = this.collisionBoxHitColorBool;
       BooleanValue booleanValue11 = markMurderer2;
       this.hitColor3 = (ColorSetting)colorSetting9.withVisibility(() -> booleanValue11.getValue());
@@ -226,13 +232,15 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.fakeCornerTeamColor = (BooleanValue)new BooleanValue(this, "FakeCornerTeamColor", false, this.n3DCorner).withDisplayName("TeamColor (players only)");
       color7 = new Color(21, 121, 230, 65);
       box3 = this.n3DCorner;
+      color8 = color7;
       str3 = "FakeCornerColor";
-      this.color4 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("Color");
+      this.color4 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("Color");
       this.fakeCornerHitColorBool = new BooleanValue(this, "FakeCornerHitColorBool", false, this.n3DCorner);
       color7 = new Color(255, 0, 0, 65);
       box3 = this.n3DCorner;
+      color8 = color7;
       str3 = "FakeCornerHitColor";
-      ColorSetting colorSetting12 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("HitColor");
+      ColorSetting colorSetting12 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("HitColor");
       markMurderer2 = this.fakeCornerHitColorBool;
       BooleanValue booleanValue13 = markMurderer2;
       this.hitColor4 = (ColorSetting)colorSetting12.withVisibility(() -> booleanValue13.getValue());
@@ -248,24 +256,28 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.real2DTeamColorAlpha = real2DTeamColorAlphaSetting.visibleWhen(() -> booleanValue15.getValue());
       color7 = new Color(21, 121, 230, 60);
       box3 = this.real2D;
+      color8 = color7;
       str3 = "Real2DColor1";
-      this.fillColor = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("FillColor");
+      this.fillColor = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("FillColor");
       color7 = new Color(0, 0, 0);
       box3 = this.real2D;
+      color8 = color7;
       str3 = "Real2DColor2";
-      this.outlineColor = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("OutlineColor");
+      this.outlineColor = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("OutlineColor");
       this.real2DHitColorBool = new BooleanValue(this, "Real2DHitColorBool", false, this.real2D);
       color7 = new Color(255, 0, 0, 60);
       box3 = this.real2D;
+      color8 = color7;
       str3 = "Real2DHitColor1";
-      ColorSetting colorSetting16 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("FillColorHit");
+      ColorSetting colorSetting16 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("FillColorHit");
       markMurderer2 = this.real2DHitColorBool;
       BooleanValue booleanValue16 = markMurderer2;
       this.fillColorHit = (ColorSetting)colorSetting16.withVisibility(() -> booleanValue16.getValue());
       color7 = new Color(0, 0, 0);
       box3 = this.real2D;
+      color8 = color7;
       str3 = "Real2DHitColor2";
-      ColorSetting colorSetting18 = (ColorSetting)new ColorSetting(this, str3, color7, box3).withDisplayName("OutlineColorHit");
+      ColorSetting colorSetting18 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("OutlineColorHit");
       markMurderer2 = this.real2DHitColorBool;
       BooleanValue booleanValue17 = markMurderer2;
       this.outlineColorHit = (ColorSetting)colorSetting18.withVisibility(() -> booleanValue17.getValue());
@@ -278,14 +290,16 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.cornerTeamColor = (BooleanValue)markMurderer2.withDisplayName("TeamColor (players only)");
       Color color9 = new Color(21, 121, 230);
       box3 = this.corner;
+      color8 = color9;
       str3 = "CornerColor";
-      this.color5 = (ColorSetting)new ColorSetting(this, str3, color9, box3).withDisplayName("Color");
+      this.color5 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("Color");
       markMurderer2 = new BooleanValue(this, "CornerHitColorBool", true, this.corner);
       this.cornerHitColorBool = (BooleanValue)markMurderer2.withDisplayName("HitColor");
       color9 = new Color(21, 121, 230);
       box3 = this.corner;
+      color8 = color9;
       str3 = "CornerHitColor";
-      ColorSetting colorSetting20 = new ColorSetting(this, str3, color9, box3);
+      ColorSetting colorSetting20 = new ColorSetting(this, str3, color8, box3);
       BooleanValue cornerHitColorBool2 = this.cornerHitColorBool;
       this.cornerHitColor = (ColorSetting)colorSetting20.withVisibility(() -> cornerHitColorBool2.getValue());
       this.lineWidthCorner = new DoubleValue(this, "LineWidthCorner", 2.0, 1.0, 5.0, 0, this.corner).named("LineWidth");
@@ -316,20 +330,22 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.vanillaTeamColor = (BooleanValue)markMurderer2.withDisplayName("TeamColor (players only)");
       color9 = new Color(21, 121, 230, 65);
       box3 = this.vanilla;
+      color8 = color9;
       str3 = "VanillaColor";
-      this.vanillaColor = new ColorSetting(this, str3, color9, box3);
+      this.vanillaColor = new ColorSetting(this, str3, color8, box3);
       this.vanillaHitColorBool = new BooleanValue(this, "VanillaHitColorBool", true, this.vanilla);
       color9 = new Color(255, 0, 0, 65);
       box3 = this.vanilla;
+      color8 = color9;
       str3 = "VanillaHitColor";
-      ColorSetting colorSetting22 = (ColorSetting)new ColorSetting(this, str3, color9, box3).withDisplayName("HitColor");
+      ColorSetting colorSetting22 = (ColorSetting)new ColorSetting(this, str3, color8, box3).withDisplayName("HitColor");
       BooleanValue vanillaHitColorBool2 = this.vanillaHitColorBool;
       this.hitColor5 = (ColorSetting)colorSetting22.withVisibility(() -> vanillaHitColorBool2.getValue());
       this.entities = new TargetSelectionSettings(this, TargetFilterPresets.createRenderFilter()).withTargetsDisplayName("Entities");
       this.maximumRenderDistance = new DoubleValue(this, "MaximumRenderDistance", 500.0, 0.0, 500.0, 0);
       this.visibleEntities = new java.util.ArrayList();
       this.projectedEntityBounds = new HashMap();
-      this.frustum = new C_60973827();
+      this.frustum = new FrustumCuller();
       this.render2DPassesByPriority = new Int2ObjectAVLTreeMap();
       this.render3DPassesByPriority = new Int2ObjectAVLTreeMap();
       this.loadedOverlayImages = new HashMap();
@@ -358,18 +374,18 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    @Override
    public void onTick() {
-      if (mc.f_26407825 != null) {
+      if (mc.world != null) {
          this.visibleEntities.clear();
-         EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
+         EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
          entityTargetSelector = entityTargetSelector.withTargetFilter(this.entities.getTargetFilter());
          entityTargetSelector = entityTargetSelector.maxDistance(this.maximumRenderDistance.getValue());
-         Consumer consumer = obj -> this.addIfInFrustum((C_74425583)obj);
+         Consumer consumer = obj -> this.addIfInFrustum((LivingEntity)obj);
          entityTargetSelector.forEach(consumer);
       }
    }
 
    @Override
-   public void onRender2DPre(float partialTicks, C_43718703 sr) {
+   public void onRender2DPre(float partialTicks, Window sr) {
       if (!this.visibleEntities.isEmpty()) {
          ObjectIterator it = this.render2DPassesByPriority.values().iterator();
 
@@ -384,35 +400,31 @@ public class ESP extends Module implements RenderListener, TickListener {
    public void onRender3D(float partialTicks) {
       this.projectedEntityBounds.clear();
       if (!this.visibleEntities.isEmpty()) {
-         for (Runnable runnable : this.render3DPassesByPriority.values()) {
-            C_37925375.m_55305366();
+         for (Runnable runnable : (Iterable<Runnable>)(Iterable)this.render3DPassesByPriority.values()) {
+            GlStateManager.pushMatrix();
             RenderUtil.begin3DRender();
             runnable.run();
             RenderUtil.end3DRender();
-            C_37925375.m_23590488();
+            GlStateManager.popMatrix();
          }
 
          if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.REAL_2D)
             || EspRenderModeOption.isOptionSelected(EspRenderModeOption.CORNER)
             || EspRenderModeOption.isOptionSelected(EspRenderModeOption.PICTURE)) {
-            C_43718703 sr = new C_43718703(mc);
+            Window sr = new Window(mc);
 
-            for (C_74425583 entity : this.visibleEntities) {
-               C_94584382 vec = new C_94584382(
-                  entity.f_09368719 + (entity.f_78826675 - entity.f_09368719) * mc.getTimer().f_09102819,
-                  entity.f_93723721 + (entity.f_31030949 - entity.f_93723721) * mc.getTimer().f_09102819,
-                  entity.f_84066837 + (entity.f_97691941 - entity.f_84066837) * mc.getTimer().f_09102819
+            for (LivingEntity entity : (Iterable<LivingEntity>)(Iterable)this.visibleEntities) {
+               Vec3d vec = new Vec3d(
+                  entity.prevX + (entity.x - entity.prevX) * mc.getTimer().partialTick,
+                  entity.prevY + (entity.y - entity.prevY) * mc.getTimer().partialTick,
+                  entity.prevZ + (entity.z - entity.prevZ) * mc.getTimer().partialTick
                );
-               float f2 = entity.f_89295741 / 2.0F;
-               float f3 = ClientManagers.moduleManager.child.isToggled() && entity instanceof C_40996800 ? entity.f_80245663 / 1.7F : entity.f_80245663;
+               float f2 = entity.width / 2.0F;
+               float f3 = ClientManagers.moduleManager.child.isToggled() && entity instanceof PlayerEntity ? entity.height / 1.7F : entity.height;
                this.projectedEntityBounds
                   .put(
                      entity,
-                     ProjectionUtil.projectBoundingBox(
-                        new C_82690114(vec.f_96140729 - f2, vec.f_95060918, vec.f_88390642 - f2, vec.f_96140729 + f2, vec.f_95060918 + f3, vec.f_88390642 + f2)
-                           .m_76425512(0.1, 0.1, 0.1),
-                        sr
-                     )
+                     ProjectionUtil.projectBoundingBox(new Box(vec.x - f2, vec.y, vec.z - f2, vec.x + f2, vec.y + f3, vec.z + f2).grown(0.1, 0.1, 0.1), sr)
                   );
             }
          }
@@ -424,7 +436,7 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.render2DPassesByPriority.put((int)this.real2DPriority.getValue(), (Runnable)() -> this.renderReal2DBoxes());
       this.render2DPassesByPriority.put((int)this.cornerPriority.getValue(), (Runnable)() -> this.render2DCorners());
       this.render2DPassesByPriority.put((int)this.picturePicturePriority.getValue(), (Runnable)() -> {
-         if (EspRenderModeOption.PICTURE.isSelected() && mc.f_26407825 != null && this.espOverlayImage != null) {
+         if (EspRenderModeOption.PICTURE.isSelected() && mc.world != null && this.espOverlayImage != null) {
             BlurShadowManager.enableOneShotPass(this.picture2.isBlurActive(), this.picture2.isShadowActive());
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderPictureOverlaysPass(shaderRenderPass));
          }
@@ -435,14 +447,14 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.render3DPassesByPriority.clear();
       Int2ObjectAVLTreeMap int2ObjectAVLTreeMap = this.render3DPassesByPriority;
       int2ObjectAVLTreeMap.put((int)this.boxPriority.getValue(), (Runnable)() -> {
-         if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.BOX) && mc.f_26407825 != null) {
+         if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.BOX) && mc.world != null) {
             BlurShadowManager.enableOneShotPass(this.box2.isBlurActive(), this.box2.isShadowActive());
             BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderBoxesPass(shaderRenderPass));
          }
       });
       int2ObjectAVLTreeMap = this.render3DPassesByPriority;
       int2ObjectAVLTreeMap.put((int)this.hitBoxPriority.getValue(), (Runnable)() -> {
-         if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.HIT_BOX) && mc.f_26407825 != null) {
+         if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.HIT_BOX) && mc.world != null) {
             BlurShadowManager.enableOneShotPass(this.hitBox2.isBlurActive(), this.hitBox2.isShadowActive());
             BlurShadowManager.submitRenderTask(true, shaderRenderPass2 -> this.renderHitBoxesPass(shaderRenderPass2));
          }
@@ -451,49 +463,49 @@ public class ESP extends Module implements RenderListener, TickListener {
       this.render3DPassesByPriority.put((int)this.fakeCornerPriority.getValue(), (Runnable)() -> this.render3DCorners());
    }
 
-   private void addIfInFrustum(C_74425583 entity) {
-      this.frustum.m_17202372(mc.m_67314413().f_78826675, mc.m_67314413().f_31030949, mc.m_67314413().f_97691941);
+   private void addIfInFrustum(LivingEntity entity) {
+      this.frustum.prepare(mc.getCamera().x, mc.getCamera().y, mc.getCamera().z);
       if (ClientManagers.moduleManager.freeCam.isToggled()) {
          this.frustum
-            .m_17202372(
-               ClientManagers.moduleManager.freeCam.cameraPos.f_96140729,
-               ClientManagers.moduleManager.freeCam.cameraPos.f_95060918,
-               ClientManagers.moduleManager.freeCam.cameraPos.f_88390642
+            .prepare(
+               ClientManagers.moduleManager.freeCam.cameraPos.x,
+               ClientManagers.moduleManager.freeCam.cameraPos.y,
+               ClientManagers.moduleManager.freeCam.cameraPos.z
             );
       }
 
-      C_82690114 entityBoundingBox = entity.m_41837471();
+      Box entityBoundingBox = entity.getShape();
       if (this.frustum
-            .m_31309795(
-               entityBoundingBox.f_87518512 - 0.5,
-               entityBoundingBox.f_80314167 - 0.5,
-               entityBoundingBox.f_85940458 - 0.5,
-               entityBoundingBox.f_89130367 + 0.5,
-               entityBoundingBox.f_98553650 + 0.5,
-               entityBoundingBox.f_24562106 + 0.5
+            .isVisible(
+               entityBoundingBox.minX - 0.5,
+               entityBoundingBox.minY - 0.5,
+               entityBoundingBox.minZ - 0.5,
+               entityBoundingBox.maxX + 0.5,
+               entityBoundingBox.maxY + 0.5,
+               entityBoundingBox.maxZ + 0.5
             )
          && !this.visibleEntities.contains(entity)) {
          this.visibleEntities.add(entity);
       }
    }
 
-   private int resolveEntityColor(C_74425583 entity, int n, ColorSetting colorSetting, ColorSetting colorSetting2, boolean flag, boolean flag2, int n2) {
+   private int resolveEntityColor(LivingEntity entity, int n, ColorSetting colorSetting, ColorSetting colorSetting2, boolean flag, boolean flag2, int n2) {
       return this.resolveEntityColor(entity, n, colorSetting, colorSetting2, flag, flag2, n2, true);
    }
 
    private int resolveEntityColor(
-      C_74425583 entity, int n, ColorSetting colorSetting, ColorSetting colorSetting2, boolean flag, boolean flag2, int n2, boolean flag3
+      LivingEntity entity, int n, ColorSetting colorSetting, ColorSetting colorSetting2, boolean flag, boolean flag2, int n2, boolean flag3
    ) {
       int n3;
-      if (flag && entity.f_51635995 > 0) {
+      if (flag && entity.damagedTimer > 0) {
          n3 = colorSetting2.getColorInt(n);
-      } else if (flag2 && entity instanceof C_40996800) {
-         n3 = ColorUtil.withAlpha(ColorUtil.getTeamColor((C_40996800)entity), n2);
+      } else if (flag2 && entity instanceof PlayerEntity) {
+         n3 = ColorUtil.withAlpha(ColorUtil.getTeamColor((PlayerEntity)entity), n2);
       } else {
          n3 = colorSetting.getColorInt(n);
       }
 
-      if (flag3 && this.markMurderer.getValue() && ClientManagers.moduleManager.murdererFinder.isMurderer(entity.m_98997855())) {
+      if (flag3 && this.markMurderer.getValue() && ClientManagers.moduleManager.murdererFinder.isMurderer(entity.getName())) {
          int n4;
          if (this.customMurdererAlpha.getValue()) {
             n4 = (int)this.murdererAlpha.getValue(true);
@@ -507,9 +519,9 @@ public class ESP extends Module implements RenderListener, TickListener {
       return n3;
    }
 
-   private float scaleLineWidthByDistance(double d, C_74425583 entity) {
-      if (mc.f_28396371.m_22973163(entity) > 1.0F) {
-         double d2 = 1.0F - mc.f_28396371.m_22973163(entity) / 20.0F;
+   private float scaleLineWidthByDistance(double d, LivingEntity entity) {
+      if (mc.player.distanceTo(entity) > 1.0F) {
+         double d2 = 1.0F - mc.player.distanceTo(entity) / 20.0F;
          if (d2 < 0.3) {
             d2 = 0.3;
          }
@@ -520,8 +532,8 @@ public class ESP extends Module implements RenderListener, TickListener {
       return (float)d;
    }
 
-   public boolean isValidTargetEntity(C_74425583 entity) {
-      return this.entities.getTargetFilter().matches(entity) && mc.f_28396371.m_22973163(entity) < this.maximumRenderDistance.getValue();
+   public boolean isValidTargetEntity(LivingEntity entity) {
+      return this.entities.getTargetFilter().matches(entity) && mc.player.distanceTo(entity) < this.maximumRenderDistance.getValue();
    }
 
    private void updateSelectedOverlayImage() {
@@ -531,49 +543,20 @@ public class ESP extends Module implements RenderListener, TickListener {
    private EspOverlayImage loadOverlayImage(String str) {
       File file = new File(PICTURES_DIR + File.separator + str);
 
-      try {
-         InputStream in = Files.newInputStream(file.toPath());
-
-         EspOverlayImage espOverlayImage;
-         load: {
-            try {
-               BufferedImage image = ImageIO.read(in);
-               if (image != null) {
-                  C_22168528 location = new C_22168528("augustus", "pictures/" + str);
-                  Minecraft.m_20213497().m_65924382().m_33729172(location, new C_66554568(image));
-                  espOverlayImage = new EspOverlayImage(image, location, null);
-                  break load;
-               }
-
-               System.err.println("Failed to load image from " + file);
-            } catch (Throwable e) {
-               if (in != null) {
-                  try {
-                     in.close();
-                  } catch (Throwable e2) {
-                     e2.addSuppressed(e2);
-                  }
-               }
-
-               throw e;
-            }
-
-            if (in != null) {
-               in.close();
-            }
-
-            return null;
+      try (InputStream in = Files.newInputStream(file.toPath())) {
+         BufferedImage image = ImageIO.read(in);
+         if (image != null) {
+            Identifier location = new Identifier("augustus", "pictures/" + str);
+            Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(image));
+            return new EspOverlayImage(image, location, null);
          }
 
-         if (in != null) {
-            in.close();
-         }
-
-         return espOverlayImage;
+         System.err.println("Failed to load image from " + file);
       } catch (IOException e) {
          e.printStackTrace();
-         return null;
       }
+
+      return null;
    }
 
    private void refreshOverlayImages() {
@@ -585,14 +568,14 @@ public class ESP extends Module implements RenderListener, TickListener {
       File[] files = file.listFiles(
          file2 -> file2.isFile() && (file2.getName().endsWith(".png") || file2.getName().endsWith(".jpg") || file2.getName().endsWith(".jpeg"))
       );
-      HashSet<String> set = new HashSet();
+      HashSet set = new HashSet();
       if (files != null) {
          for (File file3 : files) {
             set.add(file3.getName());
          }
       }
 
-      for (String str : set) {
+      for (String str : (Iterable<String>)(Iterable)set) {
          EspOverlayImage espOverlayImage2 = (EspOverlayImage)this.loadedOverlayImages.get(str);
          if (espOverlayImage2 == null) {
             espOverlayImage2 = this.loadOverlayImage(str);
@@ -604,12 +587,12 @@ public class ESP extends Module implements RenderListener, TickListener {
 
       this.loadedOverlayImages.entrySet().removeIf(obj -> !set.contains(((Entry)obj).getKey()));
       StringValue picturePictures2 = this.picturePictures;
-      String[] strings = set.stream().sorted(Comparator.comparing(str -> ((String)str).toLowerCase())).toArray(String[]::new);
+      String[] strings = ((java.util.Set<String>)set).stream().sorted(Comparator.comparing(String::toLowerCase)).toArray(String[]::new);
       picturePictures2.setOptions(strings);
    }
 
    private void render3DCorners() {
-      if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.THREE_E_CORNER) && mc.f_26407825 != null) {
+      if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.THREE_E_CORNER) && mc.world != null) {
          BlurShadowManager.enableOneShotPass(this.fakeCorner.isBlurActive(), this.fakeCorner.isShadowActive());
          BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.render3DCornersPass(shaderRenderPass));
       }
@@ -618,7 +601,7 @@ public class ESP extends Module implements RenderListener, TickListener {
    private void render3DCornersPass(ShaderRenderPass shaderRenderPass) {
       int n = 0;
 
-      for (C_74425583 entity : this.visibleEntities) {
+      for (LivingEntity entity : (Iterable<LivingEntity>)(Iterable)this.visibleEntities) {
          int n2 = this.resolveEntityColor(
             entity, n, this.color4, this.hitColor4, this.fakeCornerHitColorBool.getValue(), this.fakeCornerTeamColor.getValue(), 1
          );
@@ -628,7 +611,7 @@ public class ESP extends Module implements RenderListener, TickListener {
    }
 
    private void renderCollisionBoxes() {
-      if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.COLLISION_BOX) && mc.f_26407825 != null) {
+      if (EspRenderModeOption.isOptionSelected(EspRenderModeOption.COLLISION_BOX) && mc.world != null) {
          BlurShadowManager.enableOneShotPass(this.collisionBox2.isBlurActive(), this.collisionBox2.isShadowActive());
          BlurShadowManager.submitRenderTask(true, shaderRenderPass -> this.renderCollisionBoxesPass(shaderRenderPass));
       }
@@ -636,10 +619,10 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    private void renderCollisionBoxesPass(ShaderRenderPass shaderRenderPass) {
       EspRenderUtil.beginColoredQuads();
-      float renderPartialTicks = mc.getTimer().f_09102819;
+      float renderPartialTicks = mc.getTimer().partialTick;
 
       for (int i = 0; i < this.visibleEntities.size(); i++) {
-         C_74425583 entity = (C_74425583)this.visibleEntities.get(i);
+         LivingEntity entity = (LivingEntity)this.visibleEntities.get(i);
          EntityEspBox entityEspBox = entity.entityEspBox;
          int n = this.resolveEntityColor(
             entity,
@@ -672,7 +655,7 @@ public class ESP extends Module implements RenderListener, TickListener {
          EspRenderUtil.beginColoredLines();
          GL11.glLineWidth((float)d);
 
-         for (C_74425583 entity2 : this.visibleEntities) {
+         for (LivingEntity entity2 : (Iterable<LivingEntity>)(Iterable)this.visibleEntities) {
             EntityEspBox entityEspBox2 = entity2.entityEspBox;
             entityEspBox2.setAlpha(1.0F);
             EspRenderUtil.addOutlinedBox(entityEspBox2);
@@ -684,10 +667,10 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    private void renderHitBoxesPass(ShaderRenderPass shaderRenderPass) {
       EspRenderUtil.beginColoredQuads();
-      float renderPartialTicks = mc.getTimer().f_09102819;
+      float renderPartialTicks = mc.getTimer().partialTick;
 
       for (int i = 0; i < this.visibleEntities.size(); i++) {
-         C_74425583 entity = (C_74425583)this.visibleEntities.get(i);
+         LivingEntity entity = (LivingEntity)this.visibleEntities.get(i);
          EntityEspBox entityEspBox = entity.entityEspBox;
          int n = this.resolveEntityColor(
             entity,
@@ -700,8 +683,8 @@ public class ESP extends Module implements RenderListener, TickListener {
          );
          entityEspBox.setColor(n, ColorUtil.getAlphaFloat(n));
          entityEspBox.updateBounds(renderPartialTicks);
-         float collisionBorderSize = entity.m_27118460();
-         float collisionBorderSize2 = entity.m_27118460();
+         float collisionBorderSize = entity.getPickRadius();
+         float collisionBorderSize2 = entity.getPickRadius();
          if (ClientManagers.moduleManager.hitBox.isToggled()) {
             collisionBorderSize = (float)(collisionBorderSize + ClientManagers.moduleManager.hitBox.expandXZ.getValue());
             collisionBorderSize2 = (float)(collisionBorderSize2 + ClientManagers.moduleManager.hitBox.expandY.getValue());
@@ -717,7 +700,7 @@ public class ESP extends Module implements RenderListener, TickListener {
          EspRenderUtil.beginColoredLines();
          GL11.glLineWidth((float)d);
 
-         for (C_74425583 entity2 : this.visibleEntities) {
+         for (LivingEntity entity2 : (Iterable<LivingEntity>)(Iterable)this.visibleEntities) {
             EntityEspBox entityEspBox2 = entity2.entityEspBox;
             entityEspBox2.setAlpha(1.0F);
             EspRenderUtil.addOutlinedBox(entityEspBox2);
@@ -729,10 +712,10 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    private void renderBoxesPass(ShaderRenderPass shaderRenderPass) {
       EspRenderUtil.beginColoredQuads();
-      float renderPartialTicks = mc.getTimer().f_09102819;
+      float renderPartialTicks = mc.getTimer().partialTick;
 
       for (int i = 0; i < this.visibleEntities.size(); i++) {
-         C_74425583 entity = (C_74425583)this.visibleEntities.get(i);
+         LivingEntity entity = (LivingEntity)this.visibleEntities.get(i);
          EntityEspBox entityEspBox = entity.entityEspBox;
          int n = this.resolveEntityColor(
             entity, i, this.color6, this.hitColor, this.boxHitColorBool.getValue(), this.teamColorBox.getValue(), (int)this.teamColorAlphaBox.getValue()
@@ -751,7 +734,7 @@ public class ESP extends Module implements RenderListener, TickListener {
          GL11.glLineWidth((float)d);
          EspRenderUtil.beginColoredLines();
 
-         for (C_74425583 entity2 : this.visibleEntities) {
+         for (LivingEntity entity2 : (Iterable<LivingEntity>)(Iterable)this.visibleEntities) {
             EntityEspBox entityEspBox2 = entity2.entityEspBox;
             entityEspBox2.setAlpha(1.0F);
             EspRenderUtil.addRotatedOutlinedBox(entityEspBox2);
@@ -764,12 +747,12 @@ public class ESP extends Module implements RenderListener, TickListener {
    private void renderPictureOverlaysPass(ShaderRenderPass shaderRenderPass) {
       this.glStateSaver.setBlend(true);
       this.glStateSaver.setAlpha(true);
-      C_37925375.m_46595713();
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+      GlStateManager.clearColor();
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       EspRenderUtil.beginTexturedQuads();
-      mc.m_65924382().m_69671809(EspOverlayImage.getResourceLocation(this.espOverlayImage));
+      mc.getTextureManager().bind(EspOverlayImage.getResourceLocation(this.espOverlayImage));
 
-      for (C_74425583 entity : this.visibleEntities) {
+      for (LivingEntity entity : (Iterable<LivingEntity>)(Iterable)this.visibleEntities) {
          ProjectedBounds2D projectedBounds2D = (ProjectedBounds2D)this.projectedEntityBounds.get(entity);
          if (projectedBounds2D != null) {
             double d = (double)this.espOverlayImage.getWidth() / this.espOverlayImage.getHeight();
@@ -808,7 +791,7 @@ public class ESP extends Module implements RenderListener, TickListener {
    }
 
    private void render2DCorners() {
-      if (EspRenderModeOption.CORNER.isSelected() && mc.f_26407825 != null) {
+      if (EspRenderModeOption.CORNER.isSelected() && mc.world != null) {
          BlurShadowManager.enableOneShotPass(this.corner2.isBlurActive(), this.corner2.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.render2DCornersPass(shaderRenderPass));
       }
@@ -817,18 +800,18 @@ public class ESP extends Module implements RenderListener, TickListener {
    private void render2DCornersPass(ShaderRenderPass shaderRenderPass) {
       this.glStateSaver.setBlend(true);
       this.glStateSaver.setTexture2D(false);
-      C_37925375.m_55656894(770, 771, 1, 0);
+      GlStateManager.blendFuncSeparate(770, 771, 1, 0);
       GL11.glLineWidth((float)this.lineWidthCorner.getValue());
       EspRenderUtil.beginColoredLines();
 
       for (int i = 0; i < this.visibleEntities.size(); i++) {
-         C_74425583 entity = (C_74425583)this.visibleEntities.get(i);
+         LivingEntity entity = (LivingEntity)this.visibleEntities.get(i);
          ProjectedBounds2D projectedBounds2D = (ProjectedBounds2D)this.projectedEntityBounds.get(entity);
          if (projectedBounds2D != null) {
-            int n = entity.f_51635995 != 0 && this.cornerHitColorBool.getValue()
+            int n = entity.damagedTimer != 0 && this.cornerHitColorBool.getValue()
                ? this.cornerHitColor.getColorInt(i)
-               : (this.cornerTeamColor.getValue() && entity instanceof C_40996800 ? ColorUtil.getTeamColor((C_40996800)entity) : this.color5.getColorInt(i));
-            if (this.markMurderer.getValue() && ClientManagers.moduleManager.murdererFinder.isMurderer(entity.m_98997855())) {
+               : (this.cornerTeamColor.getValue() && entity instanceof PlayerEntity ? ColorUtil.getTeamColor((PlayerEntity)entity) : this.color5.getColorInt(i));
+            if (this.markMurderer.getValue() && ClientManagers.moduleManager.murdererFinder.isMurderer(entity.getName())) {
                n = ColorUtil.packRgba(255, 0, 0, ColorUtil.getAlpha(n));
             }
 
@@ -837,8 +820,8 @@ public class ESP extends Module implements RenderListener, TickListener {
                projectedBounds2D.minY,
                projectedBounds2D.maxX,
                projectedBounds2D.maxY,
-               C_45510667.m_07556073(this.horizontalPercentage.getValue(), 0.0, 100.0),
-               C_45510667.m_07556073(this.verticalPercentage.getValue(), 0.0, 100.0),
+               MathHelper.clamp(this.horizontalPercentage.getValue(), 0.0, 100.0),
+               MathHelper.clamp(this.verticalPercentage.getValue(), 0.0, 100.0),
                this.corner2.resolvePassColor(shaderRenderPass, n, i)
             );
          }
@@ -850,7 +833,7 @@ public class ESP extends Module implements RenderListener, TickListener {
    }
 
    private void renderReal2DBoxes() {
-      if (EspRenderModeOption.REAL_2D.isSelected() && mc.f_26407825 != null) {
+      if (EspRenderModeOption.REAL_2D.isSelected() && mc.world != null) {
          BlurShadowManager.enableOneShotPass(this.real2D2.isBlurActive(), this.real2D2.isShadowActive());
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderReal2DBoxesPass(shaderRenderPass));
       }
@@ -858,11 +841,11 @@ public class ESP extends Module implements RenderListener, TickListener {
 
    private void renderReal2DBoxesPass(ShaderRenderPass shaderRenderPass) {
       for (int i = 0; i < this.visibleEntities.size(); i++) {
-         C_74425583 entity = (C_74425583)this.visibleEntities.get(i);
+         LivingEntity entity = (LivingEntity)this.visibleEntities.get(i);
          ProjectedBounds2D projectedBounds2D = (ProjectedBounds2D)this.projectedEntityBounds.get(entity);
          if (projectedBounds2D != null) {
-            int n = entity.f_51635995 != 0 && this.real2DHitColorBool.getValue() ? this.fillColorHit.getColorInt(i) : this.fillColor.getColorInt(i);
-            if (this.markMurderer.getValue() && ClientManagers.moduleManager.murdererFinder.isMurderer(entity.m_98997855())) {
+            int n = entity.damagedTimer != 0 && this.real2DHitColorBool.getValue() ? this.fillColorHit.getColorInt(i) : this.fillColor.getColorInt(i);
+            if (this.markMurderer.getValue() && ClientManagers.moduleManager.murdererFinder.isMurderer(entity.getName())) {
                n = ColorUtil.packRgba(255, 0, 0, ColorUtil.getAlpha(n));
             }
 

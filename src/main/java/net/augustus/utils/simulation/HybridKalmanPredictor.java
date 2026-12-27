@@ -3,7 +3,7 @@ package net.augustus.utils.simulation;
 import net.augustus.utils.math.CtrvKalmanFilter;
 import net.augustus.utils.math.Vec2d;
 import net.augustus.utils.prediction.KalmanFilter2D;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public class HybridKalmanPredictor {
    private KalmanFilter2D linearKalmanFilter;
@@ -32,18 +32,18 @@ public class HybridKalmanPredictor {
       return new double[]{d5, d6};
    }
 
-   public void initVertical(C_94584382 vec, C_94584382 vec2, double d) {
+   public void initVertical(Vec3d vec, Vec3d vec2, double d) {
       double d2 = 0.0;
-      double yCoord = vec2.f_95060918;
+      double yCoord = vec2.y;
       double d3 = 0.0;
-      this.initState(vec.f_95060918, d3, yCoord, d2, d);
+      this.initState(vec.y, d3, yCoord, d2, d);
    }
 
-   public void initHorizontal(C_94584382 vec, C_94584382 vec2, double d) {
-      double zCoord = vec2.f_88390642;
-      double xCoord = vec2.f_96140729;
-      double zCoord2 = vec.f_88390642;
-      this.initState(vec.f_96140729, zCoord2, xCoord, zCoord, d);
+   public void initHorizontal(Vec3d vec, Vec3d vec2, double d) {
+      double zCoord = vec2.z;
+      double xCoord = vec2.x;
+      double zCoord2 = vec.z;
+      this.initState(vec.x, zCoord2, xCoord, zCoord, d);
    }
 
    public void init2D(Vec2d vec2d, Vec2d vec2d2, double d) {

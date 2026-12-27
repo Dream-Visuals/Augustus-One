@@ -29,10 +29,10 @@ public final class TickEvent {
 
    public static synchronized BiFunction createNextProvider() {
       int n = overallTickCount++;
-      return (event, type2) -> new TickEvent((EventState)event, (TickEvent.Type)type2, n);
+      return (event, type2) -> new TickEvent((EventState)event, (Type)type2, n);
    }
 
-   public static enum Type {
+   public enum Type {
       IN,
       OUT;
    }

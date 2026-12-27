@@ -5,7 +5,7 @@ import java.util.List;
 import net.augustus.settings.SelectableOption;
 
 public class ArmorStatusPartOption implements SelectableOption {
-   public static List<SelectableOption> OPTIONS = Arrays.asList(
+   public static List OPTIONS = Arrays.asList(
       new ArmorStatusPartOption("Boots"), new ArmorStatusPartOption("Leggings"), new ArmorStatusPartOption("Chestplate"), new ArmorStatusPartOption("Helmet")
    );
    private final String name;

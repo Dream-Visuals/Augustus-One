@@ -1,21 +1,21 @@
 package baritone.api.pathing.goals;
 
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public interface Goal {
-   default double heuristic(C_32594356 pos) {
-      return this.heuristic(pos.m_32364273(), pos.m_62825721(), pos.m_23514936());
+   default double heuristic(BlockPos pos) {
+      return this.heuristic(pos.getX(), pos.getY(), pos.getZ());
    }
 
-   default boolean isInGoal(C_32594356 pos) {
-      return this.isInGoal(pos.m_32364273(), pos.m_62825721(), pos.m_23514936());
+   default boolean isInGoal(BlockPos pos) {
+      return this.isInGoal(pos.getX(), pos.getY(), pos.getZ());
    }
 
    default double heuristic() {
       return 0.0;
    }
 
-   double heuristic(int n, int n2, int n3);
+   double heuristic(int var1, int var2, int var3);
 
-   boolean isInGoal(int n, int n2, int n3);
+   boolean isInGoal(int var1, int var2, int var3);
 }

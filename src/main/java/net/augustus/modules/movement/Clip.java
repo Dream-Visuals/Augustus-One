@@ -10,9 +10,9 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_31847740;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.InventoryMenuConfirmS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 
 public class Clip extends Module implements RenderListener, PacketListener {
    private final StringValue mode = new StringValue(this, "Mode", "IntaveInstant", new String[]{"Intave1", "Intave2", "IntaveInstant"});
@@ -30,11 +30,11 @@ public class Clip extends Module implements RenderListener, PacketListener {
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.f_35148123 = 0.9;
+      if (mc.player != null) {
+         mc.player.velocityY = 0.9;
          this.timeHelper.reset();
          if (this.mode.getSelectedValue().equals("IntaveInstant")) {
-            mc.getTimer().f_18308006 = 100.0F;
+            mc.getTimer().tpsScale = 100.0F;
          }
       }
    }
@@ -42,7 +42,7 @@ public class Clip extends Module implements RenderListener, PacketListener {
    @Override
    public void onDisable() {
       if (this.mode.getSelectedValue().equals("IntaveInstant")) {
-         mc.getTimer().f_18308006 = 1.0F;
+         mc.getTimer().tpsScale = 1.0F;
       }
    }
 
@@ -54,16 +54,17 @@ public class Clip extends Module implements RenderListener, PacketListener {
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_24866764 && this.mode.getSelectedValue().equals("IntaveInstant")) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerMoveS2CPacket && this.mode.getSelectedValue().equals("IntaveInstant")) {
          event.cancel();
       }
 
-      if (packet instanceof C_24866764 && this.mode.getSelectedValue().equals("Intave1")) {
-         ((C_24866764)packet).setResponseYOffset(1.0F);
+      if (packet instanceof PlayerMoveS2CPacket && this.mode.getSelectedValue().equals("Intave1")) {
+         ((PlayerMoveS2CPacket)packet).setResponseYOffset(1.0F);
       }
 
-      if (packet instanceof C_31847740 && (this.mode.getSelectedValue().equals("Intave2") || this.mode.getSelectedValue().equals("IntaveInstant"))) {
+      if (packet instanceof InventoryMenuConfirmS2CPacket
+         && (this.mode.getSelectedValue().equals("Intave2") || this.mode.getSelectedValue().equals("IntaveInstant"))) {
          event.cancel();
       }
    }

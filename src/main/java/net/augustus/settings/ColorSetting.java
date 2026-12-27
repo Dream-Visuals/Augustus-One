@@ -18,7 +18,7 @@ import net.augustus.settings.property.BooleanProperty;
 import net.augustus.settings.property.DoubleProperty;
 import net.augustus.settings.property.IntegerProperty;
 import net.augustus.utils.render.ColorUtil;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class ColorSetting extends Setting {
    private final ColorBrightnessSliderComponent primaryBrightnessSlider;
@@ -159,12 +159,12 @@ public class ColorSetting extends Setting {
 
    private void onFadeAlphaPropertyChanged(int n) {
       Color color = this.fadeColor != null ? this.fadeColor : new Color((Integer)this.fc.getValue());
-      this.setFadeColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), C_45510667.m_42950628(n, 0, 255)));
+      this.setFadeColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), MathHelper.clamp(n, 0, 255)));
    }
 
    private void onPrimaryRgbPropertyChanged(Integer num) {
       Color color = new Color(num);
-      this.setPrimaryColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), C_45510667.m_42950628(this.getPrimaryAlpha(), 0, 255)));
+      this.setPrimaryColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), MathHelper.clamp(this.getPrimaryAlpha(), 0, 255)));
    }
 
    public void setRainbowDistance(double rainbowDistance) {
@@ -365,8 +365,9 @@ public class ColorSetting extends Setting {
          double d4 = this.primaryHsb[0];
          float[] primaryHsb3 = this.primaryHsb;
          int primaryAlpha = this.getPrimaryAlpha();
+         float[] floats = primaryHsb3;
          double d5 = 1.0;
-         primaryHsb2[0] = (float)primaryHueSlider2.drawHueSlider(n3, n7, s, b, n, n2, d4, 0.0, d5, 7, customFontUtil, colorInt2, primaryHsb3, primaryAlpha);
+         primaryHsb2[0] = (float)primaryHueSlider2.drawHueSlider(n3, n7, s, b, n, n2, d4, 0.0, d5, 7, customFontUtil, colorInt2, floats, primaryAlpha);
          this.renderYOffset += 25;
          primaryHsb2 = this.primaryHsb;
          ColorSaturationSliderComponent component = this.primarySaturationSlider;
@@ -374,8 +375,9 @@ public class ColorSetting extends Setting {
          double d8 = this.primaryHsb[1];
          primaryHsb3 = this.primaryHsb;
          int primaryAlpha2 = this.getPrimaryAlpha();
+         float[] floats2 = primaryHsb3;
          double d9 = 1.0;
-         primaryHsb2[1] = (float)component.drawSaturationSlider(n3, n7, s, b, n, n2, d8, 0.0, d9, 7, customFontUtil, colorInt2, primaryHsb3, primaryAlpha2);
+         primaryHsb2[1] = (float)component.drawSaturationSlider(n3, n7, s, b, n, n2, d8, 0.0, d9, 7, customFontUtil, colorInt2, floats2, primaryAlpha2);
          this.renderYOffset += 25;
          primaryHsb2 = this.primaryHsb;
          ColorBrightnessSliderComponent component2 = this.primaryBrightnessSlider;
@@ -383,8 +385,9 @@ public class ColorSetting extends Setting {
          d4 = this.primaryHsb[2];
          primaryHsb3 = this.primaryHsb;
          int primaryAlpha3 = this.getPrimaryAlpha();
+         float[] floats3 = primaryHsb3;
          double d12 = 1.0;
-         primaryHsb2[2] = (float)component2.drawBrightnessSlider(n3, n7, s, b, n, n2, d4, 0.0, d12, 7, customFontUtil, colorInt2, primaryHsb3, primaryAlpha3);
+         primaryHsb2[2] = (float)component2.drawBrightnessSlider(n3, n7, s, b, n, n2, d4, 0.0, d12, 7, customFontUtil, colorInt2, floats3, primaryAlpha3);
          this.renderYOffset += 25;
          ColorAlphaSliderComponent primaryAlphaSlider2 = this.primaryAlphaSlider;
          int n11 = n4 - 2 + this.renderYOffset;
@@ -395,24 +398,30 @@ public class ColorSetting extends Setting {
          this.setPrimaryAlpha(n13);
          this.renderYOffset += 27;
          Color color = new Color(Color.HSBtoRGB(this.primaryHsb[0], this.primaryHsb[1], this.primaryHsb[2]));
-         this.primaryColor = new Color(color.getRed(), color.getGreen(), color.getBlue(), C_45510667.m_42950628(this.getPrimaryAlpha(), 0, 255));
+         this.primaryColor = new Color(color.getRed(), color.getGreen(), color.getBlue(), MathHelper.clamp(this.getPrimaryAlpha(), 0, 255));
          this.c.setValue(this.toOpaqueRgb(this.primaryColor));
          int n16 = s + 40;
          int n17 = 25;
          int n14 = n3 + n16;
          n7 = n4 + n17;
-         this.rainbow.render(n, n2, n14, n7, n5, n6, customFontUtil, true);
+         int n18 = n7;
+         int n19 = n14;
+         this.rainbow.render(n, n2, n19, n18, n5, n6, customFontUtil, true);
          this.setRainbowEnabled(this.rainbow.getValue());
          n17 += 25;
          if (this.isRainbowEnabled()) {
             n14 = n3 + n16;
             n7 = n4 + n17;
-            this.rSpeed.render(n, n2, n14, n7, n5, n6, customFontUtil, true);
+            int n20 = n7;
+            int n21 = n14;
+            this.rSpeed.render(n, n2, n21, n20, n5, n6, customFontUtil, true);
             this.setRainbowSpeed(this.rSpeed.getValue());
             n17 += 25;
             n14 = n3 + n16;
             n7 = n4 + n17;
-            this.rDist.render(n, n2, n14, n7, n5, n6, customFontUtil, true);
+            int n22 = n7;
+            int n23 = n14;
+            this.rDist.render(n, n2, n23, n22, n5, n6, customFontUtil, true);
             this.setRainbowDistance(this.rDist.getValue());
             n17 += 25;
          }
@@ -420,24 +429,32 @@ public class ColorSetting extends Setting {
          n14 = n3 + n16;
          n7 = n4 + n17;
          int n24 = n6 + 50;
-         this.fade.render(n, n2, n14, n7, n5, n24, customFontUtil, true);
+         int n25 = n24;
+         int n26 = n7;
+         int n27 = n14;
+         this.fade.render(n, n2, n27, n26, n5, n25, customFontUtil, true);
          this.setFadeEnabled(this.fade.getValue());
          n17 += 25;
          if (this.isFadeEnabled() && !this.isRainbowEnabled() && !this.isClientColorEnabled()) {
             n14 = n3 + n16;
             n7 = n4 + n17;
-            this.fSpeed.render(n, n2, n14, n7, n5, n6, customFontUtil, true);
+            int n28 = n7;
+            int n29 = n14;
+            this.fSpeed.render(n, n2, n29, n28, n5, n6, customFontUtil, true);
             this.setFadeSpeed(this.fSpeed.getValue());
             n17 += 25;
             n14 = n3 + n16;
             n7 = n4 + n17;
-            this.fDist.render(n, n2, n14, n7, n5, n6, customFontUtil, true);
+            int n30 = n7;
+            int n31 = n14;
+            this.fDist.render(n, n2, n31, n30, n5, n6, customFontUtil, true);
             this.setFadeDistance(this.fDist.getValue());
             int n32 = 0;
             n16 += s + 100;
             d = n3 + n16;
             double d18 = n4 + n32;
-            customFontUtil.drawString("FadeColor:", d, d18, colorInt);
+            double d19 = d;
+            customFontUtil.drawString("FadeColor:", d19, d18, colorInt);
             n32 += 25;
             primaryHsb2 = this.fadeHsb;
             ColorHueSliderComponent fadeHueSlider2 = this.fadeHueSlider;
@@ -446,8 +463,9 @@ public class ColorSetting extends Setting {
             d4 = this.fadeHsb[0];
             primaryHsb3 = this.fadeHsb;
             int fadeAlpha = this.getFadeAlpha();
+            float[] floats4 = primaryHsb3;
             double d20 = 1.0;
-            primaryHsb2[0] = (float)fadeHueSlider2.drawHueSlider(n14, n7, s, b, n, n2, d4, 0.0, d20, 7, customFontUtil, colorInt2, primaryHsb3, fadeAlpha);
+            primaryHsb2[0] = (float)fadeHueSlider2.drawHueSlider(n14, n7, s, b, n, n2, d4, 0.0, d20, 7, customFontUtil, colorInt2, floats4, fadeAlpha);
             n32 += 25;
             primaryHsb2 = this.fadeHsb;
             ColorSaturationSliderComponent fadeSaturationSlider2 = this.fadeSaturationSlider;
@@ -456,9 +474,10 @@ public class ColorSetting extends Setting {
             d8 = this.fadeHsb[1];
             primaryHsb3 = this.fadeHsb;
             int fadeAlpha2 = this.getFadeAlpha();
+            float[] floats5 = primaryHsb3;
             double d23 = 1.0;
             primaryHsb2[1] = (float)fadeSaturationSlider2.drawSaturationSlider(
-               n14, n7, s, b, n, n2, d8, 0.0, d23, 7, customFontUtil, colorInt2, primaryHsb3, fadeAlpha2
+               n14, n7, s, b, n, n2, d8, 0.0, d23, 7, customFontUtil, colorInt2, floats5, fadeAlpha2
             );
             n32 += 25;
             primaryHsb2 = this.fadeHsb;
@@ -468,9 +487,10 @@ public class ColorSetting extends Setting {
             d4 = this.fadeHsb[2];
             primaryHsb3 = this.fadeHsb;
             int fadeAlpha3 = this.getFadeAlpha();
+            float[] floats6 = primaryHsb3;
             double d26 = 1.0;
             primaryHsb2[2] = (float)fadeBrightnessSlider2.drawBrightnessSlider(
-               n14, n7, s, b, n, n2, d4, 0.0, d26, 7, customFontUtil, colorInt2, primaryHsb3, fadeAlpha3
+               n14, n7, s, b, n, n2, d4, 0.0, d26, 7, customFontUtil, colorInt2, floats6, fadeAlpha3
             );
             n32 += 25;
             ColorAlphaSliderComponent fadeAlphaSlider2 = this.fadeAlphaSlider;
@@ -483,7 +503,7 @@ public class ColorSetting extends Setting {
             n17 = 0;
             n16 += s + 50;
             Color color2 = new Color(Color.HSBtoRGB(this.fadeHsb[0], this.fadeHsb[1], this.fadeHsb[2]));
-            this.fadeColor = new Color(color2.getRed(), color2.getGreen(), color2.getBlue(), C_45510667.m_42950628(this.getFadeAlpha(), 0, 255));
+            this.fadeColor = new Color(color2.getRed(), color2.getGreen(), color2.getBlue(), MathHelper.clamp(this.getFadeAlpha(), 0, 255));
             this.fc.setValue(this.toOpaqueRgb(this.fadeColor));
          }
 
@@ -495,19 +515,26 @@ public class ColorSetting extends Setting {
          n14 = n3 + n16;
          n7 = n4 + n17;
          n24 = n6 + 50;
-         this.astolfo.render(n, n2, n14, n7, n5, n24, customFontUtil, true);
+         int n43 = n24;
+         int n44 = n7;
+         int n45 = n14;
+         this.astolfo.render(n, n2, n45, n44, n5, n43, customFontUtil, true);
          this.setAstolfoEnabled(this.astolfo.getValue());
          if (this.isAstolfoEnabled() && !this.isRainbowEnabled() && !this.isFadeEnabled() && !this.isClientColorEnabled()) {
             n16 += 50 + subPanelOffsetX;
             int n46 = 25;
             n14 = n3 + n16;
             n7 = n4 + n46;
-            this.aSpeed.render(n, n2, n14, n7, n5, n6, customFontUtil, true);
+            int n47 = n7;
+            int n48 = n14;
+            this.aSpeed.render(n, n2, n48, n47, n5, n6, customFontUtil, true);
             this.setAstolfoSpeed(this.aSpeed.getValue());
             n46 += 25;
             n14 = n3 + n16;
             n7 = n4 + n46;
-            this.aDist.render(n, n2, n14, n7, n5, n6, customFontUtil, true);
+            int n49 = n7;
+            int n50 = n14;
+            this.aDist.render(n, n2, n50, n49, n5, n6, customFontUtil, true);
             this.setAstolfoDistance(this.aDist.getValue());
             n17 = n46 + 25;
             n16 -= 50 + subPanelOffsetX;
@@ -518,7 +545,10 @@ public class ColorSetting extends Setting {
             n14 = n3 + n16;
             n7 = n4 + n17;
             n24 = n6 + 50;
-            this.clientColor.render(n, n2, n14, n7, n5, n24, customFontUtil, true);
+            int n51 = n24;
+            int n52 = n7;
+            int n53 = n14;
+            this.clientColor.render(n, n2, n53, n52, n5, n51, customFontUtil, true);
             this.setClientColorEnabled(this.clientColor.getValue());
             if (this.isClientColorEnabled()) {
                n17 = 25;
@@ -529,8 +559,11 @@ public class ColorSetting extends Setting {
                n14 = n3 + n16;
                n7 = n4 + n17;
                n24 = n6 + 50;
-               this.clientColorAlpha.render(n, n2, n14, n7, n5, n24, customFontUtil, true);
-               this.setClientColorAlpha(C_45510667.m_42950628((int)this.clientColorAlpha.getValue(), 1, 255));
+               int n54 = n24;
+               int n55 = n7;
+               int n56 = n14;
+               this.clientColorAlpha.render(n, n2, n56, n55, n5, n54, customFontUtil, true);
+               this.setClientColorAlpha(MathHelper.clamp((int)this.clientColorAlpha.getValue(), 1, 255));
             }
          } else {
             this.setClientColorEnabled(false);
@@ -546,7 +579,7 @@ public class ColorSetting extends Setting {
       IntegerProperty integerProperty = new IntegerProperty(this, "A", 0);
       Consumer consumer = obj -> {
          Color color2 = this.primaryColor != null ? this.primaryColor : new Color((Integer)this.c.getValue());
-         this.setPrimaryColor(new Color(color2.getRed(), color2.getGreen(), color2.getBlue(), C_45510667.m_42950628((Integer)obj, 0, 255)));
+         this.setPrimaryColor(new Color(color2.getRed(), color2.getGreen(), color2.getBlue(), MathHelper.clamp((Integer)obj, 0, 255)));
       };
       this.a = (IntegerProperty)integerProperty.withOnValueChanged(consumer);
       this.fa = (IntegerProperty)new IntegerProperty(this, "FA", 0).withOnValueChanged(obj2 -> this.onFadeAlphaPropertyChanged((Integer)obj2));
@@ -801,7 +834,7 @@ public class ColorSetting extends Setting {
 
    private void onFadeRgbPropertyChanged(Integer num) {
       Color color = new Color(num);
-      this.setFadeColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), C_45510667.m_42950628(this.getFadeAlpha(), 0, 255)));
+      this.setFadeColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), MathHelper.clamp(this.getFadeAlpha(), 0, 255)));
    }
 
    public ColorSetting withDefaultRainbowSpeed(int defaultRainbowSpeed) {

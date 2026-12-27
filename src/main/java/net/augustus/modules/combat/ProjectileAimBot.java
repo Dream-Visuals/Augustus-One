@@ -31,16 +31,16 @@ import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.EntityMovementPredictor;
 import net.augustus.utils.simulation.ProjectileSimulator;
 import net.augustus.utils.simulation.TrajectoryPredictionUtil;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_54839583;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_87686542;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.item.EggItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SnowballItem;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class ProjectileAimBot extends Module implements TickListener, ClickListener, SilentSlotListener, MoveInputListener {
    private final SettingGroup rotations = new SettingGroup(this, "Rotations", true);
@@ -54,11 +54,11 @@ public class ProjectileAimBot extends Module implements TickListener, ClickListe
    private final BooleanValue assistAtRightClick;
    private final TargetSelectionSettings targetSelection;
    private final LookDownDisableSettings lookDownDisable;
-   private C_74425583 target;
+   private LivingEntity target;
    private int predictedFlightTicks;
    private int ticksSinceThrow;
    private final RotationEngine rotationEngine;
-   private C_82690114 predictedTargetBox;
+   private Box predictedTargetBox;
    private int lastPredictionTick;
 
    public ProjectileAimBot() {
@@ -85,7 +85,7 @@ public class ProjectileAimBot extends Module implements TickListener, ClickListe
    @Override
    public void onDisable() {
       this.target = null;
-      this.targetSelection.setCurrentTarget((C_42232651)null);
+      this.targetSelection.setCurrentTarget((Entity)null);
    }
 
    @Override
@@ -105,7 +105,7 @@ public class ProjectileAimBot extends Module implements TickListener, ClickListe
          }
 
          if (this.target != null && ClientManagers.rotationController.isOwnedBy(this)) {
-            if ((mc.f_28396371.f_41909716 - 1 == this.lastPredictionTick || this.predict.getValue()) && !this.willProjectileHitTarget(this.target)) {
+            if ((mc.player.ticks - 1 == this.lastPredictionTick || this.predict.getValue()) && !this.willProjectileHitTarget(this.target)) {
                return;
             }
 
@@ -118,12 +118,12 @@ public class ProjectileAimBot extends Module implements TickListener, ClickListe
       }
    }
 
-   private boolean willProjectileHitTarget(C_74425583 entity) {
+   private boolean willProjectileHitTarget(LivingEntity entity) {
       ProjectileSimulator projectileSimulator = new ProjectileSimulator();
-      C_57778754 thePlayer = mc.f_28396371;
-      C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-      float lastReportedPitch = mc.f_28396371.f_61765645;
-      projectileSimulator.initFromShooterAngles(thePlayer, currentEquippedItem, mc.f_28396371.f_65100635, lastReportedPitch);
+      LocalClientPlayerEntity thePlayer = mc.player;
+      ItemStack currentEquippedItem = mc.player.getItemInHand();
+      float lastReportedPitch = mc.player.sentPitch;
+      projectileSimulator.initFromShooterAngles(thePlayer, currentEquippedItem, mc.player.sentYaw, lastReportedPitch);
       return projectileSimulator.simulateThrowableHitTick(200, entity, this.predictedTargetBox) != Integer.MAX_VALUE;
    }
 
@@ -139,7 +139,7 @@ public class ProjectileAimBot extends Module implements TickListener, ClickListe
 
    @Override
    public void onEarlyTick() {
-      C_74425583 target2 = this.target;
+      LivingEntity target2 = this.target;
       this.targetSelection.setCurrentTarget(target2);
       this.target = null;
       if (mc.isNotInGui() && this.findProjectileHotbarSlot() >= 0) {
@@ -149,12 +149,12 @@ public class ProjectileAimBot extends Module implements TickListener, ClickListe
          }
 
          if (this.target != null && !EntityMovementPredictor.hasInvalidPositionHistory(this.target)) {
-            if (!mc.f_58088711.f_49149367.m_70603120() && !this.combat.getValue()) {
+            if (!mc.options.useKey.isPressed() && !this.combat.getValue()) {
                this.target = null;
                return;
             }
 
-            if (mc.f_58088711.f_49149367.m_70603120() && !this.isHoldingProjectileForAssist()) {
+            if (mc.options.useKey.isPressed() && !this.isHoldingProjectileForAssist()) {
                this.target = null;
                return;
             }
@@ -181,144 +181,147 @@ public class ProjectileAimBot extends Module implements TickListener, ClickListe
    }
 
    private boolean isHoldingProjectileForAssist() {
-      if (this.assistAtRightClick.getValue() && mc.f_28396371.m_01577449() != null) {
-         C_98888256 item = mc.f_28396371.m_01577449().m_23235460();
-         return item instanceof C_87686542 || item instanceof C_54839583;
+      if (this.assistAtRightClick.getValue() && mc.player.getItemInHand() != null) {
+         Item item = mc.player.getItemInHand().getItem();
+         return item instanceof SnowballItem || item instanceof EggItem;
       } else {
          return false;
       }
    }
 
    private int findProjectileHotbarSlot() {
-      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
+      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
       containerSlotQuery = containerSlotQuery.fromSlot(36);
-      Predicate predicate = obj -> obj instanceof C_87686542 || obj instanceof C_54839583;
+      Predicate predicate = obj -> obj instanceof SnowballItem || obj instanceof EggItem;
       OptionalInt optionalInt = containerSlotQuery.filterItem(predicate).findFirstSlotIndex();
       return optionalInt.isPresent() ? optionalInt.getAsInt() - 36 : -1;
    }
 
-   private Rotation calculateProjectileRotation(C_74425583 entity, int n) {
-      C_88708284 stack = this.isHoldingProjectileForAssist()
-         ? mc.f_28396371.m_01577449()
-         : (this.findProjectileHotbarSlot() < 0 ? null : mc.f_28396371.f_67740326.m_89372629(this.findProjectileHotbarSlot() + 36).m_96527510());
+   private Rotation calculateProjectileRotation(LivingEntity entity, int n) {
+      ItemStack stack = this.isHoldingProjectileForAssist()
+         ? mc.player.getItemInHand()
+         : (this.findProjectileHotbarSlot() < 0 ? null : mc.player.playerMenu.getSlot(this.findProjectileHotbarSlot() + 36).getItem());
       if (stack == null) {
          return new Rotation(0.0F, 0.0F);
-      } else {
-         this.predictedFlightTicks = 1;
-         double d = entity.f_89295741 / 2.0F;
-         float f = 0.0F;
-         float f2 = 0.0F;
-         ArrayList list = new ArrayList();
-         int n2 = mc.f_28396371.f_41909716 + 1;
-         int ticksExisted = mc.f_28396371.f_41909716;
-         int ticksExisted2 = mc.f_28396371.f_41909716;
-         ArrayList list2 = TrajectoryPredictionUtil.predictPlayerPositions(mc.f_28396371, ticksExisted2, ticksExisted, 0, n2);
-         C_94584382 clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list2, 0);
+      }
 
-         for (int i = 0; i < n; i++) {
-            ArrayList list3;
-            if (this.predictedFlightTicks <= list.size() && this.predictedFlightTicks > 0) {
-               list3 = list;
-            } else {
-               int n3 = mc.f_28396371.f_41909716 + this.predictedFlightTicks;
-               int ticksExisted3 = mc.f_28396371.f_41909716;
-               list3 = list = TrajectoryPredictionUtil.predictTargetPositions(mc.f_28396371, entity, ticksExisted3, n3, true);
-            }
+      this.predictedFlightTicks = 1;
+      double d = entity.width / 2.0F;
+      float f = 0.0F;
+      float f2 = 0.0F;
+      ArrayList list = new ArrayList();
+      int n2 = mc.player.ticks + 1;
+      int ticksExisted = mc.player.ticks;
+      int ticksExisted2 = mc.player.ticks;
+      ArrayList list2 = TrajectoryPredictionUtil.predictPlayerPositions(mc.player, ticksExisted2, ticksExisted, 0, n2);
+      Vec3d clampedPosition = TrajectoryPredictionUtil.getClampedPosition(list2, 0);
 
-            C_94584382 clampedPosition2 = TrajectoryPredictionUtil.getClampedPosition(list3, this.predictedFlightTicks);
-            double xCoord = clampedPosition2.f_96140729;
-            double yCoord = clampedPosition2.f_95060918;
-            double zCoord = clampedPosition2.f_88390642;
-            double d2 = xCoord - clampedPosition.f_96140729;
-            double d3 = yCoord + this.target.m_75246573() - (clampedPosition.f_95060918 + mc.f_28396371.m_75246573());
-            double d4 = zCoord - clampedPosition.f_88390642;
-            float f3 = (float)Math.toDegrees(Math.atan2(d4, d2)) - 90.0F;
-            float f4 = (float)(-(C_45510667.m_25598974(d3, C_45510667.m_14578936(d2 * d2 + d4 * d4)) * 180.0 / Math.PI));
-            float f5 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f3, 180.0F);
-            if (!this.predict.getValue() && !this.isHoldingProjectileForAssist() && this.combat.getValue()) {
-               float f6 = 2.0F;
-               float f7 = -2.0F;
-               float f8 = f5 + DefaultRandomGenerator.instance.nextFloat(f7, f6);
-               float f9 = 2.0F;
-               float f10 = -2.0F;
-               return new Rotation(
-                  f8,
-                  RotationUtil.updateAngle(
-                     ClientManagers.rotationController.getPreviousRotation().pitch, f4 + DefaultRandomGenerator.instance.nextFloat(f10, f9), 180.0F
-                  )
+      for (int i = 0; i < n; i++) {
+         ArrayList list3;
+         if (this.predictedFlightTicks <= list.size() && this.predictedFlightTicks > 0) {
+            list3 = list;
+         } else {
+            int n3 = mc.player.ticks + this.predictedFlightTicks;
+            int n4 = n3;
+            int ticksExisted3 = mc.player.ticks;
+            list3 = list = TrajectoryPredictionUtil.predictTargetPositions(mc.player, entity, ticksExisted3, n4, true);
+         }
+
+         Vec3d clampedPosition2 = TrajectoryPredictionUtil.getClampedPosition(list3, this.predictedFlightTicks);
+         double xCoord = clampedPosition2.x;
+         double yCoord = clampedPosition2.y;
+         double zCoord = clampedPosition2.z;
+         double d2 = xCoord - clampedPosition.x;
+         double d3 = yCoord + this.target.getEyeHeight() - (clampedPosition.y + mc.player.getEyeHeight());
+         double d4 = zCoord - clampedPosition.z;
+         float f3 = (float)Math.toDegrees(Math.atan2(d4, d2)) - 90.0F;
+         float f4 = (float)(-(MathHelper.fastAtan2(d3, MathHelper.sqrt(d2 * d2 + d4 * d4)) * 180.0 / Math.PI));
+         float f5 = RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, f3, 180.0F);
+         if (!this.predict.getValue() && !this.isHoldingProjectileForAssist() && this.combat.getValue()) {
+            float f6 = 2.0F;
+            float f7 = -2.0F;
+            float f8 = f5 + DefaultRandomGenerator.instance.nextFloat(f7, f6);
+            float f9 = 2.0F;
+            float f10 = -2.0F;
+            return new Rotation(
+               f8,
+               RotationUtil.updateAngle(
+                  ClientManagers.rotationController.getPreviousRotation().pitch, f4 + DefaultRandomGenerator.instance.nextFloat(f10, f9), 180.0F
+               )
+            );
+         }
+
+         for (float j = 0.0F; j < 60.0F; j += 0.2F) {
+            boolean flag2 = false;
+
+            for (int k = -1; k < 2; k += 2) {
+               float f11 = f4 + j * k;
+               ProjectileSimulator projectileSimulator = new ProjectileSimulator();
+               double zCoord2 = clampedPosition.z;
+               double yCoord2 = clampedPosition.y;
+               double xCoord2 = clampedPosition.x;
+               projectileSimulator.initWithAngles(mc.player, stack, xCoord2, yCoord2, zCoord2, f5, f11);
+               int n5 = projectileSimulator.simulateThrowableHitTick(
+                  100, entity, new Box(xCoord - d, yCoord + 0.2, zCoord - d, xCoord + d, yCoord + entity.height, zCoord + d)
                );
-            }
-
-            for (float j = 0.0F; j < 60.0F; j += 0.2F) {
-               boolean flag2 = false;
-
-               for (int k = -1; k < 2; k += 2) {
-                  float f11 = f4 + j * k;
-                  ProjectileSimulator projectileSimulator = new ProjectileSimulator();
-                  double zCoord2 = clampedPosition.f_88390642;
-                  double yCoord2 = clampedPosition.f_95060918;
-                  double xCoord2 = clampedPosition.f_96140729;
-                  projectileSimulator.initWithAngles(mc.f_28396371, stack, xCoord2, yCoord2, zCoord2, f5, f11);
-                  int n5 = projectileSimulator.simulateThrowableHitTick(
-                     100, entity, new C_82690114(xCoord - d, yCoord + 0.2, zCoord - d, xCoord + d, yCoord + entity.f_80245663, zCoord + d)
-                  );
-                  if (n5 != Integer.MAX_VALUE) {
-                     this.predictedFlightTicks = n5;
-                     flag2 = true;
-                     f = f5;
-                     f2 = f11;
-                     this.predictedTargetBox = new C_82690114(xCoord - d, yCoord, zCoord - d, xCoord + d, yCoord + entity.f_80245663, zCoord + d);
-                     this.lastPredictionTick = mc.f_28396371.f_41909716;
-                     break;
-                  }
-               }
-
-               if (flag2) {
+               if (n5 != Integer.MAX_VALUE) {
+                  this.predictedFlightTicks = n5;
+                  flag2 = true;
+                  f = f5;
+                  f2 = f11;
+                  this.predictedTargetBox = new Box(xCoord - d, yCoord, zCoord - d, xCoord + d, yCoord + entity.height, zCoord + d);
+                  this.lastPredictionTick = mc.player.ticks;
                   break;
                }
             }
-         }
 
-         return new Rotation(f, f2);
+            if (flag2) {
+               break;
+            }
+         }
       }
+
+      return new Rotation(f, f2);
    }
 
-   private C_74425583 findTarget() {
+   private LivingEntity findTarget() {
       if (this.lookDownDisable.shouldDisable()) {
          return null;
-      } else if (this.combat.getValue() && ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null) {
-         return mc.f_28396371.getDistanceToEntityBox(ClientManagers.moduleManager.killAura.target) < 3.3 ? null : ClientManagers.moduleManager.killAura.target;
+      }
+
+      if (this.combat.getValue() && ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null) {
+         return mc.player.getDistanceToEntityBox(ClientManagers.moduleManager.killAura.target) < 3.3 ? null : ClientManagers.moduleManager.killAura.target;
+      }
+
+      if (mc.options.useKey.isPressed()) {
+         EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.world.entities);
+         entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter()).filterFocus();
+         Optional optional = entityTargetSelector.sortBy(
+               this.targetSelection.createTargetComparatorKey(ClientManagers.rotationController.getPreviousRotation(), -1.0)
+            )
+            .findBest();
+         if (optional.isPresent()) {
+            return (LivingEntity)optional.get();
+         }
+      }
+
+      if (this.combat.getValue()
+         && (ClientManagers.moduleManager.killAura.isToggled() && !this.onlyKillAuraTarget.getValue() || !this.onlyAtKillAura.getValue())) {
+         EntityTargetSelector entityTargetSelector2 = EntityTargetSelector.of(mc.world.entities);
+         entityTargetSelector2 = entityTargetSelector2.withTargetFilter(this.targetSelection.getTargetFilter()).filterFocus();
+         entityTargetSelector2 = entityTargetSelector2.maxDistance(this.aimRange.getValue());
+         Optional optional2 = entityTargetSelector2.sortBy(
+               this.targetSelection.createTargetComparatorKey(ClientManagers.rotationController.getPreviousRotation(), -1.0)
+            )
+            .findBest();
+         LivingEntity entity = optional2.isPresent() && optional2.get() instanceof LivingEntity ? (LivingEntity)optional2.get() : null;
+         if (entity != null && mc.player.getDistanceToEntityBox(entity) < 3.2) {
+            entity = null;
+         }
+
+         return entity;
       } else {
-         if (mc.f_58088711.f_49149367.m_70603120()) {
-            EntityTargetSelector entityTargetSelector = EntityTargetSelector.of(mc.f_26407825.f_97717459);
-            entityTargetSelector = entityTargetSelector.withTargetFilter(this.targetSelection.getTargetFilter()).filterFocus();
-            Optional optional = entityTargetSelector.sortBy(
-                  this.targetSelection.createTargetComparatorKey(ClientManagers.rotationController.getPreviousRotation(), -1.0)
-               )
-               .findBest();
-            if (optional.isPresent()) {
-               return (C_74425583)optional.get();
-            }
-         }
-
-         if (this.combat.getValue()
-            && (ClientManagers.moduleManager.killAura.isToggled() && !this.onlyKillAuraTarget.getValue() || !this.onlyAtKillAura.getValue())) {
-            EntityTargetSelector entityTargetSelector2 = EntityTargetSelector.of(mc.f_26407825.f_97717459);
-            entityTargetSelector2 = entityTargetSelector2.withTargetFilter(this.targetSelection.getTargetFilter()).filterFocus();
-            entityTargetSelector2 = entityTargetSelector2.maxDistance(this.aimRange.getValue());
-            Optional optional2 = entityTargetSelector2.sortBy(
-                  this.targetSelection.createTargetComparatorKey(ClientManagers.rotationController.getPreviousRotation(), -1.0)
-               )
-               .findBest();
-            C_74425583 entity = optional2.isPresent() && optional2.get() instanceof C_74425583 ? (C_74425583)optional2.get() : null;
-            if (entity != null && mc.f_28396371.getDistanceToEntityBox(entity) < 3.2) {
-               entity = null;
-            }
-
-            return entity;
-         } else {
-            return null;
-         }
+         return null;
       }
    }
 

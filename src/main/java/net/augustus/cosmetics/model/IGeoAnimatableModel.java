@@ -16,11 +16,11 @@ public interface IGeoAnimatableModel {
       this.setLivingAnimations(obj, num, (GeoAnimationEvent)null);
    }
 
-   void setLivingAnimations(Object obj, Integer integer, GeoAnimationEvent geoAnimationEvent);
+   void setLivingAnimations(Object var1, Integer var2, GeoAnimationEvent var3);
 
-   GeoAnimation getAnimation(String str, GeoAnimatable geoAnimatable);
+   GeoAnimation getAnimation(String var1, GeoAnimatable var2);
 
-   void setMolangQueries(GeoAnimatable geoAnimatable, double d);
+   void setMolangQueries(GeoAnimatable var1, double var2);
 
    GeoAnimationProcessor getAnimationProcessor();
 

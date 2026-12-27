@@ -13,7 +13,7 @@ public interface TimerListener {
       return TIMER_EVENT;
    }
 
-   void onTimerTick(EventTimer eventTimer);
+   void onTimerTick(EventTimer var1);
 
-   void onTimerSpeed(EventTimer eventTimer);
+   void onTimerSpeed(EventTimer var1);
 }

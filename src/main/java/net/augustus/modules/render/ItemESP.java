@@ -14,11 +14,11 @@ import net.augustus.settings.ColorSetting;
 import net.augustus.settings.MultiOptionSetting;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.options.ItemEspItemOption;
-import net.minecraft.unmapped.C_53672520;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.Items;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ToolItem;
 
 public class ItemESP extends Module implements RenderListener, TickListener {
    public final StringValue mode = new StringValue(this, "Mode", "Box", new String[]{"Box", "Vanilla"});
@@ -26,7 +26,7 @@ public class ItemESP extends Module implements RenderListener, TickListener {
    public final BooleanValue renderCustomItemnames = new BooleanValue(this, "Render custom itemnames", false);
    public final BooleanValue applyNametagsRendering;
    private static BooleanValue onlyShowWhitelistedItems;
-   private static HashMap<Object, ItemEspItemOption> ITEM_OPTIONS = new HashMap();
+   private static HashMap ITEM_OPTIONS = new HashMap();
 
    public ItemESP() {
       super("ItemESP", "ArtikelDurchWandSehen", Color.RED, Categorys.RENDER);
@@ -36,11 +36,11 @@ public class ItemESP extends Module implements RenderListener, TickListener {
       onlyShowWhitelistedItems = new BooleanValue(this, "Only show whitelisted items", false);
       HashSet set = new HashSet();
 
-      for (C_98888256 item : C_98888256.f_01608225) {
-         String unlocalizedName = item.m_27822537();
+      for (Item item : (Iterable<Item>)(Iterable)Item.REGISTRY) {
+         String unlocalizedName = item.getTranslationKey();
          unlocalizedName = unlocalizedName.substring(5);
          if (set.contains(unlocalizedName)) {
-            unlocalizedName = unlocalizedName + "-" + C_98888256.m_18004261(item);
+            unlocalizedName = unlocalizedName + "-" + Item.getId(item);
          } else {
             set.add(unlocalizedName);
          }
@@ -49,24 +49,25 @@ public class ItemESP extends Module implements RenderListener, TickListener {
             item,
             new ItemEspItemOption(
                unlocalizedName,
-               item instanceof C_53672520
-                  || item instanceof C_97645581
-                  || item instanceof C_64104387
-                  || item == C_97448347.f_38743102
-                  || item == C_97448347.f_80605201
-                  || item == C_97448347.f_74174800
-                  || item == C_97448347.f_63423032
-                  || item == C_97448347.f_75193511,
+               item instanceof ToolItem
+                  || item instanceof ArmorItem
+                  || item instanceof SwordItem
+                  || item == Items.GOLD_INGOT
+                  || item == Items.IRON_INGOT
+                  || item == Items.DIAMOND
+                  || item == Items.BRICK
+                  || item == Items.GOLDEN_APPLE,
                null
             )
          );
       }
 
-      ItemEspItemOption[] itemEspItemOptions = ITEM_OPTIONS.values().toArray(new ItemEspItemOption[0]);
+      ItemEspItemOption[] itemEspItemOptions = (ItemEspItemOption[])ITEM_OPTIONS.values().toArray(new ItemEspItemOption[0]);
       Arrays.sort(itemEspItemOptions, Comparator.comparing(ItemEspItemOption::getName));
       MultiOptionSetting multiOptionSetting = new MultiOptionSetting(this, "Whitelisted items", itemEspItemOptions);
-      final BooleanValue onlyShowWhitelistedItems2 = onlyShowWhitelistedItems;
-      multiOptionSetting.visibleWhen(() -> onlyShowWhitelistedItems2.getValue());
+      booleanValue = onlyShowWhitelistedItems;
+      BooleanValue booleanValue3 = booleanValue;
+      multiOptionSetting.visibleWhen(() -> booleanValue3.getValue());
    }
 
    @Override
@@ -87,12 +88,12 @@ public class ItemESP extends Module implements RenderListener, TickListener {
       this.toggleEventSubscription(40);
    }
 
-   public static boolean isItemWhitelisted(C_98888256 item) {
+   public static boolean isItemWhitelisted(Item item) {
       if (!onlyShowWhitelistedItems.getValue()) {
          return true;
-      } else {
-         ItemEspItemOption itemEspItemOption = (ItemEspItemOption)ITEM_OPTIONS.get(item);
-         return itemEspItemOption != null && itemEspItemOption.selected;
       }
+
+      ItemEspItemOption itemEspItemOption = (ItemEspItemOption)ITEM_OPTIONS.get(item);
+      return itemEspItemOption != null && itemEspItemOption.selected;
    }
 }

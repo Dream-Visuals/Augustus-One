@@ -26,9 +26,9 @@ public abstract class FlyMode implements MC {
 
    public abstract void onPreUpdate();
 
-   public abstract void onMotion(EventMotion eventMotion);
+   public abstract void onMotion(EventMotion var1);
 
-   public abstract void onMoveEntity(EventMoveEntity eventMoveEntity);
+   public abstract void onMoveEntity(EventMoveEntity var1);
 
    public void onMoveInput(EventMoveInput event) {
    }

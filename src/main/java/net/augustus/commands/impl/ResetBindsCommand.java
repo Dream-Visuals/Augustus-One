@@ -7,7 +7,7 @@ import net.augustus.modules.Module;
 public class ResetBindsCommand extends Command {
    @Override
    public void commandAction(String[] args, String rawMessage) {
-      for (Module module : Augustus.getInstance().getModuleManager().getModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)Augustus.getInstance().getModuleManager().getModules()) {
          module.setKeyCode(0);
       }
 

@@ -2,7 +2,7 @@ package net.augustus.modules.modes.targetesp;
 
 import net.augustus.modules.render.TargetESP;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 
 public class NoneTargetEspMode extends AbstractTargetEspMode {
    public NoneTargetEspMode(TargetESP targetESP, SettingGroup doubleValue) {
@@ -22,6 +22,6 @@ public class NoneTargetEspMode extends AbstractTargetEspMode {
    }
 
    @Override
-   public void renderTargetEsp(C_74425583 entity) {
+   public void renderTargetEsp(LivingEntity entity) {
    }
 }

@@ -46,90 +46,90 @@ public abstract class AbstractNodeCostSearch implements Helper, IPathFinder {
    public synchronized PathCalculationResult calculate(long l, long l2) {
       if (this.isFinished) {
          throw new IllegalStateException("Path finder cannot be reused!");
-      } else {
-         this.cancelRequested = false;
+      }
 
-         PathCalculationResult pathCalculationResult;
-         try {
-            IPath path = this.calculate0(l, l2).map(obj -> ((IPath)obj).postProcess()).orElse(null);
-            if (this.cancelRequested) {
-               return new PathCalculationResult(PathCalculationResultType.CANCELLATION);
-            }
+      this.cancelRequested = false;
 
-            if (path == null) {
-               return new PathCalculationResult(PathCalculationResultType.FAILURE);
-            }
-
-            int length = path.length();
-            path = path.cutoffAtLoadedChunks(this.context.bsi);
-            if (path.length() < length) {
-               Helper.HELPER.logDebug("Cutting off path at edge of loaded chunks");
-               Helper.HELPER.logDebug("Length decreased by " + (length - path.length()));
-            } else {
-               Helper.HELPER.logDebug("Path ends within loaded chunks");
-            }
-
-            length = path.length();
-            path = path.staticCutoff(this.goal);
-            if (path.length() < length) {
-               Helper.HELPER.logDebug("Static cutoff " + length + " to " + path.length());
-            }
-
-            if (this.goal.isInGoal(path.getDest())) {
-               return new PathCalculationResult(PathCalculationResultType.SUCCESS_TO_GOAL, path);
-            }
-
-            pathCalculationResult = new PathCalculationResult(PathCalculationResultType.SUCCESS_SEGMENT, path);
-         } catch (Exception e) {
-            Helper.HELPER.logDirect2("Pathing exception: " + e);
-            e.printStackTrace();
-            return new PathCalculationResult(PathCalculationResultType.EXCEPTION);
-         } finally {
-            this.isFinished = true;
+      PathCalculationResult pathCalculationResult;
+      try {
+         IPath path = (IPath)this.calculate0(l, l2).map(obj -> ((IPath)obj).postProcess()).orElse(null);
+         if (this.cancelRequested) {
+            return new PathCalculationResult(PathCalculationResultType.CANCELLATION);
          }
 
-         return pathCalculationResult;
+         if (path == null) {
+            return new PathCalculationResult(PathCalculationResultType.FAILURE);
+         }
+
+         int length = path.length();
+         path = path.cutoffAtLoadedChunks(this.context.bsi);
+         if (path.length() < length) {
+            Helper.HELPER.logDebug("Cutting off path at edge of loaded chunks");
+            Helper.HELPER.logDebug("Length decreased by " + (length - path.length()));
+         } else {
+            Helper.HELPER.logDebug("Path ends within loaded chunks");
+         }
+
+         length = path.length();
+         path = path.staticCutoff(this.goal);
+         if (path.length() < length) {
+            Helper.HELPER.logDebug("Static cutoff " + length + " to " + path.length());
+         }
+
+         if (!this.goal.isInGoal(path.getDest())) {
+            return new PathCalculationResult(PathCalculationResultType.SUCCESS_SEGMENT, path);
+         }
+
+         pathCalculationResult = new PathCalculationResult(PathCalculationResultType.SUCCESS_TO_GOAL, path);
+      } catch (Exception e) {
+         Helper.HELPER.logDirect2("Pathing exception: " + e);
+         e.printStackTrace();
+         return new PathCalculationResult(PathCalculationResultType.EXCEPTION);
+      } finally {
+         this.isFinished = true;
       }
+
+      return pathCalculationResult;
    }
 
    public Optional bestSoFar(boolean flag, int n) {
       if (this.startNode == null) {
          return Optional.empty();
-      } else {
-         double d = 0.0;
+      }
 
-         for (int j = 0; j < COEFFICIENTS.length; j++) {
-            if (this.bestSoFar[j] != null) {
-               double distFromStartSq = this.getDistFromStartSq(this.bestSoFar[j]);
-               if (distFromStartSq > d) {
-                  d = distFromStartSq;
-               }
+      double d = 0.0;
 
-               if (distFromStartSq > 25.0) {
-                  if (flag) {
-                     if (COEFFICIENTS[j] >= 3.0) {
-                        System.out.println("Warning: cost coefficient is greater than three! Probably means that");
-                        System.out.println("the path I found is pretty terrible (like sneak-bridging for dozens of blocks)");
-                        System.out.println("But I'm going to do it anyway, because yolo");
-                     }
+      for (int j = 0; j < COEFFICIENTS.length; j++) {
+         if (this.bestSoFar[j] != null) {
+            double distFromStartSq = this.getDistFromStartSq(this.bestSoFar[j]);
+            if (distFromStartSq > d) {
+               d = distFromStartSq;
+            }
 
-                     System.out.println("Path goes for " + Math.sqrt(distFromStartSq) + " blocks");
-                     this.logDebug("A* cost coefficient " + COEFFICIENTS[j]);
+            if (distFromStartSq > 25.0) {
+               if (flag) {
+                  if (COEFFICIENTS[j] >= 3.0) {
+                     System.out.println("Warning: cost coefficient is greater than three! Probably means that");
+                     System.out.println("the path I found is pretty terrible (like sneak-bridging for dozens of blocks)");
+                     System.out.println("But I'm going to do it anyway, because yolo");
                   }
 
-                  return Optional.of(new Path(this.startNode, this.bestSoFar[j], n, this.goal, this.context));
+                  System.out.println("Path goes for " + Math.sqrt(distFromStartSq) + " blocks");
+                  this.logDebug("A* cost coefficient " + COEFFICIENTS[j]);
                }
+
+               return Optional.of(new Path(this.startNode, this.bestSoFar[j], n, this.goal, this.context));
             }
          }
-
-         if (flag) {
-            this.logDebug("Even with a cost coefficient of " + COEFFICIENTS[COEFFICIENTS.length - 1] + ", I couldn't get more than " + Math.sqrt(d) + " blocks");
-            this.logDebug("No path found =(");
-            this.logNotification("No path found =(", true);
-         }
-
-         return Optional.empty();
       }
+
+      if (flag) {
+         this.logDebug("Even with a cost coefficient of " + COEFFICIENTS[COEFFICIENTS.length - 1] + ", I couldn't get more than " + Math.sqrt(d) + " blocks");
+         this.logDebug("No path found =(");
+         this.logNotification("No path found =(", true);
+      }
+
+      return Optional.empty();
    }
 
    @Override
@@ -160,7 +160,7 @@ public abstract class AbstractNodeCostSearch implements Helper, IPathFinder {
       return this.goal;
    }
 
-   public abstract Optional<IPath> calculate0(long value, long value2);
+   public abstract Optional calculate0(long var1, long var3);
 
    public double getDistFromStartSq(PathNode pathNode) {
       int n = pathNode.x - this.startX;
@@ -176,6 +176,8 @@ public abstract class AbstractNodeCostSearch implements Helper, IPathFinder {
       this.startZ = n3;
       this.goal = goal2;
       this.context = calculationContext;
-      this.map = new Long2ObjectOpenHashMap((Integer)Baritone.settings().pathingMapDefaultSize.value, (Float)Baritone.settings().pathingMapLoadFactor.value);
+      this.map = new Long2ObjectOpenHashMap(
+         (Integer)Baritone.settings().pathingMapDefaultSize.value, ((Float)Baritone.settings().pathingMapLoadFactor.value).floatValue()
+      );
    }
 }

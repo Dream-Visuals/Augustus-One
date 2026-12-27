@@ -13,7 +13,7 @@ public enum TestModuleTargetOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private TestModuleTargetOption(String str) {
+   TestModuleTargetOption(String str) {
       this.name = str;
    }
 

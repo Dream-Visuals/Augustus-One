@@ -1,25 +1,24 @@
 package wdl.gui;
 
 import com.google.common.collect.Multimap;
-import fr.augustusfabric.added.GuiElementStatics;
 import java.io.IOException;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_70106630;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.sound.instance.SimpleSoundInstance;
+import net.minecraft.resource.Identifier;
+import net.minecraft.util.math.MathHelper;
 import wdl.ChunkRange;
 import wdl.WDL;
 import wdl.WDLPluginChannels;
 
-public class GuiWDLChunkOverrides extends C_85740840 {
+public class GuiWDLChunkOverrides extends Screen {
    private static final int TOP_MARGIN = 61;
    private static final int BOTTOM_MARGIN = 32;
-   private static final C_22168528 PERMISSION_WIDGETS_TEXTURE = new C_22168528("wdl:textures/permission_widgets.png");
-   private final C_85740840 parent;
-   private C_85125467 startDownloadButton;
+   private static final Identifier PERMISSION_WIDGETS_TEXTURE = new Identifier("wdl:textures/permission_widgets.png");
+   private final Screen parent;
+   private ButtonWidget startDownloadButton;
    private float scrollX;
    private float scrollZ;
    private static final int SCALE = 8;
@@ -34,20 +33,22 @@ public class GuiWDLChunkOverrides extends C_85740840 {
    private int lastTickY;
    private static final int DEFAULT_RANGE_COLOR = 769532;
 
-   public void m_47537840(int mouseX, int mouseY, int state) {
-      super.m_47537840(mouseX, mouseY, state);
+   @Override
+   public void mouseReleased(int mouseX, int mouseY, int state) {
+      super.mouseReleased(mouseX, mouseY, state);
       if (state == 0) {
          this.dragging = false;
       }
    }
 
    private int displayYToChunkZ(int n) {
-      return C_45510667.m_44742066(((float)n - this.f_07021018 / 2) / 8.0F + this.scrollZ);
+      return MathHelper.floor(((float)n - this.height / 2) / 8.0F + this.scrollZ);
    }
 
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
-      if (mouseY > 61 && mouseY < this.f_07021018 - 32 && mouseButton == 0) {
+   @Override
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
+      if (mouseY > 61 && mouseY < this.height - 32 && mouseButton == 0) {
          switch (ChunkOverrideModeSwitch.SWITCH_MAP[this.mode.ordinal()]) {
             case 1:
                this.dragging = true;
@@ -66,27 +67,28 @@ public class GuiWDLChunkOverrides extends C_85740840 {
                   this.partiallyRequested = true;
                }
 
-               this.f_78495264.m_08508000().m_76360080(C_70106630.m_45291123(new C_22168528("gui.button.press"), 1.0F));
+               this.minecraft.getSoundManager().play(SimpleSoundInstance.of(new Identifier("gui.button.press"), 1.0F));
          }
       }
    }
 
-   public void m_41805697() {
-      this.f_78519977.add(new ChunkOverrideModeButton(this, 0, this.f_05230747 / 2 - 155, 18, ChunkOverrideMode.PANNING));
-      this.f_78519977.add(new ChunkOverrideModeButton(this, 1, this.f_05230747 / 2 - 130, 18, ChunkOverrideMode.REQUESTING));
-      this.f_78519977.add(new ChunkOverrideEraseButton(this, 2, this.f_05230747 / 2 - 105, 18, ChunkOverrideMode.ERASING));
-      this.f_78519977.add(new ChunkOverrideMoveButton(this, 3, this.f_05230747 / 2 - 80, 18, ChunkOverrideMode.MOVING));
-      this.f_78519977.add(new C_85125467(4, this.f_05230747 / 2 - 80, 18, 80, 20, "Send request"));
-      this.startDownloadButton = new C_85125467(6, this.f_05230747 / 2 + 5, 18, 150, 20, "Start download in these ranges");
-      this.startDownloadButton.f_89460239 = WDLPluginChannels.canDownloadAtAll();
-      this.f_78519977.add(this.startDownloadButton);
-      this.f_78519977.add(new C_85125467(100, this.f_05230747 / 2 - 100, this.f_07021018 - 29, C_38554624.m_54126296("gui.done")));
-      this.f_78519977.add(new C_85125467(200, this.f_05230747 / 2 - 155, 39, 100, 20, C_38554624.m_54126296("wdl.gui.permissions.current")));
-      this.f_78519977.add(new C_85125467(201, this.f_05230747 / 2 - 50, 39, 100, 20, C_38554624.m_54126296("wdl.gui.permissions.request")));
-      this.f_78519977.add(new C_85125467(202, this.f_05230747 / 2 + 55, 39, 100, 20, C_38554624.m_54126296("wdl.gui.permissions.overrides")));
+   @Override
+   public void init() {
+      this.buttons.add(new ChunkOverrideModeButton(this, 0, this.width / 2 - 155, 18, ChunkOverrideMode.PANNING));
+      this.buttons.add(new ChunkOverrideModeButton(this, 1, this.width / 2 - 130, 18, ChunkOverrideMode.REQUESTING));
+      this.buttons.add(new ChunkOverrideEraseButton(this, 2, this.width / 2 - 105, 18, ChunkOverrideMode.ERASING));
+      this.buttons.add(new ChunkOverrideMoveButton(this, 3, this.width / 2 - 80, 18, ChunkOverrideMode.MOVING));
+      this.buttons.add(new ButtonWidget(4, this.width / 2 - 80, 18, 80, 20, "Send request"));
+      this.startDownloadButton = new ButtonWidget(6, this.width / 2 + 5, 18, 150, 20, "Start download in these ranges");
+      this.startDownloadButton.active = WDLPluginChannels.canDownloadAtAll();
+      this.buttons.add(this.startDownloadButton);
+      this.buttons.add(new ButtonWidget(100, this.width / 2 - 100, this.height - 29, I18n.translate("gui.done", new Object[0])));
+      this.buttons.add(new ButtonWidget(200, this.width / 2 - 155, 39, 100, 20, I18n.translate("wdl.gui.permissions.current", new Object[0])));
+      this.buttons.add(new ButtonWidget(201, this.width / 2 - 50, 39, 100, 20, I18n.translate("wdl.gui.permissions.request", new Object[0])));
+      this.buttons.add(new ButtonWidget(202, this.width / 2 + 55, 39, 100, 20, I18n.translate("wdl.gui.permissions.overrides", new Object[0])));
    }
 
-   public static C_22168528 getPermissionWidgetsTexture() {
+   public static Identifier getPermissionWidgetsTexture() {
       return PERMISSION_WIDGETS_TEXTURE;
    }
 
@@ -101,7 +103,7 @@ public class GuiWDLChunkOverrides extends C_85740840 {
    }
 
    private int displayXToChunkX(int n) {
-      return C_45510667.m_44742066(((float)n - this.f_05230747 / 2) / 8.0F + this.scrollX);
+      return MathHelper.floor(((float)n - this.width / 2) / 8.0F + this.scrollX);
    }
 
    public static ChunkOverrideMode getMode(GuiWDLChunkOverrides guiWDLChunkOverrides) {
@@ -109,14 +111,15 @@ public class GuiWDLChunkOverrides extends C_85740840 {
    }
 
    private int chunkZToDisplayY(int n) {
-      return (int)((n - this.scrollZ) * 8.0F + this.f_07021018 / 2);
+      return (int)((n - this.scrollZ) * 8.0F + this.height / 2);
    }
 
    private int chunkXToDisplayX(int n) {
-      return (int)((n - this.scrollX) * 8.0F + this.f_05230747 / 2);
+      return (int)((n - this.scrollX) * 8.0F + this.width / 2);
    }
 
-   public void m_52921597(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
+   @Override
+   public void mouseDragged(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
       if (this.dragging) {
          int n = this.lastTickX - mouseX;
          int n2 = this.lastTickY - mouseY;
@@ -127,74 +130,76 @@ public class GuiWDLChunkOverrides extends C_85740840 {
       }
    }
 
-   public void m_30778170(C_85125467 button) {
-      if (button.f_92999450 == 0) {
+   @Override
+   public void buttonClicked(ButtonWidget button) throws IOException {
+      if (button.id == 0) {
          this.mode = ChunkOverrideMode.PANNING;
       }
 
-      if (button.f_92999450 == 1) {
+      if (button.id == 1) {
          this.mode = ChunkOverrideMode.REQUESTING;
          this.partiallyRequested = false;
       }
 
-      if (button.f_92999450 == 4) {
+      if (button.id == 4) {
          WDLPluginChannels.sendRequests();
       }
 
-      if (button.f_92999450 == 6) {
+      if (button.id == 6) {
          if (!WDLPluginChannels.canDownloadAtAll()) {
-            button.f_89460239 = false;
+            button.active = false;
             return;
          }
 
          WDL.startDownload();
       }
 
-      if (button.f_92999450 == 100) {
-         C_85740840 parent2 = this.parent;
-         this.f_78495264.m_52715402(parent2);
+      if (button.id == 100) {
+         Screen parent2 = this.parent;
+         this.minecraft.openScreen(parent2);
       }
 
-      if (button.f_92999450 == 200) {
-         this.f_78495264.m_52715402(new GuiWDLPermissions(this.parent));
+      if (button.id == 200) {
+         this.minecraft.openScreen(new GuiWDLPermissions(this.parent));
       }
 
-      if (button.f_92999450 == 201) {
-         this.f_78495264.m_52715402(new GuiWDLPermissionRequest(this.parent));
+      if (button.id == 201) {
+         this.minecraft.openScreen(new GuiWDLPermissionRequest(this.parent));
       }
 
-      if (button.f_92999450 == 202) {
+      if (button.id == 202) {
       }
    }
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
-      Utils.drawDarkBackground(0, 0, this.f_07021018, this.f_05230747);
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
+      Utils.drawDarkBackground(0, 0, this.height, this.width);
       if (this.mode == ChunkOverrideMode.REQUESTING) {
          int n = this.partiallyRequested ? this.requestStartX : this.displayXToChunkX(mouseX);
          int n2 = this.partiallyRequested ? this.requestStartZ : this.displayYToChunkZ(mouseY);
          int n3 = this.displayXToChunkX(mouseX);
          int n4 = this.displayYToChunkZ(mouseY);
-         this.displayRange(new ChunkRange("", n, n2, n3, n4), 16777215, 127 + (int)(Math.sin(Minecraft.m_55160953() * Math.PI / 5000.0) * 64.0));
+         this.displayRange(new ChunkRange("", n, n2, n3, n4), 16777215, 127 + (int)(Math.sin(Minecraft.getTime() * Math.PI / 5000.0) * 64.0));
       }
 
-      for (Multimap<Object, ChunkRange> multimap : WDLPluginChannels.getChunkOverrides().values()) {
-         for (ChunkRange chunkRange2 : multimap.values()) {
+      for (Multimap multimap : (Iterable<Multimap>)(Iterable)WDLPluginChannels.getChunkOverrides().values()) {
+         for (ChunkRange chunkRange2 : (Iterable<ChunkRange>)(Iterable)multimap.values()) {
             this.displayRange(chunkRange2, 769532, 255);
          }
       }
 
-      for (ChunkRange chunkRange3 : WDLPluginChannels.getChunkOverrideRequests()) {
-         this.displayRange(chunkRange3, 8421504, 127 + (int)(Math.sin(Minecraft.m_55160953() * Math.PI / 5000.0) * 64.0));
+      for (ChunkRange chunkRange3 : (Iterable<ChunkRange>)(Iterable)WDLPluginChannels.getChunkOverrideRequests()) {
+         this.displayRange(chunkRange3, 8421504, 127 + (int)(Math.sin(Minecraft.getTime() * Math.PI / 5000.0) * 64.0));
       }
 
-      int n7 = (int)((WDL.thePlayer.f_78826675 / 16.0 - this.scrollX) * 8.0 + this.f_05230747 / 2);
-      int n8 = (int)((WDL.thePlayer.f_97691941 / 16.0 - this.scrollZ) * 8.0 + this.f_07021018 / 2);
-      this.m_76526958(n7 - 3, n7 + 3, n8, -1);
-      this.m_80229257(n7, n8 - 4, n8 + 4, -1);
-      Utils.drawBorder(61, 32, 0, 0, this.f_07021018, this.f_05230747);
-      GuiElementStatics.drawCenteredString(this.f_11884601, "Chunk overrides", this.f_05230747 / 2, 8, 16777215);
-      super.m_93956703(mouseX, mouseY, partialTicks);
-      GuiElementStatics.drawCenteredString(this.f_11884601, "§c§lThis is a work in progress.", this.f_05230747 / 2, this.f_07021018 / 2, 16777215);
+      int n7 = (int)((WDL.thePlayer.x / 16.0 - this.scrollX) * 8.0 + this.width / 2);
+      int n8 = (int)((WDL.thePlayer.z / 16.0 - this.scrollZ) * 8.0 + this.height / 2);
+      this.drawHorizontalLine(n7 - 3, n7 + 3, n8, -1);
+      this.drawVerticalLine(n7, n8 - 4, n8 + 4, -1);
+      Utils.drawBorder(61, 32, 0, 0, this.height, this.width);
+      drawCenteredString(this.textRenderer, "Chunk overrides", this.width / 2, 8, 16777215);
+      super.render(mouseX, mouseY, partialTicks);
+      drawCenteredString(this.textRenderer, "§c§lThis is a work in progress.", this.width / 2, this.height / 2, 16777215);
    }
 
    private void displayRange(ChunkRange chunkRange, int n, int n2) {
@@ -203,19 +208,19 @@ public class GuiWDLChunkOverrides extends C_85740840 {
       int n5 = this.chunkZToDisplayY(chunkRange.z1);
       int n6 = this.chunkXToDisplayX(chunkRange.x2) + 8 - 1;
       int n7 = this.chunkZToDisplayY(chunkRange.z2) + 8 - 1;
-      m_57734177(n4, n5, n6, n7, n3 + (n2 << 24));
+      fill(n4, n5, n6, n7, n3 + (n2 << 24));
       int n8 = this.darken(n3);
-      this.m_80229257(n4, n5, n7, n8 + (n2 << 24));
-      this.m_80229257(n6, n5, n7, n8 + (n2 << 24));
-      this.m_76526958(n4, n6, n5, n8 + (n2 << 24));
-      this.m_76526958(n4, n6, n7, n8 + (n2 << 24));
+      this.drawVerticalLine(n4, n5, n7, n8 + (n2 << 24));
+      this.drawVerticalLine(n6, n5, n7, n8 + (n2 << 24));
+      this.drawHorizontalLine(n4, n6, n5, n8 + (n2 << 24));
+      this.drawHorizontalLine(n4, n6, n7, n8 + (n2 << 24));
    }
 
-   public GuiWDLChunkOverrides(C_85740840 screen) {
+   public GuiWDLChunkOverrides(Screen screen) {
       this.parent = screen;
       if (WDL.thePlayer != null) {
-         this.scrollX = WDL.thePlayer.f_04365121;
-         this.scrollZ = WDL.thePlayer.f_49167582;
+         this.scrollX = WDL.thePlayer.chunkX;
+         this.scrollZ = WDL.thePlayer.chunkZ;
       }
    }
 }

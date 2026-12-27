@@ -2,7 +2,7 @@ package net.augustus.utils.rotation;
 
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
-import net.minecraft.unmapped.C_40996800;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 public class YawPitchHelper {
    public float realLastYaw;
@@ -44,19 +44,19 @@ public class YawPitchHelper {
       return f2;
    }
 
-   public void syncPlayerAngles(C_40996800 player, boolean flag) {
+   public void syncPlayerAngles(PlayerEntity player, boolean flag) {
       if (flag) {
-         Augustus.getInstance().getYawPitchHelper().realYaw = player.f_80130373;
-         Augustus.getInstance().getYawPitchHelper().realPitch = player.f_03549461;
-         Augustus.getInstance().getYawPitchHelper().realLastYaw = player.f_74900774;
-         Augustus.getInstance().getYawPitchHelper().realLastPitch = player.f_45219594;
-      } else if (player.f_80130373 < 500.0F) {
+         Augustus.getInstance().getYawPitchHelper().realYaw = player.yaw;
+         Augustus.getInstance().getYawPitchHelper().realPitch = player.pitch;
+         Augustus.getInstance().getYawPitchHelper().realLastYaw = player.lastYaw;
+         Augustus.getInstance().getYawPitchHelper().realLastPitch = player.lastPitch;
+      } else if (player.yaw < 500.0F) {
          RotationController rotationController = ClientManagers.rotationController;
-         rotationController.setPreviousRotation(new Rotation(player.f_74900774, player.f_45219594));
+         rotationController.setPreviousRotation(new Rotation(player.lastYaw, player.lastPitch));
          rotationController = ClientManagers.rotationController;
-         rotationController.setCurrentRotation(new Rotation(player.f_80130373, player.f_03549461));
-         float rotationPitch = player.f_03549461;
-         float rotationYaw = player.f_80130373;
+         rotationController.setCurrentRotation(new Rotation(player.yaw, player.pitch));
+         float rotationPitch = player.pitch;
+         float rotationYaw = player.yaw;
          ClientManagers.rotationController.syncCameraAngles(rotationYaw, rotationPitch);
       }
    }

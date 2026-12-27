@@ -9,7 +9,7 @@ import baritone.api.utils.BetterBlockPos;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_63816781;
+import net.minecraft.block.AirBlock;
 
 public class SurfaceCommand extends Command {
    @Override
@@ -25,16 +25,15 @@ public class SurfaceCommand extends Command {
    @Override
    public void execute(String str, IArgConsumer argConsumer) throws CommandException {
       BetterBlockPos betterBlockPos = this.ctx.playerFeet();
-      int actualHeight = this.ctx.world().m_20389902();
-      if (betterBlockPos.m_62825721() > -1 && this.ctx.world().m_77852500(betterBlockPos.up2()).m_41958956() instanceof C_63816781) {
+      int actualHeight = this.ctx.world().getDimensionHeight();
+      if (betterBlockPos.getY() > -1 && this.ctx.world().getBlockState(betterBlockPos.up2()).getBlock() instanceof AirBlock) {
          this.logDirect2("Already at surface");
       } else {
-         int n = Math.max(betterBlockPos.m_62825721(), -1);
+         int n = Math.max(betterBlockPos.getY(), -1);
 
          for (int j = n; j < actualHeight; j++) {
-            BetterBlockPos betterBlockPos2 = new BetterBlockPos(betterBlockPos.m_32364273(), j, betterBlockPos.m_23514936());
-            if (!(this.ctx.world().m_77852500(betterBlockPos2).m_41958956() instanceof C_63816781)
-               && betterBlockPos2.m_62825721() > betterBlockPos.m_62825721()) {
+            BetterBlockPos betterBlockPos2 = new BetterBlockPos(betterBlockPos.getX(), j, betterBlockPos.getZ());
+            if (!(this.ctx.world().getBlockState(betterBlockPos2).getBlock() instanceof AirBlock) && betterBlockPos2.getY() > betterBlockPos.getY()) {
                GoalBlock goalBlock = new GoalBlock(betterBlockPos2.up2());
                this.logDirect2(String.format("Going to: %s", goalBlock.toString()));
                this.baritone.getCustomGoalProcess().setGoalAndPath(goalBlock);

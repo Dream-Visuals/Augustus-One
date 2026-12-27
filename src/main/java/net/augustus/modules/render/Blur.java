@@ -16,9 +16,9 @@ import net.augustus.settings.options.EspRenderModeOption;
 import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_71252617;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
 
 public class Blur extends Module implements RenderEntityListener {
    public final StringValue modesNew = (StringValue)new StringValue(this, "ModesNew", "Kawase", new String[]{"Kawase", "Gaussian", "Box"})
@@ -55,12 +55,12 @@ public class Blur extends Module implements RenderEntityListener {
    @Override
    public void onRenderEntity(EventRenderEntity event) {
       if (this.blurEntities.getValue() && (!ClientManagers.moduleManager.esp.isToggled() || !EspRenderModeOption.VANILLA.isSelected())) {
-         C_74425583 entity = event.getEntity();
+         LivingEntity entity = event.getEntity();
          if (this.entities.getTargetFilter().matches(entity)) {
             BlurShadowManager.enableBlurOnce();
             BlurShadowManager.disableNormalPass();
-            C_71252617 renderer = event.getRenderer();
-            C_74425583 entity2 = event.getEntity();
+            LivingEntityRenderer renderer = event.getRenderer();
+            LivingEntity entity2 = event.getEntity();
             BlurShadowManager.submitRenderTask(
                !entity.isRenderNameTag(), shaderRenderPass -> renderEntityBlurPass(event, entity2, renderer, entity, shaderRenderPass)
             );
@@ -69,14 +69,14 @@ public class Blur extends Module implements RenderEntityListener {
    }
 
    private static void renderEntityBlurPass(
-      EventRenderEntity event, C_74425583 entity, C_71252617 rendererLivingEntity, C_42232651 entity2, ShaderRenderPass shaderRenderPass
+      EventRenderEntity event, LivingEntity entity, LivingEntityRenderer rendererLivingEntity, Entity entity2, ShaderRenderPass shaderRenderPass
    ) {
       event.renderEntityModel(
          entity,
          rendererLivingEntity,
-         entity2.f_09368719 + (entity2.f_78826675 - entity2.f_09368719) * mc.getTimer().f_09102819,
-         entity2.f_93723721 + (entity2.f_31030949 - entity2.f_93723721) * mc.getTimer().f_09102819,
-         entity2.f_84066837 + (entity2.f_97691941 - entity2.f_84066837) * mc.getTimer().f_09102819,
+         entity2.prevX + (entity2.x - entity2.prevX) * mc.getTimer().partialTick,
+         entity2.prevY + (entity2.y - entity2.prevY) * mc.getTimer().partialTick,
+         entity2.prevZ + (entity2.z - entity2.prevZ) * mc.getTimer().partialTick,
          true
       );
    }

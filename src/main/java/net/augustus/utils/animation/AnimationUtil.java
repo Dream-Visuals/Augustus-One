@@ -1,6 +1,6 @@
 package net.augustus.utils.animation;
 
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class AnimationUtil {
    private float startY;
@@ -49,7 +49,7 @@ public class AnimationUtil {
    }
 
    public double getLinearProgress() {
-      return C_45510667.m_07556073((double)Math.abs(this.startTime - System.currentTimeMillis()) / this.durationMs, 0.0, 1.0);
+      return MathHelper.clamp((double)Math.abs(this.startTime - System.currentTimeMillis()) / this.durationMs, 0.0, 1.0);
    }
 
    public double getEasedProgress() {
@@ -71,7 +71,7 @@ public class AnimationUtil {
    }
 
    private double computeEasedValue() {
-      return applyEasing(this.easingType, C_45510667.m_07556073((double)Math.abs(this.startTime - System.currentTimeMillis()) / this.durationMs, 0.0, 1.0));
+      return applyEasing(this.easingType, MathHelper.clamp((double)Math.abs(this.startTime - System.currentTimeMillis()) / this.durationMs, 0.0, 1.0));
    }
 
    public static String[] getEasingNames(boolean flag) {

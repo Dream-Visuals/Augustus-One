@@ -23,24 +23,23 @@ public class IntaveNoWebMode extends AbstractNoWebMode implements UpdateListener
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.isInWeb() && ((NoWeb)this.parentModule).blockPlaceTimer.reached(600L)) {
-         mc.f_28396371.f_47825615 = false;
-         if (mc.f_28396371.f_92990329.f_54482307 == 0.0F && mc.f_58088711.f_15607202.m_70603120()) {
-            mc.f_28396371.f_12506421 = mc.f_28396371.f_09676126 ? 0.74F : 0.68F;
+      if (mc.player.isInWeb() && ((NoWeb)this.parentModule).blockPlaceTimer.reached(600L)) {
+         mc.player.onGround = false;
+         if (mc.player.input.movementSideways == 0.0F && mc.options.forwardKey.isPressed()) {
+            mc.player.speedInAir = mc.player.collidingVertically ? 0.74F : 0.68F;
             return;
          }
 
-         mc.f_28396371.f_12506421 = 0.02F;
+         mc.player.speedInAir = 0.02F;
       }
    }
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (((NoWeb)this.parentModule).blockPlaceTimer.reached(600L)
-         && mc.f_28396371.isInWeb()
-         && event.getMoveStrafe() == 0.0F
-         && mc.f_58088711.f_15607202.m_70603120()) {
-         event.setMoveForward(mc.f_28396371.f_41909716 % 5 == 0 ? 0.0F : 1.0F);
+      if (((NoWeb)this.parentModule).blockPlaceTimer.reached(600L) && mc.player.isInWeb() && event.getMoveStrafe() == 0.0F && mc.options.forwardKey.isPressed()
+         )
+       {
+         event.setMoveForward(mc.player.ticks % 5 == 0 ? 0.0F : 1.0F);
       }
    }
 }

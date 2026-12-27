@@ -23,7 +23,7 @@ public enum NoSlowSwordOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private NoSlowSwordOption(String str) {
+   NoSlowSwordOption(String str) {
       this.name = str;
    }
 

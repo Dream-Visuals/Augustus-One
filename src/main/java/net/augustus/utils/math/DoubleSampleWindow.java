@@ -5,16 +5,16 @@ import java.util.Collections;
 
 public class DoubleSampleWindow {
    public int maxSize;
-   public ArrayList<Double> samples;
+   public ArrayList samples;
 
    public double pearsonCorrelation(DoubleSampleWindow doubleSampleWindow) {
       if (doubleSampleWindow.samples.size() != this.samples.size()) {
          return Double.NaN;
-      } else {
-         double d = doubleSampleWindow.stdDev();
-         double d2 = this.stdDev();
-         return this.covariance(doubleSampleWindow) / (d * d2);
       }
+
+      double d = doubleSampleWindow.stdDev();
+      double d2 = this.stdDev();
+      return this.covariance(doubleSampleWindow) / (d * d2);
    }
 
    public double mean() {
@@ -25,7 +25,7 @@ public class DoubleSampleWindow {
       double d = 0.0;
       double d2 = this.mean();
 
-      for (double d3 : this.samples) {
+      for (double d3 : (Iterable<Double>)(Iterable)this.samples) {
          d += Math.pow(d3 - d2, 2.0);
       }
 
@@ -44,7 +44,7 @@ public class DoubleSampleWindow {
       double d = this.mean();
       double d2 = 0.0;
 
-      for (double d3 : this.samples) {
+      for (double d3 : (Iterable<Double>)(Iterable)this.samples) {
          double d4 = Math.abs(d - d3);
          d2 += d4;
       }
@@ -91,7 +91,7 @@ public class DoubleSampleWindow {
    public double sum() {
       double d = 0.0;
 
-      for (double d2 : this.samples) {
+      for (double d2 : (Iterable<Double>)(Iterable)this.samples) {
          d += d2;
       }
 
@@ -111,7 +111,7 @@ public class DoubleSampleWindow {
 
    public int countIqrOutliers() {
       ArrayList list = new ArrayList();
-      ArrayList<Double> list2 = new ArrayList(this.samples);
+      ArrayList list2 = new ArrayList(this.samples);
       Collections.sort(list2);
       int n = (int)Math.ceil(list2.size() * 0.25);
       int n2 = (int)Math.floor(list2.size() * 0.75);
@@ -121,7 +121,7 @@ public class DoubleSampleWindow {
       double d4 = d - 1.5 * d3;
       double d5 = d2 + 1.5 * d3;
 
-      for (double d6 : list2) {
+      for (double d6 : (Iterable<Double>)(Iterable)list2) {
          if (d6 < d4 || d6 > d5) {
             list.add(d6);
          }
@@ -140,15 +140,15 @@ public class DoubleSampleWindow {
    public double sumExcludingLast(int n) {
       if (this.samples.isEmpty()) {
          return 0.0;
-      } else {
-         double d = 0.0;
-
-         for (int i = 0; i < this.samples.size() - n; i++) {
-            d += ((Number)this.samples.get(i)).doubleValue();
-         }
-
-         return d;
       }
+
+      double d = 0.0;
+
+      for (int i = 0; i < this.samples.size() - n; i++) {
+         d += ((Number)this.samples.get(i)).doubleValue();
+      }
+
+      return d;
    }
 
    public boolean allEqual() {
@@ -169,18 +169,18 @@ public class DoubleSampleWindow {
    public double min() {
       if (this.samples.isEmpty()) {
          return Double.NaN;
-      } else {
-         double d = (Double)this.samples.get(0);
-
-         for (Double d2 : this.samples) {
-            double d3 = d2;
-            if (d > d3) {
-               d = d3;
-            }
-         }
-
-         return d;
       }
+
+      double d = (Double)this.samples.get(0);
+
+      for (Double d2 : (Iterable<Double>)(Iterable)this.samples) {
+         double d3 = d2;
+         if (d > d3) {
+            d = d3;
+         }
+      }
+
+      return d;
    }
 
    public double meanExcludingLast(int n) {
@@ -196,26 +196,26 @@ public class DoubleSampleWindow {
       this.samples = new ArrayList(n);
    }
 
-   public ArrayList<Double> getSamples() {
+   public ArrayList getSamples() {
       return this.samples;
    }
 
    public double covariance(DoubleSampleWindow doubleSampleWindow) {
       if (doubleSampleWindow.samples.size() != this.samples.size()) {
          return Double.NaN;
-      } else {
-         double d = doubleSampleWindow.mean();
-         double d2 = this.mean();
-         double d3 = 0.0;
-
-         for (int i = 0; i < this.samples.size(); i++) {
-            double d4 = (Double)this.samples.get(i) - d2;
-            double d5 = (Double)doubleSampleWindow.samples.get(i) - d;
-            d3 += d4 * d5;
-         }
-
-         return d3 / this.samples.size();
       }
+
+      double d = doubleSampleWindow.mean();
+      double d2 = this.mean();
+      double d3 = 0.0;
+
+      for (int i = 0; i < this.samples.size(); i++) {
+         double d4 = (Double)this.samples.get(i) - d2;
+         double d5 = (Double)doubleSampleWindow.samples.get(i) - d;
+         d3 += d4 * d5;
+      }
+
+      return d3 / this.samples.size();
    }
 
    public double[] linearRegression() {
@@ -236,17 +236,17 @@ public class DoubleSampleWindow {
    public double max() {
       if (this.samples.isEmpty()) {
          return Double.NaN;
-      } else {
-         double d = (Double)this.samples.get(0);
-
-         for (Double d2 : this.samples) {
-            double d3 = d2;
-            if (d < d3) {
-               d = d3;
-            }
-         }
-
-         return d;
       }
+
+      double d = (Double)this.samples.get(0);
+
+      for (Double d2 : (Iterable<Double>)(Iterable)this.samples) {
+         double d3 = d2;
+         if (d < d3) {
+            d = d3;
+         }
+      }
+
+      return d;
    }
 }

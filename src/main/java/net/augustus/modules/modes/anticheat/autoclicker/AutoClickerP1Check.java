@@ -32,7 +32,7 @@ public class AutoClickerP1Check extends AbstractHurtTimeClickCheck {
             double d2 = MathStatisticsUtil.averageInt(list);
             double d3 = MathStatisticsUtil.minInt(list);
             double d4 = MathStatisticsUtil.maxInt(list);
-            if (mc.f_28396371.f_41909716 % 100 == 0) {
+            if (mc.player.ticks % 100 == 0) {
                System.out.println("Hurttime " + i + ": STD: " + d + "; AVG: " + d2 + "; MIN: " + d3 + "; MAX: " + d4 + "; SampleSize: " + list.size());
             }
 

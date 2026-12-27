@@ -23,7 +23,7 @@ public enum AntiBotCheckOption implements SelectableOption {
    private String name;
    private boolean selected;
 
-   private AntiBotCheckOption(String str) {
+   AntiBotCheckOption(String str) {
       this.name = str;
    }
 

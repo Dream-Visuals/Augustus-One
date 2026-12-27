@@ -17,7 +17,7 @@ public final class Favoring {
    public Favoring(IPlayerContext playerContext, IPath path, CalculationContext calculationContext) {
       this(path, calculationContext);
 
-      for (Avoidance avoidance : Avoidance.create(playerContext)) {
+      for (Avoidance avoidance : (Iterable<Avoidance>)(Iterable)Avoidance.create(playerContext)) {
          avoidance.applySpherical(this.favorings);
       }
 

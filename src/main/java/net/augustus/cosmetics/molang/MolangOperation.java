@@ -97,14 +97,14 @@ public enum MolangOperation {
       return Math.abs(d - d2) < 1.0E-5;
    }
 
-   public abstract double calculate(double d, double d2);
+   public abstract double calculate(double var1, double var3);
 
-   private MolangOperation(String str, int n) {
+   MolangOperation(String str, int n) {
       this.sign = str;
       this.value = n;
    }
 
-   private MolangOperation(String str, int n, Object obj) {
+   MolangOperation(String str, int n, Object obj) {
       this(str, n);
    }
 

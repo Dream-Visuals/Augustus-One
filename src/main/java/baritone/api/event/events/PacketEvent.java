@@ -1,23 +1,23 @@
 package baritone.api.event.events;
 
 import baritone.api.event.events.type.EventState;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_05587068;
+import net.minecraft.network.Connection;
+import net.minecraft.network.packet.Packet;
 
 public final class PacketEvent {
-   private final C_05587068 networkManager;
+   private final Connection networkManager;
    private final EventState state;
-   private final C_03562565 packet;
+   private final Packet packet;
 
-   public final C_03562565 getPacket() {
+   public final Packet getPacket() {
       return this.packet;
    }
 
-   public final C_03562565 getPacket2() {
+   public final Packet getPacket2() {
       return this.packet;
    }
 
-   public final C_05587068 getNetworkManager() {
+   public final Connection getNetworkManager() {
       return this.networkManager;
    }
 
@@ -25,7 +25,7 @@ public final class PacketEvent {
       return this.state;
    }
 
-   public PacketEvent(C_05587068 networkManager2, EventState event, C_03562565 packet2) {
+   public PacketEvent(Connection networkManager2, EventState event, Packet packet2) {
       this.networkManager = networkManager2;
       this.state = event;
       this.packet = packet2;

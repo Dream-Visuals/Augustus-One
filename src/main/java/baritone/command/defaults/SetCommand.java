@@ -19,13 +19,12 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_47749898;
-import net.minecraft.unmapped.C_49122968;
-import net.minecraft.unmapped.C_63482794;
-import net.minecraft.unmapped.C_69136080;
-import net.minecraft.unmapped.C_95231345;
-import net.minecraft.unmapped.C_47749898.C_56863378;
-import net.minecraft.unmapped.C_63482794.C_03200280;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Text;
+import net.minecraft.text.HoverEvent.Action;
 
 public class SetCommand extends Command {
    @Override
@@ -114,26 +113,29 @@ public class SetCommand extends Command {
                   );
                }
 
-               C_69136080 chatComponentText4 = new C_69136080(String.format("Old value: %s", str7));
-               chatComponentText4.m_07293437()
-                  .m_28212849(C_49122968.f_63112394)
-                  .m_34059425(new C_47749898(C_56863378.f_02587035, new C_69136080("Click to set the setting back to this value")))
-                  .m_77998104(
-                     new C_63482794(C_03200280.f_01872002, IBaritoneChatControl.FORCE_COMMAND_PREFIX + String.format("set %s %s", setting5.getName(), str7))
+               LiteralText chatComponentText4 = new LiteralText(String.format("Old value: %s", str7));
+               chatComponentText4.getStyle()
+                  .setColor(Formatting.GRAY)
+                  .setHoverEvent(new HoverEvent(Action.SHOW_TEXT, new LiteralText("Click to set the setting back to this value")))
+                  .setClickEvent(
+                     new ClickEvent(
+                        net.minecraft.text.ClickEvent.Action.RUN_COMMAND,
+                        IBaritoneChatControl.FORCE_COMMAND_PREFIX + String.format("set %s %s", setting5.getName(), str7)
+                     )
                   );
-               this.logDirect(new C_95231345[]{chatComponentText4});
+               this.logDirect(new Text[]{chatComponentText4});
                if ((!setting5.getName().equals("chatControl") || (Boolean)setting5.value || (Boolean)Baritone.settings().chatControlAnyway.value)
                   && (!setting5.getName().equals("chatControlAnyway") || (Boolean)setting5.value || (Boolean)Baritone.settings().chatControl.value)) {
                   if (setting5.getName().equals("prefixControl") && !(Boolean)setting5.value) {
                      this.logDirect3(
                         "Warning: Prefixed commands will no longer work. If you want to revert this change, use chat control (if enabled) or click the old value listed above.",
-                        C_49122968.f_40250287
+                        Formatting.RED
                      );
                   }
                } else {
                   this.logDirect3(
                      "Warning: Chat commands will no longer work. If you want to revert this change, use prefix control (if enabled) or click the old value listed above.",
-                     C_49122968.f_40250287
+                     Formatting.RED
                   );
                }
             }
@@ -149,30 +151,31 @@ public class SetCommand extends Command {
                .sorted((setting3, setting4) -> String.CASE_INSENSITIVE_ORDER.compare(setting3.getName(), setting4.getName()))
                .collect(Collectors.toList());
             Paginator paginator = new Paginator(list);
+            boolean flag4 = flag;
             Paginator.paginate3(
                argConsumer,
                paginator,
                () -> this.logDirect2(
                   !str4.isEmpty()
-                     ? String.format("All %ssettings containing the string '%s':", flag ? "modified " : "", str4)
-                     : String.format("All %ssettings:", flag ? "modified " : "")
+                     ? String.format("All %ssettings containing the string '%s':", flag4 ? "modified " : "", str4)
+                     : String.format("All %ssettings:", flag4 ? "modified " : "")
                ),
                obj -> {
-                  C_69136080 chatComponentText = new C_69136080(String.format(" (%s)", SettingsUtil.settingTypeToString((Settings.Setting)obj)));
-                  chatComponentText.m_07293437().m_28212849(C_49122968.f_66329312);
-                  C_69136080 chatComponentText2 = new C_69136080("");
-                  chatComponentText2.m_07293437().m_28212849(C_49122968.f_63112394);
-                  chatComponentText2.m_37287536(((Settings.Setting)obj).getName());
-                  chatComponentText2.m_37287536(String.format("\nType: %s", SettingsUtil.settingTypeToString((Settings.Setting)obj)));
-                  chatComponentText2.m_37287536(String.format("\n\nValue:\n%s", SettingsUtil.settingValueToString((Settings.Setting)obj)));
-                  chatComponentText2.m_37287536(String.format("\n\nDefault Value:\n%s", SettingsUtil.settingDefaultToString((Settings.Setting)obj)));
+                  LiteralText chatComponentText = new LiteralText(String.format(" (%s)", SettingsUtil.settingTypeToString((Settings.Setting)obj)));
+                  chatComponentText.getStyle().setColor(Formatting.DARK_GRAY);
+                  LiteralText chatComponentText2 = new LiteralText("");
+                  chatComponentText2.getStyle().setColor(Formatting.GRAY);
+                  chatComponentText2.append(((Settings.Setting)obj).getName());
+                  chatComponentText2.append(String.format("\nType: %s", SettingsUtil.settingTypeToString((Settings.Setting)obj)));
+                  chatComponentText2.append(String.format("\n\nValue:\n%s", SettingsUtil.settingValueToString((Settings.Setting)obj)));
+                  chatComponentText2.append(String.format("\n\nDefault Value:\n%s", SettingsUtil.settingDefaultToString((Settings.Setting)obj)));
                   String str5 = (String)Baritone.settings().prefix.value + String.format("set %s ", ((Settings.Setting)obj).getName());
-                  C_69136080 chatComponentText3 = new C_69136080(((Settings.Setting)obj).getName());
-                  chatComponentText3.m_07293437().m_28212849(C_49122968.f_63112394);
-                  chatComponentText3.m_17670681(chatComponentText);
-                  chatComponentText3.m_07293437()
-                     .m_34059425(new C_47749898(C_56863378.f_02587035, chatComponentText2))
-                     .m_77998104(new C_63482794(C_03200280.f_77525978, str5));
+                  LiteralText chatComponentText3 = new LiteralText(((Settings.Setting)obj).getName());
+                  chatComponentText3.getStyle().setColor(Formatting.GRAY);
+                  chatComponentText3.append(chatComponentText);
+                  chatComponentText3.getStyle()
+                     .setHoverEvent(new HoverEvent(Action.SHOW_TEXT, chatComponentText2))
+                     .setClickEvent(new ClickEvent(net.minecraft.text.ClickEvent.Action.SUGGEST_COMMAND, str5));
                   return chatComponentText3;
                },
                IBaritoneChatControl.FORCE_COMMAND_PREFIX + "set " + str2 + " " + str4
@@ -219,7 +222,7 @@ public class SetCommand extends Command {
             }
 
             if (Arrays.asList("ld", "load").contains(string.toLowerCase(Locale.US))) {
-               return RelativeFile.tabComplete(argConsumer, Minecraft.m_20213497().f_25803373.toPath().resolve("baritone").toFile());
+               return RelativeFile.tabComplete(argConsumer, Minecraft.getInstance().gameDir.toPath().resolve("baritone").toFile());
             }
 
             Settings.Setting setting = (Settings.Setting)Baritone.settings().byLowerName.get(string.toLowerCase(Locale.US));

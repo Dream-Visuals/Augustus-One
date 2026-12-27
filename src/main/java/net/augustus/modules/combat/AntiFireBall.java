@@ -14,11 +14,11 @@ import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_34253829;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
+import net.minecraft.world.HitResult.Type;
 
 public class AntiFireBall extends EntityRotationModule implements ClickListener, TickListener {
    public final BooleanValue noRotate = new BooleanValue(this, "NoRotate", true);
@@ -30,7 +30,7 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
    public final BooleanValue notWhileDigging = new BooleanValue(this, "NotWhileDigging", false);
    private final TimeHelper timeHelper = new TimeHelper();
    private Object[] sortedFireballs;
-   private C_42232651 targetFireball;
+   private Entity targetFireball;
 
    public AntiFireBall() {
       super("AntiFireBall", "GegenFeuerbälle", new Color(232, 147, 0), Categorys.COMBAT);
@@ -59,14 +59,14 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
    public void onEarlyTick() {
       this.sortedFireballs = null;
       this.targetFireball = null;
-      this.sortedFireballs = mc.f_26407825
-         .f_97717459
+      this.sortedFireballs = mc.world
+         .entities
          .stream()
-         .filter(obj -> this.isValidFireball((C_42232651)obj))
-         .sorted(Comparator.comparingDouble(obj2 -> mc.f_28396371.m_22973163((C_42232651)obj2)))
+         .filter(obj -> this.isValidFireball((Entity)obj))
+         .sorted(Comparator.comparingDouble(obj2 -> mc.player.distanceTo((Entity)obj2)))
          .toArray();
       if (this.sortedFireballs.length > 0) {
-         this.targetFireball = (C_42232651)this.sortedFireballs[0];
+         this.targetFireball = (Entity)this.sortedFireballs[0];
       }
 
       if (!this.noRotate.getValue()) {
@@ -74,13 +74,13 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
             Rotation rotation = this.calculateRotationToEntity(this.targetFireball);
             ClientManagers.rotationController.requestRotation(rotation, -1, this);
          }
-      } else if (this.targetFireball != null && (!mc.f_17639899.f_02920086 || !this.notWhileDigging.getValue()) && mc.isNotInGui()) {
-         double attackRange = mc.f_28396371.m_52308176(this.targetFireball) ? this.range.getValue() : Math.min(3.0, this.range.getValue());
-         if (mc.f_28396371.m_22973163(this.targetFireball) < attackRange) {
+      } else if (this.targetFireball != null && (!mc.interactionManager.isMiningBlock || !this.notWhileDigging.getValue()) && mc.isNotInGui()) {
+         double attackRange = mc.player.canSee(this.targetFireball) ? this.range.getValue() : Math.min(3.0, this.range.getValue());
+         if (mc.player.distanceTo(this.targetFireball) < attackRange) {
             long delayMs = this.delay.getValue() != 0.0 ? (long)(this.delay.getValue() + DefaultRandomGenerator.instance.nextSecureInt(0, 60)) : 0L;
             if (this.timeHelper.reached(delayMs)) {
-               mc.f_28396371.m_68509015();
-               mc.f_17639899.m_41462154(mc.f_28396371, this.targetFireball);
+               mc.player.swingArm();
+               mc.interactionManager.attackEntity(mc.player, this.targetFireball);
                this.timeHelper.reset();
             }
          }
@@ -90,7 +90,7 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
    @Override
    public void onClick(EventClick event) {
       this.rotating = this.canTargetFireball() && !this.noRotate.getValue() && ClientManagers.rotationController.isOwnedBy(this);
-      if (this.canTargetFireball() && !this.noRotate.getValue() && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+      if (this.canTargetFireball() && !this.noRotate.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
          long delayMs = this.delay.getValue() != 0.0 ? (long)(this.delay.getValue() + DefaultRandomGenerator.instance.nextSecureInt(0, 60)) : 0L;
          if (this.timeHelper.reached(delayMs)) {
             if (this.slowDown.getValue()) {
@@ -98,9 +98,9 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
             } else {
                event.addLeftClicks(1);
                event.setLeftClickAction(() -> {
-                  mc.f_28396371.m_68509015();
-                  if (mc.f_81460813.f_38514196 != null) {
-                     mc.f_28396371.f_92520382.m_43500316(new C_94816707(mc.f_81460813.f_38514196, C_11587539.f_13181237));
+                  mc.player.swingArm();
+                  if (mc.crosshairTarget.entity != null) {
+                     mc.player.networkHandler.sendPacket(new PlayerInteractEntityC2SPacket(mc.crosshairTarget.entity, Action.ATTACK));
                   }
                });
             }
@@ -115,14 +115,14 @@ public class AntiFireBall extends EntityRotationModule implements ClickListener,
          && ClientManagers.moduleManager.killAura.target == null
          && !BlockUtil.isScaffoldActiveAndValid()
          && mc.isNotInGui()
-         && (!mc.f_17639899.f_02920086 || !this.notWhileDigging.getValue());
+         && (!mc.interactionManager.isMiningBlock || !this.notWhileDigging.getValue());
    }
 
-   private boolean isValidFireball(C_42232651 entity) {
-      return entity instanceof C_34253829
-         && entity.f_41909716 > this.ticksExisted.getValue()
-         && mc.f_28396371.m_22973163(entity) < this.preAimRange.getValue()
-         && mc.f_28396371.m_22973163(entity) <= mc.f_28396371.m_65039111(entity.f_59999765, entity.f_90348373, entity.f_88346412);
+   private boolean isValidFireball(Entity entity) {
+      return entity instanceof ProjectileEntity
+         && entity.ticks > this.ticksExisted.getValue()
+         && mc.player.distanceTo(entity) < this.preAimRange.getValue()
+         && mc.player.distanceTo(entity) <= mc.player.distanceTo(entity.lastX, entity.lastY, entity.lastZ);
    }
 
    private static boolean isNoRotateEnabled() {

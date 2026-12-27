@@ -29,14 +29,16 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
    public Strafe() {
       super("Strafe", "Bestrafung", new Color(50, 168, 82), Categorys.MOVEMENT);
       StringValue setting = new StringValue(this, "TimingOnGround", "Always", new String[]{"Always", "NotWhileKB", "OnlyWhileKB"});
-      final BooleanValue strafeOnGround2 = this.strafeOnGround;
-      this.timingOnGround = (StringValue)setting.withVisibility(() -> strafeOnGround2.getValue());
+      BooleanValue strafeOnGround2 = this.strafeOnGround;
+      BooleanValue booleanValue = strafeOnGround2;
+      this.timingOnGround = (StringValue)setting.withVisibility(() -> booleanValue.getValue());
       this.hurtTimeStrafeOnGround = new RangeSetting(this, "HurtTimeStrafeOnGround", 0.0, 10.0, 0.0, 10.0, 0)
          .visibleWhen(() -> this.isHurtTimeOnGroundVisible());
       this.strafeOnAir = new BooleanValue(this, "StrafeOnAir", true);
       StringValue setting2 = new StringValue(this, "TiminInAir", "Always", new String[]{"Always", "NotWhileKB", "OnlyWhileKB"});
-      final BooleanValue strafeOnAir2 = this.strafeOnAir;
-      this.timinInAir = (StringValue)setting2.withVisibility(() -> strafeOnAir2.getValue());
+      strafeOnGround2 = this.strafeOnAir;
+      BooleanValue booleanValue2 = strafeOnGround2;
+      this.timinInAir = (StringValue)setting2.withVisibility(() -> booleanValue2.getValue());
       this.hurtTimeStrafeInAir = new RangeSetting(this, "HurtTimeStrafeInAir", 0.0, 10.0, 0.0, 10.0, 0).visibleWhen(() -> this.isHurtTimeInAirVisible());
       this.backwardsStrafe = new BooleanValue(this, "BackwardsStrafe", true);
    }
@@ -84,8 +86,7 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
       double x = event2.getX();
       double z = event2.getZ();
       double d = Math.sqrt(x * x + z * z);
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "Normal":
             if (MoveUtil.isMoving()) {
                float f = (float)(this.percentage.getValue() / 100.0);
@@ -99,19 +100,19 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
                event2.setX(x);
                event2.setZ(z);
                if (flag) {
-                  mc.f_28396371.f_24826402 = x;
-                  mc.f_28396371.f_21201587 = z;
+                  mc.player.velocityX = x;
+                  mc.player.velocityZ = z;
                }
             }
             break;
          case "Intave":
             if (MoveUtil.isMoving()
-               && !mc.f_28396371.f_47825615
-               && (mc.f_58088711.f_20678369.m_70603120() || mc.f_58088711.f_25268871.m_70603120())
-               && mc.f_28396371.f_51635995 == 0
-               && !mc.f_28396371.f_09676126
-               && !mc.f_28396371.m_52552341()
-               && PlayerUtil.predictPlayerPosition(0, mc.f_28396371)[9] == 1.0) {
+               && !mc.player.onGround
+               && (mc.options.leftKey.isPressed() || mc.options.rightKey.isPressed())
+               && mc.player.damagedTimer == 0
+               && !mc.player.collidingVertically
+               && !mc.player.isOnFire()
+               && PlayerUtil.predictPlayerPosition(0, mc.player)[9] == 1.0) {
                float f2 = (float)(this.percentage.getValue() / 100.0);
                double d6 = d * f2;
                double d7 = 1.0F - f2;
@@ -123,8 +124,8 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
                event2.setX(x);
                event2.setZ(z);
                if (flag) {
-                  mc.f_28396371.f_24826402 = x;
-                  mc.f_28396371.f_21201587 = z;
+                  mc.player.velocityX = x;
+                  mc.player.velocityZ = z;
                }
             }
             break;
@@ -136,8 +137,8 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
                event2.setX(x);
                event2.setZ(z);
                if (flag) {
-                  mc.f_28396371.f_24826402 = x;
-                  mc.f_28396371.f_21201587 = z;
+                  mc.player.velocityX = x;
+                  mc.player.velocityZ = z;
                }
             }
       }
@@ -145,19 +146,19 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
 
    private static double getMatrixStrafeDirection() {
       float movementYaw = MoveUtil.getMovementYaw();
-      if (mc.f_28396371.f_21699669 < 0.0F) {
+      if (mc.player.forwardSpeed < 0.0F) {
          movementYaw += 180.0F;
       } else {
          float f = 1.0F;
-         if (mc.f_28396371.f_21699669 > 0.0F) {
+         if (mc.player.forwardSpeed > 0.0F) {
             f = 0.5F;
          }
 
-         if (mc.f_28396371.f_33223369 > 0.0F) {
+         if (mc.player.sidewaysSpeed > 0.0F) {
             movementYaw -= 90.0F * f;
          }
 
-         if (mc.f_28396371.f_33223369 < 0.0F) {
+         if (mc.player.sidewaysSpeed < 0.0F) {
             movementYaw += 90.0F * f;
          }
       }
@@ -167,8 +168,7 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
 
    private void applyStrafe() {
       if (this.canStrafe() && !BlockUtil.isScaffoldActiveAndValid()) {
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+         switch (this.mode.getSelectedValue()) {
             case "Normal":
                MoveUtil.strafe((float)(this.percentage.getValue() / 100.0));
                break;
@@ -176,7 +176,7 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
                MoveUtil.strafeCurrentSpeed();
                break;
             case "Intave":
-               if (!mc.f_28396371.f_47825615 && PlayerUtil.predictPlayerPosition(0, mc.f_28396371)[9] == 1.0) {
+               if (!mc.player.onGround && PlayerUtil.predictPlayerPosition(0, mc.player)[9] == 1.0) {
                   MoveUtil.strafe((float)(this.percentage.getValue() / 100.0));
                }
          }
@@ -186,31 +186,33 @@ public class Strafe extends Module implements MoveEntityListener, UpdateListener
    private boolean canStrafe() {
       if (MoveUtil.getCorrectedMoveInputs()[0] < 0 && !this.backwardsStrafe.getValue()) {
          return false;
-      } else if (mc.f_28396371.f_47825615) {
+      }
+
+      if (mc.player.onGround) {
          if (!this.strafeOnGround.getValue()) {
             return false;
-         } else if (mc.f_28396371.f_51635995 != 0 && this.timingOnGround.getSelectedValue().equals("NotWhileKB")) {
+         } else if (mc.player.damagedTimer != 0 && this.timingOnGround.getSelectedValue().equals("NotWhileKB")) {
             return false;
          } else if (this.timingOnGround.getSelectedValue().equals("OnlyWhileKB")) {
-            return mc.f_28396371.f_51635995 != 0
-               && mc.f_28396371.f_51635995 >= this.hurtTimeStrafeOnGround.getMinValue()
-               && mc.f_28396371.f_51635995 <= this.hurtTimeStrafeOnGround.getMaxValue();
+            return mc.player.damagedTimer != 0
+               && mc.player.damagedTimer >= this.hurtTimeStrafeOnGround.getMinValue()
+               && mc.player.damagedTimer <= this.hurtTimeStrafeOnGround.getMaxValue();
          } else {
-            return mc.f_28396371.f_51635995 != 0
-               ? mc.f_28396371.f_51635995 >= this.hurtTimeStrafeOnGround.getMinValue() && mc.f_28396371.f_51635995 <= this.hurtTimeStrafeOnGround.getMaxValue()
+            return mc.player.damagedTimer != 0
+               ? mc.player.damagedTimer >= this.hurtTimeStrafeOnGround.getMinValue() && mc.player.damagedTimer <= this.hurtTimeStrafeOnGround.getMaxValue()
                : true;
          }
       } else if (!this.strafeOnAir.getValue()) {
          return false;
-      } else if (mc.f_28396371.f_51635995 != 0 && this.timinInAir.getSelectedValue().equals("NotWhileKB")) {
+      } else if (mc.player.damagedTimer != 0 && this.timinInAir.getSelectedValue().equals("NotWhileKB")) {
          return false;
       } else if (this.timinInAir.getSelectedValue().equals("OnlyWhileKB")) {
-         return mc.f_28396371.f_51635995 != 0
-            && mc.f_28396371.f_51635995 >= this.hurtTimeStrafeInAir.getMinValue()
-            && mc.f_28396371.f_51635995 <= this.hurtTimeStrafeInAir.getMaxValue();
+         return mc.player.damagedTimer != 0
+            && mc.player.damagedTimer >= this.hurtTimeStrafeInAir.getMinValue()
+            && mc.player.damagedTimer <= this.hurtTimeStrafeInAir.getMaxValue();
       } else {
-         return mc.f_28396371.f_51635995 != 0
-            ? mc.f_28396371.f_51635995 >= this.hurtTimeStrafeInAir.getMinValue() && mc.f_28396371.f_51635995 <= this.hurtTimeStrafeInAir.getMaxValue()
+         return mc.player.damagedTimer != 0
+            ? mc.player.damagedTimer >= this.hurtTimeStrafeInAir.getMinValue() && mc.player.damagedTimer <= this.hurtTimeStrafeInAir.getMaxValue()
             : true;
       }
    }

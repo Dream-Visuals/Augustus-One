@@ -1,8 +1,10 @@
 package net.augustus.utils;
 
+import java.awt.AWTException;
 import java.awt.SystemTray;
 import java.awt.TrayIcon;
 import java.awt.TrayIcon.MessageType;
+import java.io.IOException;
 import java.util.Objects;
 import javax.imageio.ImageIO;
 import net.augustus.Augustus;
@@ -12,10 +14,11 @@ public class SystemTrayNotifier {
    private static TrayIcon trayIcon;
 
    public static void displayNotification(String str, String str2) {
+      // Port Fabric : la zone de notification peut être indisponible (Java en mode headless dans OneClient).
       if (trayIcon != null) {
          try {
             trayIcon.displayMessage(str, str2, MessageType.INFO);
-         } catch (Throwable e) {
+         } catch (Throwable ignored) {
          }
       }
    }
@@ -26,7 +29,7 @@ public class SystemTrayNotifier {
             ImageIO.read(Objects.requireNonNull(UiIconResources.class.getClassLoader().getResourceAsStream("assets/augustus/pictures/logoWindows.png"))),
             "Augustus Message"
          );
-      } catch (Throwable e) {
+      } catch (Throwable var2) {
          trayIcon = null;
          return;
       }
@@ -38,7 +41,7 @@ public class SystemTrayNotifier {
          if (SystemTray.isSupported()) {
             systemTray.add(trayIcon);
          }
-      } catch (Throwable e) {
+      } catch (Throwable var1) {
       }
    }
 }

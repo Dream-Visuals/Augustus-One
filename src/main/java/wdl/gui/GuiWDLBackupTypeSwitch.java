@@ -8,17 +8,17 @@ public class GuiWDLBackupTypeSwitch {
    static {
       try {
          SWITCH_MAP[WorldBackupType.NONE.ordinal()] = 1;
-      } catch (NoSuchFieldError e) {
+      } catch (NoSuchFieldError var3) {
       }
 
       try {
          SWITCH_MAP[WorldBackupType.FOLDER.ordinal()] = 2;
-      } catch (NoSuchFieldError e) {
+      } catch (NoSuchFieldError var2) {
       }
 
       try {
          SWITCH_MAP[WorldBackupType.ZIP.ordinal()] = 3;
-      } catch (NoSuchFieldError e) {
+      } catch (NoSuchFieldError var1) {
       }
    }
 }

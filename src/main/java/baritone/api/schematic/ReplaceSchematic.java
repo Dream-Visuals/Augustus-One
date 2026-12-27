@@ -1,14 +1,14 @@
 package baritone.api.schematic;
 
 import baritone.api.utils.BlockOptionalMetaLookup;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public class ReplaceSchematic extends MaskSchematic {
    private final BlockOptionalMetaLookup filter;
    private final Boolean[][][] cache;
 
    @Override
-   public boolean partOfMask(int n, int n2, int n3, C_15815210 state) {
+   public boolean partOfMask(int n, int n2, int n3, BlockState state) {
       if (this.cache[n][n2][n3] == null) {
          this.cache[n][n2][n3] = this.filter.has3(state);
       }

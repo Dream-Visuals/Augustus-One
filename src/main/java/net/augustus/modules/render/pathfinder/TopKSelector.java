@@ -5,10 +5,10 @@ import java.util.Comparator;
 import java.util.PriorityQueue;
 
 public class TopKSelector {
-   public ArrayList selectTopK(ArrayList<Comparable> list, int n, boolean flag) {
+   public ArrayList selectTopK(ArrayList list, int n, boolean flag) {
       PriorityQueue priorityQueue = new PriorityQueue(n);
 
-      for (Comparable comparable : list) {
+      for (Comparable comparable : (Iterable<Comparable>)(Iterable)list) {
          if (priorityQueue.size() < n) {
             priorityQueue.offer(comparable);
          } else if (comparable.compareTo(priorityQueue.peek()) == 1) {

@@ -7,8 +7,9 @@ import net.augustus.viaversion.ViaAugustus;
 import net.minecraft.client.Minecraft;
 
 public final class ViaAugustusVersionProvider extends BaseVersionProvider {
+   @Override
    public ProtocolVersion getClosestServerProtocol(UserConnection userConnection) throws Exception {
-      return userConnection.isClientSide() && !Minecraft.m_20213497().m_10057689()
+      return userConnection.isClientSide() && !Minecraft.getInstance().isSingleplayer()
          ? ViaAugustus.targetProtocolVersion
          : super.getClosestServerProtocol(userConnection);
    }

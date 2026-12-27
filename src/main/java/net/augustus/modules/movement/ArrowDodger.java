@@ -17,11 +17,11 @@ import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.ProjectileSimulator;
-import net.minecraft.unmapped.C_29057998;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.projectile.ArrowEntity;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class ArrowDodger extends Module implements MoveInputListener, ClickListener, SilentSlotListener {
    private final BooleanValue doge = (BooleanValue)new BooleanValue(this, "Doge", true).markVisualOnly();
@@ -72,7 +72,7 @@ public class ArrowDodger extends Module implements MoveInputListener, ClickListe
 
    @Override
    public void onClick(EventClick event) {
-      if (this.releaseItemAtCollisionIncoming.getValue() && this.arrowIncoming && mc.f_28396371.m_01577449() != null && !SilentSlotManager.isOwnedBy(this)) {
+      if (this.releaseItemAtCollisionIncoming.getValue() && this.arrowIncoming && mc.player.getItemInHand() != null && !SilentSlotManager.isOwnedBy(this)) {
          event.setAllowRightClick(false);
          event.setRightMouseDown(false);
       }
@@ -80,18 +80,18 @@ public class ArrowDodger extends Module implements MoveInputListener, ClickListe
 
    @Override
    public void onPostSilentSlot() {
-      if ((!this.notWhileEating.getValue() || !mc.f_28396371.m_96360515()) && (this.inInv.getValue() || mc.isNotInGui())) {
+      if ((!this.notWhileEating.getValue() || !mc.player.isUsingItem()) && (this.inInv.getValue() || mc.isNotInGui())) {
          this.dodgeForward = -2;
          this.dodgeStrafe = -2;
          int maxvalue = Integer.MAX_VALUE;
-         ArrayList<ArrayList> list = new ArrayList();
+         ArrayList list = new ArrayList();
 
-         for (C_42232651 entity : mc.f_26407825.f_97717459) {
-            if (entity instanceof C_29057998 && entity.f_41909716 >= 1) {
+         for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+            if (entity instanceof ArrowEntity && entity.ticks >= 1) {
                ProjectileSimulator projectileSimulator = new ProjectileSimulator();
-               projectileSimulator.initFromArrow((C_29057998)entity);
+               projectileSimulator.initFromArrow((ArrowEntity)entity);
                ArrayList list2 = projectileSimulator.simulateArrowTrajectoryWithExpand(200, (float)this.arrowHitboxExpand.getValue());
-               if (projectileSimulator.getHitResult() != null && projectileSimulator.getHitResult().f_38514196 instanceof C_57778754) {
+               if (projectileSimulator.getHitResult() != null && projectileSimulator.getHitResult().entity instanceof LocalClientPlayerEntity) {
                   list.add(list2);
                   if (projectileSimulator.hitTick < maxvalue) {
                      maxvalue = projectileSimulator.hitTick;
@@ -108,25 +108,21 @@ public class ArrowDodger extends Module implements MoveInputListener, ClickListe
                for (int j = -1; j < 2; j++) {
                   double[] doubles = PlayerUtil.predictPlayerPosition(
                      maxvalue,
-                     mc.f_28396371,
-                     mc.f_28396371.f_78826675,
-                     mc.f_28396371.f_31030949,
-                     mc.f_28396371.f_97691941,
-                     mc.f_28396371.f_80130373,
-                     new EventMoveInput(j, i, mc.f_28396371.f_92990329.f_92317429, mc.f_28396371.f_92990329.f_28813338, MoveInputStage.PRE)
+                     mc.player,
+                     mc.player.x,
+                     mc.player.y,
+                     mc.player.z,
+                     mc.player.yaw,
+                     new EventMoveInput(j, i, mc.player.input.jumping, mc.player.input.sneaking, MoveInputStage.PRE)
                   );
-                  float f3 = mc.f_28396371.f_89295741 / 2.0F + 0.1F;
-                  C_82690114 box = new C_82690114(
-                     doubles[0] - f3, doubles[1] - 0.1F, doubles[2] - f3, doubles[0] + f3, doubles[1] + mc.f_28396371.f_80245663 + 0.1F, doubles[2] + f3
-                  );
+                  float f3 = mc.player.width / 2.0F + 0.1F;
+                  Box box = new Box(doubles[0] - f3, doubles[1] - 0.1F, doubles[2] - f3, doubles[0] + f3, doubles[1] + mc.player.height + 0.1F, doubles[2] + f3);
                   double d4 = 0.0;
 
-                  for (ArrayList<C_94584382> list3 : list) {
-                     C_94584382 vec = list3.stream()
-                        .min(Comparator.comparingDouble(obj2 -> obj2.m_74339345(RotationUtil.clampPointToBox(obj2, box))))
-                        .orElse(null);
+                  for (ArrayList list3 : (Iterable<ArrayList>)(Iterable)list) {
+                     Vec3d vec = (Vec3d)list3.stream().min(Comparator.comparingDouble(obj2 -> ((Vec3d)obj2).distanceTo((Vec3d)RotationUtil.clampPointToBox((Vec3d)obj2, box)))).orElse(null);
                      if (vec != null) {
-                        d4 += vec.m_74339345(RotationUtil.clampPointToBox(vec, box));
+                        d4 += vec.distanceTo(RotationUtil.clampPointToBox(vec, box));
                      }
                   }
 
@@ -140,9 +136,9 @@ public class ArrowDodger extends Module implements MoveInputListener, ClickListe
          }
 
          this.arrowIncoming = !list.isEmpty();
-         if (this.releaseItemAtCollisionIncoming.getValue() && this.arrowIncoming && mc.f_28396371.m_01577449() != null && mc.f_28396371.m_91163182() > 0) {
+         if (this.releaseItemAtCollisionIncoming.getValue() && this.arrowIncoming && mc.player.getItemInHand() != null && mc.player.getItemUseTimer() > 0) {
             SilentSlotManager.requestSlot(
-               this, 6, mc.f_28396371.f_29439708.f_13682807 == 8 ? mc.f_28396371.f_29439708.f_13682807 - 1 : mc.f_28396371.f_29439708.f_13682807 + 1
+               this, 6, mc.player.inventory.selectedSlot == 8 ? mc.player.inventory.selectedSlot - 1 : mc.player.inventory.selectedSlot + 1
             );
          }
       } else {

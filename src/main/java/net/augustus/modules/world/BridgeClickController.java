@@ -10,11 +10,11 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.rotation.RayCastUtil;
 import net.augustus.utils.rotation.Rotation;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class BridgeClickController implements MC {
    private int postEdgePauseTicks;
@@ -34,10 +34,7 @@ public class BridgeClickController implements MC {
    private final BooleanValue oneClick;
 
    public boolean shouldClickAtEdge() {
-      boolean isFullBlock = mc.f_26407825
-         .getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941)
-         .m_41958956()
-         .m_80741346();
+      boolean isFullBlock = mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().isOpaque();
       if (isFullBlock && !this.wasOnFullBlock) {
          this.preEdgePredictTicks = DefaultRandomGenerator.instance.nextInt(0, 1);
          this.postEdgePauseTicks = DefaultRandomGenerator.instance.nextInt(0, 1);
@@ -49,8 +46,8 @@ public class BridgeClickController implements MC {
 
       boolean flag = (this.preEdgePredictTicks >= 0 || !this.wasOnFullBlock) && !isFullBlock;
       this.wasOnFullBlock = isFullBlock;
-      double[] doubles = PlayerUtil.predictPlayerPosition(this.preEdgePredictTicks - 1, mc.f_28396371);
-      if (isFullBlock && !mc.f_26407825.getBlockState(doubles[0], mc.f_28396371.f_31030949 - 1.0, doubles[2]).m_41958956().m_80741346()) {
+      double[] doubles = PlayerUtil.predictPlayerPosition(this.preEdgePredictTicks - 1, mc.player);
+      if (isFullBlock && !mc.world.getBlockState(doubles[0], mc.player.y - 1.0, doubles[2]).getBlock().isOpaque()) {
          flag = true;
       }
 
@@ -62,30 +59,24 @@ public class BridgeClickController implements MC {
       return flag;
    }
 
-   public void handleBlockClick(C_24654288 hit, EventClick event, ScaffoldPlaceCondition scaffoldPlaceCondition, boolean flag) {
-      if (hit != null && hit.f_92820457 == C_25850426.f_13890456 && !mc.f_28396371.m_14571956()) {
+   public void handleBlockClick(HitResult hit, EventClick event, ScaffoldPlaceCondition scaffoldPlaceCondition, boolean flag) {
+      if (hit != null && hit.type == Type.BLOCK && !mc.player.hasItemInUse()) {
          boolean flag2 = false;
          if (this.delayClick.getValue()) {
-            double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.f_28396371);
-            C_24654288 hit2 = RayCastUtil.rayCastFromPosition(
-               1.0F, new C_94584382(doubles[0], doubles[1], doubles[2]), new Rotation(mc.f_28396371.f_80130373, mc.f_28396371.f_03549461)
-            );
-            if (hit2 != null
-               && hit2.m_76126067() != null
-               && !mc.f_28396371.m_40164672()
-               && hit2.m_76126067().equalsPos(hit.m_76126067())
-               && hit2.f_72698539 == hit.f_72698539) {
-               C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-               C_32594356 blockPos = hit2.m_76126067();
-               C_94584382 hitVec = hit2.f_94083482;
-               flag2 = PlayerUtil.canPlaceBlockAt(currentEquippedItem, blockPos, hit2.f_72698539, hitVec);
+            double[] doubles = PlayerUtil.predictPlayerPosition(0, mc.player);
+            HitResult hit2 = RayCastUtil.rayCastFromPosition(1.0F, new Vec3d(doubles[0], doubles[1], doubles[2]), new Rotation(mc.player.yaw, mc.player.pitch));
+            if (hit2 != null && hit2.getPos() != null && !mc.player.isSneaking() && hit2.getPos().equalsPos(hit.getPos()) && hit2.face == hit.face) {
+               ItemStack currentEquippedItem = mc.player.getItemInHand();
+               BlockPos blockPos = hit2.getPos();
+               Vec3d hitVec = hit2.facePos;
+               flag2 = PlayerUtil.canPlaceBlockAt(currentEquippedItem, blockPos, hit2.face, hitVec);
             }
          }
 
-         C_88708284 currentEquippedItem2 = mc.f_28396371.m_01577449();
-         C_32594356 blockPos2 = hit.m_76126067();
-         C_94584382 hitVec2 = hit.f_94083482;
-         boolean canPlaceBlockAt = PlayerUtil.canPlaceBlockAt(currentEquippedItem2, blockPos2, hit.f_72698539, hitVec2);
+         ItemStack currentEquippedItem2 = mc.player.getItemInHand();
+         BlockPos blockPos2 = hit.getPos();
+         Vec3d hitVec2 = hit.facePos;
+         boolean canPlaceBlockAt = PlayerUtil.canPlaceBlockAt(currentEquippedItem2, blockPos2, hit.face, hitVec2);
          boolean flag4 = false;
          if (flag2 && canPlaceBlockAt && !this.clickDelayed && this.delayClick.getValue()) {
             flag4 = true;
@@ -144,10 +135,10 @@ public class BridgeClickController implements MC {
             }
 
             if (!flag6 && flag) {
-               currentEquippedItem2 = mc.f_28396371.m_01577449();
-               blockPos2 = hit.m_76126067();
-               C_94584382 hitVec3 = hit.f_94083482;
-               if (PlayerUtil.canPlaceBlockAt(currentEquippedItem2, blockPos2, hit.f_72698539, hitVec3)) {
+               currentEquippedItem2 = mc.player.getItemInHand();
+               blockPos2 = hit.getPos();
+               Vec3d hitVec3 = hit.facePos;
+               if (PlayerUtil.canPlaceBlockAt(currentEquippedItem2, blockPos2, hit.face, hitVec3)) {
                   scaffoldPlaceCondition.tryPlace();
                }
             }
@@ -185,11 +176,11 @@ public class BridgeClickController implements MC {
       this.dcpsSetting.nextValue();
    }
 
-   public void handleBlockClick(C_24654288 hit, EventClick event, ScaffoldPlaceCondition scaffoldPlaceCondition) {
+   public void handleBlockClick(HitResult hit, EventClick event, ScaffoldPlaceCondition scaffoldPlaceCondition) {
       this.handleBlockClick(hit, event, scaffoldPlaceCondition, false);
    }
 
-   public void handleDefaultBlockClick(C_24654288 hit, EventClick event, boolean flag) {
+   public void handleDefaultBlockClick(HitResult hit, EventClick event, boolean flag) {
       ScaffoldPlaceCondition scaffoldPlaceCondition = () -> {
          event.addRightClicks(1);
          return true;

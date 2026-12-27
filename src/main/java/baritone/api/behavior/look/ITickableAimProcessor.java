@@ -5,7 +5,7 @@ import baritone.api.utils.Rotation;
 public interface ITickableAimProcessor extends IAimProcessor {
    void tick();
 
-   Rotation nextRotation(Rotation rotation);
+   Rotation nextRotation(Rotation var1);
 
-   void advance(int n);
+   void advance(int var1);
 }

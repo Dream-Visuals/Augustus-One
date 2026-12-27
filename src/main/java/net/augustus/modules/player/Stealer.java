@@ -40,20 +40,20 @@ import net.augustus.utils.player.InventoryUtil;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_46053237;
-import net.minecraft.unmapped.C_50456764;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_75759956;
-import net.minecraft.unmapped.C_76154632;
-import net.minecraft.unmapped.C_80147496;
-import net.minecraft.unmapped.C_85721786;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_90405103;
-import net.minecraft.unmapped.C_92086655;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.client.gui.screen.game.inventory.ChestScreen;
+import net.minecraft.client.render.Window;
+import net.minecraft.inventory.menu.InventoryMenu;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.BowItem;
+import net.minecraft.item.FishingRodItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.PickaxeItem;
+import net.minecraft.item.PotionItem;
+import net.minecraft.item.ShovelItem;
+import net.minecraft.item.SwordItem;
 
 public class Stealer extends Module implements TickListener, RenderListener {
    private final RandomizedRangeSettings startDelay = new RandomizedRangeSettings(this, "StartDelay", 2.0, 4.0, 0.0, 20.0, 0).withoutNotInARow();
@@ -110,7 +110,7 @@ public class Stealer extends Module implements TickListener, RenderListener {
    private final DoubleSampleWindow clickIntervalWindow;
    private long lastClickNanoTime;
    private boolean wasEmptyLastTick;
-   private List<C_12356698> targetSlots;
+   private List targetSlots;
    private int initialSlotCount;
    private int stolenSlotCount;
    private boolean hadItemsOnOpen;
@@ -180,8 +180,9 @@ public class Stealer extends Module implements TickListener, RenderListener {
       BooleanValue booleanValue6 = intelligent2;
       this.ignoreBadPotions = (BooleanValue)autoClose2.withVisibility(() -> booleanValue6.getValue());
       SettingGroup itemBlackListGroup = new SettingGroup(this, "ItemBlackList");
-      final BooleanValue intelligent4 = this.intelligent;
-      this.itemBlackList = itemBlackListGroup.visibleWhen(() -> intelligent4.getValue());
+      intelligent2 = this.intelligent;
+      BooleanValue booleanValue7 = intelligent2;
+      this.itemBlackList = itemBlackListGroup.visibleWhen(() -> booleanValue7.getValue());
       autoClose2 = new BooleanValue(this, "AutoSort", true);
       this.autoSort = (BooleanValue)autoClose2.withVisibility(() -> this.isAutoSortVisible());
       this.whereToSteal = new StringValue(this, "WhereToSteal", "ChestsOnly", new String[]{"Always", "ChestsOnly", "CustomChest"});
@@ -195,8 +196,9 @@ public class Stealer extends Module implements TickListener, RenderListener {
       autoClose2 = new BooleanValue(this, "Visualize", true);
       this.visualize = (BooleanValue)((BooleanValue)autoClose2.withVisibility(() -> this.isVisualizeVisible())).markVisualOnly();
       autoClose2 = new BooleanValue(this, "StealIndicator", true);
-      final BooleanValue silent2 = this.silent;
-      this.stealIndicator = (BooleanValue)((BooleanValue)autoClose2.withVisibility(() -> silent2.getValue())).markVisualOnly();
+      intelligent2 = this.silent;
+      BooleanValue booleanValue8 = intelligent2;
+      this.stealIndicator = (BooleanValue)((BooleanValue)autoClose2.withVisibility(() -> booleanValue8.getValue())).markVisualOnly();
       this.color2 = (ColorSetting)((ColorSetting)new ColorSetting(this, "Color", Color.WHITE).withVisibility(() -> this.isIndicatorColorVisible()))
          .markVisualOnly();
       autoClose2 = new BooleanValue(this, "BackGround", true);
@@ -216,7 +218,7 @@ public class Stealer extends Module implements TickListener, RenderListener {
          "Items",
          itemBlackList2,
          condition30,
-         obj9 -> !this.isGearItem((C_98888256)obj9) && !(obj9 instanceof C_92086655) && InventoryUtil.isCleanableItem((C_98888256)obj9)
+         obj9 -> !this.isGearItem((Item)obj9) && !(obj9 instanceof PotionItem) && InventoryUtil.isCleanableItem((Item)obj9)
       );
       this.startDelayCounter = new TickCounter();
       this.closeDelayCounter = new TickCounter();
@@ -261,7 +263,7 @@ public class Stealer extends Module implements TickListener, RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.silent.getValue() && this.stealIndicator.getValue() && ContainerUtil.isChestOpen()) {
          String str = "Stealing (" + this.stolenSlotCount + "/" + this.initialSlotCount + ")";
          BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
@@ -271,15 +273,13 @@ public class Stealer extends Module implements TickListener, RenderListener {
    }
 
    private boolean isValidChestOpen() {
-      return ContainerUtil.isChestOpen() && this.shouldStealFromChest((C_80147496)mc.f_70816363)
-         ? ((C_80147496)mc.f_70816363).f_76651046.isReceivedItems()
-         : false;
+      return ContainerUtil.isChestOpen() && this.shouldStealFromChest((ChestScreen)mc.screen) ? ((ChestScreen)mc.screen).menu.isReceivedItems() : false;
    }
 
    @Override
    public void onEarlyTick() {
       if (this.isValidChestOpen()) {
-         C_46053237 inventorySlots = ((C_80147496)mc.f_70816363).f_76651046;
+         InventoryMenu inventorySlots = ((ChestScreen)mc.screen).menu;
          if (!this.chestInitialized) {
             this.refreshTargetSlots(inventorySlots);
             this.initialSlotCount = this.targetSlots.size();
@@ -297,7 +297,7 @@ public class Stealer extends Module implements TickListener, RenderListener {
          }
 
          try {
-            this.processChestSteal((C_80147496)mc.f_70816363);
+            this.processChestSteal((ChestScreen)mc.screen);
          } catch (IOException e) {
             throw new RuntimeException(e);
          }
@@ -317,12 +317,12 @@ public class Stealer extends Module implements TickListener, RenderListener {
             }
 
             if (this.closeDelayCounter.hasReached(this.closeDelay.getLastIntValue())) {
-               mc.f_28396371.m_13107648();
+               mc.player.closeMenu();
                this.closeDelay.nextValue();
                return true;
             }
          } else if (this.chestOpenCounter.hasReached(this.chestOpenTime.getLastIntValue())) {
-            mc.f_28396371.m_13107648();
+            mc.player.closeMenu();
             this.chestOpenTime.nextValue();
             return true;
          }
@@ -333,9 +333,9 @@ public class Stealer extends Module implements TickListener, RenderListener {
       }
    }
 
-   private void processChestSteal(C_80147496 guiChest) throws IOException {
+   private void processChestSteal(ChestScreen guiChest) throws IOException {
       if (this.startDelayCounter.hasReached(this.startDelay.getLastIntValue())) {
-         C_46053237 inventorySlots = guiChest.f_76651046;
+         InventoryMenu inventorySlots = guiChest.menu;
          this.wasEmptyLastTick = !this.hasTargetSlots();
          AtomicBoolean atomicBoolean = new AtomicBoolean(false);
          this.clickedThisTick = false;
@@ -345,11 +345,11 @@ public class Stealer extends Module implements TickListener, RenderListener {
                   return;
                }
 
-               C_12356698 slot = (C_12356698)this.targetSlots.get(0);
+               InventorySlot slot = (InventorySlot)this.targetSlots.get(0);
                Vec2d vec2d = ((AbstractStealerMouseMode)this.mouseMode.getAbstractSubMode()).computeNextCursorPos(inventorySlots, this.targetSlots);
                int n = (int)Math.round(vec2d.x);
                int n2 = (int)Math.round(vec2d.y);
-               boolean isMouseOverSlot = guiChest.m_42710124(slot, n, n2);
+               boolean isMouseOverSlot = guiChest.isMouseOverSlot(slot, n, n2);
                if (isMouseOverSlot) {
                   if (this.stealSlot(inventorySlots, slot, this.targetSlots)) {
                      this.refreshTargetSlots(inventorySlots);
@@ -365,12 +365,12 @@ public class Stealer extends Module implements TickListener, RenderListener {
                      .toSlotList()
                      .stream()
                      .filter(
-                        obj -> guiChest.m_42710124((C_12356698)obj, n, n2)
-                           && ((C_12356698)obj).getDistanceTo(slot) < 25.0
-                           && ((C_12356698)obj).f_00184299 != InventoryUtil.getLastClickedSlot()
+                        obj -> guiChest.isMouseOverSlot((InventorySlot)obj, n, n2)
+                           && ((InventorySlot)obj).getDistanceTo(slot) < 25.0
+                           && ((InventorySlot)obj).index != InventoryUtil.getLastClickedSlot()
                      )
                      .findFirst()
-                     .ifPresent(obj2 -> this.tryMisClickSlot(inventorySlots, atomicBoolean, (C_12356698)obj2));
+                     .ifPresent(obj2 -> this.tryMisClickSlot(inventorySlots, atomicBoolean, (InventorySlot)obj2));
                }
 
                this.wasHoveringTargetSlot = isMouseOverSlot;
@@ -379,19 +379,19 @@ public class Stealer extends Module implements TickListener, RenderListener {
       }
    }
 
-   private boolean stealInstantly(C_46053237 container) {
+   private boolean stealInstantly(InventoryMenu container) {
       if (!this.clickCalculationMode.getSelectedValue().equals("Instant")) {
          return false;
-      } else {
-         this.refreshTargetSlots(container);
-
-         for (C_12356698 slot : this.targetSlots) {
-            this.stealSlot(container, slot, this.targetSlots);
-            this.refreshTargetSlots(container);
-         }
-
-         return true;
       }
+
+      this.refreshTargetSlots(container);
+
+      for (InventorySlot slot : (Iterable<InventorySlot>)(Iterable)this.targetSlots) {
+         this.stealSlot(container, slot, this.targetSlots);
+         this.refreshTargetSlots(container);
+      }
+
+      return true;
    }
 
    private boolean executeClickInstant(List list, Runnable runnable) {
@@ -400,8 +400,7 @@ public class Stealer extends Module implements TickListener, RenderListener {
    }
 
    private boolean executeClickAction(List list, Runnable runnable) {
-      String str = this.clickCalculationMode.getSelectedValue();
-      switch (str) {
+      switch (this.clickCalculationMode.getSelectedValue()) {
          case "Default":
             return this.executeClickDefault(list, runnable);
          case "Instant":
@@ -539,17 +538,17 @@ public class Stealer extends Module implements TickListener, RenderListener {
       return n;
    }
 
-   private double calculateVariance(List<Double> list) {
+   private double calculateVariance(List list) {
       double d = 0.0;
 
-      for (double d2 : list) {
+      for (double d2 : (Iterable<Double>)(Iterable)list) {
          d += d2;
       }
 
       double d3 = d / list.size();
       double d4 = 0.0;
 
-      for (double d5 : list) {
+      for (double d5 : (Iterable<Double>)(Iterable)list) {
          d4 += Math.pow(d5 - d3, 2.0);
       }
 
@@ -572,10 +571,10 @@ public class Stealer extends Module implements TickListener, RenderListener {
          boolean flag = false;
 
          for (int i = 0; i < 2; i++) {
-            C_12356698 slot = (C_12356698)list.get(i);
-            C_12356698 slot2 = (C_12356698)list.get(i + 1);
-            int n = Math.abs(slot.f_95205544 - slot2.f_95205544);
-            int n2 = Math.abs(slot.f_40293340 - slot2.f_40293340);
+            InventorySlot slot = (InventorySlot)list.get(i);
+            InventorySlot slot2 = (InventorySlot)list.get(i + 1);
+            int n = Math.abs(slot.x - slot2.x);
+            int n2 = Math.abs(slot.y - slot2.y);
             if (n != 0 && n2 != 0) {
                return false;
             }
@@ -601,22 +600,22 @@ public class Stealer extends Module implements TickListener, RenderListener {
       }
    }
 
-   private void refreshTargetSlots(C_46053237 container) {
+   private void refreshTargetSlots(InventoryMenu container) {
       this.targetSlots = this.collectOrderedTargetSlots(container);
       this.stolenSlotCount = Math.max(this.initialSlotCount - this.targetSlots.size(), 0);
       this.clickedCurrentSlot = false;
    }
 
-   private boolean stealSlot(C_46053237 container, C_12356698 slot, List list) {
+   private boolean stealSlot(InventoryMenu container, InventorySlot slot, List list) {
       if (this.intelligent.getValue() && this.autoSort.getValue()) {
-         String itemCategoryName = InventoryUtil.getItemCategoryName(slot.m_96527510());
+         String itemCategoryName = InventoryUtil.getItemCategoryName(slot.getItem());
          ArrayList hotbarSlotsForCategory = ClientManagers.moduleManager.invManager.getHotbarSlotsForCategory(itemCategoryName);
-         if (!hotbarSlotsForCategory.isEmpty() && ContainerSlotQuery.of(mc.f_28396371.f_67740326).fromSlot(9).hasAnyEmptySlot()) {
+         if (!hotbarSlotsForCategory.isEmpty() && ContainerSlotQuery.of(mc.player.playerMenu).fromSlot(9).hasAnyEmptySlot()) {
             int n = (Integer)hotbarSlotsForCategory.get(0);
             if (!itemCategoryName.equals("Sword")
                && !itemCategoryName.equals("Bow")
                && !itemCategoryName.equals("Rod")
-               && InventoryUtil.getItemCategoryName(mc.f_28396371.f_67740326.m_89372629(n + 36).m_96527510()).equals(itemCategoryName)) {
+               && InventoryUtil.getItemCategoryName(mc.player.playerMenu.getSlot(n + 36).getItem()).equals(itemCategoryName)) {
                return this.executeClickAction(list, () -> this.clickOverflowSortSlot(container, slot));
             }
 
@@ -628,30 +627,30 @@ public class Stealer extends Module implements TickListener, RenderListener {
       return this.executeClickAction(list, () -> this.clickTargetSlot(container, slot));
    }
 
-   private List collectOrderedTargetSlots(C_46053237 container) {
-      List<Integer> list = this.collectOrderedTargetSlotIndices(container);
+   private List collectOrderedTargetSlots(InventoryMenu container) {
+      List list = this.collectOrderedTargetSlotIndices(container);
       ArrayList list2 = new ArrayList();
 
-      for (Integer num : list) {
-         list2.add(container.m_89372629(num));
+      for (Integer num : (Iterable<Integer>)(Iterable)list) {
+         list2.add(container.getSlot(num));
       }
 
       return list2;
    }
 
-   private List collectOrderedTargetSlotIndices(C_46053237 container) {
+   private List collectOrderedTargetSlotIndices(InventoryMenu container) {
       return InventoryUtil.sortSlotsByMode(
          container, this.collectStealableSlotIndices(container), this.sequence.getSelectedValue(), InventoryUtil.getContainerGuiHeight(container)
       );
    }
 
-   private List collectStealableSlotIndices(C_46053237 container) {
+   private List collectStealableSlotIndices(InventoryMenu container) {
       ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(container);
-      containerSlotQuery = containerSlotQuery.toSlot(container.f_84566804.size() - 36);
-      List<Integer> list = containerSlotQuery.nonEmptyOrNonNull(this.stealZeroStackSizeItems.getValue()).toSlotIndexList();
+      containerSlotQuery = containerSlotQuery.toSlot(container.slots.size() - 36);
+      List list = containerSlotQuery.nonEmptyOrNonNull(this.stealZeroStackSizeItems.getValue()).toSlotIndexList();
       if (this.stealAbilityCheck.getValue()) {
          for (int i = list.size() - 1; i >= 0; i--) {
-            if (!this.canFitInInventory(container.m_89372629((Integer)list.get(i)))) {
+            if (!this.canFitInInventory(container.getSlot((Integer)list.get(i)))) {
                list.remove(i);
             }
          }
@@ -659,50 +658,50 @@ public class Stealer extends Module implements TickListener, RenderListener {
 
       if (!this.intelligent.getValue()) {
          return list;
-      } else {
-         List list2 = this.collectBestArmorStacks(container);
-         ArrayList list3 = new ArrayList();
-         ArrayList list4;
-         if (this.ignoreBadPotions.getValue()) {
-            list4 = InventoryUtil.getGoodPotionSlots(container, 0);
-         } else {
-            list4 = new ArrayList();
-         }
-
-         ArrayList list5 = list4;
-
-         for (int n2 : list) {
-            C_12356698 slot3 = container.m_89372629(n2);
-            C_88708284 stack = slot3.m_96527510();
-            if (this.isBestItemInChest(stack, container, list2)
-               && this.isUpgradeOverInventory(stack, list2)
-               && (!this.items.isItemAllowed(stack.m_23235460()) || list5.contains(slot3.f_00184299))) {
-               list3.add(n2);
-            }
-         }
-
-         return list3;
       }
+
+      List list2 = this.collectBestArmorStacks(container);
+      ArrayList list3 = new ArrayList();
+      ArrayList list4;
+      if (this.ignoreBadPotions.getValue()) {
+         list4 = InventoryUtil.getGoodPotionSlots(container, 0);
+      } else {
+         list4 = new ArrayList();
+      }
+
+      ArrayList list5 = list4;
+
+      for (int n2 : (Iterable<Integer>)(Iterable)list) {
+         InventorySlot slot3 = container.getSlot(n2);
+         ItemStack stack = slot3.getItem();
+         if (this.isBestItemInChest(stack, container, list2)
+            && this.isUpgradeOverInventory(stack, list2)
+            && (!this.items.isItemAllowed(stack.getItem()) || list5.contains(slot3.index))) {
+            list3.add(n2);
+         }
+      }
+
+      return list3;
    }
 
-   private boolean canFitInInventory(C_12356698 slot) {
-      C_88708284 stack = slot.m_96527510();
+   private boolean canFitInInventory(InventorySlot slot) {
+      ItemStack stack = slot.getItem();
 
-      for (C_12356698 slot2 : mc.f_28396371.f_67740326.f_84566804) {
-         if (slot2.f_00184299 >= 9 && !slot2.m_66326040()) {
+      for (InventorySlot slot2 : (Iterable<InventorySlot>)(Iterable)mc.player.playerMenu.slots) {
+         if (slot2.index >= 9 && !slot2.hasItem()) {
             return true;
          }
       }
 
-      return mc.f_28396371.f_67740326.f_84566804.stream().anyMatch(obj -> {
-         C_88708284 stack2 = obj.m_96527510();
-         return obj.f_00184299 >= 9 && stack2 != null && stack2.f_60602012 != stack2.m_02549920() && stack2.m_72175305() ? stack2.m_52048659(stack) : false;
+      return ((java.util.List<InventorySlot>)(java.util.List)mc.player.playerMenu.slots).stream().anyMatch(obj -> {
+         ItemStack stack2 = obj.getItem();
+         return obj.index >= 9 && stack2 != null && stack2.size != stack2.getMaxSize() && stack2.isStackable() ? stack2.matchesItem(stack) : false;
       });
    }
 
-   private List collectBestArmorStacks(C_46053237 container) {
-      List list = ContainerSlotQuery.of(container).filterItem(obj -> obj instanceof C_97645581).toStackList();
-      list.addAll(ContainerSlotQuery.of(mc.f_28396371.f_67740326).filterItem(obj2 -> obj2 instanceof C_97645581).toStackList());
+   private List collectBestArmorStacks(InventoryMenu container) {
+      List list = ContainerSlotQuery.of(container).filterItem(obj -> obj instanceof ArmorItem).toStackList();
+      list.addAll(ContainerSlotQuery.of(mc.player.playerMenu).filterItem(obj2 -> obj2 instanceof ArmorItem).toStackList());
       return InventoryUtil.findBestArmorSetFromList(
          list,
          ClientManagers.moduleManager.invManager.isToggled()
@@ -711,122 +710,117 @@ public class Stealer extends Module implements TickListener, RenderListener {
       );
    }
 
-   public boolean isBestItemInChest(C_88708284 stack, C_46053237 container, List list) {
+   public boolean isBestItemInChest(ItemStack stack, InventoryMenu container, List list) {
       if (!this.isGearItemStack(stack)) {
          return true;
-      } else {
-         for (int i = 0; i < container.f_84566804.size() - 36; i++) {
-            C_88708284 stack2 = container.m_89372629(i).m_96527510();
-            if (stack2 != null) {
-               C_98888256 item = stack.m_23235460();
-               C_98888256 item2 = stack2.m_23235460();
-               if (item instanceof C_64104387 && item2 instanceof C_64104387 && InventoryUtil.getItemScore(stack) < InventoryUtil.getItemScore(stack2)) {
-                  return false;
-               }
+      }
 
-               if (item instanceof C_76154632 && item2 instanceof C_76154632 && InventoryUtil.getItemScore(stack) < InventoryUtil.getItemScore(stack2)) {
-                  return false;
-               }
+      for (int i = 0; i < container.slots.size() - 36; i++) {
+         ItemStack stack2 = container.getSlot(i).getItem();
+         if (stack2 != null) {
+            Item item = stack.getItem();
+            Item item2 = stack2.getItem();
+            if (item instanceof SwordItem && item2 instanceof SwordItem && InventoryUtil.getItemScore(stack) < InventoryUtil.getItemScore(stack2)) {
+               return false;
+            }
 
-               if (item instanceof C_97645581 && item2 instanceof C_97645581 && !list.contains(stack)) {
-                  return false;
-               }
+            if (item instanceof BowItem && item2 instanceof BowItem && InventoryUtil.getItemScore(stack) < InventoryUtil.getItemScore(stack2)) {
+               return false;
+            }
 
-               if (item instanceof C_90405103 && item2 instanceof C_90405103 && InventoryUtil.getItemScore(stack) < InventoryUtil.getItemScore(stack2)) {
-                  return false;
-               }
+            if (item instanceof ArmorItem && item2 instanceof ArmorItem && !list.contains(stack)) {
+               return false;
+            }
 
-               if (item instanceof C_85721786
-                  && item2 instanceof C_85721786
-                  && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
-                  return false;
-               }
+            if (item instanceof FishingRodItem && item2 instanceof FishingRodItem && InventoryUtil.getItemScore(stack) < InventoryUtil.getItemScore(stack2)) {
+               return false;
+            }
 
-               if (item instanceof C_50456764
-                  && item2 instanceof C_50456764
-                  && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
-                  return false;
-               }
+            if (item instanceof AxeItem && item2 instanceof AxeItem && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
+               return false;
+            }
 
-               if (item instanceof C_75759956
-                  && item2 instanceof C_75759956
-                  && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
-                  return false;
-               }
+            if (item instanceof PickaxeItem
+               && item2 instanceof PickaxeItem
+               && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
+               return false;
+            }
+
+            if (item instanceof ShovelItem && item2 instanceof ShovelItem && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)
+               )
+             {
+               return false;
             }
          }
-
-         return true;
       }
+
+      return true;
    }
 
-   public boolean isUpgradeOverInventory(C_88708284 stack, List list) {
+   public boolean isUpgradeOverInventory(ItemStack stack, List list) {
       if (!this.isGearItemStack(stack)) {
          return true;
-      } else {
-         for (int i = 0; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-            C_88708284 stack2 = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-            if (stack2 != null) {
-               C_98888256 item = stack2.m_23235460();
-               C_98888256 item2 = stack.m_23235460();
-               if (item2 instanceof C_64104387 && item instanceof C_64104387 && InventoryUtil.getItemScore(stack) <= InventoryUtil.getItemScore(stack2)) {
-                  return false;
-               }
+      }
 
-               if (item2 instanceof C_76154632 && item instanceof C_76154632 && InventoryUtil.getItemScore(stack) <= InventoryUtil.getItemScore(stack2)) {
-                  return false;
-               }
+      for (int i = 0; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack2 = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack2 != null) {
+            Item item = stack2.getItem();
+            Item item2 = stack.getItem();
+            if (item2 instanceof SwordItem && item instanceof SwordItem && InventoryUtil.getItemScore(stack) <= InventoryUtil.getItemScore(stack2)) {
+               return false;
+            }
 
-               if (item2 instanceof C_97645581
-                  && item instanceof C_97645581
-                  && (
-                     !list.contains(stack)
-                        || ((C_97645581)item2).f_17168120 == ((C_97645581)item).f_17168120
-                           && InventoryUtil.getItemScore(stack2) == InventoryUtil.getItemScore(stack)
-                  )) {
-                  return false;
-               }
+            if (item2 instanceof BowItem && item instanceof BowItem && InventoryUtil.getItemScore(stack) <= InventoryUtil.getItemScore(stack2)) {
+               return false;
+            }
 
-               if (item2 instanceof C_90405103 && item instanceof C_90405103 && InventoryUtil.getItemScore(stack) <= InventoryUtil.getItemScore(stack2)) {
-                  return false;
-               }
+            if (item2 instanceof ArmorItem
+               && item instanceof ArmorItem
+               && (
+                  !list.contains(stack)
+                     || ((ArmorItem)item2).slot == ((ArmorItem)item).slot && InventoryUtil.getItemScore(stack2) == InventoryUtil.getItemScore(stack)
+               )) {
+               return false;
+            }
 
-               if (item2 instanceof C_85721786
-                  && item instanceof C_85721786
-                  && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
-                  return false;
-               }
+            if (item2 instanceof FishingRodItem && item instanceof FishingRodItem && InventoryUtil.getItemScore(stack) <= InventoryUtil.getItemScore(stack2)) {
+               return false;
+            }
 
-               if (item2 instanceof C_50456764
-                  && item instanceof C_50456764
-                  && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
-                  return false;
-               }
+            if (item2 instanceof AxeItem && item instanceof AxeItem && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
+               return false;
+            }
 
-               if (item2 instanceof C_75759956
-                  && item instanceof C_75759956
-                  && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
-                  return false;
-               }
+            if (item2 instanceof PickaxeItem
+               && item instanceof PickaxeItem
+               && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)) {
+               return false;
+            }
+
+            if (item2 instanceof ShovelItem && item instanceof ShovelItem && InventoryUtil.getItemScore(stack, true) < InventoryUtil.getItemScore(stack2, true)
+               )
+             {
+               return false;
             }
          }
-
-         return true;
       }
+
+      return true;
    }
 
-   private boolean isGearItemStack(C_88708284 stack) {
-      return this.isGearItem(stack.m_23235460());
+   private boolean isGearItemStack(ItemStack stack) {
+      return this.isGearItem(stack.getItem());
    }
 
-   private boolean isGearItem(C_98888256 item) {
-      return item instanceof C_64104387
-         || item instanceof C_76154632
-         || item instanceof C_97645581
-         || item instanceof C_85721786
-         || item instanceof C_50456764
-         || item instanceof C_75759956
-         || item instanceof C_90405103;
+   private boolean isGearItem(Item item) {
+      return item instanceof SwordItem
+         || item instanceof BowItem
+         || item instanceof ArmorItem
+         || item instanceof AxeItem
+         || item instanceof PickaxeItem
+         || item instanceof ShovelItem
+         || item instanceof FishingRodItem;
    }
 
    private void toggleLinkedModules(boolean flag) {
@@ -839,7 +833,7 @@ public class Stealer extends Module implements TickListener, RenderListener {
       }
    }
 
-   public boolean shouldStealFromChest(C_80147496 guiChest) {
+   public boolean shouldStealFromChest(ChestScreen guiChest) {
       return ContainerUtil.isValidChest(guiChest, this.whereToSteal.getSelectedValue(), this.ignoreEnderChests.getValue(), this.chestStorage);
    }
 
@@ -856,23 +850,23 @@ public class Stealer extends Module implements TickListener, RenderListener {
       return !this.targetSlots.isEmpty();
    }
 
-   public C_12356698 getNextTargetSlot() {
-      return this.hasTargetSlots() ? (C_12356698)this.targetSlots.get(0) : null;
+   public InventorySlot getNextTargetSlot() {
+      return this.hasTargetSlots() ? (InventorySlot)this.targetSlots.get(0) : null;
    }
 
    private boolean isDefaultClickMode() {
       return this.clickCalculationMode.getSelectedValue().equals("Default");
    }
 
-   private void clickTargetSlot(C_46053237 container, C_12356698 slot) {
+   private void clickTargetSlot(InventoryMenu container, InventorySlot slot) {
       ContainerUtil.shiftClickSlot(container, this.clickMode.getSelectedValue(), slot);
    }
 
-   private void clickOverflowSortSlot(C_46053237 container, C_12356698 slot) {
+   private void clickOverflowSortSlot(InventoryMenu container, InventorySlot slot) {
       ContainerUtil.shiftClickSlot(container, this.clickMode.getSelectedValue(), slot);
    }
 
-   private void tryMisClickSlot(C_46053237 container, AtomicBoolean atomicBoolean, C_12356698 slot) {
+   private void tryMisClickSlot(InventoryMenu container, AtomicBoolean atomicBoolean, InventorySlot slot) {
       if (this.misClickAccumulator.shouldTrigger(this.misClickChance.getLastIntValue())) {
          this.misClickChance.nextValue();
          ContainerUtil.shiftClickSlot(container, this.clickMode.getSelectedValue(), slot);
@@ -880,10 +874,10 @@ public class Stealer extends Module implements TickListener, RenderListener {
       }
    }
 
-   private void renderStealIndicator(String str, C_43718703 sr, ShaderRenderPass shaderRenderPass) {
-      int stringWidth = mc.f_21497584.m_09235706(str);
-      int n = sr.m_39119333() / 2 - stringWidth / 2;
-      int n2 = sr.m_16103615() / 2 - 4;
+   private void renderStealIndicator(String str, Window sr, ShaderRenderPass shaderRenderPass) {
+      int stringWidth = mc.textRenderer.getWidth(str);
+      int n = sr.getWidth() / 2 - stringWidth / 2;
+      int n2 = sr.getHeight() / 2 - 4;
       if (this.backGround.getValue()) {
          int colorInt = this.backgroundColor.getColorInt(0);
          RenderUtil.drawRect(
@@ -896,7 +890,7 @@ public class Stealer extends Module implements TickListener, RenderListener {
       }
 
       if (shaderRenderPass == ShaderRenderPass.NONE || !this.backGround.getValue() && shaderRenderPass == ShaderRenderPass.SHADOW) {
-         mc.f_21497584.m_72964882(str, n, n2, this.color2.getColorInt(0));
+         mc.textRenderer.draw(str, n, n2, this.color2.getColorInt(0));
       }
    }
 

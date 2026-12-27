@@ -9,21 +9,21 @@ import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.utils.player.SilentSlotManager;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.HitResult.Type;
 
 public class AutoWater extends Module implements ClickListener, SilentSlotListener {
    private final BooleanValue autoSlot = (BooleanValue)new BooleanValue(this, "AutoSlot", true).markVisualOnly();
    private final BooleanValue silentSlotSwitching = new BooleanValue(this, "SilentSlotSwitching", true);
    private int bucketHotbarSlot = -1;
    private int ticksSinceLastUse;
-   private C_32594356 lastAimedBlockPos = null;
+   private BlockPos lastAimedBlockPos = null;
 
    public AutoWater() {
       super("AutoWater", "AutomatischesWasser", new Color(66, 135, 245), Categorys.LEGIT);
@@ -47,56 +47,54 @@ public class AutoWater extends Module implements ClickListener, SilentSlotListen
    public void onPostSilentSlot() {
       this.bucketHotbarSlot = -1;
       this.ticksSinceLastUse++;
-      if (mc.f_28396371 != null
+      if (mc.player != null
          && ClientManagers.rotationController.hasNoActiveOwner()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_13890456
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.BLOCK
          && this.lastAimedBlockPos != null
-         && this.lastAimedBlockPos.equalsPos(mc.f_81460813.m_76126067())) {
-         C_32594356 pos = mc.f_81460813.m_76126067().m_39481470(mc.f_81460813.f_72698539);
-         C_82690114 box = new C_82690114(
-            pos.m_32364273(), pos.m_62825721(), pos.m_23514936(), pos.m_32364273() + 1, pos.m_62825721() + 0.9, pos.m_23514936() + 1
-         );
-         if (box.m_39770760(mc.f_28396371.m_41837471().m_76425512(-0.1, 0.0, -0.1)) && mc.f_28396371.m_52552341()) {
+         && this.lastAimedBlockPos.equalsPos(mc.crosshairTarget.getPos())) {
+         BlockPos pos = mc.crosshairTarget.getPos().offset(mc.crosshairTarget.face);
+         Box box = new Box(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 0.9, pos.getZ() + 1);
+         if (box.intersects(mc.player.getShape().grown(-0.1, 0.0, -0.1)) && mc.player.isOnFire()) {
             int n;
             if (this.autoSlot.getValue()) {
                n = this.findBucketHotbarSlot();
             } else {
-               n = this.checkBucketSlot(mc.f_28396371.f_29439708.f_13682807 + 36);
+               n = this.checkBucketSlot(mc.player.inventory.selectedSlot + 36);
             }
 
             this.bucketHotbarSlot = n;
          }
 
          boolean flag = false;
-         C_15815210 blockState = mc.f_26407825.m_77852500(pos);
-         if (blockState.m_41958956() instanceof C_13709197) {
-            flag = (Integer)blockState.m_55588988(C_13709197.f_64120905) == 0;
+         BlockState blockState = mc.world.getBlockState(pos);
+         if (blockState.getBlock() instanceof LiquidBlock) {
+            flag = ((Integer)blockState.get(LiquidBlock.LEVEL)) == 0;
          }
 
          boolean flag2 = false;
-         box = new C_82690114(pos.m_32364273(), pos.m_62825721(), pos.m_23514936(), pos.m_32364273() + 1, pos.m_62825721() + 4.5, pos.m_23514936() + 1);
-         if (box.m_39770760(mc.f_28396371.m_41837471())) {
+         box = new Box(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 4.5, pos.getZ() + 1);
+         if (box.intersects(mc.player.getShape())) {
             flag2 = true;
          }
 
          if ((
-               mc.f_28396371.f_80036488 > 3.0F && mc.f_81460813.f_72698539 == C_28786548.f_59813843 && flag2
-                  || mc.f_28396371.f_80036488 == 0.0F && mc.f_28396371.m_26067036() && flag
+               mc.player.fallDistance > 3.0F && mc.crosshairTarget.face == Direction.UP && flag2
+                  || mc.player.fallDistance == 0.0F && mc.player.isInWater() && flag
             )
-            && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
+            && mc.crosshairTarget.type == Type.BLOCK) {
             int n4;
             if (this.autoSlot.getValue()) {
                n4 = this.findBucketHotbarSlot();
             } else {
-               n4 = this.checkBucketSlot(mc.f_28396371.f_29439708.f_13682807 + 36);
+               n4 = this.checkBucketSlot(mc.player.inventory.selectedSlot + 36);
             }
 
             this.bucketHotbarSlot = n4;
          }
       }
 
-      this.lastAimedBlockPos = mc.f_81460813 == null ? null : mc.f_81460813.m_76126067();
+      this.lastAimedBlockPos = mc.crosshairTarget == null ? null : mc.crosshairTarget.getPos();
       if (this.autoSlot.getValue() && this.bucketHotbarSlot != -1) {
          SilentSlotManager.requestSlot(this, 5, this.bucketHotbarSlot, this.silentSlotSwitching.getValue());
       }
@@ -111,12 +109,12 @@ public class AutoWater extends Module implements ClickListener, SilentSlotListen
    }
 
    private int findBucketHotbarSlot() {
-      for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
+      for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
          if (stack != null
             && (
-               stack.m_23235460() == C_98888256.m_06629599(326) && !mc.f_28396371.m_26067036()
-                  || stack.m_23235460() == C_98888256.m_06629599(325) && mc.f_28396371.f_80036488 < 1.0F && mc.f_28396371.m_26067036()
+               stack.getItem() == Item.byId(326) && !mc.player.isInWater()
+                  || stack.getItem() == Item.byId(325) && mc.player.fallDistance < 1.0F && mc.player.isInWater()
             )) {
             return i - 36;
          }
@@ -126,11 +124,13 @@ public class AutoWater extends Module implements ClickListener, SilentSlotListen
    }
 
    private int checkBucketSlot(int n) {
-      C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(n).m_96527510();
-      return stack == null
-            || (stack.m_23235460() != C_98888256.m_06629599(326) || mc.f_28396371.m_26067036())
-               && (stack.m_23235460() != C_98888256.m_06629599(325) || !(mc.f_28396371.f_80036488 < 1.0F) || !mc.f_28396371.m_26067036())
-         ? -1
-         : n - 36;
+      ItemStack stack = mc.player.playerMenu.getSlot(n).getItem();
+      return stack != null
+            && (
+               stack.getItem() == Item.byId(326) && !mc.player.isInWater()
+                  || stack.getItem() == Item.byId(325) && mc.player.fallDistance < 1.0F && mc.player.isInWater()
+            )
+         ? n - 36
+         : -1;
    }
 }

@@ -5,18 +5,18 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.math.StatisticalSampleBuffer;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_94816707.C_11587539;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action;
 
 public class RiasP103HurtTimeHitCheck extends ModuleMode {
    private boolean attackedThisTick;
    private double violationLevel;
    private final StatisticalSampleBuffer[] hurtTimeBuffers = new StatisticalSampleBuffer[10];
    private final LinkedList recentHurtTimes = new LinkedList();
-   private C_74425583 targetEntity;
+   private LivingEntity targetEntity;
 
    private double computeHurtTimeScore() {
       return 0.0;
@@ -40,13 +40,13 @@ public class RiasP103HurtTimeHitCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_94816707) {
-         C_94816707 packet2 = (C_94816707)packet;
-         if (packet2.m_62746061() == C_11587539.f_13181237) {
-            C_42232651 entityFromWorld = packet2.m_22189017(mc.f_26407825);
-            if (entityFromWorld instanceof C_74425583) {
-               this.targetEntity = (C_74425583)entityFromWorld;
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerInteractEntityC2SPacket) {
+         PlayerInteractEntityC2SPacket packet2 = (PlayerInteractEntityC2SPacket)packet;
+         if (packet2.getAction() == Action.ATTACK) {
+            Entity entityFromWorld = packet2.getInteractTarget(mc.world);
+            if (entityFromWorld instanceof LivingEntity) {
+               this.targetEntity = (LivingEntity)entityFromWorld;
                this.attackedThisTick = true;
             }
          }

@@ -1,16 +1,20 @@
 package fr.augustusfabric.mixin.hook;
 
-import net.minecraft.unmapped.C_40996800;
+import net.minecraft.entity.living.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(C_40996800.class)
+/**
+ * EntityPlayer.updateEntityActionState patché : rotationPitchHead (pitch de la tête que le rendu d'Augustus
+ * utilise) suit le pitch. Sans ça les têtes restaient à l'horizontale en troisième personne.
+ */
+@Mixin(PlayerEntity.class)
 public abstract class PlayerHeadHookMixin {
-   @Inject(method = "m_86516838", at = @At("TAIL"), require = 0)
-   private void augustus$headPitch(CallbackInfo ci) {
-      C_40996800 p = (C_40996800)(Object)this;
-      p.rotationPitchHead = p.f_03549461;
-   }
+	@Inject(method = "serverTickAi", at = @At("TAIL"), require = 0)
+	private void augustus$headPitch(CallbackInfo ci) {
+		PlayerEntity p = (PlayerEntity) (Object) this;
+		p.rotationPitchHead = p.pitch;
+	}
 }

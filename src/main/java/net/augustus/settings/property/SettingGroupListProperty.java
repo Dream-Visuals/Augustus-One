@@ -19,7 +19,7 @@ public class SettingGroupListProperty extends AbstractConfigProperty {
    private void deserializeNestedSettings(
       SettingGroup doubleValue, ConfigSerializerProvider configSerializerProvider, JsonObject json, boolean flag, UnaryFunction unaryFunction
    ) {
-      for (Setting setting : doubleValue.getChildren()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)doubleValue.getChildren()) {
          setting.deserialize(configSerializerProvider, json, flag, unaryFunction);
          if (setting instanceof SettingGroup && json.has(setting.getName())) {
             JsonObject asJsonObject = json.getAsJsonObject(setting.getName());
@@ -37,7 +37,7 @@ public class SettingGroupListProperty extends AbstractConfigProperty {
          if (n != -1 && n < str2.length() - 1) {
             return Integer.parseInt(str2.substring(n + 1));
          }
-      } catch (NumberFormatException e) {
+      } catch (NumberFormatException var4) {
       }
 
       throw new RuntimeException("Invalid settings name. _ is missing: " + str);
@@ -69,11 +69,11 @@ public class SettingGroupListProperty extends AbstractConfigProperty {
    private void serializeNestedSettings(
       SettingGroup doubleValue, ConfigSerializerProvider configSerializerProvider, JsonObject json, UnaryFunction unaryFunction
    ) {
-      for (Setting setting : doubleValue.getChildren()) {
+      for (Setting setting : (Iterable<Setting>)(Iterable)doubleValue.getChildren()) {
          if (setting != null) {
             JsonObject json2 = new JsonObject();
 
-            for (ConfigProperty configProperty : setting.getProperties()) {
+            for (ConfigProperty configProperty : (Iterable<ConfigProperty>)(Iterable)setting.getProperties()) {
                if (unaryFunction == null || (Boolean)unaryFunction.apply(configProperty)) {
                   configProperty.serialize(configSerializerProvider, json2, unaryFunction);
                }
@@ -98,7 +98,7 @@ public class SettingGroupListProperty extends AbstractConfigProperty {
    private void serializeEntry(ConfigSerializerProvider configSerializerProvider, FeatureBase featureBase3, JsonObject json, UnaryFunction unaryFunction) {
       JsonObject json2 = new JsonObject();
 
-      for (ConfigProperty configProperty : featureBase3.getProperties()) {
+      for (ConfigProperty configProperty : (Iterable<ConfigProperty>)(Iterable)featureBase3.getProperties()) {
          if (unaryFunction == null || (Boolean)unaryFunction.apply(configProperty)) {
             configProperty.serialize(configSerializerProvider, json2, unaryFunction);
          }

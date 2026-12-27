@@ -23,20 +23,19 @@ import net.augustus.utils.combat.TargetFilterPresets;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_06682593;
-import net.minecraft.unmapped.C_07878706;
-import net.minecraft.unmapped.C_11961040;
-import net.minecraft.unmapped.C_12448252;
-import net.minecraft.unmapped.C_36076665;
-import net.minecraft.unmapped.C_37649976;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45792724;
-import net.minecraft.unmapped.C_53593123;
-import net.minecraft.unmapped.C_71252617;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_81412501;
-import net.minecraft.unmapped.C_82280655;
+import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.model.entity.EndermanModel;
+import net.minecraft.client.render.model.entity.HumanoidModel;
+import net.minecraft.client.render.model.entity.IronGolemModel;
+import net.minecraft.client.render.model.entity.PlayerModel;
+import net.minecraft.client.render.model.entity.SkeletonModel;
+import net.minecraft.client.render.model.entity.VillagerModel;
+import net.minecraft.client.render.model.entity.ZombieModel;
+import net.minecraft.client.render.model.entity.ZombieVillagerModel;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
 import org.lwjgl.opengl.GL11;
 
 public class SkeletonESP extends Module implements RenderListener {
@@ -62,12 +61,14 @@ public class SkeletonESP extends Module implements RenderListener {
    public SkeletonESP() {
       super("SkeletonESP", "SkelettESP", new Color(235, 183, 52), Categorys.RENDER);
       ColorSetting colorSetting = new ColorSetting(this, "HurtColor", Color.white);
-      final BooleanValue hurtColorBoolean2 = this.hurtColorBoolean;
-      this.hurtColor = (ColorSetting)colorSetting.withVisibility(() -> hurtColorBoolean2.getValue());
+      BooleanValue hurtColorBoolean2 = this.hurtColorBoolean;
+      BooleanValue booleanValue2 = hurtColorBoolean2;
+      this.hurtColor = (ColorSetting)colorSetting.withVisibility(() -> booleanValue2.getValue());
       this.markMurderer = new BooleanValue(this, "MarkMurderer", true);
       BooleanValue booleanValue3 = new BooleanValue(this, "Custom Murderer Alpha", false);
-      final BooleanValue markMurderer2 = this.markMurderer;
-      this.customMurdererAlpha = (BooleanValue)booleanValue3.withVisibility(() -> markMurderer2.getValue());
+      hurtColorBoolean2 = this.markMurderer;
+      BooleanValue booleanValue4 = hurtColorBoolean2;
+      this.customMurdererAlpha = (BooleanValue)booleanValue3.withVisibility(() -> booleanValue4.getValue());
       this.murdererAlpha = new DoubleValue(this, "Murderer Alpha", 65.0, 0.0, 255.0, 0).visibleWhen(() -> this.isMurdererAlphaVisible());
       this.blurShadowSettings = new BlurShadowSettings(this).disableBlurByDefault();
       this.shadowColorBoolean = (BooleanValue)((BooleanValue)new BooleanValue(this, "ShadowColorBoolean", false).withDisplayName("ShadowColor"))
@@ -82,14 +83,14 @@ public class SkeletonESP extends Module implements RenderListener {
       SettingVisibilityCondition condition7 = () -> this.shadowColor.isVisible() && this.hurtShadowColorBoolean.getValue();
       this.hurtShadowColor = (ColorSetting)colorSetting4.withVisibility(condition7);
       this.skeletonRenderers = new HashMap();
-      this.skeletonRenderers.put(C_82280655.class, new BipedSkeletonRenderer());
-      this.skeletonRenderers.put(C_06682593.class, new BipedSkeletonRenderer());
-      this.skeletonRenderers.put(C_07878706.class, new BipedSkeletonRenderer());
-      this.skeletonRenderers.put(C_37649976.class, new BipedSkeletonRenderer());
-      this.skeletonRenderers.put(C_81412501.class, new BipedSkeletonRenderer());
-      this.skeletonRenderers.put(C_12448252.class, new EndermanSkeletonRenderer());
-      this.skeletonRenderers.put(C_11961040.class, new IronGolemSkeletonRenderer());
-      this.skeletonRenderers.put(C_45792724.class, new VillagerSkeletonRenderer());
+      this.skeletonRenderers.put(HumanoidModel.class, new BipedSkeletonRenderer());
+      this.skeletonRenderers.put(PlayerModel.class, new BipedSkeletonRenderer());
+      this.skeletonRenderers.put(SkeletonModel.class, new BipedSkeletonRenderer());
+      this.skeletonRenderers.put(ZombieModel.class, new BipedSkeletonRenderer());
+      this.skeletonRenderers.put(ZombieVillagerModel.class, new BipedSkeletonRenderer());
+      this.skeletonRenderers.put(EndermanModel.class, new EndermanSkeletonRenderer());
+      this.skeletonRenderers.put(IronGolemModel.class, new IronGolemSkeletonRenderer());
+      this.skeletonRenderers.put(VillagerModel.class, new VillagerSkeletonRenderer());
    }
 
    @Override
@@ -113,15 +114,15 @@ public class SkeletonESP extends Module implements RenderListener {
       RenderUtil.end3DRender();
    }
 
-   private int renderEntitySkeleton(C_74425583 entity, C_36076665 modelBase, ShaderRenderPass shaderRenderPass, int n) {
-      if (entity.m_40164672()) {
-         C_37925375.m_36201038(0.0F, 0.2F, 0.0F);
+   private int renderEntitySkeleton(LivingEntity entity, net.minecraft.client.render.model.Model modelBase, ShaderRenderPass shaderRenderPass, int n) {
+      if (entity.isSneaking()) {
+         GlStateManager.translatef(0.0F, 0.2F, 0.0F);
       }
 
       AbstractSkeletonRenderer skeletonRenderer = (AbstractSkeletonRenderer)this.skeletonRenderers.get(modelBase.getClass());
       if (skeletonRenderer != null) {
-         int n2 = entity.f_51635995 != 0 && this.hurtColorBoolean.getValue() ? this.hurtColor.getColorInt(n) : this.color2.getColorInt(n);
-         if (this.markMurderer.getValue() && ClientManagers.moduleManager.murdererFinder.isMurderer(entity.m_98997855())) {
+         int n2 = entity.damagedTimer != 0 && this.hurtColorBoolean.getValue() ? this.hurtColor.getColorInt(n) : this.color2.getColorInt(n);
+         if (this.markMurderer.getValue() && ClientManagers.moduleManager.murdererFinder.isMurderer(entity.getName())) {
             int n3;
             if (this.customMurdererAlpha.getValue()) {
                n3 = (int)this.murdererAlpha.getValue(true);
@@ -137,7 +138,7 @@ public class SkeletonESP extends Module implements RenderListener {
             RenderUtil.setGlColor(ColorUtil.resolvePassColor(shaderRenderPass, n2));
          } else if (this.blurShadowSettings.isShadowActive() && this.shadowColorBoolean.getValue()) {
             RenderUtil.setGlColor(
-               entity.f_51635995 != 0 && this.hurtShadowColorBoolean.getValue() ? this.hurtShadowColor.getColorInt(n) : this.shadowColor.getColorInt(n)
+               entity.damagedTimer != 0 && this.hurtShadowColorBoolean.getValue() ? this.hurtShadowColor.getColorInt(n) : this.shadowColor.getColorInt(n)
             );
          } else {
             RenderUtil.setGlColor(ColorUtil.resolvePassColor(shaderRenderPass, n2));
@@ -153,27 +154,27 @@ public class SkeletonESP extends Module implements RenderListener {
    private void renderAllSkeletons(ShaderRenderPass shaderRenderPass, float f) {
       int n = 0;
 
-      for (C_42232651 entity : mc.f_26407825.f_97717459) {
-         C_53593123 entityRenderObject = mc.m_64046137().m_12262986(entity);
-         if (entityRenderObject instanceof C_71252617 && entity instanceof C_74425583 && this.isValidTargetEntity(entity)) {
-            C_74425583 entity2 = (C_74425583)entity;
-            C_71252617 rendererLivingEntity = (C_71252617)entityRenderObject;
-            C_36076665 mainModel = rendererLivingEntity.m_90068197();
-            double d = entity.f_09368719 + (entity.f_78826675 - entity.f_09368719) * f;
-            double d2 = entity.f_93723721 + (entity.f_31030949 - entity.f_93723721) * f;
-            double d3 = entity.f_84066837 + (entity.f_97691941 - entity.f_84066837) * f;
+      for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+         EntityRenderer entityRenderObject = mc.getEntityRenderDispatcher().getRenderer(entity);
+         if (entityRenderObject instanceof LivingEntityRenderer && entity instanceof LivingEntity && this.isValidTargetEntity(entity)) {
+            LivingEntity entity2 = (LivingEntity)entity;
+            LivingEntityRenderer rendererLivingEntity = (LivingEntityRenderer)entityRenderObject;
+            net.minecraft.client.render.model.Model mainModel = rendererLivingEntity.getModel();
+            double d = entity.prevX + (entity.x - entity.prevX) * f;
+            double d2 = entity.prevY + (entity.y - entity.prevY) * f;
+            double d3 = entity.prevZ + (entity.z - entity.prevZ) * f;
             GL11.glPushMatrix();
             float[] floats = rendererLivingEntity.setupModelPose(mainModel, entity2, f, d, d2, d3);
-            mainModel.m_42818616(floats[0], floats[1], floats[2], floats[3], floats[4], floats[5], entity);
+            mainModel.setupAnimation(floats[0], floats[1], floats[2], floats[3], floats[4], floats[5], entity);
             n = this.renderEntitySkeleton(entity2, mainModel, shaderRenderPass, n);
-            C_37925375.m_73776498();
+            GlStateManager.disableRescaleNormal();
             GL11.glPopMatrix();
          }
       }
    }
 
-   public boolean isValidTargetEntity(C_42232651 entity) {
-      return (entity != mc.f_28396371 || mc.f_58088711.f_33865429 != 0) && this.entities.getTargetFilter().matches(entity);
+   public boolean isValidTargetEntity(Entity entity) {
+      return (entity != mc.player || mc.options.perspective != 0) && this.entities.getTargetFilter().matches(entity);
    }
 
    private void renderSkeletonsPass(float f, ShaderRenderPass shaderRenderPass) {

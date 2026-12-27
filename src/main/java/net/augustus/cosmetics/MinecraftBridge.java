@@ -5,17 +5,17 @@ import net.augustus.cosmetics.model.CosmeticModelLoader;
 import net.augustus.cosmetics.render.AbstractCosmeticRenderer;
 
 public interface MinecraftBridge extends CosmeticTickListener {
-   void bindTexture(int n);
+   void bindTexture(int var1);
 
    String getUsername();
 
-   boolean joinServer(String str);
+   boolean joinServer(String var1);
 
    int getScrollDelta();
 
-   boolean isKeyDown(int n);
+   boolean isKeyDown(int var1);
 
-   UUID getPlayerUuid(boolean flag);
+   UUID getPlayerUuid(boolean var1);
 
    AbstractCosmeticRenderer createCosmeticRenderer();
 

@@ -5,9 +5,9 @@ import net.augustus.ClientManagers;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.math.NumberFormatUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658.C_04602016;
-import net.minecraft.unmapped.C_20099658.C_12465969;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Angles;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
 
 public class AimP2YawCheck extends ModuleMode {
    private final ArrayList yawDiffHistory;
@@ -26,8 +26,8 @@ public class AimP2YawCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_12465969 || packet instanceof C_04602016) {
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PositionAndAngles || packet instanceof Angles) {
          if (NumberFormatUtil.angleDistance(ClientManagers.rotationController.getPreviousRotation().yaw, this.lastYaw) > 0.5
             && this.isMotionAboveThreshold(0.04)
             && this.antiCheatPlayerData.getTargetEntity() != null) {

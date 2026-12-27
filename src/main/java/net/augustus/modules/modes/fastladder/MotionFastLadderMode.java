@@ -35,7 +35,7 @@ public class MotionFastLadderMode extends FastLadderMode implements LadderListen
 
    @Override
    public void onLadder(EventLadder event) {
-      if (((FastLadder)this.parentModule).isOnClimbable() && mc.f_28396371.f_41909716 % (this.motionTickDelay.getValue() + 1.0) == 0.0) {
+      if (((FastLadder)this.parentModule).isOnClimbable() && mc.player.ticks % (this.motionTickDelay.getValue() + 1.0) == 0.0) {
          event.setMotionY(this.motionMotionY.getValue());
       }
    }

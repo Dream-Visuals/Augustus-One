@@ -12,13 +12,13 @@ import net.augustus.settings.SelectableOption;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
 
 public class FastBreakDedicatedItemOption implements SelectableOption {
    private boolean selected;
    private final String name;
    private final Module parentModule;
-   private final HashMap<Object, FastBreakBlockOption> blockOptions;
+   private final HashMap blockOptions;
    private StringValue modeSetting;
    private SettingGroup simpleSettingsGroup;
    private BooleanValue customInAirMultiplierSetting;
@@ -62,7 +62,7 @@ public class FastBreakDedicatedItemOption implements SelectableOption {
          .withDisplayName("Instant");
       HashMap blockOptions2 = this.blockOptions;
       FastBreak.accessPopulateBlockOptions(this.fastBreak, blockOptions2);
-      FastBreakBlockOption[] fastBreakBlockOptions = this.blockOptions.values().toArray(new FastBreakBlockOption[0]);
+      FastBreakBlockOption[] fastBreakBlockOptions = (FastBreakBlockOption[])this.blockOptions.values().toArray(new FastBreakBlockOption[0]);
       Arrays.sort(fastBreakBlockOptions, Comparator.comparing(fastBreakBlockOption -> fastBreakBlockOption.getName()));
       new MultiOptionSetting(this.parentModule, this.name + "BlocksToFastbreak", fastBreakBlockOptions, settingGroup)
          .named("BlocksToFastbreak")
@@ -89,42 +89,42 @@ public class FastBreakDedicatedItemOption implements SelectableOption {
       this.selected = flag;
    }
 
-   public boolean hasCustomInAirMultiplier(C_81592558 block) {
+   public boolean hasCustomInAirMultiplier(Block block) {
       return this.modeSetting.getSelectedValue().equals("Simple")
          ? this.customInAirMultiplierSetting.getValue()
          : FastBreakBlockOption.getCustomInAirMultiplierSetting(this.getBlockOption(block)).getValue();
    }
 
-   public double getInAirMultiplier(C_81592558 block) {
+   public double getInAirMultiplier(Block block) {
       return this.modeSetting.getSelectedValue().equals("Simple")
          ? this.inAirMultiplierSetting.getValue()
          : FastBreakBlockOption.getInAirMultiplierSetting(this.getBlockOption(block)).getValue();
    }
 
-   public double getSpeedMultiplier(C_81592558 block) {
+   public double getSpeedMultiplier(Block block) {
       return this.modeSetting.getSelectedValue().equals("Simple")
          ? this.multiplierSetting.getValue()
          : FastBreakBlockOption.getMultiplierSetting(this.getBlockOption(block)).getValue();
    }
 
-   public double getArtificialHasteEffect(C_81592558 block) {
+   public double getArtificialHasteEffect(Block block) {
       return this.modeSetting.getSelectedValue().equals("Simple")
          ? this.artificialHasteSetting.getValue()
          : FastBreakBlockOption.getArtificialHasteSetting(this.getBlockOption(block)).getValue();
    }
 
-   public boolean isInstantBreak(C_81592558 block) {
+   public boolean isInstantBreak(Block block) {
       return this.modeSetting.getSelectedValue().equals("Simple")
          ? this.instantBreakSetting.getValue()
          : FastBreakBlockOption.getInstantBreakSetting(this.getBlockOption(block)).getValue();
    }
 
-   public boolean isBlockEnabled(C_81592558 block) {
+   public boolean isBlockEnabled(Block block) {
       FastBreakBlockOption blockOption = this.getBlockOption(block);
       return blockOption != null && FastBreakBlockOption.isOptionSelected(blockOption);
    }
 
-   private FastBreakBlockOption getBlockOption(C_81592558 block) {
+   private FastBreakBlockOption getBlockOption(Block block) {
       return (FastBreakBlockOption)this.blockOptions.get(block);
    }
 

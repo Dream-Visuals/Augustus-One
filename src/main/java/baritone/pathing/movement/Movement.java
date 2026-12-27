@@ -17,15 +17,15 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_71700262;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.entity.FallingBlockEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 
 public abstract class Movement implements MovementHelper, IMovement {
-   public static final C_28786548[] HORIZONTALS_BUT_ALSO_DOWN_____SO_EVERY_DIRECTION_EXCEPT_UP = new C_28786548[]{
-      C_28786548.f_85894169, C_28786548.f_69435489, C_28786548.f_13837784, C_28786548.f_22873477, C_28786548.f_49145803
+   public static final Direction[] HORIZONTALS_BUT_ALSO_DOWN_____SO_EVERY_DIRECTION_EXCEPT_UP = new Direction[]{
+      Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN
    };
    public final IBaritone baritone;
    public final IPlayerContext ctx;
@@ -47,7 +47,7 @@ public abstract class Movement implements MovementHelper, IMovement {
 
    public abstract Set calculateValidPositions();
 
-   public C_32594356[] getPositionsToBreak() {
+   public BlockPos[] getPositionsToBreak() {
       return this.positionsToBreak;
    }
 
@@ -61,7 +61,7 @@ public abstract class Movement implements MovementHelper, IMovement {
       return this.dest;
    }
 
-   public Set<C_32594356> getValidPositions() {
+   public Set getValidPositions() {
       if (this.validPositionsCached == null) {
          this.validPositionsCached = this.calculateValidPositions();
          Objects.requireNonNull(this.validPositionsCached);
@@ -70,7 +70,7 @@ public abstract class Movement implements MovementHelper, IMovement {
       return this.validPositionsCached;
    }
 
-   public abstract double calculateCost(CalculationContext calculationContext);
+   public abstract double calculateCost(CalculationContext var1);
 
    @Override
    public boolean calculatedWhileLoaded() {
@@ -111,8 +111,8 @@ public abstract class Movement implements MovementHelper, IMovement {
    }
 
    @Override
-   public C_32594356 getDirection() {
-      return this.getDest().m_28074946(this.getSrc());
+   public BlockPos getDirection() {
+      return this.getDest().subtract(this.getSrc());
    }
 
    public boolean safeToCancel(MovementState movementState) {
@@ -122,100 +122,99 @@ public abstract class Movement implements MovementHelper, IMovement {
    public boolean prepared(MovementState movementState) {
       if (movementState.getStatus() == MovementStatus.WAITING) {
          return true;
-      } else {
-         boolean flag = false;
+      }
 
-         for (BetterBlockPos betterBlockPos : this.positionsToBreak) {
-            if (!this.ctx
-                  .world()
-                  .m_11058721(
-                     C_71700262.class, new C_82690114(0.0, 0.0, 0.0, 1.0, 1.1, 1.0).m_64578311(betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2)
+      boolean flag = false;
+
+      for (BetterBlockPos betterBlockPos : this.positionsToBreak) {
+         if (!this.ctx
+               .world()
+               .getEntitiesOfType(
+                  FallingBlockEntity.class, new Box(0.0, 0.0, 0.0, 1.0, 1.1, 1.0).moved(betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2)
+               )
+               .isEmpty()
+            && (Boolean)Baritone.settings().pauseMiningForFallingBlocks.value) {
+            return false;
+         }
+
+         if (!MovementHelper.canWalkThrough(this.ctx, betterBlockPos) && !(BlockStateInterface.getBlock(this.ctx, betterBlockPos) instanceof LiquidBlock)) {
+            flag = true;
+            MovementHelper.switchToBestToolFor(this.ctx, BlockStateInterface.get(this.ctx, betterBlockPos));
+            Optional optional = RotationUtils.reachable3(this.ctx, betterBlockPos, this.ctx.playerController().getBlockReachDistance());
+            if (!optional.isPresent()) {
+               movementState.setTarget(
+                  new MovementTarget(
+                     RotationUtils.calcRotationFromVec3d(this.ctx.playerHead(), VecUtils.getBlockPosCenter(betterBlockPos), this.ctx.playerRotations()), true
                   )
-                  .isEmpty()
-               && (Boolean)Baritone.settings().pauseMiningForFallingBlocks.value) {
+               );
+               movementState.setInput(Input.CLICK_LEFT, true);
                return false;
             }
 
-            if (!MovementHelper.canWalkThrough(this.ctx, betterBlockPos) && !(BlockStateInterface.getBlock(this.ctx, betterBlockPos) instanceof C_13709197)) {
-               flag = true;
-               MovementHelper.switchToBestToolFor(this.ctx, BlockStateInterface.get(this.ctx, betterBlockPos));
-               Optional optional = RotationUtils.reachable3(this.ctx, betterBlockPos, this.ctx.playerController().getBlockReachDistance());
-               if (!optional.isPresent()) {
-                  movementState.setTarget(
-                     new MovementTarget(
-                        RotationUtils.calcRotationFromVec3d(this.ctx.playerHead(), VecUtils.getBlockPosCenter(betterBlockPos), this.ctx.playerRotations()),
-                        true
-                     )
-                  );
-                  movementState.setInput(Input.CLICK_LEFT, true);
-                  return false;
-               }
-
-               Rotation rotation = (Rotation)optional.get();
-               movementState.setTarget(new MovementTarget(rotation, true));
-               if (this.ctx.isLookingAt(betterBlockPos) || this.ctx.playerRotations().isReallyCloseTo(rotation)) {
-                  movementState.setInput(Input.CLICK_LEFT, true);
-               }
-
-               return false;
+            Rotation rotation = (Rotation)optional.get();
+            movementState.setTarget(new MovementTarget(rotation, true));
+            if (this.ctx.isLookingAt(betterBlockPos) || this.ctx.playerRotations().isReallyCloseTo(rotation)) {
+               movementState.setInput(Input.CLICK_LEFT, true);
             }
-         }
 
-         if (flag) {
-            movementState.setStatus(MovementStatus.UNREACHABLE);
-            return true;
-         } else {
-            return true;
+            return false;
          }
+      }
+
+      if (flag) {
+         movementState.setStatus(MovementStatus.UNREACHABLE);
+         return true;
+      } else {
+         return true;
       }
    }
 
    public List toPlace(BlockStateInterface blockStateInterface) {
       if (this.toPlaceCached != null) {
          return this.toPlaceCached;
-      } else {
-         ArrayList list = new ArrayList();
-         if (this.positionToPlace != null
-            && !MovementHelper.canWalkOn(blockStateInterface, this.positionToPlace.x2, this.positionToPlace.y2, this.positionToPlace.z2)) {
-            list.add(this.positionToPlace);
-         }
-
-         this.toPlaceCached = list;
-         return list;
       }
+
+      ArrayList list = new ArrayList();
+      if (this.positionToPlace != null
+         && !MovementHelper.canWalkOn(blockStateInterface, this.positionToPlace.x2, this.positionToPlace.y2, this.positionToPlace.z2)) {
+         list.add(this.positionToPlace);
+      }
+
+      this.toPlaceCached = list;
+      return list;
    }
 
    public MovementState updateState(MovementState movementState) {
       if (!this.prepared(movementState)) {
          return movementState.setStatus(MovementStatus.PREPPING);
-      } else {
-         if (movementState.getStatus() == MovementStatus.PREPPING) {
-            movementState.setStatus(MovementStatus.WAITING);
-         }
-
-         if (movementState.getStatus() == MovementStatus.WAITING) {
-            movementState.setStatus(MovementStatus.RUNNING);
-         }
-
-         return movementState;
       }
+
+      if (movementState.getStatus() == MovementStatus.PREPPING) {
+         movementState.setStatus(MovementStatus.WAITING);
+      }
+
+      if (movementState.getStatus() == MovementStatus.WAITING) {
+         movementState.setStatus(MovementStatus.RUNNING);
+      }
+
+      return movementState;
    }
 
    public List toBreak(BlockStateInterface blockStateInterface) {
       if (this.toBreakCached != null) {
          return this.toBreakCached;
-      } else {
-         ArrayList list = new ArrayList();
-
-         for (BetterBlockPos betterBlockPos : this.positionsToBreak) {
-            if (!MovementHelper.canWalkThrough2(blockStateInterface, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2)) {
-               list.add(betterBlockPos);
-            }
-         }
-
-         this.toBreakCached = list;
-         return list;
       }
+
+      ArrayList list = new ArrayList();
+
+      for (BetterBlockPos betterBlockPos : this.positionsToBreak) {
+         if (!MovementHelper.canWalkThrough2(blockStateInterface, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2)) {
+            list.add(betterBlockPos);
+         }
+      }
+
+      this.toBreakCached = list;
+      return list;
    }
 
    @Override
@@ -239,14 +238,14 @@ public abstract class Movement implements MovementHelper, IMovement {
 
    @Override
    public MovementStatus update() {
-      this.ctx.player().f_77844715.f_86452611 = false;
+      this.ctx.player().abilities.flying = false;
       this.currentState = this.updateState(this.currentState);
       if (MovementHelper.isLiquid(this.ctx, this.ctx.playerFeet())) {
          this.currentState.setInput(Input.JUMP, true);
       }
 
-      if (this.ctx.player().m_64566061()) {
-         this.ctx.getSelectedBlock().ifPresent(obj -> MovementHelper.switchToBestToolFor(this.ctx, BlockStateInterface.get(this.ctx, (C_32594356)obj)));
+      if (this.ctx.player().isInWall()) {
+         this.ctx.getSelectedBlock().ifPresent(obj -> MovementHelper.switchToBestToolFor(this.ctx, BlockStateInterface.get(this.ctx, (BlockPos)obj)));
          this.currentState.setInput(Input.CLICK_LEFT, true);
       }
 

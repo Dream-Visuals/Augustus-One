@@ -3,7 +3,7 @@ package net.augustus.settings.options;
 import java.util.function.BiPredicate;
 import net.augustus.settings.SelectableOption;
 import net.augustus.utils.target.TargetConditionOperator;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class EntityTargetFilterOption implements SelectableOption {
    private boolean visible = true;
@@ -34,7 +34,7 @@ public class EntityTargetFilterOption implements SelectableOption {
       return this.selected;
    }
 
-   public boolean matches(C_42232651 entity) {
+   public boolean matches(Entity entity) {
       return this.predicate.test(entity, this.selected && this.visible);
    }
 

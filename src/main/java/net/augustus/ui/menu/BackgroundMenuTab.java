@@ -8,19 +8,21 @@ import net.augustus.modules.misc.ClientSettings;
 import net.augustus.render.RenderUtil;
 import net.augustus.ui.widgets.ScrollBar;
 import net.augustus.utils.shader.BackgroundShader;
-import net.minecraft.unmapped.C_49122968;
+import net.minecraft.text.Formatting;
 import org.lwjgl.opengl.GL11;
 
 public class BackgroundMenuTab extends ClientMenuTab {
    private final ScrollBar scrollBar = new ScrollBar(21);
 
-   public void m_29921564() {
-      super.m_29921564();
+   @Override
+   public void handleMouse() throws IOException {
+      super.handleMouse();
       this.scrollBar.handleMouseWheel();
    }
 
-   public void m_52921597(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-      super.m_52921597(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+   @Override
+   public void mouseDragged(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
+      super.mouseDragged(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       double d = mouseY;
       this.scrollBar.handleMouseDrag(d);
    }
@@ -29,10 +31,10 @@ public class BackgroundMenuTab extends ClientMenuTab {
    public void initContent() {
       super.initContent();
       this.scrollBar.setItemCount(this.getBackgroundShaders().size());
-      float f = (this.f_05230747 + 102) / 2.0F;
+      float f = (this.width + 102) / 2.0F;
       int n = (int)(f + 152.0F);
       int n2 = (int)(f + 155.0F);
-      int height2 = this.f_07021018;
+      int height2 = this.height;
       this.scrollBar.setBounds(n, 52, n2, height2);
    }
 
@@ -43,9 +45,9 @@ public class BackgroundMenuTab extends ClientMenuTab {
       GL11.glPushMatrix();
       GL11.glTranslatef(0.0F, 52.0F, 0.0F);
       int n3 = 0;
-      float f2 = (this.f_05230747 + 102) / 2.0F;
+      float f2 = (this.width + 102) / 2.0F;
 
-      for (BackgroundShader backgroundShader : this.getBackgroundShaders()) {
+      for (BackgroundShader backgroundShader : (Iterable<BackgroundShader>)(Iterable)this.getBackgroundShaders()) {
          float f3 = (float)((float)(n3 * this.scrollBar.itemHeight) + this.scrollBar.getClampedScrollOffset());
          double d = this.scrollBar.itemHeight + (n3 * this.scrollBar.itemHeight - 2.0);
          if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
@@ -64,7 +66,7 @@ public class BackgroundMenuTab extends ClientMenuTab {
 
          BackgroundShader currentShader = Augustus.getInstance().getBackgroundShaderManager().getCurrentShader();
          Object name = backgroundShader.getName();
-         String str = (currentShader == backgroundShader ? C_49122968.f_90479454.toString() : C_49122968.f_97748739.toString()) + name;
+         String str = (currentShader == backgroundShader ? Formatting.GREEN.toString() : Formatting.RESET.toString()) + name;
          float f4 = f2 / 1.5F;
          float f5 = f3 / 1.5F + 2.0F;
          float f6 = 1.5F;
@@ -75,18 +77,18 @@ public class BackgroundMenuTab extends ClientMenuTab {
       GL11.glPopMatrix();
    }
 
-   private List<BackgroundShader> getBackgroundShaders() {
+   private List getBackgroundShaders() {
       return Augustus.getInstance().getBackgroundShaderManager().getSortedShaders();
    }
 
    @Override
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
       mouseY -= 52;
       int n = 0;
 
-      for (BackgroundShader backgroundShader : this.getBackgroundShaders()) {
-         float f = (this.f_05230747 + 102) / 2.0F;
+      for (BackgroundShader backgroundShader : (Iterable<BackgroundShader>)(Iterable)this.getBackgroundShaders()) {
+         float f = (this.width + 102) / 2.0F;
          float f2 = (float)((float)(n * this.scrollBar.itemHeight) + this.scrollBar.getClampedScrollOffset());
          if (RenderUtil.isPointInBounds(
             mouseX,

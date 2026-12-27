@@ -19,14 +19,14 @@ import net.augustus.settings.RangeSetting;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_28000924;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_90405103;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.client.gui.screen.game.inventory.CraftingTableScreen;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.FishingRodItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.SwordItem;
 
 public class Crafter extends Module implements TickListener, RenderListener, CraftingInventoryActions {
    public final DoubleValue startDelay = new DoubleValue(this, "StartDelay", 100.0, 0.0, 1000.0, 0);
@@ -48,29 +48,29 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
 
    private List createUpgradeCategories() {
       CraftingUpgradeCategory craftingUpgradeCategory = new CraftingUpgradeCategory(
-         obj -> ((C_88708284)obj).m_23235460() instanceof C_97645581 && ((C_97645581)((C_88708284)obj).m_23235460()).f_17168120 == 0,
-         obj2 -> CraftingItemScorer.scoreArmor((C_88708284)obj2),
-         new C_98888256[]{C_97448347.f_79843933, C_97448347.f_03425956, C_97448347.f_21812242}
+         obj -> ((ItemStack)obj).getItem() instanceof ArmorItem && ((ArmorItem)((ItemStack)obj).getItem()).slot == 0,
+         obj2 -> CraftingItemScorer.scoreArmor((ItemStack)obj2),
+         new Item[]{Items.DIAMOND_HELMET, Items.IRON_HELMET, Items.GOLDEN_HELMET}
       );
       CraftingUpgradeCategory craftingUpgradeCategory2 = new CraftingUpgradeCategory(
-         obj3 -> ((C_88708284)obj3).m_23235460() instanceof C_97645581 && ((C_97645581)((C_88708284)obj3).m_23235460()).f_17168120 == 1,
-         obj4 -> CraftingItemScorer.scoreArmor((C_88708284)obj4),
-         new C_98888256[]{C_97448347.f_28179182, C_97448347.f_58688586, C_97448347.f_94137654}
+         obj3 -> ((ItemStack)obj3).getItem() instanceof ArmorItem && ((ArmorItem)((ItemStack)obj3).getItem()).slot == 1,
+         obj4 -> CraftingItemScorer.scoreArmor((ItemStack)obj4),
+         new Item[]{Items.DIAMOND_CHESTPLATE, Items.IRON_CHESTPLATE, Items.GOLDEN_CHESTPLATE}
       );
       CraftingUpgradeCategory craftingUpgradeCategory3 = new CraftingUpgradeCategory(
-         obj5 -> ((C_88708284)obj5).m_23235460() instanceof C_97645581 && ((C_97645581)((C_88708284)obj5).m_23235460()).f_17168120 == 2,
-         obj6 -> CraftingItemScorer.scoreArmor((C_88708284)obj6),
-         new C_98888256[]{C_97448347.f_96083412, C_97448347.f_38604565, C_97448347.f_03865408}
+         obj5 -> ((ItemStack)obj5).getItem() instanceof ArmorItem && ((ArmorItem)((ItemStack)obj5).getItem()).slot == 2,
+         obj6 -> CraftingItemScorer.scoreArmor((ItemStack)obj6),
+         new Item[]{Items.DIAMOND_LEGGINGS, Items.IRON_LEGGINGS, Items.GOLDEN_LEGGINGS}
       );
       CraftingUpgradeCategory craftingUpgradeCategory4 = new CraftingUpgradeCategory(
-         obj7 -> ((C_88708284)obj7).m_23235460() instanceof C_97645581 && ((C_97645581)((C_88708284)obj7).m_23235460()).f_17168120 == 3,
-         obj8 -> CraftingItemScorer.scoreArmor((C_88708284)obj8),
-         new C_98888256[]{C_97448347.f_26066323, C_97448347.f_01813703, C_97448347.f_66461850}
+         obj7 -> ((ItemStack)obj7).getItem() instanceof ArmorItem && ((ArmorItem)((ItemStack)obj7).getItem()).slot == 3,
+         obj8 -> CraftingItemScorer.scoreArmor((ItemStack)obj8),
+         new Item[]{Items.DIAMOND_BOOTS, Items.IRON_BOOTS, Items.GOLDEN_BOOTS}
       );
       CraftingUpgradeCategory craftingUpgradeCategory5 = new CraftingUpgradeCategory(
-         obj9 -> ((C_88708284)obj9).m_23235460() instanceof C_64104387,
-         obj10 -> CraftingItemScorer.scoreSword((C_88708284)obj10),
-         new C_98888256[]{C_97448347.f_77207181, C_97448347.f_14704983, C_97448347.f_43951133, C_97448347.f_83523079, C_97448347.f_47519497}
+         obj9 -> ((ItemStack)obj9).getItem() instanceof SwordItem,
+         obj10 -> CraftingItemScorer.scoreSword((ItemStack)obj10),
+         new Item[]{Items.DIAMOND_SWORD, Items.IRON_SWORD, Items.GOLDEN_SWORD, Items.STONE_SWORD, Items.WOODEN_SWORD}
       );
       return Arrays.asList(
          craftingUpgradeCategory5,
@@ -78,7 +78,7 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
          craftingUpgradeCategory2,
          craftingUpgradeCategory3,
          craftingUpgradeCategory4,
-         new CraftingUpgradeCategory(obj11 -> ((C_88708284)obj11).m_23235460() instanceof C_90405103, obj12 -> 1.0, new C_98888256[]{C_97448347.f_52156681})
+         new CraftingUpgradeCategory(obj11 -> ((ItemStack)obj11).getItem() instanceof FishingRodItem, obj12 -> 1.0, new Item[]{Items.FISHING_ROD})
       );
    }
 
@@ -111,10 +111,10 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
    }
 
    private void processCrafting() {
-      if (!(mc.f_70816363 instanceof C_28000924)) {
+      if (!(mc.screen instanceof CraftingTableScreen)) {
          this.resetCraftingState();
       } else if (!this.completed) {
-         C_28000924 currentScreen = (C_28000924)mc.f_70816363;
+         CraftingTableScreen currentScreen = (CraftingTableScreen)mc.screen;
          if (this.openTimer.reached(this.startDelay.getValue())) {
             long nextClickDelayMs2 = this.nextClickDelayMs;
             if (this.clickTimer.reached(nextClickDelayMs2)) {
@@ -137,9 +137,9 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
       }
    }
 
-   private void planNextUpgrade(C_28000924 guiCrafting) {
+   private void planNextUpgrade(CraftingTableScreen guiCrafting) {
       if (this.hasHeldCursorStack()) {
-         int n = this.findInventorySlot(guiCrafting, (C_98888256)null, 0);
+         int n = this.findInventorySlot(guiCrafting, (Item)null, 0);
          if (n >= 0) {
             this.performPickupClick(guiCrafting, n);
          }
@@ -153,8 +153,8 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
             double d = -1.0;
             List list = null;
 
-            for (C_98888256 item : craftingUpgradeCategory.getCandidateItems()) {
-               double d2 = craftingUpgradeCategory.score(new C_88708284(item, 1, 0));
+            for (Item item : (Iterable<Item>)(Iterable)craftingUpgradeCategory.getCandidateItems()) {
+               double d2 = craftingUpgradeCategory.score(new ItemStack(item, 1, 0));
                if (!(d2 <= bestCurrentScore) && !(d2 <= d)) {
                   List list2 = CraftingRecipePlanner.planCraftingSteps(item, snapshot);
                   if (list2 != null && !list2.isEmpty()) {
@@ -177,8 +177,8 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
    private double getBestCurrentScore(CraftingUpgradeCategory craftingUpgradeCategory) {
       double d = -1.0;
 
-      for (int i = 0; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
+      for (int i = 0; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
          if (stack != null && craftingUpgradeCategory.matches(stack)) {
             d = Math.max(d, craftingUpgradeCategory.score(stack));
          }
@@ -195,29 +195,29 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
    }
 
    @Override
-   public boolean pickupFromSlot(C_28000924 guiCrafting, int n) {
+   public boolean pickupFromSlot(CraftingTableScreen guiCrafting, int n) {
       return n < 0 ? false : this.performPickupClick(guiCrafting, n);
    }
 
    @Override
-   public boolean placeOneInSlot(C_28000924 guiCrafting, int n) {
+   public boolean placeOneInSlot(CraftingTableScreen guiCrafting, int n) {
       return this.performPlaceClick(guiCrafting, n);
    }
 
    @Override
-   public boolean takeResultSlot(C_28000924 guiCrafting, int n) {
+   public boolean takeResultSlot(CraftingTableScreen guiCrafting, int n) {
       return this.performShiftClick(guiCrafting, n);
    }
 
    @Override
-   public int findInventorySlot(C_28000924 guiCrafting, C_98888256 item, int n) {
-      for (int i = 10; i < guiCrafting.f_76651046.f_84566804.size(); i++) {
-         C_88708284 stack = ((C_12356698)guiCrafting.f_76651046.f_84566804.get(i)).m_96527510();
+   public int findInventorySlot(CraftingTableScreen guiCrafting, Item item, int n) {
+      for (int i = 10; i < guiCrafting.menu.slots.size(); i++) {
+         ItemStack stack = ((net.minecraft.inventory.slot.InventorySlot)guiCrafting.menu.slots.get(i)).getItem();
          if (item == null) {
             if (stack == null) {
                return i;
             }
-         } else if (stack != null && stack.m_23235460().equals(item) && stack.f_60602012 >= n) {
+         } else if (stack != null && stack.getItem().equals(item) && stack.size >= n) {
             return i;
          }
       }
@@ -227,77 +227,74 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
 
    @Override
    public boolean hasHeldCursorStack() {
-      return mc.f_28396371.f_29439708.m_54140007() != null;
+      return mc.player.inventory.getCursorItem() != null;
    }
 
-   private boolean performPickupClick(C_28000924 guiCrafting, int n) {
-      C_12356698 slot = (C_12356698)guiCrafting.f_76651046.f_84566804.get(n);
+   private boolean performPickupClick(CraftingTableScreen guiCrafting, int n) {
+      InventorySlot slot = (InventorySlot)guiCrafting.menu.slots.get(n);
       if (!this.isSmartDelayElapsed(guiCrafting, slot)) {
          return false;
-      } else {
-         guiCrafting.centerPos = this.getSlotCenterPosition(guiCrafting, slot);
-         String str = this.clickMode.getSelectedValue();
-         switch (str) {
-            case "Basic":
-               mc.f_17639899.m_01117962(guiCrafting.f_76651046.f_66294390, n, 0, 0, mc.f_28396371);
-            case "Other":
-            case "Exploit":
-            default:
-               this.scheduleNextClickDelay();
-               return true;
-         }
+      }
+
+      guiCrafting.centerPos = this.getSlotCenterPosition(guiCrafting, slot);
+      switch (this.clickMode.getSelectedValue()) {
+         case "Basic":
+            mc.interactionManager.clickSlot(guiCrafting.menu.networkId, n, 0, 0, mc.player);
+         case "Other":
+         case "Exploit":
+         default:
+            this.scheduleNextClickDelay();
+            return true;
       }
    }
 
-   private boolean performPlaceClick(C_28000924 guiCrafting, int n) {
+   private boolean performPlaceClick(CraftingTableScreen guiCrafting, int n) {
       if (!this.hasHeldCursorStack()) {
          return false;
-      } else {
-         int stackSize = mc.f_28396371.f_29439708.m_54140007().f_60602012;
-         C_12356698 slot = (C_12356698)guiCrafting.f_76651046.f_84566804.get(n);
-         if (!this.isSmartDelayElapsed(guiCrafting, slot)) {
-            return false;
-         } else {
-            guiCrafting.centerPos = this.getSlotCenterPosition(guiCrafting, slot);
-            String str = this.clickMode.getSelectedValue();
-            switch (str) {
-               case "Basic":
-                  mc.f_17639899.m_01117962(guiCrafting.f_76651046.f_66294390, n, stackSize == 1 ? 0 : 1, 0, mc.f_28396371);
-               case "Other":
-               case "Exploit":
-               default:
-                  this.scheduleNextClickDelay();
-                  return true;
-            }
-         }
       }
-   }
 
-   private boolean performShiftClick(C_28000924 guiCrafting, int n) {
-      C_12356698 slot = guiCrafting.f_76651046.m_89372629(n);
+      int stackSize = mc.player.inventory.getCursorItem().size;
+      InventorySlot slot = (InventorySlot)guiCrafting.menu.slots.get(n);
       if (!this.isSmartDelayElapsed(guiCrafting, slot)) {
          return false;
-      } else {
-         guiCrafting.centerPos = this.getSlotCenterPosition(guiCrafting, slot);
-         String str = this.clickMode.getSelectedValue();
-         switch (str) {
-            case "Basic":
-            case "Other":
-               mc.f_17639899.m_01117962(guiCrafting.f_76651046.f_66294390, n, 0, 1, mc.f_28396371);
-            case "Exploit":
-            default:
-               this.scheduleNextClickDelay();
-               return true;
-         }
+      }
+
+      guiCrafting.centerPos = this.getSlotCenterPosition(guiCrafting, slot);
+      switch (this.clickMode.getSelectedValue()) {
+         case "Basic":
+            mc.interactionManager.clickSlot(guiCrafting.menu.networkId, n, stackSize == 1 ? 0 : 1, 0, mc.player);
+         case "Other":
+         case "Exploit":
+         default:
+            this.scheduleNextClickDelay();
+            return true;
       }
    }
 
-   private boolean isSmartDelayElapsed(C_28000924 guiCrafting, C_12356698 slot) {
+   private boolean performShiftClick(CraftingTableScreen guiCrafting, int n) {
+      InventorySlot slot = guiCrafting.menu.getSlot(n);
+      if (!this.isSmartDelayElapsed(guiCrafting, slot)) {
+         return false;
+      }
+
+      guiCrafting.centerPos = this.getSlotCenterPosition(guiCrafting, slot);
+      switch (this.clickMode.getSelectedValue()) {
+         case "Basic":
+         case "Other":
+            mc.interactionManager.clickSlot(guiCrafting.menu.networkId, n, 0, 1, mc.player);
+         case "Exploit":
+         default:
+            this.scheduleNextClickDelay();
+            return true;
+      }
+   }
+
+   private boolean isSmartDelayElapsed(CraftingTableScreen guiCrafting, InventorySlot slot) {
       if (!this.smartDelay.getValue()) {
          return true;
       } else {
-         double d = Math.abs(slot.f_95205544 + 2 + guiCrafting.f_86721753 - guiCrafting.centerPos[0]);
-         double d2 = Math.abs(slot.f_40293340 + 2 + guiCrafting.f_86953664 - guiCrafting.centerPos[1]);
+         double d = Math.abs(slot.x + 2 + guiCrafting.x - guiCrafting.centerPos[0]);
+         double d2 = Math.abs(slot.y + 2 + guiCrafting.y - guiCrafting.centerPos[1]);
          double d3 = Math.sqrt(d * d + d2 * d2);
          if (d3 > 36.0) {
             long l = (long)((this.delay.getMinValue() + this.delay.getMaxValue()) / 2.0 * (d3 / 30.0));
@@ -308,8 +305,8 @@ public class Crafter extends Module implements TickListener, RenderListener, Cra
       }
    }
 
-   private double[] getSlotCenterPosition(C_28000924 guiCrafting, C_12356698 slot) {
-      return new double[]{slot.f_95205544 + 2 + guiCrafting.f_86721753, slot.f_40293340 + 2 + guiCrafting.f_86953664};
+   private double[] getSlotCenterPosition(CraftingTableScreen guiCrafting, InventorySlot slot) {
+      return new double[]{slot.x + 2 + guiCrafting.x, slot.y + 2 + guiCrafting.y};
    }
 
    private void scheduleNextClickDelay() {

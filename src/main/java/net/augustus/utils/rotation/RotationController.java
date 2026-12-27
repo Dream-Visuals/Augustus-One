@@ -8,7 +8,7 @@ import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.SimplexNoise;
 import net.augustus.utils.math.Vec2d;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class RotationController implements MC {
    private final BoundedHistoryList rotationHistory = new BoundedHistoryList(10);
@@ -23,6 +23,8 @@ public class RotationController implements MC {
    private boolean holdingRotation;
    private Class activeOwnerClass;
    private boolean cameraSyncPending;
+   /** Port (diagnostic) : dernier recalage de la caméra interne sur la rotation réelle. */
+   private String diagSnap = "-";
    private Rotation previousRotation;
    private Rotation currentRotation = new Rotation();
    private final RotationUtil rotationUtil;
@@ -54,12 +56,12 @@ public class RotationController implements MC {
 
       float f = (float)ClientManagers.moduleManager.rotationHandler.yawSpeed.nextValue();
       float f2 = (float)ClientManagers.moduleManager.rotationHandler.pitchSpeed.nextValue();
-      mc.f_28396371.f_80130373 = this.currentRotation.yaw;
-      mc.f_28396371.f_03549461 = this.currentRotation.pitch;
+      mc.player.yaw = this.currentRotation.yaw;
+      mc.player.pitch = this.currentRotation.pitch;
       if (!ClientManagers.moduleManager.rotationHandler.smoothBackRotate.getSelectedValue().equals("None") && this.hasNoActiveOwner()) {
          float realYaw = Augustus.getInstance().getYawPitchHelper().realYaw;
          float realPitch = Augustus.getInstance().getYawPitchHelper().realPitch;
-         if (mc.f_70816363 != null && mc.previousScreen == null) {
+         if (mc.screen != null && mc.previousScreen == null) {
             ClientManagers.moduleManager.rotationHandler.smoothBackRotateTickDelayAfterClosingInventory.nextValue();
          }
 
@@ -70,12 +72,10 @@ public class RotationController implements MC {
                      if (Math.abs(realYaw - this.previousRotation.yaw) > f || Math.abs(realPitch - this.previousRotation.pitch) > f2) {
                         double d = 1.4999;
                         double d2 = -1.4999;
-                        mc.f_28396371.f_80130373 = RotationUtil.updateYawWithGcd(
-                           this.previousRotation.yaw, realYaw + DefaultRandomGenerator.instance.nextFloat(d2, d), f
-                        );
+                        mc.player.yaw = RotationUtil.updateYawWithGcd(this.previousRotation.yaw, realYaw + DefaultRandomGenerator.instance.nextFloat(d2, d), f);
                         double d3 = 1.4999;
                         double d4 = -1.4999;
-                        mc.f_28396371.f_03549461 = RotationUtil.updatePitchWithGcd(
+                        mc.player.pitch = RotationUtil.updatePitchWithGcd(
                            this.previousRotation.pitch, realPitch + DefaultRandomGenerator.instance.nextFloat(d4, d3), f2
                         );
                      }
@@ -83,10 +83,10 @@ public class RotationController implements MC {
                      f = 5.0F;
                      f2 = 5.0F;
                      RotationUtil rotationUtil2 = this.rotationUtil;
-                     double d5 = C_45510667.m_83449261(this.previousRotation.yaw);
+                     double d5 = MathHelper.wrapDegrees(this.previousRotation.yaw);
                      double pitch = this.previousRotation.pitch;
-                     double d6 = C_45510667.m_83449261(realYaw + SimplexNoise.noise(mc.f_28396371.f_41909716 / 20.0F, -1.0F) * 2.0F);
-                     double d7 = realPitch + SimplexNoise.noise(mc.f_28396371.f_41909716 / 20.0F, -1.0F) * 2.0F;
+                     double d6 = MathHelper.wrapDegrees(realYaw + SimplexNoise.noise(mc.player.ticks / 20.0F, -1.0F) * 2.0F);
+                     double d7 = realPitch + SimplexNoise.noise(mc.player.ticks / 20.0F, -1.0F) * 2.0F;
                      double d8 = ClientManagers.moduleManager.rotationHandler.rotationSpeed.getValue(true) / 100.0 * 8.0 + 2.0;
                      double d9 = 0.0;
                      double d10 = 1.0;
@@ -94,41 +94,43 @@ public class RotationController implements MC {
                      rotation.yaw = RotationUtil.updateAngle(this.previousRotation.yaw, rotation.yaw, 180.0F);
                      rotation.pitch = RotationUtil.updateAngle(this.previousRotation.pitch, rotation.pitch, 180.0F);
                      rotation = RotationUtil.applyGcdFix(rotation.yaw, rotation.pitch, this.previousRotation.yaw, this.previousRotation.pitch);
-                     mc.f_28396371.f_80130373 = rotation.yaw;
-                     mc.f_28396371.f_03549461 = rotation.pitch;
+                     mc.player.yaw = rotation.yaw;
+                     mc.player.pitch = rotation.pitch;
                   }
                } else {
-                  mc.f_28396371.f_80130373 = this.previousRotation.yaw;
-                  mc.f_28396371.f_03549461 = this.previousRotation.pitch;
+                  mc.player.yaw = this.previousRotation.yaw;
+                  mc.player.pitch = this.previousRotation.pitch;
                }
             } else {
-               mc.f_28396371.f_80130373 = this.previousRotation.yaw;
-               mc.f_28396371.f_03549461 = this.previousRotation.pitch;
+               mc.player.yaw = this.previousRotation.yaw;
+               mc.player.pitch = this.previousRotation.pitch;
             }
          }
 
-         if (Math.abs(EntityBoundsUtil.getShortestSignedAngleDelta(C_45510667.m_83449261(realYaw), C_45510667.m_83449261(mc.f_28396371.f_80130373)))
+         if (Math.abs(EntityBoundsUtil.getShortestSignedAngleDelta(MathHelper.wrapDegrees(realYaw), MathHelper.wrapDegrees(mc.player.yaw)))
             < Math.max(f / 2.0F, 5.0F)) {
             this.returningYaw = false;
          }
 
-         if (Math.abs(realPitch - mc.f_28396371.f_03549461) < Math.max(f2 / 2.0F, 5.0F)) {
+         if (Math.abs(realPitch - mc.player.pitch) < Math.max(f2 / 2.0F, 5.0F)) {
             this.returningPitch = false;
          }
       } else {
          RotationUtil rotationUtil3 = this.rotationUtil;
          Vec2d vec2d = new Vec2d(
-            HitboxAngleUtil.getShortestAngularDistance(C_45510667.m_83449261(this.previousRotation.yaw), C_45510667.m_83449261(this.currentRotation.yaw)) / 3.0,
+            HitboxAngleUtil.getShortestAngularDistance(MathHelper.wrapDegrees(this.previousRotation.yaw), MathHelper.wrapDegrees(this.currentRotation.yaw))
+               / 3.0,
             (this.previousRotation.pitch - this.currentRotation.pitch) / 3.0F
          );
          rotationUtil3.setMouseVelocity(vec2d);
       }
 
-      this.currentRotation.yaw = mc.f_28396371.f_80130373;
-      this.currentRotation.pitch = mc.f_28396371.f_03549461;
-      float rotationPitch = mc.f_28396371.f_03549461;
-      this.syncCameraAngles(mc.f_28396371.f_80130373, rotationPitch);
+      this.currentRotation.yaw = mc.player.yaw;
+      this.currentRotation.pitch = mc.player.pitch;
+      float rotationPitch = mc.player.pitch;
+      this.syncCameraAngles(mc.player.yaw, rotationPitch);
       this.rotationHistory.add(new Rotation(this.currentRotation));
+      fr.augustusfabric.diag.DiagRot.rotationTick(this.previousOwnerClass, this.activeOwnerClass, this.returningYaw, this.returningPitch, this.wasReturningYaw, this.holdTicks, this.diagSnap);
    }
 
    public BoundedHistoryList getRotationHistory() {
@@ -233,6 +235,7 @@ public class RotationController implements MC {
          );
          float cameraPitch3 = this.cameraPitch;
          Rotation rotation = RotationUtil.applyMouseDeltas(ints, this.cameraYaw, cameraPitch3);
+         this.diagSnap = String.format("recalage cam %.1f->%.1f (réelle %.1f)", cameraYaw3, rotation.yaw, yawPitchHelper.realYaw);
          this.cameraYaw = rotation.yaw;
          this.cameraPitch = rotation.pitch;
          this.cameraSyncPending = false;
@@ -242,7 +245,7 @@ public class RotationController implements MC {
       float cameraYaw5 = this.cameraYaw;
       this.cameraYaw = (float)(this.cameraYaw + f * 0.15);
       this.cameraPitch = (float)(this.cameraPitch - f2 * 0.15);
-      this.cameraPitch = C_45510667.m_08389758(this.cameraPitch, -90.0F, 90.0F);
+      this.cameraPitch = MathHelper.clamp(this.cameraPitch, -90.0F, 90.0F);
       return new Rotation(this.cameraYaw, this.cameraPitch);
    }
 
@@ -288,6 +291,7 @@ public class RotationController implements MC {
          && this.hasNoActiveOwner();
    }
 
+   /** Port : nom du module qui tient la rotation ce tick (diagnostic). */
    public String getOwnerName() {
       return this.activeOwnerClass == null ? "aucun" : this.activeOwnerClass.getSimpleName();
    }

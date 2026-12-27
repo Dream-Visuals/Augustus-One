@@ -12,7 +12,7 @@ public enum NoScreenClosingScreenOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private NoScreenClosingScreenOption(String str, boolean flag) {
+   NoScreenClosingScreenOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

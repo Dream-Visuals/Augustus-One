@@ -16,10 +16,9 @@ public class DiscordRpcCallbackThread extends Thread {
    @Override
    public void finalize() {
       DiscordRpcManager.setConnected(this.discordRpcManager, false);
-
       try {
          DiscordRPC.discordShutdown();
-      } catch (Throwable e) {
+      } catch (Throwable ignored) {
       }
    }
 
@@ -29,14 +28,15 @@ public class DiscordRpcCallbackThread extends Thread {
          try {
             DiscordRPC.discordRunCallbacks();
             DiscordRPC.discordUpdateEventHandlers(this.handlers);
-         } catch (Throwable e) {
+         } catch (Throwable t) {
+            // Port Fabric : bibliothèque native indisponible, on arrête le fil.
             DiscordRpcManager.setConnected(this.discordRpcManager, false);
             return;
          }
 
          try {
             Thread.sleep(10L);
-         } catch (InterruptedException e) {
+         } catch (InterruptedException var2) {
          }
       }
    }

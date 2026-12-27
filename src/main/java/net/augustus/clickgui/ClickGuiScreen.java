@@ -1,6 +1,5 @@
 package net.augustus.clickgui;
 
-import fr.augustusfabric.added.ScreenStatics;
 import java.awt.Color;
 import java.io.IOException;
 import net.augustus.ClientManagers;
@@ -15,13 +14,13 @@ import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.GlStateSaver;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.util.math.MathHelper;
 
-public class ClickGuiScreen extends C_85740840 {
+public class ClickGuiScreen extends Screen {
    private int centerX;
    private final GlStateSaver glStateSaver;
    private final MainClickGuiWindow mainWindow = new MainClickGuiWindow("ClickGui", -1, -1, 1154, 680);
@@ -37,28 +36,22 @@ public class ClickGuiScreen extends C_85740840 {
       return n5 >= n && n6 >= n2 && n5 < n + n3 && n6 < n2 + n4;
    }
 
-   public void m_81260096() {
-      try {
-         this.mainWindow.handleKeyboardInput();
-         this.configPanel.handleKeyboardInput();
-         super.m_81260096();
-      } catch (IOException exception) {
-         throw new RuntimeException(exception);
-      }
+   @Override
+   public void handleKeyboard() throws IOException {
+      this.mainWindow.handleKeyboardInput();
+      this.configPanel.handleKeyboardInput();
+      super.handleKeyboard();
    }
 
-   public void m_29116903(char typedChar, int keyCode) {
+   @Override
+   public void keyPressed(char typedChar, int keyCode) throws IOException {
       if ((!this.mainWindow.selectedModule.isBindingKey() || keyCode != 1)
          && (keyCode != 28 && keyCode != 156 && keyCode != 1 || !this.mainWindow.getSettingsPanel().isAnySettingFocused())) {
-         super.m_29116903(typedChar, keyCode);
+         super.keyPressed(typedChar, keyCode);
       }
 
-      try {
-         this.mainWindow.keyTyped(typedChar, keyCode);
-         this.configPanel.keyTyped(typedChar, keyCode);
-      } catch (IOException exception) {
-         throw new RuntimeException(exception);
-      }
+      this.mainWindow.keyTyped(typedChar, keyCode);
+      this.configPanel.keyTyped(typedChar, keyCode);
    }
 
    public ConfigSystemPanel getConfigPanel() {
@@ -69,9 +62,10 @@ public class ClickGuiScreen extends C_85740840 {
       return this.mainWindow;
    }
 
-   public void m_41805697() {
-      super.m_41805697();
-      this.f_51596313 = true;
+   @Override
+   public void init() {
+      super.init();
+      this.passEvents = true;
       if (this.mainWindow.getX() < 0 || this.mainWindow.getY() < 0 || this.configPanel.getX() < 0 || this.configPanel.getY() < 0) {
          this.mainWindow.resetWindow(this.mainWindow.getName());
          this.configPanel.resetWindow(this.configPanel.getName());
@@ -80,24 +74,27 @@ public class ClickGuiScreen extends C_85740840 {
 
       this.configPanel.onPanelOpened();
       this.activeWindow = null;
-      ScreenStatics.NO_TOGGLE_SCREENS.add(Minecraft.m_20213497().f_70816363);
+      Screen.NO_TOGGLE_SCREENS.add(Minecraft.getInstance().screen);
    }
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
       this.glStateSaver.setAlpha(false);
       TextFieldComponent.anyFieldFocused = false;
       BlurShadowManager.disableGuiLayer();
-      C_43718703 sr = new C_43718703(this.f_78495264);
+      Window sr = new Window(this.minecraft);
       if (this.mainWindow.isVisible() || this.configPanel.isVisible()) {
          RenderGuiBackgroundListener.postRenderGuiBackground(this);
       }
 
-      C_37925375.m_55305366();
-      C_37925375.m_55521633(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-      mouseX *= sr.m_51467571();
-      mouseY *= sr.m_51467571();
-      this.framebufferWidth = this.f_78495264.m_17688331().f_18064323;
-      this.framebufferHeight = this.f_78495264.m_17688331().f_76989541;
+      GlStateManager.pushMatrix();
+      GlStateManager.scaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+      int n = mouseX;
+      int n2 = mouseY;
+      mouseX *= sr.getScale();
+      mouseY *= sr.getScale();
+      this.framebufferWidth = this.minecraft.getRenderTarget().viewWidth;
+      this.framebufferHeight = this.minecraft.getRenderTarget().viewHeight;
       this.centerX = (int)(this.framebufferWidth / 2.0F);
       this.centerY = (int)(this.framebufferHeight / 2.0F);
       byte b = 6;
@@ -105,7 +102,7 @@ public class ClickGuiScreen extends C_85740840 {
          BlurShadowManager.enableOneShotPass(
             ClientManagers.moduleManager.clickGui.clickGui.isBlurActive(), ClientManagers.moduleManager.clickGui.clickGui.isShadowActive()
          );
-         Color color = new Color(40, 39, 39, C_45510667.m_42950628((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255));
+         Color color = new Color(40, 39, 39, MathHelper.clamp((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255));
          BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderDockBackgroundPass(b, shaderRenderPass));
          if (this.isMouseOver(this.centerX - 43 - b, 0, 42, 37 + b, mouseX, mouseY)) {
             int x = this.configPanel.getX();
@@ -127,7 +124,7 @@ public class ClickGuiScreen extends C_85740840 {
                      false,
                      true,
                      false,
-                     new Color(237, 66, 69, C_45510667.m_42950628((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255))
+                     new Color(237, 66, 69, MathHelper.clamp((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255))
                   );
                }
             }
@@ -153,7 +150,7 @@ public class ClickGuiScreen extends C_85740840 {
                      false,
                      false,
                      true,
-                     new Color(237, 66, 69, C_45510667.m_42950628((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255))
+                     new Color(237, 66, 69, MathHelper.clamp((int)ClientManagers.moduleManager.clickGui.alpha.getValue(), 0, 255))
                   );
                }
             }
@@ -171,35 +168,36 @@ public class ClickGuiScreen extends C_85740840 {
          UiIconResources.drawIcon(UiIconResources.AUGUSTUS_TEXTURE4, n23, 2, 36, 36, d2);
       }
 
-      C_37925375.m_23590488();
+      GlStateManager.popMatrix();
       if (this.activeWindow != null) {
          if (this.activeWindow.equals(this.mainWindow)) {
             if (!this.mainWindow.isFullScreen()) {
-               this.configPanel.drawWindow(mouseX, mouseY, partialTicks);
+               this.configPanel.drawWindow(n, n2, partialTicks);
             }
 
-            this.mainWindow.drawWindow(mouseX, mouseY, partialTicks);
+            this.mainWindow.drawWindow(n, n2, partialTicks);
          } else {
             if (!this.configPanel.isFullScreen()) {
-               this.mainWindow.drawWindow(mouseX, mouseY, partialTicks);
+               this.mainWindow.drawWindow(n, n2, partialTicks);
             }
 
-            this.configPanel.drawWindow(mouseX, mouseY, partialTicks);
+            this.configPanel.drawWindow(n, n2, partialTicks);
          }
       } else {
-         this.configPanel.drawWindow(mouseX, mouseY, partialTicks);
-         this.mainWindow.drawWindow(mouseX, mouseY, partialTicks);
+         this.configPanel.drawWindow(n, n2, partialTicks);
+         this.mainWindow.drawWindow(n, n2, partialTicks);
       }
 
       BlurShadowManager.enableGuiLayer();
       this.glStateSaver.restoreAlpha();
-      super.m_93956703(mouseX, mouseY, partialTicks);
+      super.render(n, n2, partialTicks);
    }
 
-   public void m_52921597(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
+   @Override
+   public void mouseDragged(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
       this.mainWindow.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       this.configPanel.mouseClickMove(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
-      super.m_52921597(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+      super.mouseDragged(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
    }
 
    private void renderDockBackgroundPass(int n, ShaderRenderPass shaderRenderPass) {
@@ -218,18 +216,22 @@ public class ClickGuiScreen extends C_85740840 {
       }
    }
 
-   public void m_30778170(C_85125467 button) {
-      super.m_30778170(button);
-      if (button.f_92999450 == 1) {
+   @Override
+   public void buttonClicked(ButtonWidget button) throws IOException {
+      super.buttonClicked(button);
+      if (button.id == 1) {
          GuiScaleListener.postGuiScale();
       }
    }
 
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
-      C_43718703 sr = new C_43718703(this.f_78495264);
-      mouseX *= sr.m_51467571();
-      mouseY *= sr.m_51467571();
+   @Override
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
+      int n = mouseX;
+      int n2 = mouseY;
+      Window sr = new Window(this.minecraft);
+      mouseX *= sr.getScale();
+      mouseY *= sr.getScale();
       if (this.activeWindow == null) {
          if (RenderUtil.isHovered(this.mainWindow.getX(), this.mainWindow.getY(), this.mainWindow.getWidth(), this.mainWindow.getHeight(), mouseX, mouseY)) {
             this.activeWindow = this.mainWindow;
@@ -261,17 +263,9 @@ public class ClickGuiScreen extends C_85740840 {
 
       if (this.activeWindow != null) {
          if (this.activeWindow.equals(this.mainWindow)) {
-            try {
-               this.mainWindow.mouseClicked(mouseX, mouseY, mouseButton);
-            } catch (IOException exception) {
-               throw new RuntimeException(exception);
-            }
+            this.mainWindow.mouseClicked(n, n2, mouseButton);
          } else {
-            try {
-               this.configPanel.mouseClicked(mouseX, mouseY, mouseButton);
-            } catch (IOException exception) {
-               throw new RuntimeException(exception);
-            }
+            this.configPanel.mouseClicked(n, n2, mouseButton);
          }
       }
 
@@ -323,8 +317,9 @@ public class ClickGuiScreen extends C_85740840 {
       }
    }
 
-   public void m_53520780() {
-      super.m_53520780();
+   @Override
+   public void tick() {
+      super.tick();
       this.mainWindow.updatePanel();
    }
 
@@ -338,17 +333,19 @@ public class ClickGuiScreen extends C_85740840 {
    }
 
    public void setMc(Minecraft mc2) {
-      this.f_78495264 = mc2;
+      this.minecraft = mc2;
    }
 
-   public void m_47537840(int mouseX, int mouseY, int state) {
+   @Override
+   public void mouseReleased(int mouseX, int mouseY, int state) {
       this.mainWindow.mouseReleased(mouseX, mouseY, state);
       this.configPanel.mouseReleased(mouseX, mouseY, state);
-      super.m_47537840(mouseX, mouseY, state);
+      super.mouseReleased(mouseX, mouseY, state);
    }
 
-   public void m_47002234() {
+   @Override
+   public void removed() {
       this.mainWindow.onClose();
-      super.m_47002234();
+      super.removed();
    }
 }

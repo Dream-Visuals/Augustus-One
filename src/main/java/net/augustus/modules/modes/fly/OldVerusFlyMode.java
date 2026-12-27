@@ -28,32 +28,32 @@ public class OldVerusFlyMode extends FlyMode {
 
    @Override
    public void onPreUpdate() {
-      if (!this.selfDamaged && (mc.f_28396371.f_47825615 || !ClientManagers.moduleManager.fly.onlyOnGround.getValue())) {
+      if (!this.selfDamaged && (mc.player.onGround || !ClientManagers.moduleManager.fly.onlyOnGround.getValue())) {
          PlayerUtil.damageSelfShort();
          this.selfDamaged = true;
       }
 
-      if (mc.f_28396371.f_51635995 != 0) {
+      if (mc.player.damagedTimer != 0) {
          this.damageReceived = true;
       }
 
       if (!this.damageReceived && this.selfDamaged) {
-         mc.f_28396371.f_21201587 = 0.0;
-         mc.f_28396371.f_24826402 = 0.0;
-         mc.f_58088711.f_94470987.setPressed(false);
+         mc.player.velocityZ = 0.0;
+         mc.player.velocityX = 0.0;
+         mc.options.jumpKey.setPressed(false);
       }
 
       if (this.damageReceived) {
-         mc.getTimer().f_18308006 = 0.3F;
-         if (mc.f_58088711.f_94470987.m_70603120()) {
-            mc.f_28396371.f_35148123 = 1.5;
-         } else if (mc.f_58088711.f_89071996.m_70603120()) {
-            mc.f_28396371.f_35148123 = -1.5;
+         mc.getTimer().tpsScale = 0.3F;
+         if (mc.options.jumpKey.isPressed()) {
+            mc.player.velocityY = 1.5;
+         } else if (mc.options.sneakKey.isPressed()) {
+            mc.player.velocityY = -1.5;
          } else {
-            mc.f_28396371.f_35148123 = 0.0;
+            mc.player.velocityY = 0.0;
          }
 
-         mc.f_28396371.f_47825615 = true;
+         mc.player.onGround = true;
          MoveUtil.setSpeed((float)this.fly.verusSpeed.getValue());
       }
    }

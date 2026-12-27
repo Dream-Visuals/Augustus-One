@@ -2,7 +2,7 @@ package net.augustus.modules.player.crafter;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.unmapped.C_28000924;
+import net.minecraft.client.gui.screen.game.inventory.CraftingTableScreen;
 
 public class CraftingStepExecutor {
    private List steps = new ArrayList();
@@ -17,17 +17,17 @@ public class CraftingStepExecutor {
       return this.currentStepIndex < 0 || this.currentStepIndex >= this.steps.size();
    }
 
-   public boolean executeNextStep(CraftingInventoryActions craftingInventoryActions, C_28000924 guiCrafting) {
+   public boolean executeNextStep(CraftingInventoryActions craftingInventoryActions, CraftingTableScreen guiCrafting) {
       if (this.isFinished()) {
          return false;
-      } else {
-         boolean flag = ((CraftingStep)this.steps.get(this.currentStepIndex)).execute(craftingInventoryActions, guiCrafting);
-         if (flag) {
-            this.currentStepIndex++;
-         }
-
-         return flag;
       }
+
+      boolean flag = ((CraftingStep)this.steps.get(this.currentStepIndex)).execute(craftingInventoryActions, guiCrafting);
+      if (flag) {
+         this.currentStepIndex++;
+      }
+
+      return flag;
    }
 
    public void reset() {

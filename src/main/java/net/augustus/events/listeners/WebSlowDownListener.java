@@ -6,7 +6,7 @@ import net.augustus.events.EventWebSlowDown;
 public interface WebSlowDownListener {
    EventWebSlowDown WEB_SLOW_DOWN_EVENT = new EventWebSlowDown();
 
-   void onWebSlowDown(EventWebSlowDown eventWebSlowDown);
+   void onWebSlowDown(EventWebSlowDown var1);
 
    static EventWebSlowDown onWebSlowDown(double d, double d2, boolean flag, boolean flag2) {
       EventWebSlowDown.reset(WEB_SLOW_DOWN_EVENT, d, d2, flag, flag2);

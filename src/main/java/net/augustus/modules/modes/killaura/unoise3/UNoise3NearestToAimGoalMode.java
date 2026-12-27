@@ -2,7 +2,7 @@ package net.augustus.modules.modes.killaura.unoise3;
 
 import net.augustus.settings.BooleanValue;
 import net.augustus.utils.rotation.HitboxAngleUtil;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class UNoise3NearestToAimGoalMode extends UNoise3AimMode {
    private BooleanValue expandbb;
@@ -26,8 +26,8 @@ public class UNoise3NearestToAimGoalMode extends UNoise3AimMode {
          if (!(normalizedYawPosition < 0.0) && !(normalizedYawPosition > 1.0)) {
             return uNoise3AimContext.lastGoalAngle;
          } else {
-            return HitboxAngleUtil.getShortestAngularDistance(C_45510667.m_26112402(effectiveAngleBounds[0]), uNoise3AimContext.lastGoalAngle)
-                  > HitboxAngleUtil.getShortestAngularDistance(C_45510667.m_26112402(effectiveAngleBounds[1]), uNoise3AimContext.lastGoalAngle)
+            return HitboxAngleUtil.getShortestAngularDistance(MathHelper.wrapDegrees(effectiveAngleBounds[0]), uNoise3AimContext.lastGoalAngle)
+                  > HitboxAngleUtil.getShortestAngularDistance(MathHelper.wrapDegrees(effectiveAngleBounds[1]), uNoise3AimContext.lastGoalAngle)
                ? effectiveAngleBounds[1]
                : effectiveAngleBounds[0];
          }

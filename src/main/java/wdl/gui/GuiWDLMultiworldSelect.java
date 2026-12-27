@@ -1,71 +1,68 @@
 package wdl.gui;
 
-import fr.augustusfabric.added.GuiElementStatics;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
-import net.minecraft.unmapped.C_16178213;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_85125467;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.resource.language.I18n;
 import wdl.WDL;
 
 public class GuiWDLMultiworldSelect extends GuiTurningCameraBase {
    private final WorldSelectionCallback callback;
    private final String title;
-   private C_85125467 cancelBtn;
-   private C_85125467 acceptBtn;
-   private C_16178213 newNameField;
-   private C_16178213 searchField;
-   private C_85125467 newWorldButton;
+   private ButtonWidget cancelBtn;
+   private ButtonWidget acceptBtn;
+   private TextFieldWidget newNameField;
+   private TextFieldWidget searchField;
+   private ButtonWidget newWorldButton;
    private boolean showNewWorldTextBox;
-   private List<MultiworldInfo> linkedWorlds;
+   private List linkedWorlds;
    private List linkedWorldsFiltered;
    private MultiworldInfo selectedMultiWorld;
    private int index = 0;
-   private C_85125467 nextButton;
-   private C_85125467 prevButton;
+   private ButtonWidget nextButton;
+   private ButtonWidget prevButton;
    private int numWorldButtons;
    private String searchText = "";
 
    @Override
-   public void m_41805697() {
-      super.m_41805697();
-      this.numWorldButtons = (this.f_05230747 - 50) / 155;
+   public void init() {
+      super.init();
+      this.numWorldButtons = (this.width - 50) / 155;
       if (this.numWorldButtons < 1) {
          this.numWorldButtons = 1;
       }
 
       int n = (this.numWorldButtons * 155 + 45) / 2;
-      int n2 = this.f_07021018 - 49;
-      this.cancelBtn = new C_85125467(-1, this.f_05230747 / 2 - 155, this.f_07021018 - 25, 150, 20, C_38554624.m_54126296("gui.cancel"));
-      this.f_78519977.add(this.cancelBtn);
-      this.acceptBtn = new C_85125467(
-         -2, this.f_05230747 / 2 + 5, this.f_07021018 - 25, 150, 20, C_38554624.m_54126296("wdl.gui.multiworldSelect.done")
-      );
-      this.acceptBtn.f_89460239 = this.selectedMultiWorld != null;
-      this.f_78519977.add(this.acceptBtn);
-      this.prevButton = new C_85125467(-4, this.f_05230747 / 2 - n, n2, 20, 20, "<");
-      this.f_78519977.add(this.prevButton);
+      int n2 = this.height - 49;
+      this.cancelBtn = new ButtonWidget(-1, this.width / 2 - 155, this.height - 25, 150, 20, I18n.translate("gui.cancel", new Object[0]));
+      this.buttons.add(this.cancelBtn);
+      this.acceptBtn = new ButtonWidget(-2, this.width / 2 + 5, this.height - 25, 150, 20, I18n.translate("wdl.gui.multiworldSelect.done", new Object[0]));
+      this.acceptBtn.active = this.selectedMultiWorld != null;
+      this.buttons.add(this.acceptBtn);
+      this.prevButton = new ButtonWidget(-4, this.width / 2 - n, n2, 20, 20, "<");
+      this.buttons.add(this.prevButton);
 
       for (int i = 0; i < this.numWorldButtons; i++) {
-         this.f_78519977.add(new MultiworldSelectButton(this, i, this.f_05230747 / 2 - n + i * 155 + 25, n2, 150, 20));
+         this.buttons.add(new MultiworldSelectButton(this, i, this.width / 2 - n + i * 155 + 25, n2, 150, 20));
       }
 
-      this.nextButton = new C_85125467(-5, this.f_05230747 / 2 - n + 25 + this.numWorldButtons * 155, n2, 20, 20, ">");
-      this.f_78519977.add(this.nextButton);
-      this.newWorldButton = new C_85125467(-3, this.f_05230747 / 2 - 155, 29, 150, 20, C_38554624.m_54126296("wdl.gui.multiworldSelect.newName"));
-      this.f_78519977.add(this.newWorldButton);
-      this.newNameField = new C_16178213(40, this.f_11884601, this.f_05230747 / 2 - 155, 29, 150, 20);
-      this.searchField = new C_16178213(41, this.f_11884601, this.f_05230747 / 2 + 5, 29, 150, 20);
-      this.searchField.m_31911570(this.searchText);
+      this.nextButton = new ButtonWidget(-5, this.width / 2 - n + 25 + this.numWorldButtons * 155, n2, 20, 20, ">");
+      this.buttons.add(this.nextButton);
+      this.newWorldButton = new ButtonWidget(-3, this.width / 2 - 155, 29, 150, 20, I18n.translate("wdl.gui.multiworldSelect.newName", new Object[0]));
+      this.buttons.add(this.newWorldButton);
+      this.newNameField = new TextFieldWidget(40, this.textRenderer, this.width / 2 - 155, 29, 150, 20);
+      this.searchField = new TextFieldWidget(41, this.textRenderer, this.width / 2 + 5, 29, 150, 20);
+      this.searchField.setText(this.searchText);
    }
 
    private void rebuildFilteredWorlds() {
       String str = this.searchText.toLowerCase();
       this.linkedWorldsFiltered.clear();
 
-      for (MultiworldInfo multiworldInfo : this.linkedWorlds) {
+      for (MultiworldInfo multiworldInfo : (Iterable<MultiworldInfo>)(Iterable)this.linkedWorlds) {
          if (multiworldInfo.displayName.toLowerCase().contains(str)) {
             this.linkedWorldsFiltered.add(multiworldInfo);
          }
@@ -97,10 +94,10 @@ public class GuiWDLMultiworldSelect extends GuiTurningCameraBase {
    }
 
    @Override
-   public void m_53520780() {
-      this.newNameField.m_85307449();
-      this.searchField.m_85307449();
-      super.m_53520780();
+   public void tick() {
+      this.newNameField.tick();
+      this.searchField.tick();
+      super.tick();
    }
 
    public static MultiworldInfo getSelectedMultiWorld(GuiWDLMultiworldSelect guiWDLMultiworldSelect) {
@@ -128,122 +125,117 @@ public class GuiWDLMultiworldSelect extends GuiTurningCameraBase {
       return guiWDLMultiworldSelect.index;
    }
 
-   public void m_29116903(char typedChar, int keyCode) {
+   @Override
+   public void keyPressed(char typedChar, int keyCode) throws IOException {
       if (keyCode == 1) {
          this.callback.onCancel();
       }
 
-      super.m_29116903(typedChar, keyCode);
+      super.keyPressed(typedChar, keyCode);
       if (this.showNewWorldTextBox) {
-         this.newNameField.m_47314154(typedChar, keyCode);
+         this.newNameField.keyPressed(typedChar, keyCode);
          if (keyCode == 28) {
-            String text = this.newNameField.m_79292215();
+            String text = this.newNameField.getText();
             if (text != null && !text.isEmpty()) {
                this.addMultiworld(text);
-               this.newNameField.m_31911570("");
+               this.newNameField.setText("");
                this.showNewWorldTextBox = false;
             }
          }
       }
 
-      if (this.searchField.m_47314154(typedChar, keyCode)) {
-         this.searchText = this.searchField.m_79292215();
+      if (this.searchField.keyPressed(typedChar, keyCode)) {
+         this.searchText = this.searchField.getText();
          this.rebuildFilteredWorlds();
       }
    }
 
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
+   @Override
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
       if (this.showNewWorldTextBox) {
-         this.newNameField.m_27301372(mouseX, mouseY, mouseButton);
+         this.newNameField.mouseClicked(mouseX, mouseY, mouseButton);
       }
 
-      this.searchField.m_27301372(mouseX, mouseY, mouseButton);
+      this.searchField.mouseClicked(mouseX, mouseY, mouseButton);
    }
 
    @Override
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
+   public void render(int mouseX, int mouseY, float partialTicks) {
       if (this.index >= this.linkedWorlds.size() - this.numWorldButtons) {
          this.index = this.linkedWorlds.size() - this.numWorldButtons;
-         this.nextButton.f_89460239 = false;
+         this.nextButton.active = false;
       } else {
-         this.nextButton.f_89460239 = true;
+         this.nextButton.active = true;
       }
 
       if (this.index <= 0) {
          this.index = 0;
-         this.prevButton.f_89460239 = false;
+         this.prevButton.active = false;
       } else {
-         this.prevButton.f_89460239 = true;
+         this.prevButton.active = true;
       }
 
-      Utils.drawBorder(53, 53, 0, 0, this.f_07021018, this.f_05230747);
-      GuiElementStatics.drawCenteredString(this.f_11884601, this.title, this.f_05230747 / 2, 8, 16777215);
-      GuiElementStatics.drawCenteredString(
-         this.f_11884601, C_38554624.m_54126296("wdl.gui.multiworldSelect.subtitle"), this.f_05230747 / 2, 18, 16711680
-      );
+      Utils.drawBorder(53, 53, 0, 0, this.height, this.width);
+      drawCenteredString(this.textRenderer, this.title, this.width / 2, 8, 16777215);
+      drawCenteredString(this.textRenderer, I18n.translate("wdl.gui.multiworldSelect.subtitle", new Object[0]), this.width / 2, 18, 16711680);
       if (this.showNewWorldTextBox) {
-         this.newNameField.m_30049367();
+         this.newNameField.render();
       }
 
-      this.searchField.m_30049367();
-      if (this.searchField.m_79292215().isEmpty() && !this.searchField.m_88884748()) {
-         this.m_62884682(
-            this.f_11884601,
-            C_38554624.m_54126296("wdl.gui.multiworldSelect.search"),
-            this.searchField.f_62122459 + 4,
-            this.searchField.f_90267608 + 6,
-            9474192
-         );
+      this.searchField.render();
+      if (this.searchField.getText().isEmpty() && !this.searchField.isFocused()) {
+         this.drawString(this.textRenderer, I18n.translate("wdl.gui.multiworldSelect.search", new Object[0]), this.searchField.x + 4, this.searchField.y + 6, 9474192);
       }
 
-      this.newWorldButton.f_59331544 = !this.showNewWorldTextBox;
-      super.m_93956703(mouseX, mouseY, partialTicks);
+      this.newWorldButton.visible = !this.showNewWorldTextBox;
+      super.render(mouseX, mouseY, partialTicks);
       this.drawMultiworldDescription();
    }
 
    private void drawMultiworldDescription() {
       if (this.selectedMultiWorld != null) {
          String str = "Info about " + this.selectedMultiWorld.displayName;
-         List<String> description = this.selectedMultiWorld.getDescription();
-         int stringWidth = this.f_11884601.m_09235706(str);
+         List description = this.selectedMultiWorld.getDescription();
+         int stringWidth = this.textRenderer.getWidth(str);
 
-         for (String str2 : description) {
-            int stringWidth2 = this.f_11884601.m_09235706(str2);
+         for (String str2 : (Iterable<String>)(Iterable)description) {
+            int stringWidth2 = this.textRenderer.getWidth(str2);
             if (stringWidth2 > stringWidth) {
                stringWidth = stringWidth2;
             }
          }
 
-         m_57734177(2, 61, 5 + stringWidth + 3, this.f_07021018 - 61, Integer.MIN_VALUE);
-         this.m_62884682(this.f_11884601, str, 5, 64, 16777215);
-         int n = 64 + this.f_11884601.f_30706543;
+         fill(2, 61, 5 + stringWidth + 3, this.height - 61, Integer.MIN_VALUE);
+         this.drawString(this.textRenderer, str, 5, 64, 16777215);
+         int n = 64 + this.textRenderer.fontHeight;
 
-         for (String str3 : description) {
-            this.m_62884682(this.f_11884601, str3, 5, n, 16777215);
-            n += this.f_11884601.f_30706543;
+         for (String str3 : (Iterable<String>)(Iterable)description) {
+            this.drawString(this.textRenderer, str3, 5, n, 16777215);
+            n += this.textRenderer.fontHeight;
          }
       }
    }
 
-   public void m_30778170(C_85125467 button) {
-      if (button.f_89460239) {
+   @Override
+   public void buttonClicked(ButtonWidget button) {
+      if (button.active) {
          if (button instanceof MultiworldSelectButton) {
             this.selectedMultiWorld = ((MultiworldSelectButton)button).getWorldInfo();
             if (this.selectedMultiWorld != null) {
-               this.acceptBtn.f_89460239 = true;
+               this.acceptBtn.active = true;
             } else {
-               this.acceptBtn.f_89460239 = false;
+               this.acceptBtn.active = false;
             }
-         } else if (button.f_92999450 == -1) {
+         } else if (button.id == -1) {
             this.callback.onCancel();
-         } else if (button.f_92999450 == -2) {
+         } else if (button.id == -2) {
             this.callback.onWorldSelected(this.selectedMultiWorld.folderName);
-         } else if (button.f_92999450 == -3) {
+         } else if (button.id == -3) {
             this.showNewWorldTextBox = true;
-         } else if (button.f_92999450 == -4) {
+         } else if (button.id == -4) {
             this.index--;
-         } else if (button.f_92999450 == -5) {
+         } else if (button.id == -5) {
             this.index++;
          }
       }

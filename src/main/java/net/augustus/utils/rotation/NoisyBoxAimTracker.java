@@ -1,7 +1,7 @@
 package net.augustus.utils.rotation;
 
 import java.util.Random;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.util.math.Box;
 
 public class NoisyBoxAimTracker {
    private static final double POSITION_NOISE_SCALE = 0.1;
@@ -21,14 +21,14 @@ public class NoisyBoxAimTracker {
       return Math.max(min, Math.min(max, value));
    }
 
-   public static double[] computeRotationDelta(double d, double d2, double d3, double d4, double d5, C_82690114 box) {
+   public static double[] computeRotationDelta(double d, double d2, double d3, double d4, double d5, Box box) {
       double d6 = aimX + velocityX + (random.nextDouble() - 0.5) * 2.0 * 0.1;
       double d7 = aimY + velocityY + (random.nextDouble() - 0.5) * 2.0 * 0.1;
       double d8 = aimZ + velocityZ + (random.nextDouble() - 0.5) * 2.0 * 0.1;
       if (random.nextDouble() >= 0.1) {
-         d6 = clamp(d6, box.f_87518512, box.f_89130367);
-         d7 = clamp(d7, box.f_80314167, box.f_98553650);
-         d8 = clamp(d8, box.f_85940458, box.f_24562106);
+         d6 = clamp(d6, box.minX, box.maxX);
+         d7 = clamp(d7, box.minY, box.maxY);
+         d8 = clamp(d8, box.minZ, box.maxZ);
       }
 
       double d9 = d6 - d;

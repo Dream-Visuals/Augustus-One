@@ -1,6 +1,5 @@
 package net.augustus.modules.player;
 
-import fr.augustusfabric.added.DirectionStatics;
 import java.awt.Color;
 import net.augustus.ClientManagers;
 import net.augustus.events.EventClick;
@@ -20,19 +19,19 @@ import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.rotation.MoveFixMode;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.block.Block;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class AutoExtinguish extends Module implements TickListener, ClickListener, SilentSlotListener, LoadWorldListener, MoveInputListener {
    private final RandomizedRangeSettings verticalSpeed = new RandomizedRangeSettings(this, "Vertical Speed", 15.0, 30.0, 0.0, 180.0, 0);
@@ -41,8 +40,8 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
    private final BooleanValue silentSlotSwitching = new BooleanValue(this, "SilentSlotSwitching", true);
    private int bucketHotbarSlot = -1;
    private int previousBucketHotbarSlot = -1;
-   private C_94584382 waterTargetPos = null;
-   private C_32594356 placedWaterBlockPos = null;
+   private Vec3d waterTargetPos = null;
+   private BlockPos placedWaterBlockPos = null;
    private int ticksSinceWaterPlaced = 0;
 
    public AutoExtinguish() {
@@ -74,7 +73,7 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
    public void onClick(EventClick event) {
       if (this.canOperate()) {
          this.ticksSinceWaterPlaced++;
-         if (this.bucketHotbarSlot >= 0 && this.previousBucketHotbarSlot >= 0 && this.bucketHotbarSlot == mc.f_28396371.f_29439708.f_13682807) {
+         if (this.bucketHotbarSlot >= 0 && this.previousBucketHotbarSlot >= 0 && this.bucketHotbarSlot == mc.player.inventory.selectedSlot) {
             if (ClientManagers.rotationController.getPreviousRotation().pitch > 88.0F && this.waterTargetPos == null && this.isBurningWithoutProtection()) {
                event.addRightClicks(1);
                event.setRightClickAction(() -> this.placeWaterAndRecordTarget());
@@ -82,7 +81,7 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
             }
 
             if (this.waterTargetPos != null) {
-               C_94584382 vec = this.findNearbyWaterSourcePos((int)mc.f_28396371.lastGroundY);
+               Vec3d vec = this.findNearbyWaterSourcePos((int)mc.player.lastGroundY);
                if (vec == null && this.ticksSinceWaterPlaced > 2) {
                   this.waterTargetPos = null;
                   return;
@@ -95,13 +94,13 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
                if (this.waterTargetPos != null
                   && this.ticksSinceWaterPlaced > 0
                   && !this.isBurningWithoutProtection()
-                  && mc.f_81460813 != null
+                  && mc.crosshairTarget != null
                   && mc.previousObjectMouseOver != null
-                  && mc.f_81460813.f_92820457 == C_25850426.f_13890456
-                  && mc.previousObjectMouseOver.f_92820457 == C_25850426.f_13890456
+                  && mc.crosshairTarget.type == Type.BLOCK
+                  && mc.previousObjectMouseOver.type == Type.BLOCK
                   && this.placedWaterBlockPos != null) {
-                  C_32594356 pos = new C_32594356(this.waterTargetPos.f_96140729, this.waterTargetPos.f_95060918, this.waterTargetPos.f_88390642);
-                  if (pos.equalsPos(mc.f_81460813.m_76126067()) && pos.equalsPos(mc.previousObjectMouseOver.m_76126067())) {
+                  BlockPos pos = new BlockPos(this.waterTargetPos.x, this.waterTargetPos.y, this.waterTargetPos.z);
+                  if (pos.equalsPos(mc.crosshairTarget.getPos()) && pos.equalsPos(mc.previousObjectMouseOver.getPos())) {
                      event.addRightClicks(1);
                      this.waterTargetPos = null;
                      this.ticksSinceWaterPlaced = 0;
@@ -146,9 +145,9 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
             }
          } else {
             Rotation rotationsToPos = RotationUtil.getRotationsToPos(
-               this.waterTargetPos.f_96140729,
-               this.waterTargetPos.f_95060918,
-               this.waterTargetPos.f_88390642,
+               this.waterTargetPos.x,
+               this.waterTargetPos.y,
+               this.waterTargetPos.z,
                ClientManagers.rotationController.getPreviousRotation(),
                (float)this.verticalSpeed.nextValue(),
                (float)this.verticalSpeed.nextValue(),
@@ -166,17 +165,16 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
    }
 
    private boolean isBurningWithoutProtection() {
-      return mc.f_28396371 != null
-         && mc.f_28396371.m_52552341()
+      return mc.player != null
+         && mc.player.isOnFire()
          && !ClientManagers.moduleManager.scaffold.isToggled()
-         && !mc.f_28396371.m_27258118(C_26934808.f_74852733);
+         && !mc.player.hasStatusEffect(StatusEffect.FIRE_RESISTANCE);
    }
 
    private int findBucketHotbarSlot() {
-      for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-         if (stack != null
-            && (this.waterTargetPos == null ? stack.m_23235460().equals(C_97448347.f_13410684) : stack.m_23235460().equals(C_97448347.f_11951439))) {
+      for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack != null && (this.waterTargetPos == null ? stack.getItem().equals(Items.WATER_BUCKET) : stack.getItem().equals(Items.BUCKET))) {
             return i - 36;
          }
       }
@@ -184,33 +182,32 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
       return -1;
    }
 
-   private C_94584382 getBlockFaceCenter(int n, int n2, int n3, C_28786548 facing) {
-      return new C_94584382(
-         n + (facing.m_48689500() == 0 ? 0.5 : facing.m_48689500()),
-         n2 + (facing.m_29389506() == 0 ? 0.5 : facing.m_29389506()),
-         n3 + (facing.m_22521050() == 0 ? 0.5 : facing.m_22521050())
+   private Vec3d getBlockFaceCenter(int n, int n2, int n3, Direction facing) {
+      return new Vec3d(
+         n + (facing.getOffsetX() == 0 ? 0.5 : facing.getOffsetX()),
+         n2 + (facing.getOffsetY() == 0 ? 0.5 : facing.getOffsetY()),
+         n3 + (facing.getOffsetZ() == 0 ? 0.5 : facing.getOffsetZ())
       );
    }
 
-   private C_94584382 getBlockFaceCenterFromPos(C_32594356 pos, C_28786548 facing) {
-      int x = pos.m_32364273();
-      int z = pos.m_23514936();
-      return this.getBlockFaceCenter(x, pos.m_62825721(), z, facing);
+   private Vec3d getBlockFaceCenterFromPos(BlockPos pos, Direction facing) {
+      int x = pos.getX();
+      int z = pos.getZ();
+      return this.getBlockFaceCenter(x, pos.getY(), z, facing);
    }
 
-   private C_94584382 getHitFaceCenter(C_24654288 hit) {
-      C_28786548 sideHit = hit.f_72698539;
-      return this.getBlockFaceCenterFromPos(hit.m_76126067(), sideHit);
+   private Vec3d getHitFaceCenter(HitResult hit) {
+      Direction sideHit = hit.face;
+      return this.getBlockFaceCenterFromPos(hit.getPos(), sideHit);
    }
 
-   private C_94584382 findNearbyWaterSourcePos(int n) {
+   private Vec3d findNearbyWaterSourcePos(int n) {
       for (int i = -10; i <= 10; i++) {
          for (int j = -10; j <= 10; j++) {
-            C_15815210 blockState2 = mc.f_26407825
-               .getBlockState2(C_45510667.m_80489169(mc.f_28396371.f_78826675 + i), n, C_45510667.m_80489169(mc.f_28396371.f_97691941 + j));
-            C_81592558 block = blockState2.m_41958956();
-            if (block instanceof C_13709197 && (Integer)blockState2.m_55588988(C_13709197.f_64120905) == 0 && block.m_80029306() == C_89604096.f_99458234) {
-               return this.findAdjacentSolidFace(C_45510667.m_80489169(mc.f_28396371.f_78826675 + i), n, C_45510667.m_80489169(mc.f_28396371.f_97691941 + j));
+            BlockState blockState2 = mc.world.getBlockState2(MathHelper.floor(mc.player.x + i), n, MathHelper.floor(mc.player.z + j));
+            Block block = blockState2.getBlock();
+            if (block instanceof LiquidBlock && ((Integer)blockState2.get(LiquidBlock.LEVEL)) == 0 && block.getMaterial() == Material.WATER) {
+               return this.findAdjacentSolidFace(MathHelper.floor(mc.player.x + i), n, MathHelper.floor(mc.player.z + j));
             }
          }
       }
@@ -218,10 +215,9 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
       return null;
    }
 
-   private C_94584382 findAdjacentSolidFace(int n, int n2, int n3) {
-      for (C_28786548 facing : DirectionStatics.getValues()) {
-         if (mc.f_26407825.getBlockState2(n + facing.m_48689500(), n2 + facing.m_29389506(), n3 + facing.m_22521050()).m_41958956().m_80029306()
-            != C_89604096.f_74758574) {
+   private Vec3d findAdjacentSolidFace(int n, int n2, int n3) {
+      for (Direction facing : Direction.getValues()) {
+         if (mc.world.getBlockState2(n + facing.getOffsetX(), n2 + facing.getOffsetY(), n3 + facing.getOffsetZ()).getBlock().getMaterial() != Material.AIR) {
             return this.getBlockFaceCenter(n, n2, n3, facing);
          }
       }
@@ -244,14 +240,14 @@ public class AutoExtinguish extends Module implements TickListener, ClickListene
    }
 
    private void placeWaterAndRecordTarget() {
-      if (mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_13890456
+      if (mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.BLOCK
          && mc.previousObjectMouseOver != null
-         && mc.previousObjectMouseOver.f_92820457 == C_25850426.f_13890456
-         && mc.f_81460813.m_76126067().equalsPos(mc.previousObjectMouseOver.m_76126067())) {
-         mc.m_61857590();
-         this.waterTargetPos = this.getHitFaceCenter(mc.f_81460813);
-         this.placedWaterBlockPos = mc.f_81460813.m_76126067();
+         && mc.previousObjectMouseOver.type == Type.BLOCK
+         && mc.crosshairTarget.getPos().equalsPos(mc.previousObjectMouseOver.getPos())) {
+         mc.doUse();
+         this.waterTargetPos = this.getHitFaceCenter(mc.crosshairTarget);
+         this.placedWaterBlockPos = mc.crosshairTarget.getPos();
          this.ticksSinceWaterPlaced = 0;
       }
    }

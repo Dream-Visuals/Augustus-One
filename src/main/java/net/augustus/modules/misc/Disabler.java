@@ -35,37 +35,35 @@ import net.augustus.settings.options.DisablerPingSpoofPacketOption;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_13860305;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_21479319;
-import net.minecraft.unmapped.C_23060071;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_31847740;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_44230573;
-import net.minecraft.unmapped.C_45678716;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_74445000;
-import net.minecraft.unmapped.C_77068734;
-import net.minecraft.unmapped.C_80703883;
-import net.minecraft.unmapped.C_82850287;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_24654288.C_25850426;
-import net.minecraft.unmapped.C_39385348.C_47412649;
-import net.minecraft.unmapped.C_80703883.C_40300666;
-import net.minecraft.unmapped.C_94816707.C_11587539;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.block.Blocks;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.MobType;
+import net.minecraft.entity.living.attribute.EntityAttributes;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.vehicle.BoatEntity;
+import net.minecraft.entity.vehicle.MinecartEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.InventoryMenuConfirmC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerAbilitiesC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerSpectateC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.ResourcePackC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
+import net.minecraft.network.packet.c2s.play.ResourcePackC2SPacket.Response;
+import net.minecraft.network.packet.s2c.play.InventoryMenuConfirmS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.HitResult.Type;
 
 public class Disabler
    extends Module
@@ -146,11 +144,13 @@ public class Disabler
    public Disabler() {
       super("Disabler", "Deaktivierer", new Color(73, 127, 163), Categorys.MISC);
       MultiOptionSetting multiOptionSetting = new MultiOptionSetting(this, "PingSpoofPackets", DisablerPingSpoofPacketOption.values());
-      final BooleanValue pingSpoof2 = this.pingSpoof;
-      this.pingSpoofPackets = multiOptionSetting.visibleWhen(() -> pingSpoof2.getValue());
+      BooleanValue pingSpoof2 = this.pingSpoof;
+      BooleanValue booleanValue = pingSpoof2;
+      this.pingSpoofPackets = multiOptionSetting.visibleWhen(() -> booleanValue.getValue());
       RangeSetting rangeSetting = new RangeSetting(this, "Delay", 1000.0, 1500.0, 1.0, 10000.0, 0);
-      final BooleanValue pingSpoof3 = this.pingSpoof;
-      this.delay = rangeSetting.visibleWhen(() -> pingSpoof3.getValue());
+      pingSpoof2 = this.pingSpoof;
+      BooleanValue booleanValue2 = pingSpoof2;
+      this.delay = rangeSetting.visibleWhen(() -> booleanValue2.getValue());
       this.place = new SettingGroup(this, "Place");
       this.place1 = new BooleanValue(this, "Place1", false, this.place);
       BooleanValue booleanValue4 = (BooleanValue)new BooleanValue(this, "NotWhileAttack1", true, this.place).withDisplayName("NotWhileAttack");
@@ -418,32 +418,32 @@ public class Disabler
 
    @Override
    public void onDisable() {
-      if (this.pingSpoof.getValue() && mc.f_28396371 != null && mc.f_26407825 != null && !this.spoofedPackets.isEmpty()) {
+      if (this.pingSpoof.getValue() && mc.player != null && mc.world != null && !this.spoofedPackets.isEmpty()) {
          Iterator it = this.spoofedPackets.iterator();
 
          while (it.hasNext()) {
-            C_03562565 packet = (C_03562565)it.next();
+            Packet packet = (Packet)it.next();
 
             try {
-               mc.f_28396371.f_92520382.addToSendQueueUnchecked(packet);
+               mc.player.networkHandler.addToSendQueueUnchecked(packet);
                it.remove();
                this.spoofedPacketTimestamps.remove(packet);
-            } catch (Exception e) {
+            } catch (Exception var4) {
             }
          }
       }
 
       this.spoofedPackets.clear();
       if (!this.heldTransactionPackets.isEmpty()
-         && mc.f_28396371 != null
-         && mc.f_26407825 != null
-         && mc.f_28396371.f_92520382 != null
-         && mc.m_55181026() != null
-         && mc.m_55181026().m_35397109() != null
-         && mc.m_55181026().m_35397109().m_00769931() != null) {
+         && mc.player != null
+         && mc.world != null
+         && mc.player.networkHandler != null
+         && mc.getNetworkHandler() != null
+         && mc.getNetworkHandler().getConnection() != null
+         && mc.getNetworkHandler().getConnection().getListener() != null) {
          this.heldTransactionPackets.forEach(obj -> {
             try {
-               ((C_03562565)obj).m_04853589(mc.m_55181026().m_35397109().m_00769931());
+               ((Packet)obj).handle(mc.getNetworkHandler().getConnection().getListener());
             } catch (Throwable var2x) {
             }
          });
@@ -476,19 +476,19 @@ public class Disabler
 
    @Override
    public void onClick(EventClick event) {
-      if (this.test.getValue() && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
-         C_42232651 entityHit = mc.f_81460813.f_38514196;
-         if (entityHit instanceof C_13860305 || entityHit instanceof C_21479319) {
-            if (mc.f_28396371.f_41909716 % 6 == 0) {
+      if (this.test.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
+         Entity entityHit = mc.crosshairTarget.entity;
+         if (entityHit instanceof BoatEntity || entityHit instanceof MinecartEntity) {
+            if (mc.player.ticks % 6 == 0) {
                event.addLeftClicks(1);
             }
 
-            float f = entityHit instanceof C_13860305 ? ((C_13860305)entityHit).m_27824169() : ((C_21479319)entityHit).m_33478575();
-            float attributeValue = (float)mc.f_28396371.m_62786131(C_82850287.f_68007132).m_00130811();
-            float modifierForCreature = C_47465897.m_85323163(mc.f_28396371.m_68650840(), C_23060071.f_05998101);
+            float f = entityHit instanceof BoatEntity ? ((BoatEntity)entityHit).getDamage() : ((MinecartEntity)entityHit).getDamage();
+            float attributeValue = (float)mc.player.getAttribute(EntityAttributes.ATTACK_DAMAGE).get();
+            float modifierForCreature = EnchantmentHelper.modifyDamage(mc.player.getDisplayItemInHand(), MobType.UNDEFINED);
             if (attributeValue > 0.0F || modifierForCreature > 0.0F) {
-               if (mc.f_28396371.f_80036488 > 0.0F && !mc.f_28396371.f_47825615 && !mc.f_28396371.m_05676876() && !mc.f_28396371.m_26067036()) {
-                  mc.f_28396371.m_27258118(C_26934808.f_80991810);
+               if (mc.player.fallDistance > 0.0F && !mc.player.onGround && !mc.player.isClimbing() && !mc.player.isInWater()) {
+                  mc.player.hasStatusEffect(StatusEffect.BLINDNESS);
                }
 
                attributeValue += modifierForCreature;
@@ -503,19 +503,19 @@ public class Disabler
 
    @Override
    public void onSwing(EventSwing event) {
-      if (this.test.getValue() && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
-         C_42232651 entityHit = mc.f_81460813.f_38514196;
-         if (entityHit instanceof C_13860305 || entityHit instanceof C_21479319) {
-            if (mc.f_28396371.f_41909716 % 6 == 0) {
+      if (this.test.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
+         Entity entityHit = mc.crosshairTarget.entity;
+         if (entityHit instanceof BoatEntity || entityHit instanceof MinecartEntity) {
+            if (mc.player.ticks % 6 == 0) {
                event.setCancelClientSwing(true);
             }
 
-            float f = entityHit instanceof C_13860305 ? ((C_13860305)entityHit).m_27824169() : ((C_21479319)entityHit).m_33478575();
-            float attributeValue = (float)mc.f_28396371.m_62786131(C_82850287.f_68007132).m_00130811();
-            float modifierForCreature = C_47465897.m_85323163(mc.f_28396371.m_68650840(), C_23060071.f_05998101);
+            float f = entityHit instanceof BoatEntity ? ((BoatEntity)entityHit).getDamage() : ((MinecartEntity)entityHit).getDamage();
+            float attributeValue = (float)mc.player.getAttribute(EntityAttributes.ATTACK_DAMAGE).get();
+            float modifierForCreature = EnchantmentHelper.modifyDamage(mc.player.getDisplayItemInHand(), MobType.UNDEFINED);
             if (attributeValue > 0.0F || modifierForCreature > 0.0F) {
-               if (mc.f_28396371.f_80036488 > 0.0F && !mc.f_28396371.f_47825615 && !mc.f_28396371.m_05676876() && !mc.f_28396371.m_26067036()) {
-                  mc.f_28396371.m_27258118(C_26934808.f_80991810);
+               if (mc.player.fallDistance > 0.0F && !mc.player.onGround && !mc.player.isClimbing() && !mc.player.isInWater()) {
+                  mc.player.hasStatusEffect(StatusEffect.BLINDNESS);
                }
 
                attributeValue += modifierForCreature;
@@ -533,22 +533,22 @@ public class Disabler
          this.sneakTickCounter++;
          if (this.sneakTickCounter % (int)Math.max(this.sneakDelay.getValue(), 1.0) == 0) {
             if (this.sneakType.getSelectedValue().contains("Start")) {
-               mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_39385348(mc.f_28396371, C_47412649.f_38620522));
+               mc.player.networkHandler.addToSendQueueUnchecked(new PlayerMovementActionC2SPacket(mc.player, Action.START_SNEAKING));
             }
 
             if (this.sneakType.getSelectedValue().contains("Stop")) {
-               mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_39385348(mc.f_28396371, C_47412649.f_34422704));
+               mc.player.networkHandler.addToSendQueueUnchecked(new PlayerMovementActionC2SPacket(mc.player, Action.STOP_SNEAKING));
             }
          }
       }
 
-      if (this.hover.getValue() && mc.f_28396371.f_41909716 % 2 == 0 && mc.f_28396371.f_47825615 && event.getY() % 1.0 == 0.0) {
+      if (this.hover.getValue() && mc.player.ticks % 2 == 0 && mc.player.onGround && event.getY() % 1.0 == 0.0) {
          double d = Math.random() * 1.0E-4;
          event.setY(event.getY() + d);
          event.setOnGround(false);
       }
 
-      if (this.tp.getValue() && this.positionJitterTimer.reached((long)this.tpDelay.getLastIntValue())) {
+      if (this.tp.getValue() && this.positionJitterTimer.reached(this.tpDelay.getLastIntValue())) {
          this.positionJitterTimer.reset();
          double y = event.getY();
          event.setY(y + this.tpy.getLastIntValue() * DefaultRandomGenerator.instance.nextInt(0, 100) % 2 == 0.0 ? -1.0 : 1.0);
@@ -570,14 +570,14 @@ public class Disabler
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
       if (this.grimSpec.getValue()
-         && mc.f_28396371 != null
-         && (packet instanceof C_24866764 && mc.f_28396371.f_77844715 != null && mc.f_28396371.f_77844715.f_86452611 || this.grimSpecAlways.getValue())) {
+         && mc.player != null
+         && (packet instanceof PlayerMoveS2CPacket && mc.player.abilities != null && mc.player.abilities.flying || this.grimSpecAlways.getValue())) {
          this.cancelingTransactions = true;
       }
 
-      if (packet instanceof C_31847740 && this.cancelingTransactions && this.grimSpec.getValue()) {
+      if (packet instanceof InventoryMenuConfirmS2CPacket && this.cancelingTransactions && this.grimSpec.getValue()) {
          event.cancel();
          this.heldTransactionPackets.add(packet);
       }
@@ -585,8 +585,9 @@ public class Disabler
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_94816707 && ((C_94816707)packet).m_62746061() == C_11587539.f_13181237) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerInteractEntityC2SPacket
+         && ((PlayerInteractEntityC2SPacket)packet).getAction() == net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Action.ATTACK) {
          this.attackedThisTick = true;
       }
 
@@ -603,62 +604,74 @@ public class Disabler
          }
       }
 
-      if (packet instanceof C_20099658 && this.spectate.getValue()) {
-         mc.f_28396371.f_92520382.m_43500316(new C_45678716(mc.f_28396371.m_90846921()));
+      if (packet instanceof PlayerMoveC2SPacket && this.spectate.getValue()) {
+         mc.player.networkHandler.sendPacket(new PlayerSpectateC2SPacket(mc.player.getUuid()));
       }
 
-      if (packet instanceof C_20099658 && this.ride.getValue()) {
-         mc.f_28396371.f_92520382.addToSendQueueUnchecked(packet);
-         mc.f_28396371
-            .f_92520382
+      if (packet instanceof PlayerMoveC2SPacket && this.ride.getValue()) {
+         mc.player.networkHandler.addToSendQueueUnchecked(packet);
+         mc.player
+            .networkHandler
             .addToSendQueueUnchecked(
-               new C_74445000(mc.f_28396371.f_33223369, mc.f_28396371.f_21699669, mc.f_28396371.f_92990329.f_92317429, mc.f_28396371.f_92990329.f_28813338)
+               new PlayerInputC2SPacket(mc.player.sidewaysSpeed, mc.player.forwardSpeed, mc.player.input.jumping, mc.player.input.sneaking)
             );
          event.cancel();
       }
 
       if (this.karhuClicking.getValue()) {
-         if (packet instanceof C_48895263 && mc.f_81460813 != null) {
-            if (mc.f_81460813.f_92820457 == C_25850426.f_05942551) {
+         if (packet instanceof ArmSwingC2SPacket && mc.crosshairTarget != null) {
+            if (mc.crosshairTarget.type == Type.MISS) {
                this.sendDuplicateDigPackets();
-            } else if (mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+            } else if (mc.crosshairTarget.type == Type.ENTITY) {
                this.pendingSwingDigPackets = true;
             }
          }
 
-         if (packet instanceof C_20099658 && this.pendingSwingDigPackets) {
+         if (packet instanceof PlayerMoveC2SPacket && this.pendingSwingDigPackets) {
             this.sendDuplicateDigPackets();
             this.pendingSwingDigPackets = false;
          }
       }
 
-      if (this.onGroundTrue.getValue() && packet instanceof C_20099658) {
-         ((C_20099658)packet).setOnGround(true);
+      if (this.onGroundTrue.getValue() && packet instanceof PlayerMoveC2SPacket) {
+         ((PlayerMoveC2SPacket)packet).setOnGround(true);
       }
    }
 
    private void sendDuplicateDigPackets() {
-      mc.f_28396371.f_92520382.m_43500316(new C_98608386(C_61305662.f_00180718, C_32594356.f_39884733, C_28786548.f_59813843));
-      mc.f_28396371.f_92520382.m_43500316(new C_98608386(C_61305662.f_00180718, C_32594356.f_39884733, C_28786548.f_59813843));
+      mc.player
+         .networkHandler
+         .sendPacket(
+            new PlayerHandActionC2SPacket(
+               net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action.START_DESTROY_BLOCK, BlockPos.ORIGIN, Direction.UP
+            )
+         );
+      mc.player
+         .networkHandler
+         .sendPacket(
+            new PlayerHandActionC2SPacket(
+               net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action.START_DESTROY_BLOCK, BlockPos.ORIGIN, Direction.UP
+            )
+         );
    }
 
    @Override
    public void onPacketSendNetty(EventPacket event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
       if (this.shouldCancelOutgoingPacket(packet)) {
          event.cancel();
       }
 
-      if (packet instanceof C_39385348) {
-         C_39385348 packet2 = (C_39385348)packet;
+      if (packet instanceof PlayerMovementActionC2SPacket) {
+         PlayerMovementActionC2SPacket packet2 = (PlayerMovementActionC2SPacket)packet;
 
          for (DisablerEntityActionOption option : DisablerEntityActionOption.values()) {
-            if (packet2.m_16305494() == DisablerEntityActionOption.getAction(option) && DisablerEntityActionOption.isOptionSelected(option)) {
+            if (packet2.getAction() == DisablerEntityActionOption.getAction(option) && DisablerEntityActionOption.isOptionSelected(option)) {
                DisablerEntityActionOption.incrementPacketCount(option);
                if ((
                      DisablerEntityActionOption.getCancelConditionSetting(option).getSelectedValue().equals("Always")
-                        || DisablerEntityActionOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyOnGround") && mc.f_28396371.f_47825615
-                        || DisablerEntityActionOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyInAir") && !mc.f_28396371.f_47825615
+                        || DisablerEntityActionOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyOnGround") && mc.player.onGround
+                        || DisablerEntityActionOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyInAir") && !mc.player.onGround
                   )
                   && this.matchesCancelModulo(
                      DisablerEntityActionOption.getIntervalSetting(option),
@@ -667,8 +680,8 @@ public class Disabler
                   )
                   && (
                      DisablerEntityActionOption.getAlwaysSetting(option).getValue()
-                        || mc.f_28396371.f_41909716 > DisablerEntityActionOption.getTickRangeSetting(option).getMinValue()
-                           && mc.f_28396371.f_41909716 < DisablerEntityActionOption.getTickRangeSetting(option).getMaxValue()
+                        || mc.player.ticks > DisablerEntityActionOption.getTickRangeSetting(option).getMinValue()
+                           && mc.player.ticks < DisablerEntityActionOption.getTickRangeSetting(option).getMaxValue()
                   )) {
                   event.cancel();
                }
@@ -677,16 +690,16 @@ public class Disabler
          }
       }
 
-      if (packet instanceof C_98608386) {
-         C_98608386 packet3 = (C_98608386)packet;
+      if (packet instanceof PlayerHandActionC2SPacket) {
+         PlayerHandActionC2SPacket packet3 = (PlayerHandActionC2SPacket)packet;
 
          for (DisablerDiggingActionOption option2 : DisablerDiggingActionOption.values()) {
-            if (packet3.m_94032130() == DisablerDiggingActionOption.getAction(option2) && DisablerDiggingActionOption.isOptionSelected(option2)) {
+            if (packet3.getAction() == DisablerDiggingActionOption.getAction(option2) && DisablerDiggingActionOption.isOptionSelected(option2)) {
                DisablerDiggingActionOption.incrementPacketCount(option2);
                if ((
                      DisablerDiggingActionOption.getCancelConditionSetting(option2).getSelectedValue().equals("Always")
-                        || DisablerDiggingActionOption.getCancelConditionSetting(option2).getSelectedValue().equals("OnlyOnGround") && mc.f_28396371.f_47825615
-                        || DisablerDiggingActionOption.getCancelConditionSetting(option2).getSelectedValue().equals("OnlyInAir") && !mc.f_28396371.f_47825615
+                        || DisablerDiggingActionOption.getCancelConditionSetting(option2).getSelectedValue().equals("OnlyOnGround") && mc.player.onGround
+                        || DisablerDiggingActionOption.getCancelConditionSetting(option2).getSelectedValue().equals("OnlyInAir") && !mc.player.onGround
                   )
                   && this.matchesCancelModulo(
                      DisablerDiggingActionOption.getIntervalSetting(option2),
@@ -695,8 +708,8 @@ public class Disabler
                   )
                   && (
                      DisablerDiggingActionOption.getAlwaysSetting(option2).getValue()
-                        || mc.f_28396371.f_41909716 > DisablerDiggingActionOption.getTickRangeSetting(option2).getMinValue()
-                           && mc.f_28396371.f_41909716 < DisablerDiggingActionOption.getTickRangeSetting(option2).getMaxValue()
+                        || mc.player.ticks > DisablerDiggingActionOption.getTickRangeSetting(option2).getMinValue()
+                           && mc.player.ticks < DisablerDiggingActionOption.getTickRangeSetting(option2).getMaxValue()
                   )) {
                   event.cancel();
                }
@@ -705,7 +718,7 @@ public class Disabler
          }
       }
 
-      if (this.mmcReachSemi.getValue() && packet instanceof C_77068734) {
+      if (this.mmcReachSemi.getValue() && packet instanceof InventoryMenuConfirmC2SPacket) {
          this.transactionCounter++;
          if (this.transactionCounter % 2 == 0) {
             event.cancel();
@@ -716,21 +729,19 @@ public class Disabler
    @Override
    public void onPostUpdate() {
       if (this.minibloxMoveFix.getValue()) {
-         mc.f_28396371
-            .f_92520382
-            .m_43500316(
-               new C_74445000(mc.f_28396371.f_33223369, mc.f_28396371.f_21699669, mc.f_28396371.f_92990329.f_92317429, mc.f_28396371.f_92990329.f_28813338)
-            );
+         mc.player
+            .networkHandler
+            .sendPacket(new PlayerInputC2SPacket(mc.player.sidewaysSpeed, mc.player.forwardSpeed, mc.player.input.jumping, mc.player.input.sneaking));
       }
    }
 
    @Override
    public void onPreUpdate() {
       if (this.royalPixels.getValue()) {
-         C_44230573 packet = new C_44230573();
-         packet.m_51080109(true);
-         packet.m_73786431(true);
-         mc.f_28396371.f_92520382.m_43500316(packet);
+         PlayerAbilitiesC2SPacket packet = new PlayerAbilitiesC2SPacket();
+         packet.setAllowFlying(true);
+         packet.setFlying(true);
+         mc.player.networkHandler.sendPacket(packet);
       }
 
       BooleanValue onlyWhileSpeedModule12 = this.onlyWhileSpeedModule1;
@@ -738,16 +749,16 @@ public class Disabler
       BooleanValue notWhileScaffold12 = this.notWhileScaffold1;
       BooleanValue notWhileAttack12 = this.notWhileAttack1;
       if (this.shouldSendPlacePacket(this.place1, notWhileAttack12, notWhileScaffold12, onlyWhileMove12, onlyWhileSpeedModule12)) {
-         mc.f_28396371
-            .f_92520382
-            .addToSendQueueUnchecked(new C_18902094(new C_32594356(-1, -1, -1), 255, new C_88708284(C_97448347.f_13410684), 0.0F, 0.5F, 0.0F));
-         mc.f_28396371
-            .f_92520382
+         mc.player
+            .networkHandler
+            .addToSendQueueUnchecked(new PlayerUseC2SPacket(new BlockPos(-1, -1, -1), 255, new ItemStack(Items.WATER_BUCKET), 0.0F, 0.5F, 0.0F));
+         mc.player
+            .networkHandler
             .addToSendQueueUnchecked(
-               new C_18902094(
-                  new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.5, mc.f_28396371.f_97691941),
+               new PlayerUseC2SPacket(
+                  new BlockPos(mc.player.x, mc.player.y - 1.5, mc.player.z),
                   1,
-                  new C_88708284(C_53524147.f_55862445.m_43056668(mc.f_26407825, new C_32594356(-1, -1, -1))),
+                  new ItemStack(Blocks.STONE.getPickItem(mc.world, new BlockPos(-1, -1, -1))),
                   0.0F,
                   0.94F,
                   0.0F
@@ -760,7 +771,7 @@ public class Disabler
       BooleanValue notWhileScaffold22 = this.notWhileScaffold2;
       BooleanValue notWhileAttack22 = this.notWhileAttack2;
       if (this.shouldSendPlacePacket(this.place2, notWhileAttack22, notWhileScaffold22, onlyWhileMove22, onlyWhileSpeedModule22)) {
-         mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_18902094(mc.f_28396371.m_68650840()));
+         mc.player.networkHandler.addToSendQueueUnchecked(new PlayerUseC2SPacket(mc.player.getDisplayItemInHand()));
       }
 
       BooleanValue onlyWhileSpeedModule32 = this.onlyWhileSpeedModule3;
@@ -768,13 +779,13 @@ public class Disabler
       BooleanValue notWhileScaffold32 = this.notWhileScaffold3;
       BooleanValue notWhileAttack32 = this.notWhileAttack3;
       if (this.shouldSendPlacePacket(this.place3, notWhileAttack32, notWhileScaffold32, onlyWhileMove32, onlyWhileSpeedModule32)) {
-         mc.f_28396371
-            .f_92520382
-            .addToSendQueueUnchecked(new C_18902094(new C_32594356(-1, -1, -1), 255, new C_88708284(C_97448347.f_13410684), 0.0F, 0.5F, 0.0F));
+         mc.player
+            .networkHandler
+            .addToSendQueueUnchecked(new PlayerUseC2SPacket(new BlockPos(-1, -1, -1), 255, new ItemStack(Items.WATER_BUCKET), 0.0F, 0.5F, 0.0F));
       }
 
       if (this.resourcePack.getValue()) {
-         mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_80703883("", C_40300666.f_00829102));
+         mc.player.networkHandler.addToSendQueueUnchecked(new ResourcePackC2SPacket("", Response.ACCEPTED));
       }
 
       this.attackedThisTick = false;
@@ -784,53 +795,53 @@ public class Disabler
       BooleanValue booleanValue, BooleanValue booleanValue2, BooleanValue booleanValue3, BooleanValue booleanValue4, BooleanValue booleanValue5
    ) {
       return booleanValue.getValue()
-         && mc.f_28396371 != null
-         && mc.f_26407825 != null
+         && mc.player != null
+         && mc.world != null
          && (!booleanValue2.getValue() || !this.attackedThisTick)
          && (!Augustus.getInstance().getModuleManager().scaffold.isToggled() || !booleanValue3.getValue())
          && (MoveUtil.isMoving() || !booleanValue4.getValue())
          && (Augustus.getInstance().getModuleManager().speed.isToggled() || !booleanValue5.getValue());
    }
 
-   public boolean shouldCancelIncomingPacket(C_03562565 packet) {
-      if (mc.f_28396371 == null) {
-         return false;
-      } else {
-         Class clazz = packet.getClass();
-
-         for (DisablerIncomingPacketOption option : DisablerIncomingPacketOption.values()) {
-            if (clazz.equals(DisablerIncomingPacketOption.getPacketClass(option))) {
-               DisablerIncomingPacketOption.incrementPacketCount(option);
-               if (DisablerIncomingPacketOption.isOptionSelected(option)
-                  && (
-                     DisablerIncomingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("Always")
-                        || DisablerIncomingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyOnGround") && mc.f_28396371.f_47825615
-                        || DisablerIncomingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyInAir") && !mc.f_28396371.f_47825615
-                  )
-                  && this.matchesCancelModulo(
-                     DisablerIncomingPacketOption.getIntervalSetting(option),
-                     DisablerIncomingPacketOption.getInvertIntervalSetting(option),
-                     DisablerIncomingPacketOption.getPacketCount(option)
-                  )) {
-                  if (DisablerIncomingPacketOption.getAlwaysSetting(option).getValue()) {
-                     return true;
-                  }
-
-                  if (mc.f_28396371.f_41909716 > DisablerIncomingPacketOption.getTickRangeSetting(option).getMinValue()
-                     && mc.f_28396371.f_41909716 < DisablerIncomingPacketOption.getTickRangeSetting(option).getMaxValue()) {
-                     return true;
-                  }
-               }
-
-               return false;
-            }
-         }
-
+   public boolean shouldCancelIncomingPacket(Packet packet) {
+      if (mc.player == null) {
          return false;
       }
+
+      Class clazz = packet.getClass();
+
+      for (DisablerIncomingPacketOption option : DisablerIncomingPacketOption.values()) {
+         if (clazz.equals(DisablerIncomingPacketOption.getPacketClass(option))) {
+            DisablerIncomingPacketOption.incrementPacketCount(option);
+            if (DisablerIncomingPacketOption.isOptionSelected(option)
+               && (
+                  DisablerIncomingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("Always")
+                     || DisablerIncomingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyOnGround") && mc.player.onGround
+                     || DisablerIncomingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyInAir") && !mc.player.onGround
+               )
+               && this.matchesCancelModulo(
+                  DisablerIncomingPacketOption.getIntervalSetting(option),
+                  DisablerIncomingPacketOption.getInvertIntervalSetting(option),
+                  DisablerIncomingPacketOption.getPacketCount(option)
+               )) {
+               if (DisablerIncomingPacketOption.getAlwaysSetting(option).getValue()) {
+                  return true;
+               }
+
+               if (mc.player.ticks > DisablerIncomingPacketOption.getTickRangeSetting(option).getMinValue()
+                  && mc.player.ticks < DisablerIncomingPacketOption.getTickRangeSetting(option).getMaxValue()) {
+                  return true;
+               }
+            }
+
+            return false;
+         }
+      }
+
+      return false;
    }
 
-   public boolean shouldCancelOutgoingPacket(C_03562565 packet) {
+   public boolean shouldCancelOutgoingPacket(Packet packet) {
       Class clazz = packet.getClass();
 
       for (DisablerOutgoingPacketOption option : DisablerOutgoingPacketOption.values()) {
@@ -839,8 +850,8 @@ public class Disabler
             if (DisablerOutgoingPacketOption.isOptionSelected(option)
                && (
                   DisablerOutgoingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("Always")
-                     || DisablerOutgoingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyOnGround") && mc.f_28396371.f_47825615
-                     || DisablerOutgoingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyInAir") && !mc.f_28396371.f_47825615
+                     || DisablerOutgoingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyOnGround") && mc.player.onGround
+                     || DisablerOutgoingPacketOption.getCancelConditionSetting(option).getSelectedValue().equals("OnlyInAir") && !mc.player.onGround
                )
                && this.matchesCancelModulo(
                   DisablerOutgoingPacketOption.getIntervalSetting(option),
@@ -851,8 +862,8 @@ public class Disabler
                   return true;
                }
 
-               if (mc.f_28396371.f_41909716 > DisablerOutgoingPacketOption.getTickRangeSetting(option).getMinValue()
-                  && mc.f_28396371.f_41909716 < DisablerOutgoingPacketOption.getTickRangeSetting(option).getMaxValue()) {
+               if (mc.player.ticks > DisablerOutgoingPacketOption.getTickRangeSetting(option).getMinValue()
+                  && mc.player.ticks < DisablerOutgoingPacketOption.getTickRangeSetting(option).getMaxValue()) {
                   return true;
                }
             }
@@ -873,21 +884,21 @@ public class Disabler
             long currentTimeMs = System.currentTimeMillis();
 
             while (it.hasNext()) {
-               C_03562565 packet = (C_03562565)it.next();
+               Packet packet = (Packet)it.next();
 
                try {
                   long l3 = (Long)this.spoofedPacketTimestamps.get(packet);
                   if (l3 + l < currentTimeMs) {
-                     mc.f_28396371.f_92520382.addToSendQueueUnchecked(packet);
+                     mc.player.networkHandler.addToSendQueueUnchecked(packet);
                      this.spoofedPacketTimestamps.remove(packet);
                      it.remove();
                   }
-               } catch (Exception e) {
+               } catch (Exception var10) {
                }
             }
          }
       } else if (!this.spoofedPackets.isEmpty()) {
-         this.spoofedPackets.forEach(obj -> mc.f_28396371.f_92520382.addToSendQueueUnchecked((C_03562565)obj));
+         this.spoofedPackets.forEach(obj -> mc.player.networkHandler.addToSendQueueUnchecked((Packet)obj));
          this.spoofedPackets.clear();
       }
    }

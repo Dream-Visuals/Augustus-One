@@ -5,8 +5,8 @@ import java.io.IOException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.resource.language.I18n;
 import wdl.WDL;
 import wdl.WDLMessageTypes;
 import wdl.WDLMessages;
@@ -22,12 +22,12 @@ public class GuiWDLOverwriteBackupThread extends Thread {
       try {
          String str = WDL.getWorldFolderName(WDL.worldName) + "_" + this.dateFormat.format(new Date()) + "_user" + (this.zip ? ".zip" : "");
          if (this.zip) {
-            GuiWDLOverwriteChanges.setBackupData(this.parentGui, C_38554624.m_54126296("wdl.gui.overwriteChanges.backingUp.zip", new Object[]{str}));
+            GuiWDLOverwriteChanges.setBackupData(this.parentGui, I18n.translate("wdl.gui.overwriteChanges.backingUp.zip", str));
          } else {
-            GuiWDLOverwriteChanges.setBackupData(this.parentGui, C_38554624.m_54126296("wdl.gui.overwriteChanges.backingUp.folder", new Object[]{str}));
+            GuiWDLOverwriteChanges.setBackupData(this.parentGui, I18n.translate("wdl.gui.overwriteChanges.backingUp.folder", str));
          }
 
-         File worldDirectory = WDL.saveHandler.m_52081685();
+         File worldDirectory = WDL.saveHandler.getDirectory();
          File file = new File(worldDirectory.getParentFile(), str);
          if (file.exists()) {
             throw new IOException("Backup target (" + file + ") already exists!");
@@ -43,7 +43,7 @@ public class GuiWDLOverwriteBackupThread extends Thread {
       } finally {
          GuiWDLOverwriteChanges.setBackingUp(this.parentGui, false);
          WDL.overrideLastModifiedCheck = true;
-         GuiWDLOverwriteChanges.getMinecraft(this.parentGui).m_52715402((C_85740840)null);
+         GuiWDLOverwriteChanges.getMinecraft(this.parentGui).openScreen((Screen)null);
          WDL.startDownload();
       }
    }

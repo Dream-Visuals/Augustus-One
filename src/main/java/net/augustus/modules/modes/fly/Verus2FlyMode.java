@@ -25,18 +25,18 @@ public class Verus2FlyMode extends FlyMode {
    @Override
    public void onMotion(EventMotion event) {
       double speed = MoveUtil.getSpeed();
-      if (mc.f_58088711.f_94470987.m_70603120() && !mc.f_28396371.f_09676126 && mc.f_28396371.f_41909716 % 2 == 0) {
-         mc.f_28396371.m_47773948();
+      if (mc.options.jumpKey.isPressed() && !mc.player.collidingVertically && mc.player.ticks % 2 == 0) {
+         mc.player.jump();
       }
 
-      if (!mc.f_58088711.f_94470987.m_70603120() && mc.f_28396371.f_35148123 < -0.07840000152) {
-         mc.f_28396371.f_35148123 = -0.07840000152;
+      if (!mc.options.jumpKey.isPressed() && mc.player.velocityY < -0.07840000152) {
+         mc.player.velocityY = -0.07840000152;
       }
 
       if (MoveUtil.isMoving()) {
-         double d = Math.toRadians(mc.f_28396371.f_80130373);
-         mc.f_28396371.f_24826402 = -Math.sin(d) * speed;
-         mc.f_28396371.f_21201587 = Math.cos(d) * speed;
+         double d = Math.toRadians(mc.player.yaw);
+         mc.player.velocityX = -Math.sin(d) * speed;
+         mc.player.velocityZ = Math.cos(d) * speed;
          MoveUtil.addMotion(0.01, true);
       }
    }

@@ -39,7 +39,7 @@ public final class RotationMoveEvent {
       return this.yaw;
    }
 
-   public static enum Type {
+   public enum Type {
       MOTION_UPDATE,
       JUMP;
    }

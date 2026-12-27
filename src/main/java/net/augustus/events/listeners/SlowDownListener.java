@@ -12,5 +12,5 @@ public interface SlowDownListener {
       return SLOW_DOWN_EVENT;
    }
 
-   void onSlowDown(EventSlowDown eventSlowDown);
+   void onSlowDown(EventSlowDown var1);
 }

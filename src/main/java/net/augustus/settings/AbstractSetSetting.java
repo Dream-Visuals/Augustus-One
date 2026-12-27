@@ -15,7 +15,7 @@ public abstract class AbstractSetSetting extends Setting {
 
    public abstract Set getSet();
 
-   public abstract void setSet(Set set);
+   public abstract void setSet(Set var1);
 
    @Override
    public int getHeight() {

@@ -26,39 +26,40 @@ public class LinkedListOpenSet implements IOpenSet {
    public PathNode removeLowest() {
       if (this.first == null) {
          return null;
-      } else {
-         LinkedListOpenSet.Node next = LinkedListOpenSet.Node.getNext(this.first);
-         if (next == null) {
-            LinkedListOpenSet.Node first2 = this.first;
-            this.first = null;
-            return LinkedListOpenSet.Node.getVal(first2);
-         } else {
-            LinkedListOpenSet.Node first3 = this.first;
-            double combinedCost = LinkedListOpenSet.Node.getVal(this.first).combinedCost;
-            LinkedListOpenSet.Node first4 = this.first;
+      }
 
-            LinkedListOpenSet.Node node;
-            for (node = null; next != null; next = LinkedListOpenSet.Node.getNext(next)) {
-               double combinedCost2 = LinkedListOpenSet.Node.getVal(next).combinedCost;
-               if (combinedCost2 < combinedCost) {
-                  combinedCost = combinedCost2;
-                  first4 = next;
-                  node = first3;
-               }
+      LinkedListOpenSet.Node next = LinkedListOpenSet.Node.getNext(this.first);
+      if (next == null) {
+         LinkedListOpenSet.Node first2 = this.first;
+         this.first = null;
+         return LinkedListOpenSet.Node.getVal(first2);
+      }
 
-               first3 = next;
-            }
+      LinkedListOpenSet.Node first3 = this.first;
+      double combinedCost = LinkedListOpenSet.Node.getVal(this.first).combinedCost;
+      LinkedListOpenSet.Node first4 = this.first;
+      LinkedListOpenSet.Node node = null;
 
-            if (node == null) {
-               this.first = LinkedListOpenSet.Node.getNext(this.first);
-               LinkedListOpenSet.Node.setNext(first4, (LinkedListOpenSet.Node)null);
-               return LinkedListOpenSet.Node.getVal(first4);
-            } else {
-               LinkedListOpenSet.Node.setNext(node, LinkedListOpenSet.Node.getNext(first4));
-               LinkedListOpenSet.Node.setNext(first4, (LinkedListOpenSet.Node)null);
-               return LinkedListOpenSet.Node.getVal(first4);
-            }
+      while (next != null) {
+         double combinedCost2 = LinkedListOpenSet.Node.getVal(next).combinedCost;
+         if (combinedCost2 < combinedCost) {
+            combinedCost = combinedCost2;
+            first4 = next;
+            node = first3;
          }
+
+         first3 = next;
+         next = LinkedListOpenSet.Node.getNext(next);
+      }
+
+      if (node == null) {
+         this.first = LinkedListOpenSet.Node.getNext(this.first);
+         LinkedListOpenSet.Node.setNext(first4, (LinkedListOpenSet.Node)null);
+         return LinkedListOpenSet.Node.getVal(first4);
+      } else {
+         LinkedListOpenSet.Node.setNext(node, LinkedListOpenSet.Node.getNext(first4));
+         LinkedListOpenSet.Node.setNext(first4, (LinkedListOpenSet.Node)null);
+         return LinkedListOpenSet.Node.getVal(first4);
       }
    }
 

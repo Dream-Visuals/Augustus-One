@@ -24,7 +24,7 @@ import net.augustus.utils.audio.ClientSounds;
 import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.file.ClientPaths;
 import net.augustus.utils.file.DirectoryWatchService;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
 import org.lwjgl.opengl.GL11;
 
 public class ConfigSystemPanel extends ClickGuiWindow {
@@ -69,7 +69,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
                this.loadLocalConfigEntry(file);
             }
          }
-      } catch (Exception e) {
+      } catch (Exception var6) {
       }
 
       this.sortUserConfigs();
@@ -111,7 +111,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
             this.userConfigs.add(new UserConfigListItem(configName, author, date, time, Boolean.parseBoolean(editableStr)));
          } catch (Exception e) {
             e.printStackTrace();
-            if (mc.f_26407825 != null) {
+            if (mc.world != null) {
                notifyConfigStatus("Failed to load config: " + file.getName(), NotificationLevel.ERROR);
             }
          }
@@ -119,7 +119,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    }
 
    public static void notifyConfigStatus(String message, NotificationLevel level) {
-      if (mc.f_26407825 != null) {
+      if (mc.world != null) {
          ChatUtil.sendChat(message);
          if (Augustus.getInstance().getModuleManager().notifications.isToggled() && NotificationCategoryOption.CONFIG_SYSTEM.isSelected()) {
             NotificationManager.pushNotification("Configsystem", message, level);
@@ -131,11 +131,11 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    public void drawWindow(int mouseX, int mouseY, float partialTicks) {
       super.drawWindow(mouseX, mouseY, partialTicks);
       if (this.isVisible()) {
-         C_43718703 sr = new C_43718703(mc);
+         Window sr = new Window(mc);
          GL11.glPushMatrix();
-         GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
-         mouseX *= sr.m_51467571();
-         mouseY *= sr.m_51467571();
+         GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
+         mouseX *= sr.getScale();
+         mouseY *= sr.getScale();
          GL11.glPushMatrix();
          mouseX -= this.getX();
          mouseY -= this.getY();
@@ -236,9 +236,9 @@ public class ConfigSystemPanel extends ClickGuiWindow {
    public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       if (this.isVisible()) {
          super.mouseClicked(mouseX, mouseY, mouseButton);
-         C_43718703 sr = new C_43718703(mc);
-         mouseX *= sr.m_51467571();
-         mouseY *= sr.m_51467571();
+         Window sr = new Window(mc);
+         mouseX *= sr.getScale();
+         mouseY *= sr.getScale();
          mouseX -= this.getX();
          mouseY -= this.getY();
          int listWidth = this.getWidth() * 3 / 4;
@@ -246,7 +246,7 @@ public class ConfigSystemPanel extends ClickGuiWindow {
          float sidebarCenter = listWidth + sidebarWidth / 2.0F;
          if (Augustus.getInstance().isConfigEditingEnabled() && this.isSidebarButtonHovered("Create", sidebarCenter, 47.0F, mouseX, mouseY)) {
             ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE);
-            mc.m_52715402(new CreateConfigScreen(Augustus.getInstance().getClickGui()));
+            mc.openScreen(new CreateConfigScreen(Augustus.getInstance().getClickGui()));
          }
 
          if (this.isSidebarButtonHovered("Load", sidebarCenter, 82.0F, mouseX, mouseY) && this.selectedConfig != null) {

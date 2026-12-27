@@ -18,9 +18,9 @@ public class RandomFunction extends MolangFunction {
 
       if (this.args.length >= 2) {
          double arg = this.getArg(0);
-         double d3 = this.getArg(1);
-         double d2 = Math.min(arg, d3);
-         d = d * (Math.max(arg, d3) - d2) + d2;
+         double arg2 = this.getArg(1);
+         double d2 = Math.min(arg, arg2);
+         d = d * (Math.max(arg, arg2) - d2) + d2;
       } else if (this.args.length >= 1) {
          d *= this.getArg(0);
       }

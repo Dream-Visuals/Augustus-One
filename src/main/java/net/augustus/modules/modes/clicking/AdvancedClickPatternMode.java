@@ -15,7 +15,7 @@ import net.augustus.utils.ActionRateAccumulator;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.RandomNumberGenerator;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.world.HitResult.Type;
 
 public class AdvancedClickPatternMode extends AbstractClickPatternMode {
    private final RandomizedRangeSettings advancedCPS;
@@ -87,7 +87,7 @@ public class AdvancedClickPatternMode extends AbstractClickPatternMode {
    @Override
    public int computeClicks(EventClick event) {
       TimeHelper cpsRecalcTimer2 = this.cpsRecalcTimer;
-      if (cpsRecalcTimer2.reached((long)this.advancedCPSRecalculateDelay.getLastIntValue())) {
+      if (cpsRecalcTimer2.reached(this.advancedCPSRecalculateDelay.getLastIntValue())) {
          this.advancedCPS.nextSecureValue();
          this.advancedCPSRecalculateDelay.nextValue();
          this.cpsRecalcTimer.reset();
@@ -132,9 +132,9 @@ public class AdvancedClickPatternMode extends AbstractClickPatternMode {
          }
       }
 
-      if (this.reduceHitsInAir.getValue() && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_05942551) {
+      if (this.reduceHitsInAir.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.MISS) {
          cpsRecalcTimer2 = this.airReduceTimer;
-         if (cpsRecalcTimer2.reached((long)this.reduceRecalculateDelay.getLastIntValue())) {
+         if (cpsRecalcTimer2.reached(this.reduceRecalculateDelay.getLastIntValue())) {
             this.reduceRecalculateDelay.nextValue();
             this.reduceMultiplier.nextValue();
             this.airReduceTimer.reset();
@@ -143,9 +143,9 @@ public class AdvancedClickPatternMode extends AbstractClickPatternMode {
          lastIntValue2 = (int)Math.round(this.advancedCPS.getLastIntValue() * this.reduceMultiplier.getLastValue());
       }
 
-      if (this.reduceHitsOnWall.getValue() && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
+      if (this.reduceHitsOnWall.getValue() && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK) {
          cpsRecalcTimer2 = this.wallReduceTimer;
-         if (cpsRecalcTimer2.reached((long)this.reduceRecalculateDelayOnWall.getLastIntValue())) {
+         if (cpsRecalcTimer2.reached(this.reduceRecalculateDelayOnWall.getLastIntValue())) {
             this.reduceRecalculateDelayOnWall.nextValue();
             this.reduceMultiplierOnWall.nextValue();
             this.wallReduceTimer.reset();
@@ -156,12 +156,12 @@ public class AdvancedClickPatternMode extends AbstractClickPatternMode {
 
       if (ClientManagers.moduleManager.smartClicking.isSuppressingClicks()) {
          return 0;
-      } else {
-         int n11 = ((ClickModuleContext)this.parentModule).getTarget() != null ? ((ClickModuleContext)this.parentModule).getTarget().f_51635995 : 11;
-         return n11 < 11 && n11 > -1 && !this.hurtTimeOptions[n11].selected
-            ? 0
-            : ((ClickModuleContext)this.parentModule).applyHitReduction(this.actionRateAccumulator.accumulate(lastIntValue2));
       }
+
+      int n11 = ((ClickModuleContext)this.parentModule).getTarget() != null ? ((ClickModuleContext)this.parentModule).getTarget().damagedTimer : 11;
+      return n11 < 11 && n11 > -1 && !this.hurtTimeOptions[n11].selected
+         ? 0
+         : ((ClickModuleContext)this.parentModule).applyHitReduction(this.actionRateAccumulator.accumulate(lastIntValue2));
    }
 
    private void initHurtTimeOptions() {

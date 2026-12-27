@@ -16,20 +16,20 @@ import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
 import net.augustus.utils.simulation.ProjectileSimulator;
-import net.minecraft.unmapped.C_05003382;
-import net.minecraft.unmapped.C_29057998;
-import net.minecraft.unmapped.C_31247841;
-import net.minecraft.unmapped.C_34253829;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45955098;
-import net.minecraft.unmapped.C_55297509;
-import net.minecraft.unmapped.C_65663213;
-import net.minecraft.unmapped.C_90250117;
-import net.minecraft.unmapped.C_90362304;
-import net.minecraft.unmapped.C_93396801;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_96603444;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.Tesselator;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.projectile.ArrowEntity;
+import net.minecraft.entity.projectile.EggEntity;
+import net.minecraft.entity.projectile.EnderPearlEntity;
+import net.minecraft.entity.projectile.ExperienceBottleEntity;
+import net.minecraft.entity.projectile.PotionEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.entity.projectile.SnowballEntity;
+import net.minecraft.entity.projectile.ThrownEntity;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.opengl.GL11;
 
 public class Projectiles extends Module implements RenderListener, TickListener {
@@ -67,38 +67,38 @@ public class Projectiles extends Module implements RenderListener, TickListener 
    }
 
    public static void simulateLoadedProjectiles(java.util.ArrayList list, double d) {
-      for (C_42232651 entity : mc.f_26407825.f_97717459) {
-         if (entity.f_41909716 >= 0
-            && !entity.f_47825615
+      for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+         if (entity.ticks >= 0
+            && !entity.onGround
             && (
-               entity instanceof C_29057998 && ProjectilesItemOption.ARROW.isSelected()
-                  || entity instanceof C_31247841 && ProjectilesItemOption.SNOW_BALL.isSelected()
-                  || entity instanceof C_90250117 && ProjectilesItemOption.EGG.isSelected()
-                  || entity instanceof C_05003382 && ProjectilesItemOption.ENDER_PEARL.isSelected()
-                  || entity instanceof C_65663213 && ProjectilesItemOption.XP_BOTTLE.isSelected()
-                  || entity instanceof C_45955098 && ProjectilesItemOption.POTION.isSelected()
-                  || entity instanceof C_34253829 && ProjectilesItemOption.FIRE_BALL.isSelected()
+               entity instanceof ArrowEntity && ProjectilesItemOption.ARROW.isSelected()
+                  || entity instanceof SnowballEntity && ProjectilesItemOption.SNOW_BALL.isSelected()
+                  || entity instanceof EggEntity && ProjectilesItemOption.EGG.isSelected()
+                  || entity instanceof EnderPearlEntity && ProjectilesItemOption.ENDER_PEARL.isSelected()
+                  || entity instanceof ExperienceBottleEntity && ProjectilesItemOption.XP_BOTTLE.isSelected()
+                  || entity instanceof PotionEntity && ProjectilesItemOption.POTION.isSelected()
+                  || entity instanceof ProjectileEntity && ProjectilesItemOption.FIRE_BALL.isSelected()
             )) {
             ProjectileSimulator projectileSimulator = new ProjectileSimulator();
-            if (entity instanceof C_55297509) {
-               projectileSimulator.initFromThrowable((C_55297509)entity);
+            if (entity instanceof ThrownEntity) {
+               projectileSimulator.initFromThrowable((ThrownEntity)entity);
                list.add(projectileSimulator.simulateThrowableTrajectory(300));
-            } else if (entity instanceof C_29057998) {
-               projectileSimulator.initFromArrow((C_29057998)entity);
+            } else if (entity instanceof ArrowEntity) {
+               projectileSimulator.initFromArrow((ArrowEntity)entity);
                list.add(projectileSimulator.simulateArrowTrajectory(300));
             } else {
                boolean flag = true;
                int n = 0;
-               double posX = entity.f_78826675;
-               double posY = entity.f_31030949;
-               double posZ = entity.f_97691941;
-               double motionX = entity.f_24826402;
-               double motionY = entity.f_35148123;
-               double motionZ = entity.f_21201587;
-               float rotationYaw = entity.f_80130373;
-               float rotationPitch = entity.f_03549461;
-               float prevRotationPitch = entity.f_45219594;
-               float prevRotationYaw = entity.f_74900774;
+               double posX = entity.x;
+               double posY = entity.y;
+               double posZ = entity.z;
+               double motionX = entity.velocityX;
+               double motionY = entity.velocityY;
+               double motionZ = entity.velocityZ;
+               float rotationYaw = entity.yaw;
+               float rotationPitch = entity.pitch;
+               float prevRotationPitch = entity.lastPitch;
+               float prevRotationYaw = entity.lastYaw;
                java.util.ArrayList list4 = new java.util.ArrayList();
                Object obj = null;
 
@@ -108,7 +108,7 @@ public class Projectiles extends Module implements RenderListener, TickListener 
                   }
 
                   n++;
-                  if (mc.f_26407825.rayTraceBlocks(posX, posY, posZ, posX + motionX, posY + motionY, posZ + motionZ) != null) {
+                  if (mc.world.rayTraceBlocks(posX, posY, posZ, posX + motionX, posY + motionY, posZ + motionZ) != null) {
                      flag = false;
                   }
 
@@ -116,14 +116,14 @@ public class Projectiles extends Module implements RenderListener, TickListener 
                   posY += motionY;
                   posZ += motionZ;
                   float f = 0.95F;
-                  C_34253829 entityFireball = (C_34253829)entity;
-                  motionX += entityFireball.f_87519826;
-                  motionY += entityFireball.f_31040038;
-                  motionZ += entityFireball.f_87798774;
+                  ProjectileEntity entityFireball = (ProjectileEntity)entity;
+                  motionX += entityFireball.accelerationX;
+                  motionY += entityFireball.accelerationY;
+                  motionZ += entityFireball.accelerationZ;
                   motionX *= f;
                   motionY *= f;
                   motionZ *= f;
-                  list4.add(new C_94584382(posX, posY, posZ));
+                  list4.add(new Vec3d(posX, posY, posZ));
                }
 
                list.add(list4);
@@ -147,13 +147,13 @@ public class Projectiles extends Module implements RenderListener, TickListener 
          if (list.size() > 1) {
             int colorInt = this.lineColor.getColorInt(0);
             if (this.calculateColor.getValue()) {
-               C_94584382 vec = (C_94584382)list.get(1);
-               double d = Math.min(Math.max(mc.f_28396371.m_65039111(vec.f_96140729, vec.f_95060918, vec.f_88390642), 6.0), 36.0) - 6.0;
+               Vec3d vec = (Vec3d)list.get(1);
+               double d = Math.min(Math.max(mc.player.distanceTo(vec.x, vec.y, vec.z), 6.0), 36.0) - 6.0;
                float[] floats = ColorUtil.toHsb(colorInt);
                colorInt = Color.HSBtoRGB((float)(0.011415525F * d), floats[1], floats[2]);
             }
 
-            C_37925375.m_55656894(770, 771, 1, 0);
+            GlStateManager.blendFuncSeparate(770, 771, 1, 0);
             BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
             int n = colorInt;
             BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderTrajectoryPass(n, list, shaderRenderPass));
@@ -161,21 +161,21 @@ public class Projectiles extends Module implements RenderListener, TickListener 
       }
    }
 
-   private void renderTrajectoryPass(int n, java.util.ArrayList<C_94584382> list, ShaderRenderPass shaderRenderPass) {
+   private void renderTrajectoryPass(int n, java.util.ArrayList list, ShaderRenderPass shaderRenderPass) {
       RenderUtil.setGlColor(this.blurShadowSettings.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n)));
-      C_96603444 instance = C_96603444.m_23865043();
-      C_93396801 worldRenderer = instance.m_74061400();
-      worldRenderer.m_90389466(3, C_90362304.f_63729920);
+      Tesselator instance = Tesselator.getInstance();
+      BufferBuilder worldRenderer = instance.getBuffer();
+      worldRenderer.begin(3, DefaultVertexFormat.POSITION);
 
-      for (C_94584382 vec : list) {
-         worldRenderer.m_07150154(
-               (float)vec.f_96140729 - mc.m_64046137().getRenderPosX(),
-               (float)vec.f_95060918 - mc.m_64046137().getRenderPosY(),
-               (float)vec.f_88390642 - mc.m_64046137().getRenderPosZ()
+      for (Vec3d vec : (Iterable<Vec3d>)(Iterable)list) {
+         worldRenderer.vertex(
+               (float)vec.x - mc.getEntityRenderDispatcher().getRenderPosX(),
+               (float)vec.y - mc.getEntityRenderDispatcher().getRenderPosY(),
+               (float)vec.z - mc.getEntityRenderDispatcher().getRenderPosZ()
             )
-            .m_27858740();
+            .nextVertex();
       }
 
-      instance.m_70070273();
+      instance.end();
    }
 }

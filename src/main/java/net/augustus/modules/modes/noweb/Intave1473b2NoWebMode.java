@@ -32,15 +32,15 @@ public class Intave1473b2NoWebMode extends AbstractNoWebMode implements UpdateLi
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.isInWeb() && MoveUtil.isMoving() && mc.f_28396371.f_41909716 % 4 != 0 && this.wasInWeb) {
-         if (mc.f_28396371.f_51635995 > 0) {
+      if (mc.player.isInWeb() && MoveUtil.isMoving() && mc.player.ticks % 4 != 0 && this.wasInWeb) {
+         if (mc.player.damagedTimer > 0) {
             if (!this.intave1473b2StopOnHit.getValue()) {
                MoveUtil.setSpeed(0.2F, false);
-               mc.f_28396371.setSpeedInAir(0.02F);
+               mc.player.setSpeedInAir(0.02F);
             }
          } else {
             MoveUtil.setSpeed(0.3F, false);
-            mc.f_28396371.setSpeedInAir(0.08F);
+            mc.player.setSpeedInAir(0.08F);
          }
       }
    }

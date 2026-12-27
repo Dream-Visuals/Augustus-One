@@ -4,27 +4,27 @@ import java.util.function.BiFunction;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.SelectableOption;
 import net.augustus.utils.ActionRateAccumulator;
-import net.minecraft.unmapped.C_15146037;
-import net.minecraft.unmapped.C_16776552;
-import net.minecraft.unmapped.C_54839583;
-import net.minecraft.unmapped.C_59001570;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_87686542;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_92086655;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.EggItem;
+import net.minecraft.item.ExperienceBottleItem;
+import net.minecraft.item.FoodItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.MilkBucketItem;
+import net.minecraft.item.PotionItem;
+import net.minecraft.item.SnowballItem;
 
 public enum FastPlaceItemOption implements SelectableOption {
-   BLOCKS("Blocks", (obj, obj2) -> obj2 instanceof C_71827890),
-   XP_BOTTLES("XP-Bottles", (obj, obj2) -> obj2 instanceof C_59001570),
-   SNOWBALLS("SnowBalls", (obj, obj2) -> obj2 instanceof C_87686542),
-   EGGS("Eggs", (obj, obj2) -> obj2 instanceof C_54839583),
-   FOOD("Food", (obj, obj2) -> obj2 instanceof C_16776552),
-   POTIONS("Potions", (obj, obj2) -> obj2 instanceof C_92086655 && !C_92086655.m_30601251(((C_88708284)obj).m_21098843())),
+   BLOCKS("Blocks", (obj, obj2) -> obj2 instanceof BlockItem),
+   XP_BOTTLES("XP-Bottles", (obj, obj2) -> obj2 instanceof ExperienceBottleItem),
+   SNOWBALLS("SnowBalls", (obj, obj2) -> obj2 instanceof SnowballItem),
+   EGGS("Eggs", (obj, obj2) -> obj2 instanceof EggItem),
+   FOOD("Food", (obj, obj2) -> obj2 instanceof FoodItem),
+   POTIONS("Potions", (obj, obj2) -> obj2 instanceof PotionItem && !PotionItem.isSplashPotion(((ItemStack)obj).getMetadata())),
    REST(
       "Rest",
-      (obj, obj2) -> !(obj2 instanceof C_16776552)
-         && !(obj2 instanceof C_15146037)
-         && (!(obj2 instanceof C_92086655) || C_92086655.m_30601251(((C_88708284)obj).m_21098843()))
+      (obj, obj2) -> !(obj2 instanceof FoodItem)
+         && !(obj2 instanceof MilkBucketItem)
+         && (!(obj2 instanceof PotionItem) || PotionItem.isSplashPotion(((ItemStack)obj).getMetadata()))
    );
 
    public String name;
@@ -35,7 +35,7 @@ public enum FastPlaceItemOption implements SelectableOption {
    public final ActionRateAccumulator cpsAccumulator = new ActionRateAccumulator(20, 0.0);
    public final ActionRateAccumulator doubleClickCpsAccumulator = new ActionRateAccumulator(20, 0.0);
 
-   private FastPlaceItemOption(String str, BiFunction biFunction) {
+   FastPlaceItemOption(String str, BiFunction biFunction) {
       this.name = str;
       this.itemMatcher = biFunction;
    }
@@ -55,7 +55,7 @@ public enum FastPlaceItemOption implements SelectableOption {
       this.selected = flag;
    }
 
-   public boolean matchesItem(C_88708284 stack) {
-      return (Boolean)this.itemMatcher.apply(stack, stack.m_23235460());
+   public boolean matchesItem(ItemStack stack) {
+      return (Boolean)this.itemMatcher.apply(stack, stack.getItem());
    }
 }

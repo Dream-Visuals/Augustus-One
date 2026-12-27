@@ -10,7 +10,7 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.world.HitResult.Type;
 
 public class DeviationClickPatternMode extends AbstractClickPatternMode {
    private final RandomizedRangeSettings deviationCPS;
@@ -43,7 +43,7 @@ public class DeviationClickPatternMode extends AbstractClickPatternMode {
       int n;
       for (n = 0; this.nextClickTimeMs < currentTimeMs; n++) {
          double d = (int)(1000.0F / (float)(f + f2 * new SecureRandom().nextGaussian()));
-         if (mc.f_81460813 == null || mc.f_81460813.f_92820457 != C_25850426.f_19478796) {
+         if (mc.crosshairTarget == null || mc.crosshairTarget.type != Type.ENTITY) {
             d /= this.deviationAirMultiplier.getValue();
          }
 

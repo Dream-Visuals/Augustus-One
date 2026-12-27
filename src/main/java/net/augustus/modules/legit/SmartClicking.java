@@ -18,12 +18,12 @@ import net.augustus.utils.TimeHelper;
 import net.augustus.utils.combat.CombatOptimizationUtil;
 import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.utils.math.DoubleSampleWindow;
-import net.minecraft.unmapped.C_04411667;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class SmartClicking extends Module implements ClickListener, SilentSlotListener, PacketListener {
    private final RandomizedRangeSettings smartHurttimeStart = new RandomizedRangeSettings(this, "Smart hurttime start", 2.0, 3.0, 0.0, 10.0, 0);
@@ -46,7 +46,7 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
    private boolean shouldSuppressClick;
    private boolean wasSuppressingClick;
    private boolean bypassMaxDuration;
-   private C_74425583 currentTarget;
+   private LivingEntity currentTarget;
    private final TimeHelper targetTimeoutTimer;
    private boolean trackingLagCritClicks;
    private int lagCritClickCount;
@@ -105,7 +105,7 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
 
    @Override
    public void onClick(EventClick event) {
-      int n = event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.f_58088711.f_16700522.getPressTime());
+      int n = event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.options.attackKey.getPressTime());
       if (n > 0) {
          this.lastClickTimer.reset();
       }
@@ -126,7 +126,7 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
       }
 
       if (!event.isCriticalHit()) {
-         n = event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.f_58088711.f_16700522.getPressTime());
+         n = event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.options.attackKey.getPressTime());
          boolean flag2 = false;
          if (n <= 0
             && !this.bypassMaxDuration
@@ -138,7 +138,7 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
             this.maxDuration.nextValue();
          }
 
-         n = event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.f_58088711.f_16700522.getPressTime());
+         n = event.getLeftClicks() + (event.isIgnoreVanillaClicks() ? 0 : mc.options.attackKey.getPressTime());
          if (n > 0) {
             this.ticksWithoutClick = 0;
          } else {
@@ -147,8 +147,8 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
 
          boolean flag3 = false;
          if (this.isSuppressingClicks() && !flag2) {
-            if (mc.f_81460813.f_92820457 == C_25850426.f_19478796 && this.fakeAttacks.getValue() && event.getLeftClicks() > 0) {
-               mc.f_81460813.f_92820457 = C_25850426.f_05942551;
+            if (mc.crosshairTarget.type == Type.ENTITY && this.fakeAttacks.getValue() && event.getLeftClicks() > 0) {
+               mc.crosshairTarget.type = Type.MISS;
                flag3 = true;
             } else {
                event.clearLeftClicks();
@@ -169,9 +169,9 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
             this.lagCritClickCount += n;
          }
 
-         if (!flag3 && event.getLeftClicks() > 0 && mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+         if (!flag3 && event.getLeftClicks() > 0 && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
             this.lastEntityAttackTimeMs = System.currentTimeMillis();
-            this.lastAttackedEntityHurtResistantTime = mc.f_81460813.f_38514196.f_02385719;
+            this.lastAttackedEntityHurtResistantTime = mc.crosshairTarget.entity.invulnerableTimer;
             if (this.smartHurtTimeArmed) {
                this.smartHurtTimeTriggerMs = System.currentTimeMillis();
                this.smartHurtTimeArmed = false;
@@ -193,31 +193,31 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
       this.wasSuppressingClick = this.shouldSuppressClick;
       this.shouldSuppressClick = false;
       this.bypassMaxDuration = false;
-      C_24654288 objectMouseOver = mc.f_81460813;
-      C_74425583 activeTargetOrDefault = CombatTargetUtil.getActiveTargetOrDefault(
-         objectMouseOver != null && objectMouseOver.f_38514196 instanceof C_74425583 ? (C_74425583)objectMouseOver.f_38514196 : null
+      HitResult objectMouseOver = mc.crosshairTarget;
+      LivingEntity activeTargetOrDefault = CombatTargetUtil.getActiveTargetOrDefault(
+         objectMouseOver != null && objectMouseOver.entity instanceof LivingEntity ? (LivingEntity)objectMouseOver.entity : null
       );
       if (activeTargetOrDefault != null) {
          this.currentTarget = activeTargetOrDefault;
          this.targetTimeoutTimer.reset();
       }
 
-      if (this.currentTarget != null && this.currentTarget.f_51635995 == 10) {
+      if (this.currentTarget != null && this.currentTarget.damagedTimer == 10) {
          this.chancePassed = Math.random() <= this.chance.getValue() / 100.0;
       }
 
       if (objectMouseOver != null
-         && (objectMouseOver.f_92820457 == C_25850426.f_19478796 || this.reduceClickingInAir.getValue())
-         && objectMouseOver.f_38514196 instanceof C_74425583) {
-         if (this.currentTarget != null && this.currentTarget.f_51635995 == 10) {
+         && (objectMouseOver.type == Type.ENTITY || this.reduceClickingInAir.getValue())
+         && objectMouseOver.entity instanceof LivingEntity) {
+         if (this.currentTarget != null && this.currentTarget.damagedTimer == 10) {
             this.smartHurttimeStart.nextValue();
             this.smartHurttimeEnd.nextValue();
          }
 
          if (this.chancePassed && this.currentTarget != null) {
-            boolean flag = this.currentTarget.f_51635995 > this.smartHurttimeStart.getLastIntValue()
-               && this.currentTarget.f_51635995 <= this.smartHurttimeEnd.getLastIntValue();
-            float rotationYaw = mc.f_28396371.f_80130373;
+            boolean flag = this.currentTarget.damagedTimer > this.smartHurttimeStart.getLastIntValue()
+               && this.currentTarget.damagedTimer <= this.smartHurttimeEnd.getLastIntValue();
+            float rotationYaw = mc.player.yaw;
             boolean flag2 = CombatOptimizationUtil.shouldReduceSprintKnockback(this.currentTarget, rotationYaw);
             if (this.smartHurttime.getValue()) {
                if (System.currentTimeMillis() - this.lastEntityAttackTimeMs > 600L && this.lastAttackedEntityHurtResistantTime > 4) {
@@ -225,7 +225,7 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
                }
 
                if (!flag
-                  && this.currentTarget.f_51635995 > 0
+                  && this.currentTarget.damagedTimer > 0
                   && flag2
                   && !this.smartHurtTimeArmed
                   && System.currentTimeMillis() - this.smartHurtTimeTriggerMs < 500L) {
@@ -265,25 +265,25 @@ public class SmartClicking extends Module implements ClickListener, SilentSlotLi
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_04411667) {
-         C_04411667 packet = (C_04411667)event.getPacket();
+      if (event.getPacket() instanceof ExplosionS2CPacket) {
+         ExplosionS2CPacket packet = (ExplosionS2CPacket)event.getPacket();
          if (Math.abs(packet.getMotionX()) > 0.0F || Math.abs(packet.getMotionZ()) > 0.0F) {
             this.lastKnockbackTimeMs = System.currentTimeMillis();
          }
       }
 
-      if (event.getPacket() instanceof C_27971442) {
-         C_27971442 packet2 = (C_27971442)event.getPacket();
-         if (mc.f_28396371 != null
-            && packet2.m_74342766() == mc.f_28396371.m_27036738()
-            && (Math.abs(packet2.m_07745354()) > 0 || Math.abs(packet2.m_21923455()) > 0)) {
+      if (event.getPacket() instanceof EntityVelocityS2CPacket) {
+         EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)event.getPacket();
+         if (mc.player != null && packet2.getId() == mc.player.getNetworkId() && (Math.abs(packet2.getVelocityX()) > 0 || Math.abs(packet2.getVelocityZ()) > 0)
+            )
+          {
             this.lastKnockbackTimeMs = System.currentTimeMillis();
          }
       }
    }
 
    private boolean hasKnockbackEnchantment() {
-      return C_47465897.m_81396724(mc.f_28396371) > 0;
+      return EnchantmentHelper.getKnockbackLevel(mc.player) > 0;
    }
 
    private boolean isRatioStrengthVisible() {

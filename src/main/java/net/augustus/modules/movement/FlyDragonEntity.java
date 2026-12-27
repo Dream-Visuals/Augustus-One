@@ -1,24 +1,27 @@
 package net.augustus.modules.movement;
 
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_64041439;
-import net.minecraft.unmapped.C_83946278;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.mob.monster.boss.EnderDragonEntity;
+import net.minecraft.world.World;
 
-public class FlyDragonEntity extends C_83946278 {
+public class FlyDragonEntity extends EnderDragonEntity {
    public final Fly fly;
 
-   public FlyDragonEntity(Fly fly2, C_64041439 world) {
+   public FlyDragonEntity(Fly fly2, World world) {
       super(world);
       this.fly = fly2;
    }
 
-   public boolean m_85504197() {
+   @Override
+   public boolean isSilent() {
       return !Fly.getEnderDragonSoundSetting(this.fly).getValue();
    }
 
-   public void m_05889452(C_42232651 entity) {
+   @Override
+   public void pushAway(Entity entity) {
    }
 
-   public void m_57387292() {
+   @Override
+   public void pushAwayCollidingEntities() {
    }
 }

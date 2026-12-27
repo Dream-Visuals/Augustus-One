@@ -40,8 +40,8 @@ public class DeathCommand extends Module implements TickListener {
 
    @Override
    public void onPostTick() {
-      if (mc.f_28396371 != null) {
-         if (mc.f_28396371.getCurrentHealth() <= 0.0F) {
+      if (mc.player != null) {
+         if (mc.player.getCurrentHealth() <= 0.0F) {
             if (!this.wasDead) {
                this.commandSent = false;
                this.timeHelper.reset();
@@ -52,11 +52,11 @@ public class DeathCommand extends Module implements TickListener {
             this.wasDead = false;
          }
 
-         if (this.timeHelper.reached((long)this.delay.getLastIntValue()) && !this.commandSent) {
+         if (this.timeHelper.reached(this.delay.getLastIntValue()) && !this.commandSent) {
             this.messageAtDeath.nextEntry();
             TextInputSetting textInputSetting = (TextInputSetting)this.messageAtDeath.nextEntry();
             if (textInputSetting != null) {
-               mc.f_28396371.m_83442988(textInputSetting.getValue());
+               mc.player.sendChat(textInputSetting.getValue());
             }
 
             this.commandSent = true;

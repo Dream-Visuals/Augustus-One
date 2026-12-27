@@ -138,24 +138,26 @@ public class GeoEasingManager {
    public static int binarySearch(double d, double[] doubles, boolean flag) {
       if (d < doubles[0]) {
          return 0;
-      } else if (d > doubles[doubles.length - 1]) {
-         return doubles.length - 1;
-      } else {
-         int n = 0;
-         int n2 = 0;
-         int n3 = doubles.length - 1;
-
-         while (n3 - n2 != 1) {
-            n = n2 + (n3 - n2) / 2;
-            if (d >= doubles[n]) {
-               n2 = n;
-            } else {
-               n3 = n;
-            }
-         }
-
-         return flag ? n3 : n2;
       }
+
+      if (d > doubles[doubles.length - 1]) {
+         return doubles.length - 1;
+      }
+
+      int n = 0;
+      int n2 = 0;
+      int n3 = doubles.length - 1;
+
+      while (n3 - n2 != 1) {
+         n = n2 + (n3 - n2) / 2;
+         if (d >= doubles[n]) {
+            n2 = n;
+         } else {
+            n3 = n;
+         }
+      }
+
+      return flag ? n3 : n2;
    }
 
    public static Function<Double, Double> step(Double d) {
@@ -167,11 +169,11 @@ public class GeoEasingManager {
       double d = 1.0;
       if (n < 2) {
          throw new IllegalArgumentException("steps must be > 2, got:" + n);
-      } else {
-         double d2 = 1.0 / n;
-         AtomicInteger atomicInteger = new AtomicInteger();
-         return DoubleStream.generate(() -> atomicInteger.getAndIncrement() * d2).limit(n).toArray();
       }
+
+      double d2 = 1.0 / n;
+      AtomicInteger atomicInteger = new AtomicInteger();
+      return DoubleStream.generate(() -> atomicInteger.getAndIncrement() * d2).limit(n).toArray();
    }
 
    public static double circ(double d) {

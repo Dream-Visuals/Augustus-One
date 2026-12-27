@@ -3,14 +3,14 @@ package baritone.api.schematic.mask.operator;
 import baritone.api.schematic.mask.AbstractMask;
 import baritone.api.schematic.mask.Mask;
 import baritone.api.utils.BooleanBinaryOperator;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public final class BinaryOperatorMask extends AbstractMask {
    private final Mask a;
    private final Mask b;
    private final BooleanBinaryOperator operator;
 
-   private static boolean partOfMask(Mask mask, int n, int n2, int n3, C_15815210 state) {
+   private static boolean partOfMask(Mask mask, int n, int n2, int n3, BlockState state) {
       return n < mask.widthX() && n2 < mask.heightY() && n3 < mask.lengthZ() && mask.partOfMask(n, n2, n3, state);
    }
 
@@ -22,7 +22,7 @@ public final class BinaryOperatorMask extends AbstractMask {
    }
 
    @Override
-   public boolean partOfMask(int n, int n2, int n3, C_15815210 state) {
+   public boolean partOfMask(int n, int n2, int n3, BlockState state) {
       return this.operator.applyAsBoolean(partOfMask(this.a, n, n2, n3, state), partOfMask(this.b, n, n2, n3, state));
    }
 }

@@ -2,10 +2,10 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.OrientCameraListener;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public class EventOrientCamera extends AbstractEvent<OrientCameraListener> {
-   private C_94584382 offset;
+   private Vec3d offset;
    private float pitch;
    public static final int ID = 24;
    private float yaw;
@@ -16,12 +16,12 @@ public class EventOrientCamera extends AbstractEvent<OrientCameraListener> {
       this.pitch = f;
    }
 
-   public C_94584382 getOffset() {
+   public Vec3d getOffset() {
       return this.offset;
    }
 
    public EventOrientCamera() {
-      this.offset = new C_94584382(0.0, 0.0, 0.0);
+      this.offset = new Vec3d(0.0, 0.0, 0.0);
    }
 
    public float getEyeHeight() {
@@ -32,7 +32,7 @@ public class EventOrientCamera extends AbstractEvent<OrientCameraListener> {
       this.eyeHeight = f;
       this.yaw = f2;
       this.pitch = f3;
-      this.offset = new C_94584382(0.0, 0.0, 0.0);
+      this.offset = new Vec3d(0.0, 0.0, 0.0);
       this.overrideRotation = false;
    }
 
@@ -40,7 +40,7 @@ public class EventOrientCamera extends AbstractEvent<OrientCameraListener> {
       return this.yaw;
    }
 
-   public void setOffset(C_94584382 vec) {
+   public void setOffset(Vec3d vec) {
       this.offset = vec;
    }
 

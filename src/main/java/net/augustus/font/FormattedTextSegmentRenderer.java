@@ -1,8 +1,8 @@
 package net.augustus.font;
 
 import net.augustus.utils.MutableReference;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_37925375;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.opengl.GL11;
 import org.newdawn.slick.Color;
 import org.newdawn.slick.UnicodeFont;
@@ -15,7 +15,7 @@ public class FormattedTextSegmentRenderer {
    public final boolean shadowPass;
    public final MutableReference italicRef;
    public final MutableReference currentColorRef;
-   public final C_23014920 fontRenderer;
+   public final TextRenderer fontRenderer;
    public final MutableReference strikethroughRef;
    public final MutableReference boldRef;
    public final FormattedUnicodeFontRenderer parentRenderer;
@@ -70,8 +70,8 @@ public class FormattedTextSegmentRenderer {
             styledFontAccess.drawString((Float)this.cursorXRef.getValue(), f, str, color);
             float f3 = this.parentRenderer.measureSegmentWidth(styledFontAccess, str) / FormattedUnicodeFontRenderer.getScaleFactorAccess(this.parentRenderer);
             if ((Boolean)this.underlineRef.getValue() || (Boolean)this.strikethroughRef.getValue()) {
-               C_37925375.m_52015173();
-               C_37925375.m_64365553(
+               GlStateManager.disableTexture();
+               GlStateManager.color4f(
                   ((this.shadowPass ? this.shadowColor : (Integer)this.currentColorRef.getValue()) >> 16 & 0xFF) / 255.0F,
                   ((this.shadowPass ? this.shadowColor : (Integer)this.currentColorRef.getValue()) >> 8 & 0xFF) / 255.0F,
                   ((this.shadowPass ? this.shadowColor : (Integer)this.currentColorRef.getValue()) & 0xFF) / 255.0F,
@@ -95,7 +95,7 @@ public class FormattedTextSegmentRenderer {
                }
 
                GL11.glEnd();
-               C_37925375.m_33736929();
+               GlStateManager.enableTexture();
             }
 
             MutableReference cursorXRef3 = this.cursorXRef;
@@ -114,7 +114,7 @@ public class FormattedTextSegmentRenderer {
       MutableReference mutableReference3,
       MutableReference mutableReference4,
       MutableReference mutableReference5,
-      C_23014920 fontRenderer2,
+      TextRenderer fontRenderer2,
       float f2,
       MutableReference mutableReference6,
       MutableReference mutableReference7,

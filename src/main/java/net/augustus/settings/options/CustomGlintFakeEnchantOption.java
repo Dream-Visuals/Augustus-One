@@ -14,7 +14,7 @@ public enum CustomGlintFakeEnchantOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private CustomGlintFakeEnchantOption(String str, Supplier supplier) {
+   CustomGlintFakeEnchantOption(String str, Supplier supplier) {
       this.name = str;
       this.visibilitySupplier = supplier;
    }

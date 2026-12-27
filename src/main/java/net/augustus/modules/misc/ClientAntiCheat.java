@@ -84,9 +84,9 @@ import net.augustus.modules.modes.anticheat.rias.RiasP106CombinedCheck;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.SettingVisibilityCondition;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.HitResult.Type;
 
 public class ClientAntiCheat
    extends Module
@@ -100,8 +100,8 @@ public class ClientAntiCheat
    TickListener {
    private final AntiCheatPlayerData antiCheatPlayerData = new AntiCheatPlayerData();
    private final HashMap checkToggleSettings = new HashMap();
-   private final ArrayList<ModuleMode> checks = new ArrayList();
-   private C_74425583 lastTarget = null;
+   private final ArrayList checks = new ArrayList();
+   private LivingEntity lastTarget = null;
 
    public ClientAntiCheat() {
       super("ClientAntiCheat", "KundenAntiSchummel", new Color(78, 60, 102), Categorys.MISC);
@@ -168,7 +168,7 @@ public class ClientAntiCheat
       this.checks.add(new NoJumpDelayACheck("NoJumpDelayA", this.antiCheatPlayerData));
       SettingGroup checksForMyselfGroup = new SettingGroup(this, "ChecksForMyself");
 
-      for (ModuleMode moduleMode : this.checks) {
+      for (ModuleMode moduleMode : (Iterable<ModuleMode>)(Iterable)this.checks) {
          BooleanValue booleanValue = new BooleanValue(this, moduleMode.getName(), true, checksForMyselfGroup);
          SettingVisibilityCondition condition = () -> moduleMode.visibleInGui;
          BooleanValue booleanValue2 = (BooleanValue)booleanValue.withVisibility(condition);
@@ -200,8 +200,8 @@ public class ClientAntiCheat
    public void onPostUpdate() {
       boolean flag = false;
 
-      for (C_42232651 entity : mc.f_26407825.f_97717459) {
-         if (entity.m_27036738() == this.antiCheatPlayerData.getTargetEntityId()) {
+      for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+         if (entity.getNetworkId() == this.antiCheatPlayerData.getTargetEntityId()) {
             flag = true;
             break;
          }
@@ -240,14 +240,13 @@ public class ClientAntiCheat
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (this.antiCheatPlayerData != null
-         && event.getTarget() instanceof C_74425583
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+      if (this.antiCheatPlayerData != null && event.getTarget() instanceof LivingEntity && mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY
+         )
+       {
          AntiCheatPlayerData antiCheatPlayerData2 = this.antiCheatPlayerData;
-         antiCheatPlayerData2.onAttackEntity(event.getTarget().m_27036738());
+         antiCheatPlayerData2.onAttackEntity(event.getTarget().getNetworkId());
          antiCheatPlayerData2 = this.antiCheatPlayerData;
-         antiCheatPlayerData2.setLastAttackRange(mc.f_28396371.m_53162711(1.0F).m_74339345(mc.f_81460813.f_94083482));
+         antiCheatPlayerData2.setLastAttackRange(mc.player.getEyePosition(1.0F).distanceTo(mc.crosshairTarget.facePos));
       }
    }
 

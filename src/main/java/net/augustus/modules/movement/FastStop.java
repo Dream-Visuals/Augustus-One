@@ -88,6 +88,6 @@ public class FastStop extends Module implements MoveInputListener, UpdateListene
    }
 
    private FastStopMode getActiveMode() {
-      return mc.f_28396371.f_47825615 ? (FastStopMode)this.modesOnGround.getAbstractSubMode() : (FastStopMode)this.modesInAir.getAbstractSubMode();
+      return mc.player.onGround ? (FastStopMode)this.modesOnGround.getAbstractSubMode() : (FastStopMode)this.modesInAir.getAbstractSubMode();
    }
 }

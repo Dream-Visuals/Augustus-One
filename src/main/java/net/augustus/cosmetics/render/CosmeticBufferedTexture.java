@@ -2,20 +2,20 @@ package net.augustus.cosmetics.render;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_45915694;
-import net.minecraft.unmapped.C_52500310;
-import net.minecraft.unmapped.C_88095733;
+import net.minecraft.client.render.texture.SimpleTexture;
+import net.minecraft.client.render.texture.TextureUtil;
+import net.minecraft.client.resource.manager.ResourceManager;
+import net.minecraft.resource.Identifier;
 
-public class CosmeticBufferedTexture extends C_45915694 {
+public class CosmeticBufferedTexture extends SimpleTexture {
    private boolean uploaded;
    private BufferedImage bufferedImage;
    private int width;
    private int height;
    private float aspectRatio;
 
-   public C_22168528 getTextureLocation() {
-      return this.f_60166277;
+   public Identifier getTextureLocation() {
+      return this.location;
    }
 
    public int getHeight() {
@@ -30,11 +30,12 @@ public class CosmeticBufferedTexture extends C_45915694 {
       return this.bufferedImage;
    }
 
-   public int m_94041999() {
-      int glTextureId2 = super.m_94041999();
+   @Override
+   public int getGlId() {
+      int glTextureId2 = super.getGlId();
       if (!this.uploaded && this.bufferedImage != null) {
          this.uploaded = true;
-         C_88095733.m_47901016(glTextureId2, this.bufferedImage);
+         TextureUtil.uploadTexture(glTextureId2, this.bufferedImage);
       }
 
       return glTextureId2;
@@ -59,19 +60,21 @@ public class CosmeticBufferedTexture extends C_45915694 {
       this.aspectRatio = (float)this.width / this.height;
    }
 
-   public void m_18285387(C_52500310 resourceManager) throws IOException {
+   @Override
+   public void load(ResourceManager resourceManager) throws IOException {
    }
 
    public void releaseTexture() {
-      this.m_39685013();
+      this.clearGlId();
    }
 
-   public void m_39685013() {
-      super.m_39685013();
+   @Override
+   public void clearGlId() {
+      super.clearGlId();
       this.bufferedImage = null;
    }
 
-   public CosmeticBufferedTexture(C_22168528 location, BufferedImage image) {
+   public CosmeticBufferedTexture(Identifier location, BufferedImage image) {
       super(location);
       this.useResourceManager = true;
       if (image != null) {

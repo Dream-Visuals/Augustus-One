@@ -66,7 +66,7 @@ public final class CustomGoalProcess extends BaritoneProcessHelper implements IC
                if (this.goal == null || this.goal.isInGoal(this.ctx.playerFeet()) && this.goal.isInGoal(this.baritone.getPathingBehavior2().pathStart())) {
                   this.onLostControl();
                   if ((Boolean)Baritone.settings().disconnectOnArrival.value) {
-                     this.ctx.world().m_99760164();
+                     this.ctx.world().disconnect();
                   }
 
                   if ((Boolean)Baritone.settings().notificationOnPathComplete.value) {
@@ -94,7 +94,7 @@ public final class CustomGoalProcess extends BaritoneProcessHelper implements IC
       this.goal = null;
    }
 
-   public static enum State {
+   public enum State {
       NONE,
       GOAL_SET,
       PATH_REQUESTED,

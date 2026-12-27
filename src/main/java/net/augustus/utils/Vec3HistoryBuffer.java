@@ -1,7 +1,7 @@
 package net.augustus.utils;
 
 import java.util.ArrayList;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public class Vec3HistoryBuffer {
    private int maxSize;
@@ -12,15 +12,15 @@ public class Vec3HistoryBuffer {
       this.maxSize = n;
    }
 
-   public C_94584382 getOldest() {
-      return (C_94584382)this.positions.get(0);
+   public Vec3d getOldest() {
+      return (Vec3d)this.positions.get(0);
    }
 
    public void clear() {
       this.positions.clear();
    }
 
-   public void add(C_94584382 vec) {
+   public void add(Vec3d vec) {
       this.positions.add(vec);
    }
 }

@@ -3,7 +3,7 @@ package net.augustus.commands.impl;
 import net.augustus.ClientManagers;
 import net.augustus.commands.Command;
 import net.augustus.utils.TextFormatUtil;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.network.PlayerInfo;
 
 public class FriendCommand extends Command {
    @Override
@@ -40,9 +40,9 @@ public class FriendCommand extends Command {
                return;
             }
 
-            for (C_97147141 networkPlayerInfo : mc.f_28396371.f_92520382.m_14477822()) {
-               String name = networkPlayerInfo.m_15269411().getName();
-               if (!name.equals(mc.f_28396371.m_37763343().getName()) && str3.equals(name)) {
+            for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.player.networkHandler.getOnlinePlayers()) {
+               String name = networkPlayerInfo.getProfile().getName();
+               if (!name.equals(mc.player.getGameProfile().getName()) && str3.equals(name)) {
                   ClientManagers.moduleManager.midClick.friends.add(str3);
                   if (args[1].equalsIgnoreCase("permaAdd")) {
                      ClientManagers.moduleManager.midClick.saveFriend(str3);

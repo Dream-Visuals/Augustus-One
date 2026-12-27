@@ -13,9 +13,9 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.player.PlayerUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
 
 public class SelfDamage extends Module implements UpdateListener, PacketListener, PacketDelayListener {
    private final StringValue modes = new StringValue(
@@ -81,7 +81,7 @@ public class SelfDamage extends Module implements UpdateListener, PacketListener
    public void onPostUpdate() {
       this.setSuffix(this.modes.getSelectedValue());
       if (!this.damageTriggered || this.modes.getSelectedValue().equals("3Jump")) {
-         if (mc.f_28396371 == null || this.onlyOnGround.getValue() && !mc.f_28396371.f_47825615 && !this.modes.getSelectedValue().equals("3Jump")) {
+         if (mc.player == null || this.onlyOnGround.getValue() && !mc.player.onGround && !this.modes.getSelectedValue().equals("3Jump")) {
             return;
          }
 
@@ -107,10 +107,9 @@ public class SelfDamage extends Module implements UpdateListener, PacketListener
    }
 
    private void applySelfDamage() {
-      String str = this.modes.getSelectedValue();
-      switch (str) {
+      switch (this.modes.getSelectedValue()) {
          case "Motion":
-            mc.f_28396371.f_35148123 = (float)this.motion.getValue();
+            mc.player.velocityY = (float)this.motion.getValue();
             break;
          case "Packet1":
             PlayerUtil.damageSelfShort();
@@ -119,39 +118,29 @@ public class SelfDamage extends Module implements UpdateListener, PacketListener
             PlayerUtil.damageSelfPacket();
             break;
          case "Fake":
-            mc.f_28396371.m_48967522((byte)2);
+            mc.player.doEvent((byte)2);
             break;
          case "Custom":
             for (int i = 0; i < this.loops.getValue(); i++) {
-               mc.f_28396371
-                  .f_92520382
-                  .addToSendQueueUnchecked(
-                     new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + this.yAddInLoopFirst.getValue(), mc.f_28396371.f_97691941, false)
-                  );
+               mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y + this.yAddInLoopFirst.getValue(), mc.player.z, false));
                if (this.secondPacket.getValue()) {
-                  mc.f_28396371
-                     .f_92520382
-                     .addToSendQueueUnchecked(
-                        new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + this.yAddInLoopSecond.getValue(), mc.f_28396371.f_97691941, false)
-                     );
+                  mc.player
+                     .networkHandler
+                     .addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y + this.yAddInLoopSecond.getValue(), mc.player.z, false));
                }
             }
 
             if (this.finishPacket.getValue()) {
-               mc.f_28396371
-                  .f_92520382
-                  .addToSendQueueUnchecked(
-                     new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + this.yAddFinish.getValue(), mc.f_28396371.f_97691941, true)
-                  );
+               mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y + this.yAddFinish.getValue(), mc.player.z, true));
             }
             break;
          case "SetPosition":
-            mc.f_28396371.m_70517412(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + this.setPositionYAdd.getValue(), mc.f_28396371.f_97691941);
+            mc.player.setPosition(mc.player.x, mc.player.y + this.setPositionYAdd.getValue(), mc.player.z);
             break;
          case "3Jump":
-            if (mc.f_28396371.f_47825615) {
+            if (mc.player.onGround) {
                if (this.jumpCount < 3) {
-                  mc.f_28396371.m_47773948();
+                  mc.player.jump();
                   PlayerUtil.triggerJumpStat();
                }
 
@@ -163,9 +152,9 @@ public class SelfDamage extends Module implements UpdateListener, PacketListener
    @Override
    public void onPacketSend(EventPacket event) {
       if (this.modes.getSelectedValue().equals("3Jump") && this.jumpCount < 4) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_20099658) {
-            ((C_20099658)packet).setOnGround(false);
+         Packet packet = event.getPacket();
+         if (packet instanceof PlayerMoveC2SPacket) {
+            ((PlayerMoveC2SPacket)packet).setOnGround(false);
          }
       }
    }

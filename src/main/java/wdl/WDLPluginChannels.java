@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_14917579;
+import net.minecraft.world.chunk.WorldChunk;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -33,13 +33,13 @@ public class WDLPluginChannels {
    private static Map entityRanges = new HashMap();
    private static boolean canRequestPermissions = false;
    private static String requestMessage = "";
-   private static Map<Object, Multimap> chunkOverrides = new HashMap();
+   private static Map chunkOverrides = new HashMap();
    private static Map requests = new HashMap();
    public static final List BOOLEAN_REQUEST_FIELDS = Arrays.asList(
       "downloadInGeneral", "cacheChunks", "saveEntities", "saveTileEntities", "saveContainers", "getEntityRanges"
    );
    public static final List INTEGER_REQUEST_FIELDS = Arrays.asList("saveRadius");
-   private static List<ChunkRange> chunkOverrideRequests = new ArrayList();
+   private static List chunkOverrideRequests = new ArrayList();
 
    public static boolean canRequestPermissions() {
       return receivedPackets.contains(3) && canRequestPermissions;
@@ -170,7 +170,7 @@ public class WDLPluginChannels {
                }
 
                WDLMessages.chatMessageTranslated(
-                  WDLMessageTypes.PLUGIN_CHANNEL_MESSAGE, "wdl.messages.permissions.packet6", new Object[]{n9, str5, Arrays.toString((Object[])strings)}
+                  WDLMessageTypes.PLUGIN_CHANNEL_MESSAGE, "wdl.messages.permissions.packet6", new Object[]{n9, str5, Arrays.toString(strings)}
                );
                break;
             case 7:
@@ -192,7 +192,7 @@ public class WDLPluginChannels {
                StringBuilder sb = new StringBuilder();
 
                for (byte b : bytes) {
-                  sb.append((int)b).append(' ');
+                  sb.append(b).append(' ');
                }
 
                logger.info(sb.toString());
@@ -200,10 +200,10 @@ public class WDLPluginChannels {
       }
    }
 
-   public static Map<Object, Multimap> getChunkOverrides() {
+   public static Map getChunkOverrides() {
       HashMap map = new HashMap();
 
-      for (Entry entry : chunkOverrides.entrySet()) {
+      for (Entry entry : (Iterable<Entry>)(Iterable)chunkOverrides.entrySet()) {
          ImmutableMultimap immutableMultimap = ImmutableMultimap.copyOf((Multimap)entry.getValue());
          map.put(entry.getKey(), immutableMultimap);
       }
@@ -211,16 +211,20 @@ public class WDLPluginChannels {
       return ImmutableMap.copyOf(map);
    }
 
-   public static List<ChunkRange> getChunkOverrideRequests() {
+   public static List getChunkOverrideRequests() {
       return ImmutableList.copyOf(chunkOverrideRequests);
    }
 
    public static boolean isValidRequest(String str, String str2) {
       if (str == null || str2 == null) {
          return false;
-      } else if (BOOLEAN_REQUEST_FIELDS.contains(str)) {
+      }
+
+      if (BOOLEAN_REQUEST_FIELDS.contains(str)) {
          return str2.equals("true") || str2.equals("false");
-      } else if (INTEGER_REQUEST_FIELDS.contains(str)) {
+      }
+
+      if (INTEGER_REQUEST_FIELDS.contains(str)) {
          try {
             Integer.parseInt(str2);
             return true;
@@ -245,24 +249,24 @@ public class WDLPluginChannels {
    }
 
    public static void onWorldLoad() {
-      Minecraft minecraft = Minecraft.m_20213497();
+      Minecraft minecraft = Minecraft.getInstance();
       receivedPackets = new HashSet();
       requests = new HashMap();
       chunkOverrideRequests = new ArrayList();
       canUseFunctionsUnknownToServer = true;
    }
 
-   public static boolean canSaveEntities(C_14917579 chunk) {
+   public static boolean canSaveEntities(WorldChunk chunk) {
       return isChunkOverridden(chunk) ? true : canSaveEntities();
    }
 
-   public static boolean canSaveTileEntities(C_14917579 chunk) {
+   public static boolean canSaveTileEntities(WorldChunk chunk) {
       return isChunkOverridden(chunk) ? true : canSaveTileEntities();
    }
 
    public static boolean isChunkOverridden(int n, int n2) {
-      for (Multimap<Object, ChunkRange> multimap : chunkOverrides.values()) {
-         for (ChunkRange chunkRange : multimap.values()) {
+      for (Multimap multimap : (Iterable<Multimap>)(Iterable)chunkOverrides.values()) {
+         for (ChunkRange chunkRange : (Iterable<ChunkRange>)(Iterable)multimap.values()) {
             if (n >= chunkRange.x1 && n <= chunkRange.x2 && n2 >= chunkRange.z1 && n2 <= chunkRange.z2) {
                return true;
             }
@@ -283,7 +287,7 @@ public class WDLPluginChannels {
    }
 
    public static int getEntityRange(String str) {
-      if (!canSaveEntities((C_14917579)null)) {
+      if (!canSaveEntities((WorldChunk)null)) {
          return -1;
       } else if (receivedPackets.contains(2)) {
          return entityRanges.containsKey(str) ? (Integer)entityRanges.get(str) : -1;
@@ -311,8 +315,10 @@ public class WDLPluginChannels {
    public static boolean hasChunkOverrides() {
       if (!receivedPackets.contains(4)) {
          return false;
-      } else if (chunkOverrides != null && !chunkOverrides.isEmpty()) {
-         for (Multimap multimap : chunkOverrides.values()) {
+      }
+
+      if (chunkOverrides != null && !chunkOverrides.isEmpty()) {
+         for (Multimap multimap : (Iterable<Multimap>)(Iterable)chunkOverrides.values()) {
             if (!multimap.isEmpty()) {
                return true;
             }
@@ -330,14 +336,14 @@ public class WDLPluginChannels {
          byteArrayDataOutput.writeUTF("REQUEST REASON WILL GO HERE");
          byteArrayDataOutput.writeInt(requests.size());
 
-         for (Entry entry : (Iterable<Entry>)requests.entrySet()) {
+         for (Entry entry : (Iterable<Entry>)(Iterable)requests.entrySet()) {
             byteArrayDataOutput.writeUTF((String)entry.getKey());
             byteArrayDataOutput.writeUTF((String)entry.getValue());
          }
 
          byteArrayDataOutput.writeInt(chunkOverrideRequests.size());
 
-         for (ChunkRange chunkRange : chunkOverrideRequests) {
+         for (ChunkRange chunkRange : (Iterable<ChunkRange>)(Iterable)chunkOverrideRequests) {
             chunkRange.writeToOutput(byteArrayDataOutput);
          }
       }
@@ -361,8 +367,8 @@ public class WDLPluginChannels {
       }
    }
 
-   public static boolean isChunkOverridden(C_14917579 chunk) {
-      return chunk == null ? false : isChunkOverridden(chunk.f_61945954, chunk.f_46577147);
+   public static boolean isChunkOverridden(WorldChunk chunk) {
+      return chunk == null ? false : isChunkOverridden(chunk.chunkX, chunk.chunkZ);
    }
 
    public static boolean hasPermissions() {
@@ -381,28 +387,32 @@ public class WDLPluginChannels {
       return receivedPackets.contains(0) ? canUseFunctionsUnknownToServer : true;
    }
 
-   public static boolean canSaveContainers(C_14917579 chunk) {
+   public static boolean canSaveContainers(WorldChunk chunk) {
       return isChunkOverridden(chunk) ? true : canSaveContainers();
    }
 
-   public static boolean canSaveChunk(C_14917579 chunk) {
+   public static boolean canSaveChunk(WorldChunk chunk) {
       if (isChunkOverridden(chunk)) {
          return true;
-      } else if (!canDownloadInGeneral()) {
-         return false;
-      } else if (!receivedPackets.contains(1)) {
-         return canUseFunctionsUnknownToServer();
-      } else {
-         if (!canCacheChunks && saveRadius >= 0) {
-            int n = chunk.f_61945954 - WDL.thePlayer.f_04365121;
-            int n2 = chunk.f_46577147 - WDL.thePlayer.f_49167582;
-            if (Math.abs(n) > saveRadius || Math.abs(n2) > saveRadius) {
-               return false;
-            }
-         }
-
-         return true;
       }
+
+      if (!canDownloadInGeneral()) {
+         return false;
+      }
+
+      if (!receivedPackets.contains(1)) {
+         return canUseFunctionsUnknownToServer();
+      }
+
+      if (!canCacheChunks && saveRadius >= 0) {
+         int n = chunk.chunkX - WDL.thePlayer.chunkX;
+         int n2 = chunk.chunkZ - WDL.thePlayer.chunkZ;
+         if (Math.abs(n) > saveRadius || Math.abs(n2) > saveRadius) {
+            return false;
+         }
+      }
+
+      return true;
    }
 
    public static void addChunkOverrideRequest(ChunkRange chunkRange) {

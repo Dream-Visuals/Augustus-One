@@ -1,14 +1,14 @@
 package net.augustus.modules.render.pathfinder;
 
 import net.augustus.modules.render.Pathfinder;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class ScoredTargetEntity implements Comparable {
-   private C_42232651 entity;
+   private Entity entity;
    private double distanceSq;
    public final Pathfinder pathfinder;
 
-   public ScoredTargetEntity(Pathfinder pathfinder2, C_42232651 entity2, double d) {
+   public ScoredTargetEntity(Pathfinder pathfinder2, Entity entity2, double d) {
       this.pathfinder = pathfinder2;
       this.entity = entity2;
       this.distanceSq = d;
@@ -23,7 +23,7 @@ public class ScoredTargetEntity implements Comparable {
       return this.compareByDistance((ScoredTargetEntity)other);
    }
 
-   public static C_42232651 getEntity(ScoredTargetEntity scoredTargetEntity) {
+   public static Entity getEntity(ScoredTargetEntity scoredTargetEntity) {
       return scoredTargetEntity.entity;
    }
 }

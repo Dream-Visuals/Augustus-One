@@ -85,53 +85,15 @@ public class FontManager {
    }
 
    public static Font loadRawFontResource(String str) throws IOException, FontFormatException {
-      InputStream resourceAsStream = FontManager.class.getClassLoader().getResourceAsStream("assets/augustus/fonts/" + str);
-
-      Font font;
-      try {
-         font = Font.createFont(0, resourceAsStream);
-      } catch (Throwable e) {
-         if (resourceAsStream != null) {
-            try {
-               resourceAsStream.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-         }
-
-         throw e;
+      try (InputStream resourceAsStream = FontManager.class.getClassLoader().getResourceAsStream("assets/augustus/fonts/" + str)) {
+         return Font.createFont(0, resourceAsStream);
       }
-
-      if (resourceAsStream != null) {
-         resourceAsStream.close();
-      }
-
-      return font;
    }
 
    public static Font loadRawFontFile(File file) throws IOException, FontFormatException {
-      InputStream in = Files.newInputStream(file.toPath());
-
-      Font font;
-      try {
-         font = Font.createFont(0, in);
-      } catch (Throwable e) {
-         if (in != null) {
-            try {
-               in.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-         }
-
-         throw e;
+      try (InputStream in = Files.newInputStream(file.toPath())) {
+         return Font.createFont(0, in);
       }
-
-      if (in != null) {
-         in.close();
-      }
-
-      return font;
    }
 
    public static Font loadFontResource(String str, int n) {
@@ -169,8 +131,8 @@ public class FontManager {
                loadedFontFiles.add(file3);
             }
          }
-      } catch (Throwable e) {
-         e.printStackTrace();
+      } catch (Throwable e2) {
+         e2.printStackTrace();
       }
    }
 

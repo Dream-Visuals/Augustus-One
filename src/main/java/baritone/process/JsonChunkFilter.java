@@ -18,20 +18,20 @@ public class JsonChunkFilter implements IChunkFilter {
    public int countRemain() {
       if (!this.invert) {
          return Integer.MAX_VALUE;
-      } else {
-         int n = 0;
-         BaritoneChunkFilter baritoneChunkFilter = new BaritoneChunkFilter(this.exploreProcess, null);
+      }
 
-         for (ExploreJsonChunk exploreJsonChunk : this.myChunkPositions) {
-            if (baritoneChunkFilter.isAlreadyExplored(exploreJsonChunk.x, exploreJsonChunk.z) != ExploreProcess.Status.EXPLORED) {
-               if (++n >= (Integer)Baritone.settings().exploreChunkSetMinimumSize.value) {
-                  return n;
-               }
+      int n = 0;
+      BaritoneChunkFilter baritoneChunkFilter = new BaritoneChunkFilter(this.exploreProcess, null);
+
+      for (ExploreJsonChunk exploreJsonChunk : this.myChunkPositions) {
+         if (baritoneChunkFilter.isAlreadyExplored(exploreJsonChunk.x, exploreJsonChunk.z) != ExploreProcess.Status.EXPLORED) {
+            if (++n >= (Integer)Baritone.settings().exploreChunkSetMinimumSize.value) {
+               return n;
             }
          }
-
-         return n;
       }
+
+      return n;
    }
 
    @Override
@@ -42,9 +42,7 @@ public class JsonChunkFilter implements IChunkFilter {
    private JsonChunkFilter(ExploreProcess exploreProcess2, Path path, boolean flag) throws Exception {
       this.exploreProcess = exploreProcess2;
       this.invert = flag;
-      this.myChunkPositions = (ExploreJsonChunk[])new GsonBuilder()
-         .create()
-         .fromJson(new InputStreamReader(Files.newInputStream(path)), ExploreJsonChunk[].class);
+      this.myChunkPositions = new GsonBuilder().create().fromJson(new InputStreamReader(Files.newInputStream(path)), ExploreJsonChunk[].class);
       exploreProcess2.logDirect2("Loaded " + this.myChunkPositions.length + " positions");
       this.inFilter = new LongOpenHashSet();
 

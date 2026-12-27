@@ -1,15 +1,15 @@
 package net.augustus.modules.render.blocktrace;
 
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class TraceBlockPos {
-   private final C_32594356 blockPos;
+   private final BlockPos blockPos;
 
-   public TraceBlockPos(C_32594356 pos) {
+   public TraceBlockPos(BlockPos pos) {
       this.blockPos = pos;
    }
 
-   public C_32594356 getBlockPos() {
+   public BlockPos getBlockPos() {
       return this.blockPos;
    }
 }

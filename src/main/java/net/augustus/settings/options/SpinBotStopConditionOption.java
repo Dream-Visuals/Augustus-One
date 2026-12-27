@@ -11,7 +11,7 @@ public enum SpinBotStopConditionOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private SpinBotStopConditionOption(String str, boolean flag) {
+   SpinBotStopConditionOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

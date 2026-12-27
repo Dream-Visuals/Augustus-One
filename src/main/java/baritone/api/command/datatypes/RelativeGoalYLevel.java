@@ -5,7 +5,7 @@ import baritone.api.command.exception.CommandException;
 import baritone.api.pathing.goals.GoalYLevel;
 import baritone.api.utils.BetterBlockPos;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public enum RelativeGoalYLevel implements IDatatypePost {
    INSTANCE;
@@ -20,9 +20,7 @@ public enum RelativeGoalYLevel implements IDatatypePost {
          betterBlockPos = BetterBlockPos.ORIGIN2;
       }
 
-      return new GoalYLevel(
-         C_45510667.m_80489169((Double)datatypeContext.getConsumer().getDatatypePost(RelativeCoordinate.INSTANCE, (double)betterBlockPos.y2))
-      );
+      return new GoalYLevel(MathHelper.floor((Double)datatypeContext.getConsumer().getDatatypePost(RelativeCoordinate.INSTANCE, (double)betterBlockPos.y2)));
    }
 
    @Override

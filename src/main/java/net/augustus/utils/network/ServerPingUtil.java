@@ -26,13 +26,13 @@ public class ServerPingUtil implements MC {
                   }
 
                   String str;
-                  if (mc.m_73689431() == null) {
+                  if (mc.getCurrentServerEntry() == null) {
                      str = "www.youtube.com";
-                  } else if (mc.m_73689431().f_01631523.contains("gommehd.net")) {
+                  } else if (mc.getCurrentServerEntry().ip.contains("gommehd.net")) {
                      short s = 19048;
                      str = "gomme.sexy";
                   } else {
-                     str = mc.m_73689431().f_01631523;
+                     str = mc.getCurrentServerEntry().ip;
                   }
 
                   InetAddress byName = InetAddress.getByName(str);
@@ -42,8 +42,8 @@ public class ServerPingUtil implements MC {
                   }
                } catch (Exception e) {
                   setCachedPing(
-                     mc.m_55181026() != null && mc.m_55181026().m_00890679(mc.f_28396371.m_90846921()) != null
-                        ? mc.m_55181026().m_00890679(mc.f_28396371.m_90846921()).m_77971615()
+                     mc.getNetworkHandler() != null && mc.getNetworkHandler().getOnlinePlayer(mc.player.getUuid()) != null
+                        ? mc.getNetworkHandler().getOnlinePlayer(mc.player.getUuid()).getPing()
                         : 0
                   );
                }

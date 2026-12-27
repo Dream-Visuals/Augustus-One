@@ -1,7 +1,7 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_34399650;
+import net.minecraft.client.world.ClientWorld;
 
 public interface IPluginChannelListener extends IWDLMod {
-   void onPluginChannelPacket(C_34399650 value, String str, byte[] bs);
+   void onPluginChannelPacket(ClientWorld var1, String var2, byte[] var3);
 }

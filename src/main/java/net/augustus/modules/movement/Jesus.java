@@ -24,7 +24,7 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.MoveUtil;
-import net.minecraft.unmapped.C_13709197;
+import net.minecraft.block.LiquidBlock;
 
 public class Jesus extends Module implements TickListener, LiquidJumpListener {
    public final ModeSetting mode;
@@ -94,13 +94,8 @@ public class Jesus extends Module implements TickListener, LiquidJumpListener {
 
    public boolean isLiquidSolidEnabled() {
       return !ClientManagers.moduleManager.jesus.disableatsneakJump.getValue()
-         || !mc.f_58088711.f_89071996.m_70603120()
-            && (
-               !mc.f_58088711.f_94470987.m_70603120()
-                  || !(
-                     mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 1.0, mc.f_28396371.f_97691941).m_41958956() instanceof C_13709197
-                  )
-            );
+         || !mc.options.sneakKey.isPressed()
+            && (!mc.options.jumpKey.isPressed() || !(mc.world.getBlockState(mc.player.x, mc.player.y + 1.0, mc.player.z).getBlock() instanceof LiquidBlock));
    }
 
    @Override

@@ -7,9 +7,9 @@ import net.augustus.modules.combat.helper.KnockbackTrajectoryUtil;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.ModeSetting;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public class DynamicKBDisplacementMode extends KBDisplacementMode {
    public final DoubleValue minFallDownDistance = new DoubleValue(this.parentModule, "MinFallDownDistance", 20.0, 0.0, 100.0, 0, this.modeSetting)
@@ -31,7 +31,7 @@ public class DynamicKBDisplacementMode extends KBDisplacementMode {
    }
 
    @Override
-   public Float computeDisplacementYaw(C_74425583 entity, C_94584382 vec) {
+   public Float computeDisplacementYaw(LivingEntity entity, Vec3d vec) {
       int value = (int)this.minFallDownDistance.getValue();
       int value2 = (int)this.candidates.getValue();
       float f = 0.0F;
@@ -43,14 +43,14 @@ public class DynamicKBDisplacementMode extends KBDisplacementMode {
          KnockbackSimulationResult result = KnockbackTrajectoryUtil.simulateKnockback(entity, vec, f3, value);
          if (result.dropScore > negativeinfinity && result.fallsOffEdge) {
             negativeinfinity = result.dropScore;
-            System.out.println(entity.f_31030949 - result.endPosition.f_95060918);
+            System.out.println(entity.y - result.endPosition.y);
             f = f3;
          }
       }
 
       return negativeinfinity <= 0.0
          ? ((KBDisplacementMode)this.dynamicFallbackMode.getAbstractSubMode()).computeDisplacementYaw(entity, vec)
-         : C_45510667.m_83449261(f);
+         : MathHelper.wrapDegrees(f);
    }
 
    public static BiFunction factory() {

@@ -5,5 +5,5 @@ import baritone.api.command.argument.ICommandArgument;
 public interface IStatedArgParser extends IArgParser {
    Class getStateType();
 
-   Object parseArg(ICommandArgument commandArgument, Object obj) throws Exception;
+   Object parseArg(ICommandArgument var1, Object var2) throws Exception;
 }

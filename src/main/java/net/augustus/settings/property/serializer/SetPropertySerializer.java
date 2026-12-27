@@ -12,13 +12,13 @@ public interface SetPropertySerializer extends JsonPropertyCodec {
       this.readElement(set, elem);
    }
 
-   void writeElement(JsonArray jsonArray, Object obj);
+   void writeElement(JsonArray var1, Object var2);
 
    default void appendElement(JsonArray array, Object obj) {
       this.writeElement(array, obj);
    }
 
-   void readElement(Set set, JsonElement jsonElement);
+   void readElement(Set var1, JsonElement var2);
 
    default void writeSet(String str, Set set, JsonObject json) {
       JsonArray array = new JsonArray();
@@ -40,7 +40,7 @@ public interface SetPropertySerializer extends JsonPropertyCodec {
       JsonElement elem = json.get(str);
       if (elem != null && elem.isJsonArray()) {
          set.clear();
-         Iterable list = elem.getAsJsonArray();
+         List list = elem.getAsJsonArray().asList();
          list.forEach(obj -> this.collectElement(set, (JsonElement)obj));
          return set;
       } else {

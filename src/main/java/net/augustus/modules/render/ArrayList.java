@@ -30,13 +30,13 @@ import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.GlStateSaver;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
 import org.lwjgl.opengl.GL11;
 
 public class ArrayList extends Module implements GuiScaleListener, RenderListener {
-   private final java.util.ArrayList<Module> visibleModules = new java.util.ArrayList();
+   private final java.util.ArrayList visibleModules = new java.util.ArrayList();
    private boolean needsAnimationReset = false;
    private final DoubleValue xPos = new DoubleValue(this, "X-Pos", 100.0, 0.0, 100.0, 2);
    private final DoubleValue yPos = new DoubleValue(this, "Y-Pos", 0.0, 0.0, 100.0, 2);
@@ -70,7 +70,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
    public final DoubleValue animationTime;
    private final GlStateSaver glStateSaver;
    private DynamicFontUtil customFont;
-   private final C_23014920 fontRenderer;
+   private final TextRenderer fontRenderer;
    private boolean animationsEnabled;
    private int lastFontSize;
 
@@ -105,11 +105,13 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
       BooleanValue booleanValue4 = backgound2;
       this.lineWidth = lineWidthSetting.visibleWhen(() -> booleanValue4.getValue());
       DoubleValue lineGapSetting = new DoubleValue(this, "LineGap", 0.0, 0.0, 10.0, 0);
-      final BooleanValue line2 = this.line;
-      this.lineGap = lineGapSetting.visibleWhen(() -> line2.getValue());
+      backgound2 = this.line;
+      BooleanValue booleanValue5 = backgound2;
+      this.lineGap = lineGapSetting.visibleWhen(() -> booleanValue5.getValue());
       BooleanValue booleanValue6 = new BooleanValue(this, "CustomLineColor", false);
-      final BooleanValue line3 = this.line;
-      this.customLineColor = (BooleanValue)booleanValue6.withVisibility(() -> line3.getValue());
+      backgound2 = this.line;
+      BooleanValue booleanValue7 = backgound2;
+      this.customLineColor = (BooleanValue)booleanValue6.withVisibility(() -> booleanValue7.getValue());
       this.lineColor = (ColorSetting)new ColorSetting(this, "LineColor", Color.BLUE).withVisibility(() -> this.isLineColorVisible());
       this.blurShadowSettings = new BlurShadowSettings(this).withCustomShadowColor(Augustus.getInstance().getClientColor());
       StringValue setting3 = new StringValue(
@@ -154,7 +156,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
       this.customFont = FontManager.robotoArrayList;
       this.animationsEnabled = true;
       this.lastFontSize = 0;
-      this.fontRenderer = mc.f_21497584;
+      this.fontRenderer = mc.textRenderer;
       this.refreshFontOptions();
    }
 
@@ -184,8 +186,8 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      if (!mc.f_58088711.f_63869242) {
+   public void onRender2DPost(float partialTicks, Window sr) {
+      if (!mc.options.debugEnabled) {
          this.visibleModules.clear();
          this.animationsEnabled = !this.toggleAnimationMode.getSelectedValue().equals("None");
          boolean flag = this.side.getSelectedValue().equals("Left");
@@ -197,7 +199,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
          this.lastFontSize = (int)this.fontSize.getValue();
          EasingType easingType = AnimationUtil.parseEasingType(this.toggleAnimationMode.getSelectedValue());
 
-         for (Module module : ClientManagers.moduleManager.getSortedModules()) {
+         for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getSortedModules()) {
             if (module.isShownInArrayList()) {
                if (this.needsAnimationReset && module.isToggled()) {
                   module.toggleAnimation.start((int)this.animationTime.getValue(), easingType, module.isToggled() ? 1 : 0, false);
@@ -219,8 +221,8 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
             shaderRenderPass -> {
                GL11.glPushMatrix();
                boolean flag2 = this.font.getSelectedValue().equals("Minecraft");
-               GL11.glScaled(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0);
-               GL11.glTranslated((int)(this.xPos.getValue() / 100.0 * mc.f_31800787), (int)(this.yPos.getValue() / 100.0 * mc.f_74192110), 0.0);
+               GL11.glScaled(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0);
+               GL11.glTranslated((int)(this.xPos.getValue() / 100.0 * mc.width), (int)(this.yPos.getValue() / 100.0 * mc.height), 0.0);
                if (flag2) {
                   GL11.glScaled(this.scale.getValue(), this.scale.getValue(), 1.0);
                }
@@ -228,9 +230,9 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                float f2 = (int)((float)((GuiIngameHook.hudTopOffsetY != 0.0F ? 1 : 0) + GuiIngameHook.hudTopOffsetY * (1.0 / this.scale.getValue())));
                int n3 = 0;
                boolean flag3 = !this.suffix.getSelectedValue().equals("None");
-               int n4 = (flag2 ? this.fontRenderer.f_30706543 : Math.round(this.customFont.getFontHeight())) + value2 * 2;
-               C_37925375.m_94088189();
-               C_37925375.m_55656894(770, 771, 1, 771);
+               int n4 = (flag2 ? this.fontRenderer.fontHeight : Math.round(this.customFont.getFontHeight())) + value2 * 2;
+               GlStateManager.enableBlend();
+               GlStateManager.blendFuncSeparate(770, 771, 1, 771);
                if (this.backgound.getValue()) {
                   this.glStateSaver.setTexture2D(false);
                   if (shaderRenderPass == ShaderRenderPass.SHADOW) {
@@ -241,7 +243,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
 
                   GL11.glBegin(7);
 
-                  for (Module module2 : this.visibleModules) {
+                  for (Module module2 : (Iterable<Module>)(Iterable)this.visibleModules) {
                      int n5 = 0;
                      if (!flag) {
                         n5 = (int)(n5 - module2.getFullDisplayWidth());
@@ -273,7 +275,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                if (shaderRenderPass == ShaderRenderPass.NONE || shaderRenderPass == ShaderRenderPass.SHADOW && !this.backgound.getValue()) {
                   f2 = (int)((float)((GuiIngameHook.hudTopOffsetY != 0.0F ? 1 : 0) + GuiIngameHook.hudTopOffsetY * (1.0 / this.scale.getValue())));
 
-                  for (Module module3 : this.visibleModules) {
+                  for (Module module3 : (Iterable<Module>)(Iterable)this.visibleModules) {
                      int colorInt2 = this.customColor.getColorInt(n3);
                      int n7 = 0;
                      if (!flag) {
@@ -298,7 +300,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                      }
 
                      if (this.line.getValue()) {
-                        C_37925375.m_46595713();
+                        GlStateManager.clearColor();
                         int n8 = colorInt2;
                         if (this.customLineColor.getValue()) {
                            n8 = this.lineColor.getColorInt(n3);
@@ -320,7 +322,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
 
                      int n9 = flag ? n : -n;
                      n7 += n9;
-                     C_37925375.m_55656894(770, 771, 1, 771);
+                     GlStateManager.blendFuncSeparate(770, 771, 1, 771);
                      if (flag2) {
                         if (flag3) {
                            this.fontRenderer
@@ -393,7 +395,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
                   }
                }
 
-               GuiIngameHook.arrayListBottomY = f2 + (int)(this.yPos.getValue() / 100.0 * mc.f_74192110);
+               GuiIngameHook.arrayListBottomY = f2 + (int)(this.yPos.getValue() / 100.0 * mc.height);
                GL11.glPopMatrix();
             }
          );
@@ -403,7 +405,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
    }
 
    public void recalculateModuleDimensions() {
-      for (Module module : ClientManagers.moduleManager.getSortedModules()) {
+      for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getSortedModules()) {
          module.updateDisplayName();
       }
 
@@ -411,8 +413,7 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
    }
 
    public void updateSelectedFont() {
-      String str = this.font.getSelectedValue();
-      switch (str) {
+      switch (this.font.getSelectedValue()) {
          case "Verdana":
             this.customFont = FontManager.verdanaArrayList;
             break;
@@ -474,9 +475,9 @@ public class ArrayList extends Module implements GuiScaleListener, RenderListene
    private void refreshFontOptions() {
       HashSet set = new HashSet<>(Arrays.asList(this.font.getOptions()));
       set.addAll(new java.util.ArrayList(FontManager.customDynamicFonts.keySet()));
-      java.util.ArrayList<String> list2 = new java.util.ArrayList(set);
+      java.util.ArrayList list2 = new java.util.ArrayList(set);
       Collections.sort(list2);
-      this.font.setOptions(list2.toArray(new String[0]));
+      this.font.setOptions((String[])list2.toArray(new String[0]));
    }
 
    private boolean isAnimationTimeVisible() {

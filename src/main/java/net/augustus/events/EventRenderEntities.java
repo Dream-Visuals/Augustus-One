@@ -2,13 +2,13 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.RenderEntitiesListener;
-import net.minecraft.unmapped.C_93187338;
+import net.minecraft.client.render.Culler;
 
 public class EventRenderEntities extends AbstractEvent<RenderEntitiesListener> {
    private double viewerPosY;
    private boolean shadersEnabled;
    private double viewerPosZ;
-   private C_93187338 camera;
+   private Culler camera;
    private double viewerPosX;
    public static final int ID = 57;
    private float partialTicks;
@@ -21,11 +21,11 @@ public class EventRenderEntities extends AbstractEvent<RenderEntitiesListener> {
       return this.viewerPosY;
    }
 
-   public C_93187338 getCamera() {
+   public Culler getCamera() {
       return this.camera;
    }
 
-   public void reset(C_93187338 camera2, double d, double d2, double d3, float f, boolean flag) {
+   public void reset(Culler camera2, double d, double d2, double d3, float f, boolean flag) {
       this.camera = camera2;
       this.viewerPosX = d;
       this.viewerPosY = d2;

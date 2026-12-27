@@ -4,9 +4,9 @@ import net.augustus.events.EventBlockBoundingBox;
 import net.augustus.events.EventMotion;
 import net.augustus.events.EventMoveEntity;
 import net.augustus.modules.movement.Fly;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.block.AirBlock;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 
 public class UniversoCraftFlyMode extends FlyMode {
    private double collisionFloorY = 0.0;
@@ -17,7 +17,7 @@ public class UniversoCraftFlyMode extends FlyMode {
 
    @Override
    public void onEnable() {
-      this.collisionFloorY = mc.f_28396371.f_31030949 - 0.9;
+      this.collisionFloorY = mc.player.y - 0.9;
    }
 
    @Override
@@ -30,8 +30,8 @@ public class UniversoCraftFlyMode extends FlyMode {
 
    @Override
    public void onMotion(EventMotion event) {
-      C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.9, mc.f_28396371.f_97691941);
-      if (!mc.f_26407825.m_77852500(pos).m_41958956().m_80741346()) {
+      BlockPos pos = new BlockPos(mc.player.x, mc.player.y - 0.9, mc.player.z);
+      if (!mc.world.getBlockState(pos).getBlock().isOpaque()) {
          event.setOnGround(false);
       }
    }
@@ -42,18 +42,9 @@ public class UniversoCraftFlyMode extends FlyMode {
 
    @Override
    public void onBlockBoundingBox(EventBlockBoundingBox event) {
-      if (event.getBlock() instanceof C_63816781 && event.getBlockPos().m_62825721() < this.collisionFloorY) {
-         C_32594356 blockPos = event.getBlockPos();
-         event.setBoundingBox(
-            new C_82690114(
-               blockPos.m_32364273(),
-               blockPos.m_62825721(),
-               blockPos.m_23514936(),
-               blockPos.m_32364273() + 1,
-               blockPos.m_62825721() + 1,
-               blockPos.m_23514936() + 1
-            )
-         );
+      if (event.getBlock() instanceof AirBlock && event.getBlockPos().getY() < this.collisionFloorY) {
+         BlockPos blockPos = event.getBlockPos();
+         event.setBoundingBox(new Box(blockPos.getX(), blockPos.getY(), blockPos.getZ(), blockPos.getX() + 1, blockPos.getY() + 1, blockPos.getZ() + 1));
       }
    }
 }

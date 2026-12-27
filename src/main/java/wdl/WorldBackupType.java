@@ -1,6 +1,6 @@
 package wdl;
 
-import net.minecraft.unmapped.C_38554624;
+import net.minecraft.client.resource.language.I18n;
 
 public enum WorldBackupType {
    NONE("wdl.backup.none", ""),
@@ -10,17 +10,17 @@ public enum WorldBackupType {
    public final String descriptionKey;
    public final String titleKey;
 
-   private WorldBackupType(String str, String str2) {
+   WorldBackupType(String str, String str2) {
       this.descriptionKey = str;
       this.titleKey = str2;
    }
 
    public String getDescription() {
-      return C_38554624.m_54126296(this.descriptionKey);
+      return I18n.translate(this.descriptionKey, new Object[0]);
    }
 
    public String getTitle() {
-      return C_38554624.m_54126296(this.titleKey);
+      return I18n.translate(this.titleKey, new Object[0]);
    }
 
    public static WorldBackupType match(String str) {

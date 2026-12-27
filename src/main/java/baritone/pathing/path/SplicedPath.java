@@ -15,42 +15,42 @@ public class SplicedPath extends PathBase {
    private final int numNodes;
    private final Goal goal;
 
-   public static Optional<IPath> trySplice(IPath path2, IPath path3, boolean flag) {
+   public static Optional trySplice(IPath path2, IPath path3, boolean flag) {
       if (path3 != null && path2 != null) {
          if (!path2.getDest().equals(path3.getSrc())) {
             return Optional.empty();
-         } else {
-            HashSet set = new HashSet(path3.positions());
-            int n = -1;
+         }
 
-            for (int i = 0; i < path2.length() - 1; i++) {
-               if (set.contains(path2.positions().get(i))) {
-                  n = i;
-                  break;
-               }
-            }
+         HashSet set = new HashSet(path3.positions());
+         int n = -1;
 
-            if (n != -1) {
-               if (!flag) {
-                  return Optional.empty();
-               }
-            } else {
-               n = path2.length() - 1;
-            }
-
-            int n2 = path3.positions().indexOf(path2.positions().get(n));
-            if (!flag && n2 != 0) {
-               throw new IllegalStateException();
-            } else {
-               ArrayList list = new ArrayList();
-               ArrayList list2 = new ArrayList();
-               list.addAll(path2.positions().subList(0, n + 1));
-               list2.addAll(path2.movements().subList(0, n));
-               list.addAll(path3.positions().subList(n2 + 1, path3.length()));
-               list2.addAll(path3.movements().subList(n2, path3.length() - 1));
-               return Optional.of(new SplicedPath(list, list2, path2.getNumNodesConsidered() + path3.getNumNodesConsidered(), path2.getGoal()));
+         for (int i = 0; i < path2.length() - 1; i++) {
+            if (set.contains(path2.positions().get(i))) {
+               n = i;
+               break;
             }
          }
+
+         if (n != -1) {
+            if (!flag) {
+               return Optional.empty();
+            }
+         } else {
+            n = path2.length() - 1;
+         }
+
+         int n2 = path3.positions().indexOf(path2.positions().get(n));
+         if (!flag && n2 != 0) {
+            throw new IllegalStateException();
+         }
+
+         ArrayList list = new ArrayList();
+         ArrayList list2 = new ArrayList();
+         list.addAll(path2.positions().subList(0, n + 1));
+         list2.addAll(path2.movements().subList(0, n));
+         list.addAll(path3.positions().subList(n2 + 1, path3.length()));
+         list2.addAll(path3.movements().subList(n2, path3.length() - 1));
+         return Optional.of(new SplicedPath(list, list2, path2.getNumNodesConsidered() + path3.getNumNodesConsidered(), path2.getGoal()));
       } else {
          return Optional.empty();
       }

@@ -4,9 +4,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import net.minecraft.unmapped.C_90362304;
-import net.minecraft.unmapped.C_93396801;
-import net.minecraft.unmapped.C_96603444;
+import net.minecraft.client.render.vertex.BufferBuilder;
+import net.minecraft.client.render.vertex.DefaultVertexFormat;
+import net.minecraft.client.render.vertex.Tesselator;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
@@ -39,9 +39,7 @@ public class ResourceShaderProgram {
 
       try {
          InputStream resourceAsStream = ResourceShaderProgram.class.getResourceAsStream(String.format("/assets/augustus/shaders/shaders/%s", str));
-
          assert resourceAsStream != null;
-
          InputStreamReader inputStreamReader = new InputStreamReader(resourceAsStream);
          BufferedReader reader = new BufferedReader(inputStreamReader);
 
@@ -64,14 +62,14 @@ public class ResourceShaderProgram {
    }
 
    public void drawFullscreenQuad(float f, float f2) {
-      C_96603444 instance = C_96603444.m_23865043();
-      C_93396801 worldRenderer = instance.m_74061400();
-      worldRenderer.m_90389466(7, C_90362304.f_42968381);
-      worldRenderer.m_07150154(0.0, 0.0, 0.0).m_37170459(0.0, 1.0).m_27858740();
-      worldRenderer.m_07150154(0.0, f2, 0.0).m_37170459(0.0, 0.0).m_27858740();
-      worldRenderer.m_07150154(f, f2, 0.0).m_37170459(1.0, 0.0).m_27858740();
-      worldRenderer.m_07150154(f, 0.0, 0.0).m_37170459(1.0, 1.0).m_27858740();
-      instance.m_70070273();
+      Tesselator instance = Tesselator.getInstance();
+      BufferBuilder worldRenderer = instance.getBuffer();
+      worldRenderer.begin(7, DefaultVertexFormat.POSITION_TEX);
+      worldRenderer.vertex(0.0, 0.0, 0.0).texture(0.0, 1.0).nextVertex();
+      worldRenderer.vertex(0.0, f2, 0.0).texture(0.0, 0.0).nextVertex();
+      worldRenderer.vertex(f, f2, 0.0).texture(1.0, 0.0).nextVertex();
+      worldRenderer.vertex(f, 0.0, 0.0).texture(1.0, 1.0).nextVertex();
+      instance.end();
    }
 
    public ResourceShaderProgram(String str, String str2) {

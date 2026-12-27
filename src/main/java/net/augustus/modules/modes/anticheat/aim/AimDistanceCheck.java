@@ -4,15 +4,15 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DoubleSampleWindow;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
 
 public class AimDistanceCheck extends ModuleMode {
    private int ticksSinceAttack = 0;
    private int violationCount;
    private final TimeHelper timeHelper;
    private final DoubleSampleWindow distanceSamples = new DoubleSampleWindow(25);
-   private C_74425583 lastTarget;
+   private LivingEntity lastTarget;
 
    @Override
    public void onTick() {
@@ -25,6 +25,6 @@ public class AimDistanceCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 }

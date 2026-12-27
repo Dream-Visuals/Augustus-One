@@ -2,21 +2,21 @@ package net.augustus.events;
 
 import de.florianmichael.dietrichevents2.AbstractEvent;
 import net.augustus.events.listeners.RenderListener;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
 
 public class EventRender extends AbstractEvent<RenderListener> {
    private float partialTicks;
    public static final int ID = 32;
    private RenderPassType passType;
-   private C_43718703 scaledResolution;
+   private Window scaledResolution;
 
-   private void reset(float f, C_43718703 sr, RenderPassType renderPassType) {
+   private void reset(float f, Window sr, RenderPassType renderPassType) {
       this.partialTicks = f;
       this.passType = renderPassType;
       this.scaledResolution = sr;
    }
 
-   public static void reset(EventRender event, float f, C_43718703 sr, RenderPassType renderPassType) {
+   public static void reset(EventRender event, float f, Window sr, RenderPassType renderPassType) {
       event.reset(f, sr, renderPassType);
    }
 
@@ -30,11 +30,11 @@ public class EventRender extends AbstractEvent<RenderListener> {
             listener.onRender3D(this.partialTicks);
             break;
          case RENDER2D_PRE:
-            C_43718703 scaledResolution2 = this.scaledResolution;
+            Window scaledResolution2 = this.scaledResolution;
             listener.onRender2DPre(this.partialTicks, scaledResolution2);
             break;
          case RENDER2D_POST:
-            C_43718703 scaledResolution3 = this.scaledResolution;
+            Window scaledResolution3 = this.scaledResolution;
             listener.onRender2DPost(this.partialTicks, scaledResolution3);
       }
    }

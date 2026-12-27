@@ -10,7 +10,7 @@ public enum BlockMarkerRenderOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private BlockMarkerRenderOption(String str) {
+   BlockMarkerRenderOption(String str) {
       this.name = str;
    }
 

@@ -1,15 +1,15 @@
 package wdl.gui;
 
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_90932323.C_14718929;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.EntryListWidget.Entry;
+import net.minecraft.client.resource.language.I18n;
 import wdl.EntityUtils;
 import wdl.WDL;
 
-public class GuiWDLEntitiesEntityEntry implements C_14718929 {
+public class GuiWDLEntitiesEntityEntry implements Entry {
    private final GuiWDLEntitiesCategoryEntry category;
    private final String entity;
-   private final C_85125467 onOffButton;
+   private final ButtonWidget onOffButton;
    private final GuiSlider rangeSlider;
    private boolean entityEnabled;
    private int range;
@@ -18,18 +18,19 @@ public class GuiWDLEntitiesEntityEntry implements C_14718929 {
 
    private String getButtonText() {
       return this.category.isGroupEnabled() && this.entityEnabled
-         ? C_38554624.m_54126296("wdl.gui.entities.entity.included")
-         : C_38554624.m_54126296("wdl.gui.entities.entity.ignored");
+         ? I18n.translate("wdl.gui.entities.entity.included", new Object[0])
+         : I18n.translate("wdl.gui.entities.entity.ignored", new Object[0]);
    }
 
-   public boolean m_33696468(int n, int n2, int n3, int n4, int n5, int n6) {
-      if (this.onOffButton.m_07260289(GuiEntityList.getMinecraftForEntityButtonPress(this.parentList), n2, n3)) {
+   @Override
+   public boolean mouseClicked(int n, int n2, int n3, int n4, int n5, int n6) {
+      if (this.onOffButton.mouseClicked(GuiEntityList.getMinecraftForEntityButtonPress(this.parentList), n2, n3)) {
          this.entityEnabled ^= true;
-         this.onOffButton.m_33490682(GuiEntityList.getMinecraftForEntityButtonSound(this.parentList).m_08508000());
-         this.onOffButton.f_35112386 = this.getButtonText();
+         this.onOffButton.playClickSound(GuiEntityList.getMinecraftForEntityButtonSound(this.parentList).getSoundManager());
+         this.onOffButton.message = this.getButtonText();
          WDL.worldProps.setProperty("Entity." + this.entity + ".Enabled", Boolean.toString(this.entityEnabled));
          return true;
-      } else if (this.rangeSlider.m_07260289(GuiEntityList.getMinecraftForSliderPress(this.parentList), n2, n3)) {
+      } else if (this.rangeSlider.mouseClicked(GuiEntityList.getMinecraftForSliderPress(this.parentList), n2, n3)) {
          this.range = this.rangeSlider.getValue();
          WDL.worldProps.setProperty("Entity." + this.entity + ".TrackDistance", Integer.toString(this.range));
          return true;
@@ -38,44 +39,44 @@ public class GuiWDLEntitiesEntityEntry implements C_14718929 {
       }
    }
 
-   public void m_79286027(int n, int n2, int n3, int n4, int n5, int n6, int n7, boolean flag) {
-      int n8 = this.parentList.parentGui.f_05230747 / 2
-         - GuiEntityList.getTotalWidth(this.parentList) / 2
-         + GuiEntityList.getLargestWidth(this.parentList)
-         + 10;
+   @Override
+   public void render(int n, int n2, int n3, int n4, int n5, int n6, int n7, boolean flag) {
+      int n8 = this.parentList.parentGui.width / 2 - GuiEntityList.getTotalWidth(this.parentList) / 2 + GuiEntityList.getLargestWidth(this.parentList) + 10;
       GuiEntityList.getMinecraftForEntityDraw(this.parentList)
-         .f_21497584
-         .m_72964882(
+         .textRenderer
+         .draw(
             this.entity,
             n8 - GuiEntityList.getLargestWidth(this.parentList) - 10,
-            n3 + n5 / 2 - GuiEntityList.getMinecraftForEntityFontHeight(this.parentList).f_21497584.f_30706543 / 2,
+            n3 + n5 / 2 - GuiEntityList.getMinecraftForEntityFontHeight(this.parentList).textRenderer.fontHeight / 2,
             16777215
          );
-      this.onOffButton.f_99054304 = n8;
-      this.onOffButton.f_24716782 = n3;
-      this.onOffButton.f_89460239 = this.category.isGroupEnabled();
-      this.onOffButton.f_35112386 = this.getButtonText();
-      this.rangeSlider.f_99054304 = n8 + 85;
-      this.rangeSlider.f_24716782 = n3;
+      this.onOffButton.x = n8;
+      this.onOffButton.y = n3;
+      this.onOffButton.active = this.category.isGroupEnabled();
+      this.onOffButton.message = this.getButtonText();
+      this.rangeSlider.x = n8 + 85;
+      this.rangeSlider.y = n3;
       if (!this.cachedMode.equals(GuiWDLEntities.getMode(this.parentList.parentGui))) {
          this.cachedMode = GuiWDLEntities.getMode(this.parentList.parentGui);
-         this.rangeSlider.f_89460239 = this.cachedMode.equals("user");
+         this.rangeSlider.active = this.cachedMode.equals("user");
          this.rangeSlider.setValue(EntityUtils.getEntityTrackDistance2(this.entity));
       }
 
-      this.onOffButton.m_43811351(GuiEntityList.getMinecraftForEntityButtonDraw(this.parentList), n6, n7);
-      this.rangeSlider.m_43811351(GuiEntityList.getMinecraftForSliderDraw(this.parentList), n6, n7);
+      this.onOffButton.render(GuiEntityList.getMinecraftForEntityButtonDraw(this.parentList), n6, n7);
+      this.rangeSlider.render(GuiEntityList.getMinecraftForSliderDraw(this.parentList), n6, n7);
    }
 
-   public void m_70745151(int n, int n2, int n3, int n4, int n5, int n6) {
-      this.rangeSlider.m_77579459(n2, n3);
+   @Override
+   public void mouseReleased(int n, int n2, int n3, int n4, int n5, int n6) {
+      this.rangeSlider.mouseReleased(n2, n3);
       if (this.cachedMode.equals("user")) {
          this.range = this.rangeSlider.getValue();
          WDL.worldProps.setProperty("Entity." + this.entity + ".TrackDistance", Integer.toString(this.range));
       }
    }
 
-   public void m_25078459(int n, int n2, int n3) {
+   @Override
+   public void renderOutOfBounds(int n, int n2, int n3) {
    }
 
    public GuiWDLEntitiesEntityEntry(GuiEntityList guiEntityList, GuiWDLEntitiesCategoryEntry entry, String str) {
@@ -84,10 +85,10 @@ public class GuiWDLEntitiesEntityEntry implements C_14718929 {
       this.entity = str;
       this.entityEnabled = WDL.worldProps.getProperty("Entity." + str + ".Enabled", "true").equals("true");
       this.range = EntityUtils.getEntityTrackDistance2(str);
-      this.onOffButton = new C_85125467(0, 0, 0, 75, 18, this.getButtonText());
-      this.onOffButton.f_89460239 = entry.isGroupEnabled();
+      this.onOffButton = new ButtonWidget(0, 0, 0, 75, 18, this.getButtonText());
+      this.onOffButton.active = entry.isGroupEnabled();
       this.rangeSlider = new GuiSlider(1, 0, 0, 150, 18, "wdl.gui.entities.trackDistance", this.range, 256);
       this.cachedMode = GuiWDLEntities.getMode(guiEntityList.parentGui);
-      this.rangeSlider.f_89460239 = this.cachedMode.equals("user");
+      this.rangeSlider.active = this.cachedMode.equals("user");
    }
 }

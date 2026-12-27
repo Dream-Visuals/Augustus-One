@@ -2,26 +2,26 @@ package net.augustus.ai;
 
 import net.augustus.ClientManagers;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 
 public final class AiRotationFeatureExtractor {
    private AiRotationFeatureExtractor() {
    }
 
-   public static float[] extractFeatures(C_57778754 player, C_74425583 entity, AiRotationFeatureState aiRotationFeatureState) {
+   public static float[] extractFeatures(LocalClientPlayerEntity player, LivingEntity entity, AiRotationFeatureState aiRotationFeatureState) {
       if (!aiRotationFeatureState.isInitialized()) {
          aiRotationFeatureState.initialize(player, entity);
       }
 
-      double posX = player.f_78826675;
-      double d = player.f_31030949 + player.m_75246573();
-      double posZ = player.f_97691941;
-      double posX2 = entity.f_78826675;
-      double d2 = entity.f_31030949 + entity.m_75246573();
-      double posZ2 = entity.f_97691941;
+      double posX = player.x;
+      double d = player.y + player.getEyeHeight();
+      double posZ = player.z;
+      double posX2 = entity.x;
+      double d2 = entity.y + entity.getEyeHeight();
+      double posZ2 = entity.z;
       double d3 = posX2 - posX;
       double d4 = d2 - d;
       double d5 = posZ2 - posZ;
@@ -29,17 +29,17 @@ public final class AiRotationFeatureExtractor {
       double d7 = Math.sqrt(d3 * d3 + d4 * d4 + d5 * d5);
       float yaw = ClientManagers.rotationController.getPreviousRotation().yaw;
       float pitch = ClientManagers.rotationController.getPreviousRotation().pitch;
-      float f2 = C_45510667.m_83449261((float)Math.toDegrees(-Math.atan2(d3, d5)) - yaw);
+      float f2 = MathHelper.wrapDegrees((float)Math.toDegrees(-Math.atan2(d3, d5)) - yaw);
       float f4 = (float)Math.toDegrees(-Math.atan2(d4, d6)) - pitch;
       float f5 = (float)d7;
-      float f6 = (float)(entity.f_78826675 - aiRotationFeatureState.getPrevTargetX());
-      float f7 = (float)(entity.f_31030949 - aiRotationFeatureState.getPrevTargetY());
-      float f8 = (float)(entity.f_97691941 - aiRotationFeatureState.getPrevTargetZ());
-      float f9 = entity.f_47825615 ? 1.0F : 0.0F;
-      float f10 = entity.f_51635995 == 10 && aiRotationFeatureState.getPrevTargetHurtTime() != 10 ? 1.0F : 0.0F;
-      float f11 = player.f_51635995 == 10 && aiRotationFeatureState.getPrevPlayerHurtTime() != 10 ? 1.0F : 0.0F;
-      boolean onGround = player.f_47825615;
-      double motionY = player.f_35148123;
+      float f6 = (float)(entity.x - aiRotationFeatureState.getPrevTargetX());
+      float f7 = (float)(entity.y - aiRotationFeatureState.getPrevTargetY());
+      float f8 = (float)(entity.z - aiRotationFeatureState.getPrevTargetZ());
+      float f9 = entity.onGround ? 1.0F : 0.0F;
+      float f10 = entity.damagedTimer == 10 && aiRotationFeatureState.getPrevTargetHurtTime() != 10 ? 1.0F : 0.0F;
+      float f11 = player.damagedTimer == 10 && aiRotationFeatureState.getPrevPlayerHurtTime() != 10 ? 1.0F : 0.0F;
+      boolean onGround = player.onGround;
+      double motionY = player.velocityY;
       boolean isPrevPlayerOnGround = aiRotationFeatureState.isPrevPlayerOnGround();
       String str;
       if (onGround && !isPrevPlayerOnGround) {
@@ -62,23 +62,23 @@ public final class AiRotationFeatureExtractor {
       float f13 = "ascending".equals(str) ? 1.0F : 0.0F;
       float f14 = "peak".equals(str) ? 1.0F : 0.0F;
       float f15 = "descending".equals(str) ? 1.0F : 0.0F;
-      Minecraft minecraft = Minecraft.m_20213497();
-      float f16 = minecraft.f_58088711.f_15607202.m_70603120() ? 1.0F : 0.0F;
-      float f17 = minecraft.f_58088711.f_20678369.m_70603120() ? 1.0F : 0.0F;
-      float f18 = minecraft.f_58088711.f_25268871.m_70603120() ? 1.0F : 0.0F;
-      float f19 = minecraft.f_58088711.f_46759128.m_70603120() ? 1.0F : 0.0F;
-      float f20 = minecraft.f_58088711.f_94470987.m_70603120() ? 1.0F : 0.0F;
+      Minecraft minecraft = Minecraft.getInstance();
+      float f16 = minecraft.options.forwardKey.isPressed() ? 1.0F : 0.0F;
+      float f17 = minecraft.options.leftKey.isPressed() ? 1.0F : 0.0F;
+      float f18 = minecraft.options.rightKey.isPressed() ? 1.0F : 0.0F;
+      float f19 = minecraft.options.backKey.isPressed() ? 1.0F : 0.0F;
+      float f20 = minecraft.options.jumpKey.isPressed() ? 1.0F : 0.0F;
       float f21;
       if (d7 < 1.0E-6) {
          f21 = 0.0F;
       } else {
-         C_94584382 vectorForRotation = player.m_17149604(
+         Vec3d vectorForRotation = player.getRotationVector(
             ClientManagers.rotationController.getPreviousRotation().pitch, ClientManagers.rotationController.getLastTickRotation().yaw
          );
          double d8 = d3 / d7;
          double d9 = d4 / d7;
          double d10 = d5 / d7;
-         double d11 = vectorForRotation.f_96140729 * d8 + vectorForRotation.f_95060918 * d9 + vectorForRotation.f_88390642 * d10;
+         double d11 = vectorForRotation.x * d8 + vectorForRotation.y * d9 + vectorForRotation.z * d10;
          if (d11 > 1.0) {
             d11 = 1.0;
          } else if (d11 < -1.0) {
@@ -93,7 +93,7 @@ public final class AiRotationFeatureExtractor {
          f4,
          f5,
          pitch,
-         entity.f_51635995,
+         entity.damagedTimer,
          f6,
          f7,
          f8,
@@ -101,10 +101,10 @@ public final class AiRotationFeatureExtractor {
          aiRotationFeatureState.getLastYawDelta(),
          aiRotationFeatureState.getLastPitchDelta(),
          onGround ? 1.0F : 0.0F,
-         player.f_51635995,
-         (float)player.f_24826402,
-         (float)player.f_35148123,
-         (float)player.f_21201587,
+         player.damagedTimer,
+         (float)player.velocityX,
+         (float)player.velocityY,
+         (float)player.velocityZ,
          f12,
          f13,
          f14,

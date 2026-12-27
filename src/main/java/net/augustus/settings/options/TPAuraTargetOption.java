@@ -13,11 +13,11 @@ public enum TPAuraTargetOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private TPAuraTargetOption(String str) {
+   TPAuraTargetOption(String str) {
       this.name = str;
    }
 
-   private TPAuraTargetOption(String str, boolean flag) {
+   TPAuraTargetOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

@@ -34,13 +34,12 @@ import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
-import java.util.List;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
 
 public class KBDisplacement extends Module implements ClickListener, AttackEntityListener, RenderListener, TickListener, KeyListener {
    public final ModeSetting mode;
@@ -84,14 +83,16 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
       BooleanValue booleanValue = showCompass2;
       this.posX = posXSetting.visibleWhen(() -> booleanValue.getValue());
       DoubleValue posYSetting = new DoubleValue(this, "PosY", 50.0, 0.0, 100.0, 2, this.hud);
-      final BooleanValue showCompass3 = this.showCompass;
-      this.posY = posYSetting.visibleWhen(() -> showCompass3.getValue());
+      showCompass2 = this.showCompass;
+      BooleanValue booleanValue2 = showCompass2;
+      this.posY = posYSetting.visibleWhen(() -> booleanValue2.getValue());
       Color color2 = new Color(125, 211, 252, 220);
       SettingGroup hud2 = this.hud;
       String str = "HudSelectedColor";
       ColorSetting colorSetting = new ColorSetting(this, str, color2, hud2);
-      final BooleanValue showCompass4 = this.showCompass;
-      this.hudSelectedColor = (ColorSetting)colorSetting.withVisibility(() -> showCompass4.getValue());
+      showCompass2 = this.showCompass;
+      BooleanValue booleanValue3 = showCompass2;
+      this.hudSelectedColor = (ColorSetting)colorSetting.withVisibility(() -> booleanValue3.getValue());
       this.debug = new BooleanValue(this, "Debug", false);
       this.displacementTargetBinding = null;
       this.displacing = false;
@@ -123,16 +124,16 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
    @Override
    public void onEarlyTick() {
       if (!this.displacing) {
-         if (!mc.f_28396371.m_27780286()) {
+         if (!mc.player.isSprinting()) {
             return;
          }
 
-         C_74425583 entity = this.findTargetEntity();
-         if (entity == null || entity.f_51635995 > this.maxHurtTime.getValue()) {
+         LivingEntity entity = this.findTargetEntity();
+         if (entity == null || entity.damagedTimer > this.maxHurtTime.getValue()) {
             return;
          }
 
-         C_94584382 predictedPosition = entity.getPredictedPosition();
+         Vec3d predictedPosition = entity.getPredictedPosition();
          Float f;
          if (this.displacementTargetBinding != null) {
             f = ClientManagers.rotationController.getCurrentRotation().yaw + this.displacementTargetBinding.degreeOffset;
@@ -144,11 +145,11 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
             return;
          }
 
-         C_57778754 thePlayer = mc.f_28396371;
+         LocalClientPlayerEntity thePlayer = mc.player;
          float f2 = f;
          double[] doubles = PlayerUtil.predictPlayerPosition(0, thePlayer, f2);
-         C_94584382 vec2 = new C_94584382(doubles[0], doubles[1], doubles[2]).m_88858529(0.0, mc.f_28396371.m_75246573(), 0.0);
-         if (RotationUtil.getNearestPointOnEntityAt(vec2, entity, predictedPosition).m_74339345(vec2) <= this.getEffectiveAttackRange()) {
+         Vec3d vec2 = new Vec3d(doubles[0], doubles[1], doubles[2]).add(0.0, mc.player.getEyeHeight(), 0.0);
+         if (RotationUtil.getNearestPointOnEntityAt(vec2, entity, predictedPosition).distanceTo(vec2) <= this.getEffectiveAttackRange()) {
             this.savedRotation = ClientManagers.rotationController.getCurrentRotation();
             ClientManagers.rotationController
                .requestRotation(
@@ -177,13 +178,13 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
 
    @Override
    public void onClick(EventClick event) {
-      int n = mc.f_58088711.f_16700522.getPressTime() + event.getLeftClicks();
+      int n = mc.options.attackKey.getPressTime() + event.getLeftClicks();
       if (n > 0) {
          this.timeHelper.reset();
       }
 
       if (this.pendingForceAttack) {
-         if (mc.f_81460813 != null && mc.f_81460813.f_38514196 instanceof C_74425583 && n == 0 && this.forceAttack.getValue()) {
+         if (mc.crosshairTarget != null && mc.crosshairTarget.entity instanceof LivingEntity && n == 0 && this.forceAttack.getValue()) {
             event.addLeftClicks(1);
          }
 
@@ -201,8 +202,8 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
 
    @Override
    public void onToggleKey(EventKey event) {
-      if (mc.f_26407825 != null && mc.f_28396371 != null && event.getKeyCode() != 0) {
-         for (KBDisplacementHotkeyGroup group : (Iterable<KBDisplacementHotkeyGroup>)(List)this.directionForceKeys.getEntries()) {
+      if (mc.world != null && mc.player != null && event.getKeyCode() != 0) {
+         for (KBDisplacementHotkeyGroup group : (Iterable<KBDisplacementHotkeyGroup>)(Iterable)this.directionForceKeys.getEntries()) {
             if (event.getKeyCode() == group.keybind.getKeyCode()) {
                if (this.displacementTargetBinding != null && this.displacementTargetBinding.kbDisplacementHotkeyGroup == group) {
                   this.displacementTargetBinding = null;
@@ -216,28 +217,28 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.showCompass.getValue()) {
-         int n = (int)(32.0 + (sr.m_39119333() - 64) * this.posX.getValue() / 100.0);
-         int n2 = (int)(32.0 + (sr.m_16103615() - 64) * this.posY.getValue() / 100.0);
-         C_37925375.m_55305366();
-         C_37925375.m_36201038(n, n2, 0.0F);
-         C_37925375.m_55521633(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
+         int n = (int)(32.0 + (sr.getWidth() - 64) * this.posX.getValue() / 100.0);
+         int n2 = (int)(32.0 + (sr.getHeight() - 64) * this.posY.getValue() / 100.0);
+         GlStateManager.pushMatrix();
+         GlStateManager.translatef(n, n2, 0.0F);
+         GlStateManager.scaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
          boolean flag = false;
 
-         for (KBDisplacementHotkeyGroup group : (Iterable<KBDisplacementHotkeyGroup>)(List)this.directionForceKeys.getEntries()) {
+         for (KBDisplacementHotkeyGroup group : (Iterable<KBDisplacementHotkeyGroup>)(Iterable)this.directionForceKeys.getEntries()) {
             KeybindSetting keybind = group.keybind;
             RandomizedRangeSettings degreeRange = KBDisplacementHotkeyGroup.getDegreeRange(group);
             int keyCode = keybind.getKeyCode();
             if (keyCode > 0) {
                if (!flag) {
-                  C_37925375.m_94088189();
-                  C_37925375.m_55656894(770, 771, 1, 0);
-                  C_37925375.m_52015173();
-                  C_37925375.m_34926523();
+                  GlStateManager.enableBlend();
+                  GlStateManager.blendFuncSeparate(770, 771, 1, 0);
+                  GlStateManager.disableTexture();
+                  GlStateManager.disableAlphaTest();
                   RenderUtil.drawRoundedRectOutline(-64.0F, -64.0F, 64.0F, 64.0F, 64.0F, 1, 2, -2894893);
-                  C_37925375.m_65692258();
-                  C_37925375.m_33736929();
+                  GlStateManager.enableAlphaTest();
+                  GlStateManager.enableTexture();
                   flag = true;
                }
 
@@ -254,41 +255,44 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
                   n5 = this.hudBoxBorderColor;
                }
 
-               RenderUtil.drawRoundedRectOutline(n3 - 20, n4 - 20, n3 + 20, n4 + 20, 6.0F, 1, 4, n5);
+               int n6 = n5;
+               RenderUtil.drawRoundedRectOutline(n3 - 20, n4 - 20, n3 + 20, n4 + 20, 6.0F, 1, 4, n6);
                String str = KeyboardInputUtil.getKeyDisplayName(keyCode).toUpperCase();
                if (str.length() > 5) {
                   str = str.substring(0, 5);
                }
 
-               int stringWidth = mc.f_21497584.m_09235706(str);
+               int stringWidth = mc.textRenderer.getWidth(str);
                float f2 = stringWidth <= 16 ? 2.0F : 1.0F;
-               C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-               C_37925375.m_55305366();
-               C_37925375.m_36201038(n3, n4, 0.0F);
-               C_37925375.m_77345436(f2, f2, 1.0F);
-               mc.f_21497584
-                  .m_11445413(str, f2 == 1.0F ? (int)(-stringWidth / 2.0F + 0.5F) : -stringWidth / 2.0F + 0.5F, f2 == 1.0F ? -3.0F : -3.5F, -788741, false);
-               C_37925375.m_23590488();
+               GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+               GlStateManager.pushMatrix();
+               GlStateManager.translatef(n3, n4, 0.0F);
+               GlStateManager.scalef(f2, f2, 1.0F);
+               mc.textRenderer
+                  .draw(str, f2 == 1.0F ? (int)(-stringWidth / 2.0F + 0.5F) : -stringWidth / 2.0F + 0.5F, f2 == 1.0F ? -3.0F : -3.5F, -788741, false);
+               GlStateManager.popMatrix();
             }
          }
 
-         C_37925375.m_23590488();
+         GlStateManager.popMatrix();
          RenderUtil.resetGlColorState();
       }
    }
 
-   private C_74425583 findTargetEntity() {
+   private LivingEntity findTargetEntity() {
       if (this.onlyAtKillAuraTarget.getValue()) {
          return CombatTargetUtil.getActiveTarget();
-      } else if (!this.timeHelper.reached(250L)) {
-         return null;
-      } else {
-         Rotation currentRotation = ClientManagers.rotationController.getCurrentRotation();
-         double d = 0.0;
-         double d2 = 4.0;
-         C_24654288 hit = RayTraceUtil.rayTraceEntity(1.0F, currentRotation, d2, d);
-         return hit != null && hit.f_38514196 instanceof C_74425583 ? CombatTargetUtil.getActiveTargetOrDefault((C_74425583)hit.f_38514196) : null;
       }
+
+      if (!this.timeHelper.reached(250L)) {
+         return null;
+      }
+
+      Rotation currentRotation = ClientManagers.rotationController.getCurrentRotation();
+      double d = 0.0;
+      double d2 = 4.0;
+      HitResult hit = RayTraceUtil.rayTraceEntity(1.0F, currentRotation, d2, d);
+      return hit != null && hit.entity instanceof LivingEntity ? CombatTargetUtil.getActiveTargetOrDefault((LivingEntity)hit.entity) : null;
    }
 
    private double getEffectiveAttackRange() {
@@ -297,7 +301,7 @@ public class KBDisplacement extends Module implements ClickListener, AttackEntit
          : (
             ClientManagers.moduleManager.range.isCombatRangeActive()
                ? ClientManagers.moduleManager.range.getCurrentRange()
-               : (mc.f_17639899.m_87073809() ? 4.5 : 3.0)
+               : (mc.interactionManager.hasCreativeInventory() ? 4.5 : 3.0)
          );
    }
 }

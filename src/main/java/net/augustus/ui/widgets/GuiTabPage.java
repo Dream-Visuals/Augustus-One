@@ -5,5 +5,5 @@ public interface GuiTabPage {
 
    String getTitle();
 
-   void drawContent(int n, int n2, int n3, int n4);
+   void drawContent(int var1, int var2, int var3, int var4);
 }

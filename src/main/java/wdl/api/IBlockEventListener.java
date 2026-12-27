@@ -1,9 +1,9 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_34399650;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.BlockPos;
 
 public interface IBlockEventListener extends IWDLMod {
-   void onBlockEvent(C_34399650 value, C_32594356 value2, C_81592558 value3, int n, int n2);
+   void onBlockEvent(ClientWorld var1, BlockPos var2, Block var3, int var4, int var5);
 }

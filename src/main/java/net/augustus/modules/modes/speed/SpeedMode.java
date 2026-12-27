@@ -28,22 +28,22 @@ public abstract class SpeedMode implements MC {
 
    public abstract void onPostUpdate();
 
-   public abstract void onMotion(EventMotion eventMotion);
+   public abstract void onMotion(EventMotion var1);
 
-   public abstract void onMoveEntity(EventMoveEntity eventMoveEntity);
+   public abstract void onMoveEntity(EventMoveEntity var1);
 
-   public abstract void onPreMoveInput(EventMoveInput eventMoveInput);
+   public abstract void onPreMoveInput(EventMoveInput var1);
 
    public String getName() {
       return this.name;
    }
 
    public boolean isMoving() {
-      return mc.f_28396371.f_21699669 != 0.0F || mc.f_28396371.f_33223369 != 0.0F && !mc.f_28396371.f_76585361;
+      return mc.player.forwardSpeed != 0.0F || mc.player.sidewaysSpeed != 0.0F && !mc.player.collidingHorizontally;
    }
 
    public boolean isMovingOnGround() {
-      return this.isMoving() && mc.f_28396371.f_47825615;
+      return this.isMoving() && mc.player.onGround;
    }
 
    public void onJumpMove(EventMove event) {

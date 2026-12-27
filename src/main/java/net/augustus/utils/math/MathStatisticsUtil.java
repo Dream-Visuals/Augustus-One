@@ -5,8 +5,8 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import net.augustus.modules.combat.killaura.HitVecCandidate;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import org.apache.commons.math3.distribution.NormalDistribution;
 import org.apache.commons.math3.stat.descriptive.DescriptiveStatistics;
 
@@ -15,10 +15,10 @@ public class MathStatisticsUtil {
       return sumFloat(list) / (list.size() == 0 ? 1 : list.size());
    }
 
-   public static float sumFloat(List<Float> list) {
+   public static float sumFloat(List list) {
       float f = 0.0F;
 
-      for (float f2 : list) {
+      for (float f2 : (Iterable<Float>)(Iterable)list) {
          f += f2;
       }
 
@@ -28,11 +28,11 @@ public class MathStatisticsUtil {
    public static double correlationDouble(List list, List list2) {
       if (list.size() != list2.size()) {
          return Double.NaN;
-      } else {
-         double d = stdDevDouble(list);
-         double d2 = stdDevDouble(list2);
-         return covarianceDouble(list, list2) / (d * d2);
       }
+
+      double d = stdDevDouble(list);
+      double d2 = stdDevDouble(list2);
+      return covarianceDouble(list, list2) / (d * d2);
    }
 
    public static String formatRounded(double d, int n) {
@@ -43,28 +43,28 @@ public class MathStatisticsUtil {
    public static double covarianceFloat(List list, List list2) {
       if (list.size() != list2.size()) {
          return Double.NaN;
-      } else {
-         double d = averageFloat(list);
-         double d2 = averageFloat(list2);
-         double d3 = 0.0;
-
-         for (int i = 0; i < list.size(); i++) {
-            double d4 = ((Float)list.get(i)).floatValue() - d;
-            double d5 = ((Float)list2.get(i)).floatValue() - d2;
-            d3 += d4 * d5;
-         }
-
-         return d3 / list.size();
       }
+
+      double d = averageFloat(list);
+      double d2 = averageFloat(list2);
+      double d3 = 0.0;
+
+      for (int i = 0; i < list.size(); i++) {
+         double d4 = ((Float)list.get(i)).floatValue() - d;
+         double d5 = ((Float)list2.get(i)).floatValue() - d2;
+         d3 += d4 * d5;
+      }
+
+      return d3 / list.size();
    }
 
-   public static List sampleBoxSurfacePoints(C_82690114 box, HitVecCandidate hitVecCandidate) {
-      double maxZ = box.f_24562106;
-      double maxY = box.f_98553650;
-      double maxX = box.f_89130367;
-      double minZ = box.f_85940458;
-      double minY = box.f_80314167;
-      return sampleBoxSurfacePoints(hitVecCandidate, box.f_87518512, minY, minZ, maxX, maxY, maxZ);
+   public static List sampleBoxSurfacePoints(Box box, HitVecCandidate hitVecCandidate) {
+      double maxZ = box.maxZ;
+      double maxY = box.maxY;
+      double maxX = box.maxX;
+      double minZ = box.minZ;
+      double minY = box.minY;
+      return sampleBoxSurfacePoints(hitVecCandidate, box.minX, minY, minZ, maxX, maxY, maxZ);
    }
 
    public static double modularDistance(double d, double d2) {
@@ -76,49 +76,49 @@ public class MathStatisticsUtil {
       return d3 > d2 / 2.0 ? d2 - d3 : d3;
    }
 
-   public static ArrayList<DataPoint2D> computeKernelDensityEstimate(ArrayList list, int n) {
+   public static ArrayList computeKernelDensityEstimate(ArrayList list, int n) {
       if (list != null && !list.isEmpty()) {
          if (n <= 1) {
             throw new IllegalArgumentException("nPoints muss größer als 1 sein.");
-         } else {
-            int size = list.size();
-            DescriptiveStatistics descriptiveStatistics = new DescriptiveStatistics();
-            list.forEach(obj -> descriptiveStatistics.addValue(((Number)obj).doubleValue()));
-            double mean = descriptiveStatistics.getMean();
-            double standardDeviation = descriptiveStatistics.getStandardDeviation();
-            double min = descriptiveStatistics.getMin();
-            double max = descriptiveStatistics.getMax();
-            if (standardDeviation == 0.0) {
-               standardDeviation = Math.abs(mean * 1.0E-6) + 1.0E-6;
-            }
-
-            double percentile = descriptiveStatistics.getPercentile(25.0);
-            double d = descriptiveStatistics.getPercentile(75.0) - percentile;
-            if (d <= 1.0E-9) {
-               d = standardDeviation * 1.34;
-            }
-
-            double d2 = 1.06 * Math.min(standardDeviation, d / 1.34) * Math.pow(size, -0.2);
-            double d3 = min - 3.0 * d2;
-            double d5 = (max + 3.0 * d2 - d3) / (n - 1);
-            ArrayList list2 = new ArrayList(n);
-            NormalDistribution normalDistribution = new NormalDistribution(0.0, 1.0);
-            int size2 = list.size();
-
-            for (int i = 0; i < n; i++) {
-               double d6 = d3 + i * d5;
-               double d7 = 0.0;
-
-               for (int j = 0; j < size2; j++) {
-                  d7 += normalDistribution.density((d6 - (Double)list.get(j)) / d2);
-               }
-
-               double d8 = d7 / (size * d2);
-               list2.add(new DataPoint2D(d6, d8));
-            }
-
-            return list2;
          }
+
+         int size = list.size();
+         DescriptiveStatistics descriptiveStatistics = new DescriptiveStatistics();
+         list.forEach(obj -> descriptiveStatistics.addValue(((Number)obj).doubleValue()));
+         double mean = descriptiveStatistics.getMean();
+         double standardDeviation = descriptiveStatistics.getStandardDeviation();
+         double min = descriptiveStatistics.getMin();
+         double max = descriptiveStatistics.getMax();
+         if (standardDeviation == 0.0) {
+            standardDeviation = Math.abs(mean * 1.0E-6) + 1.0E-6;
+         }
+
+         double percentile = descriptiveStatistics.getPercentile(25.0);
+         double d = descriptiveStatistics.getPercentile(75.0) - percentile;
+         if (d <= 1.0E-9) {
+            d = standardDeviation * 1.34;
+         }
+
+         double d2 = 1.06 * Math.min(standardDeviation, d / 1.34) * Math.pow(size, -0.2);
+         double d3 = min - 3.0 * d2;
+         double d5 = (max + 3.0 * d2 - d3) / (n - 1);
+         ArrayList list2 = new ArrayList(n);
+         NormalDistribution normalDistribution = new NormalDistribution(0.0, 1.0);
+         int size2 = list.size();
+
+         for (int i = 0; i < n; i++) {
+            double d6 = d3 + i * d5;
+            double d7 = 0.0;
+
+            for (int j = 0; j < size2; j++) {
+               d7 += normalDistribution.density((d6 - (Double)list.get(j)) / d2);
+            }
+
+            double d8 = d7 / (size * d2);
+            list2.add(new DataPoint2D(d6, d8));
+         }
+
+         return list2;
       } else {
          throw new IllegalArgumentException("Daten dürfen nicht null oder leer sein.");
       }
@@ -135,31 +135,31 @@ public class MathStatisticsUtil {
 
       if (n < 4) {
          return 0.0;
-      } else {
-         double d2 = d / n;
-         double d3 = 0.0;
-         double d4 = 0.0;
-
-         for (int j = 0; j < list.size(); j++) {
-            double d5 = ((Number)list.get(j)).doubleValue() - d2;
-            double d6 = d5 * d5;
-            d3 += d6;
-            d4 += d6 * d6;
-         }
-
-         if (d3 == 0.0) {
-            return 0.0;
-         } else {
-            double d7 = d3 / (n - 1);
-            double d8 = n * (n + 1.0) / ((n - 1.0) * (n - 2.0) * (n - 3.0));
-            double d9 = 3.0 * (n - 1.0) * (n - 1.0) / ((n - 2.0) * (n - 3.0));
-            return d8 * (d4 / (d7 * d7)) - d9;
-         }
       }
+
+      double d2 = d / n;
+      double d3 = 0.0;
+      double d4 = 0.0;
+
+      for (int j = 0; j < list.size(); j++) {
+         double d5 = ((Number)list.get(j)).doubleValue() - d2;
+         double d6 = d5 * d5;
+         d3 += d6;
+         d4 += d6 * d6;
+      }
+
+      if (d3 == 0.0) {
+         return 0.0;
+      }
+
+      double d7 = d3 / (n - 1);
+      double d8 = n * (n + 1.0) / ((n - 1.0) * (n - 2.0) * (n - 3.0));
+      double d9 = 3.0 * (n - 1.0) * (n - 1.0) / ((n - 2.0) * (n - 3.0));
+      return d8 * (d4 / (d7 * d7)) - d9;
    }
 
-   public static long maxLong(List<Long> list) {
-      return Collections.max(list);
+   public static long maxLong(List list) {
+      return (Long)Collections.max(list);
    }
 
    public static double stdDevInt(List list) {
@@ -175,14 +175,11 @@ public class MathStatisticsUtil {
       return Math.sqrt(d2 / list.size());
    }
 
-   public static double angleBetweenDegrees(C_94584382 vec, C_94584382 vec2) {
+   public static double angleBetweenDegrees(Vec3d vec, Vec3d vec2) {
       return Math.toDegrees(
          Math.acos(
-            (vec.f_96140729 * vec2.f_96140729 + vec.f_95060918 * vec2.f_95060918 + vec.f_88390642 * vec2.f_88390642)
-               / (
-                  Math.sqrt(vec.f_96140729 * vec.f_96140729 + vec.f_95060918 * vec.f_95060918 + vec.f_88390642 * vec.f_88390642)
-                     * Math.sqrt(vec2.f_96140729 * vec2.f_96140729 + vec2.f_95060918 * vec2.f_95060918 + vec2.f_88390642 * vec2.f_88390642)
-               )
+            (vec.x * vec2.x + vec.y * vec2.y + vec.z * vec2.z)
+               / (Math.sqrt(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z) * Math.sqrt(vec2.x * vec2.x + vec2.y * vec2.y + vec2.z * vec2.z))
          )
       );
    }
@@ -226,35 +223,35 @@ public class MathStatisticsUtil {
       return list;
    }
 
-   public static double computeAlternateKurtosis(ArrayList<? extends Number> list) {
+   public static double computeAlternateKurtosis(ArrayList list) {
       double d = 0.0;
       int n = 0;
 
-      for (Number number : list) {
+      for (Number number : (Iterable<Number>)(Iterable)list) {
          d += number.doubleValue();
          n++;
       }
 
       if (n < 4.0) {
          return 0.0;
-      } else {
-         double d2 = d / n;
-         double d3 = 0.0;
-         double d4 = 0.0;
-
-         for (Number number2 : list) {
-            d3 += Math.pow(d2 - number2.doubleValue(), 2.0);
-            d4 += Math.pow(d2 - number2.doubleValue(), 4.0);
-         }
-
-         double d5 = n * (n + 1.0) / ((n - 1.0) * (n - 2.0) * (n - 3.0));
-         double d6 = 3.0 * Math.pow(n - 1.0, 2.0) / ((n - 2.0) * (n - 3.0));
-         return d5 * (d4 / Math.pow(d3 / d, 2.0)) - d6;
       }
+
+      double d2 = d / n;
+      double d3 = 0.0;
+      double d4 = 0.0;
+
+      for (Number number2 : (Iterable<Number>)(Iterable)list) {
+         d3 += Math.pow(d2 - number2.doubleValue(), 2.0);
+         d4 += Math.pow(d2 - number2.doubleValue(), 4.0);
+      }
+
+      double d5 = n * (n + 1.0) / ((n - 1.0) * (n - 2.0) * (n - 3.0));
+      double d6 = 3.0 * Math.pow(n - 1.0, 2.0) / ((n - 2.0) * (n - 3.0));
+      return d5 * (d4 / Math.pow(d3 / d, 2.0)) - d6;
    }
 
-   public static float maxFloat(List<Float> list) {
-      return Collections.max(list);
+   public static float maxFloat(List list) {
+      return (Float)Collections.max(list);
    }
 
    public static boolean arePointsAdjacent(HitVecCandidate hitVecCandidate, HitVecCandidate hitVecCandidate2) {
@@ -266,10 +263,10 @@ public class MathStatisticsUtil {
          <= 0.06;
    }
 
-   public static int sumInt(List<Integer> list) {
+   public static int sumInt(List list) {
       int n = 0;
 
-      for (int n2 : list) {
+      for (int n2 : (Iterable<Integer>)(Iterable)list) {
          n += n2;
       }
 
@@ -284,8 +281,8 @@ public class MathStatisticsUtil {
       return !(Math.abs(d - d2) > d3);
    }
 
-   public static int minInt(List<Integer> list) {
-      return Collections.min(list);
+   public static int minInt(List list) {
+      return (Integer)Collections.min(list);
    }
 
    public static double roundToDecimalPlaces(double d, int n) {
@@ -293,32 +290,32 @@ public class MathStatisticsUtil {
       return Math.round(d * d2) / d2;
    }
 
-   public static double minDouble(List<Double> list) {
-      return Collections.min(list);
+   public static double minDouble(List list) {
+      return (Double)Collections.min(list);
    }
 
-   public static long sumLong(List<Long> list) {
+   public static long sumLong(List list) {
       long l = 0L;
 
-      for (long l2 : list) {
+      for (long l2 : (Iterable<Long>)(Iterable)list) {
          l += l2;
       }
 
       return l;
    }
 
-   public static float minFloat(List<Float> list) {
-      return Collections.min(list);
+   public static float minFloat(List list) {
+      return (Float)Collections.min(list);
    }
 
    public static double correlationFloat(List list, List list2) {
       if (list.size() != list2.size()) {
          return Double.NaN;
-      } else {
-         double d = stdDevFloat(list);
-         double d2 = stdDevFloat(list2);
-         return covarianceFloat(list, list2) / (d * d2);
       }
+
+      double d = stdDevFloat(list);
+      double d2 = stdDevFloat(list2);
+      return covarianceFloat(list, list2) / (d * d2);
    }
 
    public static double lerp(double start, double end, double progress) {
@@ -386,19 +383,19 @@ public class MathStatisticsUtil {
       return sumDouble(list) / (list.size() == 0 ? 1 : list.size());
    }
 
-   public static double maxDouble(List<Double> list) {
-      return Collections.max(list);
+   public static double maxDouble(List list) {
+      return (Double)Collections.max(list);
    }
 
-   public static long minLong(List<Long> list) {
-      return Collections.min(list);
+   public static long minLong(List list) {
+      return (Long)Collections.min(list);
    }
 
-   public static float stdDevFloat(List<Float> list) {
+   public static float stdDevFloat(List list) {
       float f = averageFloat(list);
       float f2 = 0.0F;
 
-      for (float f3 : list) {
+      for (float f3 : (Iterable<Float>)(Iterable)list) {
          f2 += (f3 - f) * (f3 - f);
       }
 
@@ -408,19 +405,19 @@ public class MathStatisticsUtil {
    public static double covarianceDouble(List list, List list2) {
       if (list.size() != list2.size()) {
          return Double.NaN;
-      } else {
-         double d = averageDouble(list);
-         double d2 = averageDouble(list2);
-         double d3 = 0.0;
-
-         for (int i = 0; i < list.size(); i++) {
-            double d4 = (Double)list.get(i) - d;
-            double d5 = (Double)list2.get(i) - d2;
-            d3 += d4 * d5;
-         }
-
-         return d3 / list.size();
       }
+
+      double d = averageDouble(list);
+      double d2 = averageDouble(list2);
+      double d3 = 0.0;
+
+      for (int i = 0; i < list.size(); i++) {
+         double d4 = (Double)list.get(i) - d;
+         double d5 = (Double)list2.get(i) - d2;
+         d3 += d4 * d5;
+      }
+
+      return d3 / list.size();
    }
 
    public static double lawOfSinesSide(double d, double d2, double d3) {
@@ -432,34 +429,38 @@ public class MathStatisticsUtil {
 
    public static boolean removeSentinelMinusOne(ArrayList list) {
       boolean flag = list.contains(-1);
-      if (flag) {
-         list.remove(Integer.valueOf(-1));
-         return true;
-      } else {
-         return false;
+      if (null == null) {
+         if (flag) {
+            list.remove(Integer.valueOf(-1));
+            return true;
+         }
+
+         flag = false;
       }
+
+      return flag;
    }
 
-   public static double stdDevDouble(List<Double> list) {
+   public static double stdDevDouble(List list) {
       double d = averageDouble(list);
       double d2 = 0.0;
 
-      for (double d3 : list) {
+      for (double d3 : (Iterable<Double>)(Iterable)list) {
          d2 += (d3 - d) * (d3 - d);
       }
 
       return Math.sqrt(d2 / list.size());
    }
 
-   public static HitVecCandidate findDensestHitVecCandidate(List<HitVecCandidate> list, int n) {
+   public static HitVecCandidate findDensestHitVecCandidate(List list, int n) {
       int n2 = 0;
       HitVecCandidate hitVecCandidate = null;
 
-      for (HitVecCandidate hitVecCandidate2 : list) {
+      for (HitVecCandidate hitVecCandidate2 : (Iterable<HitVecCandidate>)(Iterable)list) {
          if (hitVecCandidate2.visibilityFlags[n]) {
             int n3 = 0;
 
-            for (HitVecCandidate hitVecCandidate3 : list) {
+            for (HitVecCandidate hitVecCandidate3 : (Iterable<HitVecCandidate>)(Iterable)list) {
                if (hitVecCandidate3.visibilityFlags[n] && arePointsAdjacent(hitVecCandidate2, hitVecCandidate3)) {
                   n3++;
                }
@@ -483,8 +484,8 @@ public class MathStatisticsUtil {
       return (float)(d + (d2 - d) * d3);
    }
 
-   public static int maxInt(List<Integer> list) {
-      return Collections.max(list);
+   public static int maxInt(List list) {
+      return (Integer)Collections.max(list);
    }
 
    public static long binomialCoefficient(long l, long l2) {
@@ -499,10 +500,10 @@ public class MathStatisticsUtil {
       return l3 / factorial(l4);
    }
 
-   public static double sumDouble(List<Double> list) {
+   public static double sumDouble(List list) {
       double d = 0.0;
 
-      for (double d2 : list) {
+      for (double d2 : (Iterable<Double>)(Iterable)list) {
          d += d2;
       }
 

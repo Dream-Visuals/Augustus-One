@@ -5,7 +5,7 @@ import baritone.api.utils.PathCalculationResult;
 import java.util.Optional;
 
 public interface IPathFinder {
-   PathCalculationResult calculate(long value, long value2);
+   PathCalculationResult calculate(long var1, long var3);
 
    Optional pathToMostRecentNodeConsidered();
 

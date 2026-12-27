@@ -23,10 +23,10 @@ public abstract class MolangExpression implements MolangValue {
    public static boolean isExpressionConstant(MolangExpression molangExpression, double d) {
       if (!(molangExpression instanceof MolangValueExpression)) {
          return false;
-      } else {
-         MolangValueExpression molangValueExpression = (MolangValueExpression)molangExpression;
-         return molangValueExpression.value instanceof ConstantExpression && MolangOperation.equals(molangValueExpression.value.get(), d);
       }
+
+      MolangValueExpression molangValueExpression = (MolangValueExpression)molangExpression;
+      return molangValueExpression.value instanceof ConstantExpression && MolangOperation.equals(molangValueExpression.value.get(), d);
    }
 
    public JsonElement toJson() {

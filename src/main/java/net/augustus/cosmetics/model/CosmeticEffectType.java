@@ -18,7 +18,7 @@ public enum CosmeticEffectType {
       return this.id;
    }
 
-   private CosmeticEffectType(int n, CosmeticAxis cosmeticAxis, String str, String str2) {
+   CosmeticEffectType(int n, CosmeticAxis cosmeticAxis, String str, String str2) {
       this.id = n;
       this.defaultAxis = cosmeticAxis;
       this.displayName = str;

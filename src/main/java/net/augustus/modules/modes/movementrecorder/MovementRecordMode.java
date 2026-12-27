@@ -14,11 +14,11 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
 import net.augustus.settings.property.codec.JsonCodecRegistryHolder;
 import net.augustus.utils.file.ClientFileUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_54206210;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.Input;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.util.math.Vec3d;
 
 public class MovementRecordMode extends AbstractMovementRecorderMode implements TickListener, PacketListener, UpdateListener {
    private final BooleanValue recordDebug = (BooleanValue)((BooleanValue)((BooleanValue)new BooleanValue(
@@ -32,7 +32,7 @@ public class MovementRecordMode extends AbstractMovementRecorderMode implements 
       )
       .visibleWhen(() -> this.isSelected())
       .markVisualOnly();
-   private final ArrayList<RecordedMovementInput> recordedInputs = new ArrayList();
+   private final ArrayList recordedInputs = new ArrayList();
    private RecordedMovementInput recordedMovementInput = null;
    private boolean recordingStarted = false;
    private JsonObject recordingJson = null;
@@ -52,7 +52,7 @@ public class MovementRecordMode extends AbstractMovementRecorderMode implements 
    @Override
    public void onEnable() {
       this.resetRecording();
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
    }
 
    @Override
@@ -67,7 +67,7 @@ public class MovementRecordMode extends AbstractMovementRecorderMode implements 
       } else {
          JsonArray array = new JsonArray();
 
-         for (RecordedMovementInput recordedMovementInput2 : this.recordedInputs) {
+         for (RecordedMovementInput recordedMovementInput2 : (Iterable<RecordedMovementInput>)(Iterable)this.recordedInputs) {
             array.add(recordedMovementInput2.toJson());
          }
 
@@ -80,21 +80,21 @@ public class MovementRecordMode extends AbstractMovementRecorderMode implements 
    @Override
    public void onPostUpdate() {
       if (this.recordedMovementInput != null) {
-         C_54206210 movementInput = mc.f_28396371.f_92990329;
-         float moveForward = movementInput.f_81168741;
+         Input movementInput = mc.player.input;
+         float moveForward = movementInput.movementForward;
          this.recordedMovementInput.setForward(moveForward);
-         float moveStrafe = movementInput.f_54482307;
+         float moveStrafe = movementInput.movementSideways;
          this.recordedMovementInput.setStrafe(moveStrafe);
-         boolean sneak = movementInput.f_28813338;
+         boolean sneak = movementInput.sneaking;
          this.recordedMovementInput.setSneaking(sneak);
-         boolean jump = movementInput.f_92317429;
+         boolean jump = movementInput.jumping;
          this.recordedMovementInput.setJumping(jump);
-         this.recordedMovementInput.setSprinting(mc.f_28396371.m_27780286());
+         this.recordedMovementInput.setSprinting(mc.player.isSprinting());
          if (this.recordingStarted
-            || movementInput.f_81168741 != 0.0F
-            || movementInput.f_54482307 != 0.0F
-            || movementInput.f_92317429
-            || movementInput.f_28813338) {
+            || movementInput.movementForward != 0.0F
+            || movementInput.movementSideways != 0.0F
+            || movementInput.jumping
+            || movementInput.sneaking) {
             if (this.recordingJson == null) {
                this.recordingJson = this.createRecordingHeader();
             }
@@ -110,13 +110,12 @@ public class MovementRecordMode extends AbstractMovementRecorderMode implements 
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_04694721) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerRespawnS2CPacket) {
          this.resetRecording();
-      } else if (packet instanceof C_24866764) {
-         C_24866764 packet2 = (C_24866764)packet;
-         if (new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941)
-               .m_74339345(new C_94584382(packet2.m_08637855(), packet2.m_74552989(), packet2.m_29318203()))
+      } else if (packet instanceof PlayerMoveS2CPacket) {
+         PlayerMoveS2CPacket packet2 = (PlayerMoveS2CPacket)packet;
+         if (new Vec3d(mc.player.x, mc.player.y, mc.player.z).distanceTo(new Vec3d(packet2.getX(), packet2.getY(), packet2.getZ()))
             >= this.minTeleportDistanceToResetRecording.getValue()) {
             this.resetRecording();
          }
@@ -129,9 +128,9 @@ public class MovementRecordMode extends AbstractMovementRecorderMode implements 
          this.recordedMovementInput = new RecordedMovementInput();
       }
 
-      float rotationYaw = mc.f_28396371.f_80130373;
+      float rotationYaw = mc.player.yaw;
       this.recordedMovementInput.setYaw(rotationYaw);
-      float rotationPitch = mc.f_28396371.f_03549461;
+      float rotationPitch = mc.player.pitch;
       this.recordedMovementInput.setPitch(rotationPitch);
    }
 

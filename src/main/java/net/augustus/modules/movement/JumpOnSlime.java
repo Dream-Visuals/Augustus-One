@@ -6,8 +6,8 @@ import net.augustus.events.listeners.MoveInputListener;
 import net.augustus.modules.Categorys;
 import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_35870192;
+import net.minecraft.block.SlimeBlock;
+import net.minecraft.util.math.BlockPos;
 
 public class JumpOnSlime extends Module implements MoveInputListener {
    private final BooleanValue inInv = new BooleanValue(this, "InInv", false);
@@ -31,11 +31,9 @@ public class JumpOnSlime extends Module implements MoveInputListener {
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if ((mc.f_70816363 == null || this.inInv.getValue())
-         && mc.f_28396371.f_47825615
-         && mc.f_26407825.m_77852500(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941)).m_41958956() instanceof C_35870192
-         )
-       {
+      if ((mc.screen == null || this.inInv.getValue())
+         && mc.player.onGround
+         && mc.world.getBlockState(new BlockPos(mc.player.x, mc.player.y - 0.5, mc.player.z)).getBlock() instanceof SlimeBlock) {
          event.setJump(true);
       }
    }

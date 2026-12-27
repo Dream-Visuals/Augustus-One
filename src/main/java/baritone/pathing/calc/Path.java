@@ -34,21 +34,21 @@ public class Path extends PathBase {
    public IPath postProcess() {
       if (this.verified) {
          throw new IllegalStateException();
-      } else {
-         this.verified = true;
-         boolean flag = this.assembleMovements();
-         this.movements.forEach(obj -> ((Movement)obj).checkLoadedChunk(this.context));
-         if (flag) {
-            CutoffPath cutoffPath = new CutoffPath(this, this.movements().size());
-            if (cutoffPath.movements().size() != this.movements.size()) {
-               throw new IllegalStateException();
-            } else {
-               return cutoffPath;
-            }
+      }
+
+      this.verified = true;
+      boolean flag = this.assembleMovements();
+      this.movements.forEach(obj -> ((Movement)obj).checkLoadedChunk(this.context));
+      if (flag) {
+         CutoffPath cutoffPath = new CutoffPath(this, this.movements().size());
+         if (cutoffPath.movements().size() != this.movements.size()) {
+            throw new IllegalStateException();
          } else {
-            this.sanityCheck();
-            return this;
+            return cutoffPath;
          }
+      } else {
+         this.sanityCheck();
+         return this;
       }
    }
 
@@ -61,11 +61,12 @@ public class Path extends PathBase {
       this.context = calculationContext;
       PathNode pathNode3 = pathNode2;
       LinkedList list = new LinkedList();
+      LinkedList list2 = new LinkedList();
 
-      LinkedList list2;
-      for (list2 = new LinkedList(); pathNode3 != null; pathNode3 = pathNode3.previous) {
+      while (pathNode3 != null) {
          list2.addFirst(pathNode3);
          list.addFirst(new BetterBlockPos(pathNode3.x, pathNode3.y, pathNode3.z));
+         pathNode3 = pathNode3.previous;
       }
 
       this.path = new ArrayList(list);
@@ -82,7 +83,7 @@ public class Path extends PathBase {
       }
 
       Helper.HELPER
-         .logDebug("Movement became impossible during calculation " + betterBlockPos + " " + betterBlockPos2 + " " + betterBlockPos2.m_28074946(betterBlockPos));
+         .logDebug("Movement became impossible during calculation " + betterBlockPos + " " + betterBlockPos2 + " " + betterBlockPos2.subtract(betterBlockPos));
       return null;
    }
 

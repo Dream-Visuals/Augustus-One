@@ -5,7 +5,6 @@ import net.augustus.ClientManagers;
 import net.augustus.font.CustomFontUtil;
 import net.augustus.modules.Categorys;
 import net.augustus.render.RenderUtil;
-import net.augustus.modules.Module;
 
 public class CategoryTabButton {
    public int left;
@@ -36,7 +35,7 @@ public class CategoryTabButton {
       return this.paddingY;
    }
 
-   public List<Module> getModules() {
+   public List getModules() {
       return this.categorys.getModules();
    }
 
@@ -74,10 +73,10 @@ public class CategoryTabButton {
       int top2 = this.top;
       if (this.isMouseOver(this.left, top2, width2, height2, n, n2) && !flag) {
          RenderUtil.drawLine(
-            (double)this.x,
-            (double)(this.y + this.font.getFontHeight()),
-            (double)(this.x + this.font.getStringWidth(this.categorys.name())),
-            (double)(n4 + this.font.getFontHeight()),
+            this.x,
+            this.y + this.font.getFontHeight(),
+            this.x + this.font.getStringWidth(this.categorys.name()),
+            n4 + this.font.getFontHeight(),
             2.0F,
             colorInt
          );

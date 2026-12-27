@@ -10,41 +10,41 @@ import java.util.Map;
 import java.util.Set;
 import java.util.Map.Entry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_05003382;
-import net.minecraft.unmapped.C_06774341;
-import net.minecraft.unmapped.C_09140510;
-import net.minecraft.unmapped.C_09370188;
-import net.minecraft.unmapped.C_12192847;
-import net.minecraft.unmapped.C_13860305;
-import net.minecraft.unmapped.C_21479319;
-import net.minecraft.unmapped.C_22077616;
-import net.minecraft.unmapped.C_26894433;
-import net.minecraft.unmapped.C_27321163;
-import net.minecraft.unmapped.C_29057998;
-import net.minecraft.unmapped.C_30201075;
-import net.minecraft.unmapped.C_31247841;
-import net.minecraft.unmapped.C_32974152;
-import net.minecraft.unmapped.C_34253829;
-import net.minecraft.unmapped.C_41189336;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45915938;
-import net.minecraft.unmapped.C_45955098;
-import net.minecraft.unmapped.C_46126015;
-import net.minecraft.unmapped.C_47329842;
-import net.minecraft.unmapped.C_49852638;
-import net.minecraft.unmapped.C_53392386;
-import net.minecraft.unmapped.C_57523413;
-import net.minecraft.unmapped.C_61207947;
-import net.minecraft.unmapped.C_64466043;
-import net.minecraft.unmapped.C_65663213;
-import net.minecraft.unmapped.C_71021207;
-import net.minecraft.unmapped.C_71700262;
-import net.minecraft.unmapped.C_72103717;
-import net.minecraft.unmapped.C_83946278;
-import net.minecraft.unmapped.C_90250117;
-import net.minecraft.unmapped.C_92696693;
-import net.minecraft.unmapped.C_95807626;
-import net.minecraft.unmapped.C_96168960;
+import net.minecraft.entity.EnderCrystalEntity;
+import net.minecraft.entity.EnderEyeEntity;
+import net.minecraft.entity.Entities;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ExperienceOrbEntity;
+import net.minecraft.entity.FallingBlockEntity;
+import net.minecraft.entity.FireworksEntity;
+import net.minecraft.entity.FishingBobberEntity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.PrimedTntEntity;
+import net.minecraft.entity.SpawnableEntity;
+import net.minecraft.entity.decoration.DecorationEntity;
+import net.minecraft.entity.decoration.ItemFrameEntity;
+import net.minecraft.entity.decoration.PaintingEntity;
+import net.minecraft.entity.living.ArmorStandEntity;
+import net.minecraft.entity.living.mob.PathFinderMobEntity;
+import net.minecraft.entity.living.mob.ambient.AmbientMobEntity;
+import net.minecraft.entity.living.mob.ambient.BatEntity;
+import net.minecraft.entity.living.mob.monster.Monster;
+import net.minecraft.entity.living.mob.monster.MonsterEntity;
+import net.minecraft.entity.living.mob.monster.SlimeEntity;
+import net.minecraft.entity.living.mob.monster.boss.EnderDragonEntity;
+import net.minecraft.entity.living.mob.monster.boss.WitherEntity;
+import net.minecraft.entity.living.mob.water.SquidEntity;
+import net.minecraft.entity.projectile.ArrowEntity;
+import net.minecraft.entity.projectile.EggEntity;
+import net.minecraft.entity.projectile.EnderPearlEntity;
+import net.minecraft.entity.projectile.ExperienceBottleEntity;
+import net.minecraft.entity.projectile.PotionEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
+import net.minecraft.entity.projectile.SmallFireballEntity;
+import net.minecraft.entity.projectile.SnowballEntity;
+import net.minecraft.entity.vehicle.BoatEntity;
+import net.minecraft.entity.vehicle.MinecartEntity;
+import net.minecraft.util.crash.CrashReport;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import wdl.api.IEntityAdder;
@@ -57,7 +57,7 @@ public class EntityUtils {
    public static final Map stringToClassMapping;
    public static final Map classToStringMapping;
 
-   public static boolean isEntityEnabled2(C_42232651 entity) {
+   public static boolean isEntityEnabled2(Entity entity) {
       return isEntityEnabled(getEntityType(entity));
    }
 
@@ -67,16 +67,16 @@ public class EntityUtils {
       return flag && flag2;
    }
 
-   public static Set<String> getEntityTypes() {
+   public static Set getEntityTypes() {
       HashSet set = new HashSet();
 
-      for (Entry entry : (Iterable<Entry>)stringToClassMapping.entrySet()) {
+      for (Entry entry : (Iterable<Entry>)(Iterable)stringToClassMapping.entrySet()) {
          if (!Modifier.isAbstract(((Class)entry.getValue()).getModifiers())) {
             set.add(entry.getKey());
          }
       }
 
-      for (ModInfo modInfo : WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
+      for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
          set.addAll(((ISpecialEntityHandler)modInfo.mod).getSpecialEntities().values());
       }
 
@@ -87,18 +87,20 @@ public class EntityUtils {
       return getEntityRangeFromClassMap((String)classToStringMapping.get(str));
    }
 
-   public static int getDefaultEntityRange2(C_42232651 entity) {
+   public static int getDefaultEntityRange2(Entity entity) {
       return WDL.isSpigot() ? getDefaultSpigotEntityRange(entity.getClass()) : getDefaultVanillaEntityRange2(getEntityType(entity));
    }
 
-   public static int getEntityTrackDistance2(String str, C_42232651 entity) {
+   public static int getEntityTrackDistance2(String str, Entity entity) {
       if ("default".equals(str)) {
          return getDefaultEntityRange2(entity);
-      } else if ("server".equals(str)) {
+      }
+
+      if ("server".equals(str)) {
          int entityRange = WDLPluginChannels.getEntityRange(getEntityType(entity));
          if (entityRange < 0) {
             int defaultEntityRange2 = getDefaultEntityRange2(entity);
-            return defaultEntityRange2 < 0 ? WDLPluginChannels.getEntityRange(C_72103717.m_81044490(entity)) : defaultEntityRange2;
+            return defaultEntityRange2 < 0 ? WDLPluginChannels.getEntityRange(Entities.getKey(entity)) : defaultEntityRange2;
          } else {
             return entityRange;
          }
@@ -110,14 +112,14 @@ public class EntityUtils {
       }
    }
 
-   public static int getEntityTrackDistance(C_42232651 entity) {
+   public static int getEntityTrackDistance(Entity entity) {
       return getEntityTrackDistance2(getTrackDistanceMode(), entity);
    }
 
-   public static String getEntityType(C_42232651 entity) {
-      String entityString = C_72103717.m_81044490(entity);
+   public static String getEntityType(Entity entity) {
+      String entityString = Entities.getKey(entity);
 
-      for (ModInfo modInfo : WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
+      for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
          if (((ISpecialEntityHandler)modInfo.mod).getSpecialEntities().containsKey(entityString)) {
             String specialEntityName = ((ISpecialEntityHandler)modInfo.mod).getSpecialEntityName(entity);
             if (specialEntityName != null) {
@@ -139,13 +141,13 @@ public class EntityUtils {
    }
 
    public static int getDefaultSpigotEntityRange(Class clazz) {
-      if (C_12192847.class.isAssignableFrom(clazz) || C_22077616.class.isAssignableFrom(clazz)) {
+      if (MonsterEntity.class.isAssignableFrom(clazz) || SlimeEntity.class.isAssignableFrom(clazz)) {
          return 48;
-      } else if (!C_45915938.class.isAssignableFrom(clazz) && !C_92696693.class.isAssignableFrom(clazz)) {
-         return !C_26894433.class.isAssignableFrom(clazz)
-               && !C_57523413.class.isAssignableFrom(clazz)
-               && !C_06774341.class.isAssignableFrom(clazz)
-               && !C_96168960.class.isAssignableFrom(clazz)
+      } else if (!PathFinderMobEntity.class.isAssignableFrom(clazz) && !AmbientMobEntity.class.isAssignableFrom(clazz)) {
+         return !ItemFrameEntity.class.isAssignableFrom(clazz)
+               && !PaintingEntity.class.isAssignableFrom(clazz)
+               && !ItemEntity.class.isAssignableFrom(clazz)
+               && !ExperienceOrbEntity.class.isAssignableFrom(clazz)
             ? 64
             : 32;
       } else {
@@ -156,103 +158,103 @@ public class EntityUtils {
    public static String getEntityGroup(String str) {
       if (str == null) {
          return null;
-      } else {
-         for (ModInfo modInfo : WDLApi.getImplementingExtensions(IEntityAdder.class)) {
-            List modEntities = ((IEntityAdder)modInfo.mod).getModEntities();
-            if (modEntities == null) {
-               LOGGER.warn(modInfo + " returned null for getModEntities()!");
-            } else if (modEntities.contains(str)) {
-               return ((IEntityAdder)modInfo.mod).getEntityCategory(str);
-            }
-         }
+      }
 
-         for (ModInfo modInfo2 : WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
-            Multimap specialEntities = ((ISpecialEntityHandler)modInfo2.mod).getSpecialEntities();
-            if (specialEntities == null) {
-               LOGGER.warn(modInfo2 + " returned null for getSpecialEntities()!");
-            } else if (specialEntities.containsValue(str)) {
-               return ((ISpecialEntityHandler)modInfo2.mod).getSpecialEntityCategory(str);
-            }
+      for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(IEntityAdder.class)) {
+         List modEntities = ((IEntityAdder)modInfo.mod).getModEntities();
+         if (modEntities == null) {
+            LOGGER.warn(modInfo + " returned null for getModEntities()!");
+         } else if (modEntities.contains(str)) {
+            return ((IEntityAdder)modInfo.mod).getEntityCategory(str);
          }
+      }
 
-         if (stringToClassMapping.containsKey(str)) {
-            Class clazz = (Class)stringToClassMapping.get(str);
-            if (C_46126015.class.isAssignableFrom(clazz)) {
-               return "Hostile";
-            } else {
-               return C_41189336.class.isAssignableFrom(clazz) ? "Passive" : "Other";
-            }
+      for (ModInfo modInfo2 : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
+         Multimap specialEntities = ((ISpecialEntityHandler)modInfo2.mod).getSpecialEntities();
+         if (specialEntities == null) {
+            LOGGER.warn(modInfo2 + " returned null for getSpecialEntities()!");
+         } else if (specialEntities.containsValue(str)) {
+            return ((ISpecialEntityHandler)modInfo2.mod).getSpecialEntityCategory(str);
+         }
+      }
+
+      if (stringToClassMapping.containsKey(str)) {
+         Class clazz = (Class)stringToClassMapping.get(str);
+         if (Monster.class.isAssignableFrom(clazz)) {
+            return "Hostile";
          } else {
-            return null;
+            return SpawnableEntity.class.isAssignableFrom(clazz) ? "Passive" : "Other";
          }
+      } else {
+         return null;
       }
    }
 
    public static int getDefaultVanillaEntityRange2(String str) {
       if (str == null) {
          return -1;
-      } else {
-         for (ModInfo modInfo : WDLApi.getImplementingExtensions(IEntityAdder.class)) {
-            List modEntities = ((IEntityAdder)modInfo.mod).getModEntities();
-            if (modEntities == null) {
-               LOGGER.warn(modInfo + " returned null for getModEntities()!");
-            } else if (modEntities.contains(str)) {
-               return ((IEntityAdder)modInfo.mod).getDefaultEntityTrackDistance(str);
-            }
+      }
+
+      for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(IEntityAdder.class)) {
+         List modEntities = ((IEntityAdder)modInfo.mod).getModEntities();
+         if (modEntities == null) {
+            LOGGER.warn(modInfo + " returned null for getModEntities()!");
+         } else if (modEntities.contains(str)) {
+            return ((IEntityAdder)modInfo.mod).getDefaultEntityTrackDistance(str);
          }
+      }
 
-         for (ModInfo modInfo2 : WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
-            Multimap specialEntities = ((ISpecialEntityHandler)modInfo2.mod).getSpecialEntities();
-            if (specialEntities == null) {
-               LOGGER.warn(modInfo2 + " returned null for getSpecialEntities()!");
-            } else {
-               for (Entry entry : (Iterable<Entry>)specialEntities.entries()) {
-                  if (((String)entry.getValue()).equals(str)) {
-                     int n = ((ISpecialEntityHandler)modInfo2.mod).getSpecialEntityTrackDistance((String)entry.getValue());
-                     if (n < 0) {
-                        n = getDefaultEntityRange((String)entry.getKey());
-                     }
-
-                     return n;
+      for (ModInfo modInfo2 : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
+         Multimap specialEntities = ((ISpecialEntityHandler)modInfo2.mod).getSpecialEntities();
+         if (specialEntities == null) {
+            LOGGER.warn(modInfo2 + " returned null for getSpecialEntities()!");
+         } else {
+            for (Entry entry : (Iterable<Entry>)(Iterable)specialEntities.entries()) {
+               if (((String)entry.getValue()).equals(str)) {
+                  int n = ((ISpecialEntityHandler)modInfo2.mod).getSpecialEntityTrackDistance((String)entry.getValue());
+                  if (n < 0) {
+                     n = getDefaultEntityRange((String)entry.getKey());
                   }
+
+                  return n;
                }
             }
          }
-
-         return getDefaultVanillaEntityRange((Class)stringToClassMapping.get(str));
       }
+
+      return getDefaultVanillaEntityRange((Class)stringToClassMapping.get(str));
    }
 
    public static int getDefaultVanillaEntityRange(Class clazz) {
       if (clazz == null) {
          return -1;
-      } else if (C_71021207.class.isAssignableFrom(clazz)
-         || C_29057998.class.isAssignableFrom(clazz)
-         || C_61207947.class.isAssignableFrom(clazz)
-         || C_34253829.class.isAssignableFrom(clazz)
-         || C_31247841.class.isAssignableFrom(clazz)
-         || C_05003382.class.isAssignableFrom(clazz)
-         || C_47329842.class.isAssignableFrom(clazz)
-         || C_90250117.class.isAssignableFrom(clazz)
-         || C_45955098.class.isAssignableFrom(clazz)
-         || C_65663213.class.isAssignableFrom(clazz)
-         || C_30201075.class.isAssignableFrom(clazz)
-         || C_06774341.class.isAssignableFrom(clazz)
-         || C_64466043.class.isAssignableFrom(clazz)) {
+      } else if (FishingBobberEntity.class.isAssignableFrom(clazz)
+         || ArrowEntity.class.isAssignableFrom(clazz)
+         || SmallFireballEntity.class.isAssignableFrom(clazz)
+         || ProjectileEntity.class.isAssignableFrom(clazz)
+         || SnowballEntity.class.isAssignableFrom(clazz)
+         || EnderPearlEntity.class.isAssignableFrom(clazz)
+         || EnderEyeEntity.class.isAssignableFrom(clazz)
+         || EggEntity.class.isAssignableFrom(clazz)
+         || PotionEntity.class.isAssignableFrom(clazz)
+         || ExperienceBottleEntity.class.isAssignableFrom(clazz)
+         || FireworksEntity.class.isAssignableFrom(clazz)
+         || ItemEntity.class.isAssignableFrom(clazz)
+         || SquidEntity.class.isAssignableFrom(clazz)) {
          return 64;
-      } else if (C_21479319.class.isAssignableFrom(clazz)
-         || C_13860305.class.isAssignableFrom(clazz)
-         || C_27321163.class.isAssignableFrom(clazz)
-         || C_53392386.class.isAssignableFrom(clazz)
-         || C_41189336.class.isAssignableFrom(clazz)) {
+      } else if (MinecartEntity.class.isAssignableFrom(clazz)
+         || BoatEntity.class.isAssignableFrom(clazz)
+         || WitherEntity.class.isAssignableFrom(clazz)
+         || BatEntity.class.isAssignableFrom(clazz)
+         || SpawnableEntity.class.isAssignableFrom(clazz)) {
          return 80;
-      } else if (!C_83946278.class.isAssignableFrom(clazz)
-         && !C_09140510.class.isAssignableFrom(clazz)
-         && !C_71700262.class.isAssignableFrom(clazz)
-         && !C_49852638.class.isAssignableFrom(clazz)
-         && !C_32974152.class.isAssignableFrom(clazz)
-         && !C_96168960.class.isAssignableFrom(clazz)) {
-         return C_09370188.class.isAssignableFrom(clazz) ? 256 : -1;
+      } else if (!EnderDragonEntity.class.isAssignableFrom(clazz)
+         && !PrimedTntEntity.class.isAssignableFrom(clazz)
+         && !FallingBlockEntity.class.isAssignableFrom(clazz)
+         && !DecorationEntity.class.isAssignableFrom(clazz)
+         && !ArmorStandEntity.class.isAssignableFrom(clazz)
+         && !ExperienceOrbEntity.class.isAssignableFrom(clazz)) {
+         return EnderCrystalEntity.class.isAssignableFrom(clazz) ? 256 : -1;
       } else {
          return 160;
       }
@@ -265,7 +267,7 @@ public class EntityUtils {
    public static Multimap getEntitiesByGroup() {
       HashMultimap hashMultimap = HashMultimap.create();
 
-      for (String str : getEntityTypes()) {
+      for (String str : (Iterable<String>)(Iterable)getEntityTypes()) {
          hashMultimap.put(getEntityGroup(str), str);
       }
 
@@ -280,8 +282,8 @@ public class EntityUtils {
       if ("default".equals(str)) {
          int defaultEntityRange = getDefaultEntityRange(str2);
          if (defaultEntityRange < 0) {
-            for (ModInfo modInfo : WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
-               for (Entry entry : (Iterable<Entry>)((ISpecialEntityHandler)modInfo.mod).getSpecialEntities().entries()) {
+            for (ModInfo modInfo : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
+               for (Entry entry : (Iterable<Entry>)(Iterable)((ISpecialEntityHandler)modInfo.mod).getSpecialEntities().entries()) {
                   if (str2.equals(entry.getValue())) {
                      return getEntityTrackDistance(str, (String)entry.getKey());
                   }
@@ -305,8 +307,8 @@ public class EntityUtils {
                return defaultEntityRange2;
             }
 
-            for (ModInfo modInfo2 : WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
-               for (Entry entry2 : (Iterable<Entry>)((ISpecialEntityHandler)modInfo2.mod).getSpecialEntities().entries()) {
+            for (ModInfo modInfo2 : (Iterable<ModInfo>)(Iterable)WDLApi.getImplementingExtensions(ISpecialEntityHandler.class)) {
+               for (Entry entry2 : (Iterable<Entry>)(Iterable)((ISpecialEntityHandler)modInfo2.mod).getSpecialEntities().entries()) {
                   if (str2.equals(entry2.getValue())) {
                      return getEntityTrackDistance(str, (String)entry2.getKey());
                   }
@@ -323,7 +325,7 @@ public class EntityUtils {
          Map map = null;
          Map map2 = null;
 
-         for (Field field : C_72103717.class.getDeclaredFields()) {
+         for (Field field : Entities.class.getDeclaredFields()) {
             if (field.getType().equals(Map.class)) {
                field.setAccessible(true);
                Map map3 = (Map)field.get(null);
@@ -340,14 +342,16 @@ public class EntityUtils {
 
          if (map == null) {
             throw new Exception("WDL: Failed to find stringToClassMapping!");
-         } else if (map2 == null) {
-            throw new Exception("WDL: Failed to find classToStringMapping!");
-         } else {
-            stringToClassMapping = map;
-            classToStringMapping = map2;
          }
+
+         if (map2 == null) {
+            throw new Exception("WDL: Failed to find classToStringMapping!");
+         }
+
+         stringToClassMapping = map;
+         classToStringMapping = map2;
       } catch (Exception e) {
-         Minecraft.m_20213497().m_90231421(new C_95807626("World Downloader Mod: failed to set up entity ranges!", e));
+         Minecraft.getInstance().integratedServerCrashed(new CrashReport("World Downloader Mod: failed to set up entity ranges!", e));
          throw new Error("World Downloader Mod: failed to set up entity ranges!", e);
       }
    }

@@ -22,18 +22,18 @@ public class Verus1FlyMode extends FlyMode {
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.f_47825615) {
-         this.lastJumpY = mc.f_28396371.f_31030949;
-         mc.f_28396371.m_47773948();
+      if (mc.player.onGround) {
+         this.lastJumpY = mc.player.y;
+         mc.player.jump();
       }
 
-      if (mc.f_28396371.f_31030949 > this.lastJumpY + 0.76F) {
-         if (mc.f_28396371.f_92990329.f_81168741 > 0.0F) {
+      if (mc.player.y > this.lastJumpY + 0.76F) {
+         if (mc.player.input.movementForward > 0.0F) {
             MoveUtil.setMotionWithOffset(0.35, 45.0, MoveUtil.getMovementYaw());
          }
 
-         mc.f_28396371.f_35148123 = 0.42F;
-         this.lastJumpY = mc.f_28396371.f_31030949;
+         mc.player.velocityY = 0.42F;
+         this.lastJumpY = mc.player.y;
       }
    }
 

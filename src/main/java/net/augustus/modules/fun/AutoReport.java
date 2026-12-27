@@ -13,9 +13,9 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.utils.TextFormatUtil;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
 
 public class AutoReport extends Module implements PacketListener, TickListener {
    private final RandomizedRangeSettings delay = new RandomizedRangeSettings(this, "Delay", 11000.0, 13000.0, 0.0, 15000.0, 0).withoutNotInARow();
@@ -47,23 +47,23 @@ public class AutoReport extends Module implements PacketListener, TickListener {
    @Override
    public void onTick() {
       this.setSuffix("" + this.reportedCount);
-      if (mc.f_28396371.f_41909716 > 50) {
-         for (C_97147141 networkPlayerInfo : mc.m_55181026().m_14477822()) {
+      if (mc.player.ticks > 50) {
+         for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
             String playerName = networkPlayerInfo.getPlayerName();
-            if (!playerName.equals(mc.f_69329575.m_46001946())
+            if (!playerName.equals(mc.session.getUsername())
                && !this.reportedPlayers.contains(playerName)
                && !ClientManagers.moduleManager.midClick.isFriend(playerName)) {
                this.pendingPlayers.add(playerName);
             }
          }
 
-         if (this.timeHelper.reached((long)this.delay.getLastIntValue())) {
+         if (this.timeHelper.reached(this.delay.getLastIntValue())) {
             this.delay.nextValue();
             Iterator it = this.pendingPlayers.iterator();
 
             while (it.hasNext()) {
                String str2 = (String)it.next();
-               if (str2.equals(mc.f_69329575.m_46001946()) || this.reportedPlayers.contains(str2) || ClientManagers.moduleManager.midClick.isFriend(str2)) {
+               if (str2.equals(mc.session.getUsername()) || this.reportedPlayers.contains(str2) || ClientManagers.moduleManager.midClick.isFriend(str2)) {
                   return;
                }
 
@@ -73,7 +73,7 @@ public class AutoReport extends Module implements PacketListener, TickListener {
                } else {
                   boolean flag = false;
 
-                  for (C_97147141 networkPlayerInfo2 : mc.m_55181026().m_14477822()) {
+                  for (PlayerInfo networkPlayerInfo2 : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
                      if (networkPlayerInfo2.getPlayerName().equals(str2)) {
                         flag = true;
                         break;
@@ -81,7 +81,7 @@ public class AutoReport extends Module implements PacketListener, TickListener {
                   }
 
                   if (!flag) {
-                     mc.f_28396371.m_83442988("/report " + str2 + " hacking confirm");
+                     mc.player.sendChat("/report " + str2 + " hacking confirm");
                      this.timeHelper.reset();
                      this.reportedPlayers.add(str2);
                      it.remove();
@@ -99,8 +99,8 @@ public class AutoReport extends Module implements PacketListener, TickListener {
    @Override
    public void onPacketReceive(EventPacket event) {
       if (this.hideMessages.getValue()) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_47185453 && ((C_47185453)packet).m_02570234().m_30058393().contains("[Guardian]")) {
+         Packet packet = event.getPacket();
+         if (packet instanceof ChatMessageS2CPacket && ((ChatMessageS2CPacket)packet).getMessage().getString().contains("[Guardian]")) {
             event.cancel();
          }
       }

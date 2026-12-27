@@ -21,14 +21,13 @@ import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_22977370;
-import net.minecraft.unmapped.C_47749898;
-import net.minecraft.unmapped.C_49122968;
-import net.minecraft.unmapped.C_63482794;
-import net.minecraft.unmapped.C_69136080;
-import net.minecraft.unmapped.C_95231345;
-import net.minecraft.unmapped.C_47749898.C_56863378;
-import net.minecraft.unmapped.C_63482794.C_03200280;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.Formatting;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.LiteralText;
+import net.minecraft.text.Text;
+import net.minecraft.text.HoverEvent.Action;
+import net.minecraft.util.Pair;
 
 public class ExampleBaritoneControl extends Behavior implements Helper {
    private static final Settings settings = BaritoneAPI.getSettings();
@@ -47,7 +46,7 @@ public class ExampleBaritoneControl extends Behavior implements Helper {
          chatEvent.cancel();
          String str = message.substring(flag ? IBaritoneChatControl.FORCE_COMMAND_PREFIX.length() : value.length());
          if (!this.runCommand(str) && !str.trim().isEmpty()) {
-            new CommandNotFoundException((String)CommandManager.expand(str).m_78984803()).handle(null, null);
+            new CommandNotFoundException((String)CommandManager.expand(str).getLeft()).handle(null, null);
          }
       }
    }
@@ -93,20 +92,24 @@ public class ExampleBaritoneControl extends Behavior implements Helper {
       if (str.trim().equalsIgnoreCase("damn")) {
          this.logDirect2("daniel");
          return false;
-      } else if (str.trim().equalsIgnoreCase("orderpizza")) {
+      }
+
+      if (str.trim().equalsIgnoreCase("orderpizza")) {
          try {
-            this.ctx.getMc().f_70816363.m_91624538(new URI("https://www.dominos.com/en/pages/order/"));
-         } catch (NullPointerException | URISyntaxException e) {
+            this.ctx.getMc().screen.openLink(new URI("https://www.dominos.com/en/pages/order/"));
+         } catch (URISyntaxException | NullPointerException var9) {
          }
 
          return false;
-      } else if (str.isEmpty()) {
-         return this.runCommand("help");
       } else {
-         C_22977370 tuple = CommandManager.expand(str);
-         String first = (String)tuple.m_78984803();
-         String str2 = str.substring(((String)tuple.m_78984803()).length());
-         ArgConsumer argConsumer = new ArgConsumer(this.manager, (List)tuple.m_25244225());
+         if (str.isEmpty()) {
+            return this.runCommand("help");
+         }
+
+         Pair tuple = CommandManager.expand(str);
+         String first = (String)tuple.getLeft();
+         String str2 = str.substring(((String)tuple.getLeft()).length());
+         ArgConsumer argConsumer = new ArgConsumer(this.manager, (List)tuple.getRight());
          if (!argConsumer.hasAny()) {
             Settings.Setting setting = (Settings.Setting)settings.byLowerName.get(first.toLowerCase(Locale.US));
             if (setting != null) {
@@ -121,12 +124,12 @@ public class ExampleBaritoneControl extends Behavior implements Helper {
             }
          } else if (argConsumer.hasExactlyOne()) {
             for (Settings.Setting setting2 : settings.allSettings) {
-               if (!setting2.isJavaOnly() && setting2.getName().equalsIgnoreCase((String)tuple.m_78984803())) {
+               if (!setting2.isJavaOnly() && setting2.getName().equalsIgnoreCase((String)tuple.getLeft())) {
                   this.logRanCommand(first, str2);
 
                   try {
                      this.manager.execute(String.format("set %s %s", setting2.getName(), argConsumer.getString()));
-                  } catch (CommandNotEnoughArgumentsException e) {
+                  } catch (CommandNotEnoughArgumentsException var10) {
                   }
 
                   return true;
@@ -134,7 +137,7 @@ public class ExampleBaritoneControl extends Behavior implements Helper {
             }
          }
 
-         if (this.manager.getCommand((String)tuple.m_78984803()) != null) {
+         if (this.manager.getCommand((String)tuple.getLeft()) != null) {
             this.logRanCommand(first, str2);
          }
 
@@ -150,12 +153,12 @@ public class ExampleBaritoneControl extends Behavior implements Helper {
          if (prefix.startsWith(value)) {
             String str = prefix.substring(value.length());
             List list = CommandArguments.from(str, true);
-            Stream<String> stream = this.tabComplete(str);
+            Stream stream = this.tabComplete(str);
             if (list.size() == 1) {
                stream = stream.map(obj -> value + obj);
             }
 
-            tabCompleteEvent.completions = stream.toArray(size -> new String[size]);
+            tabCompleteEvent.completions = (String[])stream.toArray(x$0 -> new String[x$0]);
          }
       }
    }
@@ -164,12 +167,12 @@ public class ExampleBaritoneControl extends Behavior implements Helper {
       if ((Boolean)settings.echoCommands.value) {
          String str3 = str + str2;
          String str4 = (Boolean)settings.censorRanCommands.value ? str + " ..." : str3;
-         C_69136080 chatComponentText = new C_69136080(String.format("> %s", str4));
-         chatComponentText.m_07293437()
-            .m_28212849(C_49122968.f_39651411)
-            .m_34059425(new C_47749898(C_56863378.f_02587035, new C_69136080("Click to rerun command")))
-            .m_77998104(new C_63482794(C_03200280.f_01872002, IBaritoneChatControl.FORCE_COMMAND_PREFIX + str3));
-         this.logDirect(new C_95231345[]{chatComponentText});
+         LiteralText chatComponentText = new LiteralText(String.format("> %s", str4));
+         chatComponentText.getStyle()
+            .setColor(Formatting.WHITE)
+            .setHoverEvent(new HoverEvent(Action.SHOW_TEXT, new LiteralText("Click to rerun command")))
+            .setClickEvent(new ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND, IBaritoneChatControl.FORCE_COMMAND_PREFIX + str3));
+         this.logDirect(new Text[]{chatComponentText});
       }
    }
 }

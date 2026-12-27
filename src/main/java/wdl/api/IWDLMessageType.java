@@ -1,11 +1,11 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_49122968;
+import net.minecraft.text.Formatting;
 
 public interface IWDLMessageType {
-   C_49122968 getTextColor();
+   Formatting getTextColor();
 
-   C_49122968 getTitleColor();
+   Formatting getTitleColor();
 
    boolean isEnabledByDefault();
 

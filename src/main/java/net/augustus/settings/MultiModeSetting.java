@@ -16,7 +16,7 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.property.BooleanProperty;
 
 public class MultiModeSetting extends Setting implements ModuleToggleListener {
-   private final List<BooleanProperty> modeProperties = new ArrayList();
+   private final List modeProperties = new ArrayList();
    private int dragToggleState;
    private final ConcurrentHashMap modeWidthCache;
    private final boolean[] enabledStates;
@@ -24,7 +24,7 @@ public class MultiModeSetting extends Setting implements ModuleToggleListener {
    private static final int SEPARATOR_WIDTH;
    private final Module ownerModule;
    private int renderedHeight;
-   private final List<AbstractSubMode> subModes = new ArrayList();
+   private final List subModes = new ArrayList();
 
    @Override
    public int getHeight() {
@@ -114,7 +114,7 @@ public class MultiModeSetting extends Setting implements ModuleToggleListener {
             this.labelWidth = (int)customFontUtil.getStringWidth(str);
             this.modeWidthCache.clear();
 
-            for (AbstractSubMode subMode : this.subModes) {
+            for (AbstractSubMode subMode : (Iterable<AbstractSubMode>)(Iterable)this.subModes) {
                this.modeWidthCache.put(subMode.getName(), (int)customFontUtil.getStringWidth(subMode.getName()));
             }
          }
@@ -141,7 +141,8 @@ public class MultiModeSetting extends Setting implements ModuleToggleListener {
                   if (i < this.subModes.size() - 1) {
                      d = n7;
                      double d6 = n8;
-                     customFontUtil.drawString(", ", d, d6, colorInt);
+                     double d7 = d;
+                     customFontUtil.drawString(", ", d7, d6, colorInt);
                      n7 += SEPARATOR_WIDTH;
                   }
 
@@ -241,7 +242,7 @@ public class MultiModeSetting extends Setting implements ModuleToggleListener {
 
    @Override
    public void resetToDefault() {
-      for (BooleanProperty booleanProperty : this.modeProperties) {
+      for (BooleanProperty booleanProperty : (Iterable<BooleanProperty>)(Iterable)this.modeProperties) {
          booleanProperty.resetToDefault();
       }
    }

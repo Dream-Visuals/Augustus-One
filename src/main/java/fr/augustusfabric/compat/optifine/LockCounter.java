@@ -1,21 +1,10 @@
 package fr.augustusfabric.compat.optifine;
 
+/** Compteur de verrou d'OptiFine : jamais verrouillé sans OptiFine. */
 public class LockCounter {
-   private int count;
-
-   public boolean lock() {
-      return ++this.count == 1;
-   }
-
-   public boolean unlock() {
-      if (this.count > 0) {
-         this.count--;
-      }
-
-      return this.count == 0;
-   }
-
-   public boolean isLocked() {
-      return this.count > 0;
-   }
+	private int count;
+	public LockCounter() {}
+	public boolean lock() { return ++count == 1; }
+	public boolean unlock() { if (count > 0) count--; return count == 0; }
+	public boolean isLocked() { return count > 0; }
 }

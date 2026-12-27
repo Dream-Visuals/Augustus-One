@@ -9,7 +9,7 @@ import net.augustus.utils.animation.EasingType;
 import net.augustus.utils.input.KeyboardInputUtil;
 import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.network.ProxyEntry;
-import net.minecraft.unmapped.C_23014920;
+import net.minecraft.client.render.TextRenderer;
 import org.lwjgl.opengl.GL11;
 
 public class ProxyListEntry implements MC {
@@ -33,7 +33,7 @@ public class ProxyListEntry implements MC {
       this.renderWidth = n5;
       this.renderHeight = n6;
       this.selected = flag;
-      C_23014920 fontRendererObj = mc.f_21497584;
+      TextRenderer fontRendererObj = mc.textRenderer;
       float f = n5 / 2.0F;
       float f2 = n6 / 2.0F;
       float f3 = n3 + f;
@@ -78,7 +78,7 @@ public class ProxyListEntry implements MC {
       }
 
       fontRendererObj.drawString(
-         sb4.append(str).append(this.proxyEntry.getPort()).toString(), n3 + 5.5F, n4 + 7.0F + fontRendererObj.f_30706543, Color.white.getRGB()
+         sb4.append(str).append(this.proxyEntry.getPort()).toString(), n3 + 5.5F, n4 + 7.0F + fontRendererObj.fontHeight, Color.white.getRGB()
       );
       StringBuilder sb5 = new StringBuilder();
       short s4 = 1778;
@@ -92,7 +92,7 @@ public class ProxyListEntry implements MC {
       }
 
       String str3 = sb5.append(str2).append(this.proxyEntry.getPing()).toString();
-      fontRendererObj.drawString(str3, n3 + (n5 - fontRendererObj.m_09235706(str3) - 5.5F), n4 + 3.5F, Color.white.getRGB());
+      fontRendererObj.drawString(str3, n3 + (n5 - fontRendererObj.getWidth(str3) - 5.5F), n4 + 3.5F, Color.white.getRGB());
       GL11.glPopMatrix();
    }
 

@@ -23,8 +23,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import net.augustus.config.GsonConstants;
 import net.augustus.utils.ChatUtil;
+import net.minecraft.block.state.predicate.BlockStatePredicate;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_69897416;
 import org.apache.commons.io.FileUtils;
 
 public class ClientFileUtil {
@@ -35,11 +35,11 @@ public class ClientFileUtil {
       String base = System.getProperty("user.dir");
 
       try {
-         Minecraft mc = Minecraft.m_20213497();
-         if (mc != null && mc.f_25803373 != null) {
-            base = mc.f_25803373.getAbsolutePath();
+         Minecraft mc = Minecraft.getInstance();
+         if (mc != null && mc.gameDir != null) {
+            base = mc.gameDir.getAbsolutePath();
          }
-      } catch (Throwable e) {
+      } catch (Throwable var2) {
       }
 
       if (base == null || base.isEmpty()) {
@@ -84,28 +84,10 @@ public class ClientFileUtil {
    public static void writeJsonArray(String str, String str2, JsonArray array, Gson gson) {
       ensureDirectory(str);
 
-      try {
-         BufferedWriter writer = Files.newBufferedWriter(new File(str, str2).toPath(), StandardCharsets.UTF_8);
-
-         try {
-            String str3 = gson.toJson(array);
-            writer.write(str3);
-            writer.flush();
-         } catch (Throwable e) {
-            if (writer != null) {
-               try {
-                  writer.close();
-               } catch (Throwable e2) {
-                  e2.addSuppressed(e2);
-               }
-            }
-
-            throw e;
-         }
-
-         if (writer != null) {
-            writer.close();
-         }
+      try (BufferedWriter writer = Files.newBufferedWriter(new File(str, str2).toPath(), StandardCharsets.UTF_8)) {
+         String str3 = gson.toJson(array);
+         writer.write(str3);
+         writer.flush();
       } catch (IOException e) {
          e.printStackTrace();
       }
@@ -121,32 +103,14 @@ public class ClientFileUtil {
       JsonArray array = null;
 
       for (int i = 0; i < 5; i++) {
-         try {
-            BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8);
-
-            try {
-               array = (JsonArray)GSON.fromJson(reader, JsonArray.class);
-            } catch (Throwable e) {
-               if (reader != null) {
-                  try {
-                     reader.close();
-                  } catch (Throwable e2) {
-                     e2.addSuppressed(e2);
-                  }
-               }
-
-               throw e;
-            }
-
-            if (reader != null) {
-               reader.close();
-            }
+         try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
+            array = GSON.fromJson(reader, JsonArray.class);
          } catch (Exception e) {
             try {
                if (runnable != null) {
                   runnable.run();
                }
-            } catch (Exception e3) {
+            } catch (Exception var17) {
             }
 
             if (runnable != null) {
@@ -165,28 +129,10 @@ public class ClientFileUtil {
    public static void writeJsonObject(String str, String str2, JsonObject json, Gson gson) {
       ensureDirectory(str);
 
-      try {
-         BufferedWriter writer = Files.newBufferedWriter(new File(str, str2).toPath(), StandardCharsets.UTF_8);
-
-         try {
-            String str3 = gson.toJson(json);
-            writer.write(str3);
-            writer.flush();
-         } catch (Throwable e) {
-            if (writer != null) {
-               try {
-                  writer.close();
-               } catch (Throwable e2) {
-                  e2.addSuppressed(e2);
-               }
-            }
-
-            throw e;
-         }
-
-         if (writer != null) {
-            writer.close();
-         }
+      try (BufferedWriter writer = Files.newBufferedWriter(new File(str, str2).toPath(), StandardCharsets.UTF_8)) {
+         String str3 = gson.toJson(json);
+         writer.write(str3);
+         writer.flush();
       } catch (IOException e) {
          e.printStackTrace();
       }
@@ -195,24 +141,24 @@ public class ClientFileUtil {
    public static void extractResource(String str, String str2, boolean flag) {
       if (str != null && !str.equals("")) {
          str = str.replace('\\', '/');
-         InputStream resourceAsStream = C_69897416.class.getClassLoader().getResourceAsStream(str);
+         InputStream resourceAsStream = BlockStatePredicate.class.getClassLoader().getResourceAsStream(str);
          if (resourceAsStream == null) {
             throw new IllegalArgumentException("The embedded resource '" + str + "' cannot be found in client");
-         } else {
-            File file = new File(str);
-            File file2 = new File(WORKING_DIR + str2 + "/" + file.getName());
-            if (!file2.getParentFile().exists()) {
-               ensureDirectory(file2.getParentFile().getAbsolutePath());
-            }
+         }
 
-            try {
-               if (!file2.exists() || flag) {
-                  FileUtils.copyInputStreamToFile(resourceAsStream, file2);
-                  resourceAsStream.close();
-               }
-            } catch (IOException e) {
-               System.err.println(Level.SEVERE + "Could not save " + file2.getName() + " to " + file2.getAbsolutePath());
+         File file = new File(str);
+         File file2 = new File(WORKING_DIR + str2 + "/" + file.getName());
+         if (!file2.getParentFile().exists()) {
+            ensureDirectory(file2.getParentFile().getAbsolutePath());
+         }
+
+         try {
+            if (!file2.exists() || flag) {
+               FileUtils.copyInputStreamToFile(resourceAsStream, file2);
+               resourceAsStream.close();
             }
+         } catch (IOException e) {
+            System.err.println(Level.SEVERE + "Could not save " + file2.getName() + " to " + file2.getAbsolutePath());
          }
       } else {
          throw new IllegalArgumentException("ResourcePath cannot be null or empty");
@@ -288,32 +234,14 @@ public class ClientFileUtil {
       JsonObject json = null;
 
       for (int i = 0; i < 5; i++) {
-         try {
-            BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8);
-
-            try {
-               json = (JsonObject)GSON.fromJson(reader, JsonObject.class);
-            } catch (Throwable e) {
-               if (reader != null) {
-                  try {
-                     reader.close();
-                  } catch (Throwable e2) {
-                     e2.addSuppressed(e2);
-                  }
-               }
-
-               throw e;
-            }
-
-            if (reader != null) {
-               reader.close();
-            }
+         try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
+            json = GSON.fromJson(reader, JsonObject.class);
          } catch (Exception e) {
             try {
                if (runnable != null) {
                   runnable.run();
                }
-            } catch (Exception e3) {
+            } catch (Exception var15) {
             }
 
             if (runnable != null) {

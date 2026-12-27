@@ -11,10 +11,10 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.ActionRateAccumulator;
 import net.augustus.utils.TickCounter;
 import net.augustus.utils.combat.CombatOptimizationUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class DragClickPatternMode extends AbstractClickPatternMode {
    private final RandomizedRangeSettings dragCPSInAir;
@@ -52,7 +52,7 @@ public class DragClickPatternMode extends AbstractClickPatternMode {
 
    @Override
    public int computeClicks(EventClick event) {
-      C_24654288 objectMouseOver = mc.f_81460813;
+      HitResult objectMouseOver = mc.crosshairTarget;
       int n;
       if (this.recentClickCounts.size() < 5) {
          n = 1;
@@ -70,7 +70,7 @@ public class DragClickPatternMode extends AbstractClickPatternMode {
          n = 0;
       }
 
-      if (objectMouseOver == null || objectMouseOver.f_92820457 != C_25850426.f_19478796) {
+      if (objectMouseOver == null || objectMouseOver.type != Type.ENTITY) {
          if (this.airCpsRecalcCounter.hasReached(this.dragCPSInAirRecalculateTickDelay.getLastIntValue())) {
             this.airCpsRecalcCounter.reset();
             this.dragCPSInAirRecalculateTickDelay.nextSecureValue();
@@ -78,15 +78,15 @@ public class DragClickPatternMode extends AbstractClickPatternMode {
          }
 
          n = this.actionRateAccumulator.accumulate(this.dragCPSInAir.getLastIntValue());
-      } else if (n == 0 && ((ClickModuleContext)this.parentModule).isCritFixEnabled() && mc.f_81460813 != null) {
+      } else if (n == 0 && ((ClickModuleContext)this.parentModule).isCritFixEnabled() && mc.crosshairTarget != null) {
          boolean flag = ClientManagers.moduleManager.criticals.isToggled()
-            || mc.f_28396371.f_80036488 > 0.0F
-               && !mc.f_28396371.f_47825615
-               && !mc.f_28396371.m_05676876()
-               && !mc.f_28396371.m_26067036()
-               && !mc.f_28396371.m_27258118(C_26934808.f_80991810)
-               && mc.f_28396371.f_03824457 == null
-               && mc.f_81460813.f_38514196 instanceof C_74425583;
+            || mc.player.fallDistance > 0.0F
+               && !mc.player.onGround
+               && !mc.player.isClimbing()
+               && !mc.player.isInWater()
+               && !mc.player.hasStatusEffect(StatusEffect.BLINDNESS)
+               && mc.player.vehicle == null
+               && mc.crosshairTarget.entity instanceof LivingEntity;
          if (!((ClickModuleContext)this.parentModule).hasLandedCrit() && flag) {
             n = 1;
          }

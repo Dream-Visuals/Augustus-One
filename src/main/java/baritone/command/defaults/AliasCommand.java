@@ -16,8 +16,8 @@ public class AliasCommand extends Command {
       return this.shortDesc;
    }
 
-   public AliasCommand(IBaritone baritone2, List<String> list, String str, String str2) {
-      super(baritone2, list.toArray(new String[0]));
+   public AliasCommand(IBaritone baritone2, List list, String str, String str2) {
+      super(baritone2, (String[])list.toArray(new String[0]));
       this.shortDesc = str;
       this.target = str2;
    }

@@ -12,22 +12,22 @@ import net.augustus.modules.movement.Fly;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.player.ContainerSlotQuery;
 import net.augustus.utils.player.SilentSlotManager;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_05042406;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_31847740;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_36877109;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_92666871;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_36877109.C_29575995;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.block.LiquidSourceBlock;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.BlocksUpdateS2CPacket;
+import net.minecraft.network.packet.s2c.play.InventoryMenuConfirmS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.BlocksUpdateS2CPacket.BlockUpdate;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 
 public class PolarFlyMode extends FlyMode {
    private int waterBucketSlot = -1;
@@ -44,7 +44,7 @@ public class PolarFlyMode extends FlyMode {
    private boolean waitingStartFly;
    private double startY;
    private boolean waitingStartBlink;
-   private C_32594356 originBlockPos = C_32594356.f_39884733;
+   private BlockPos originBlockPos = BlockPos.ORIGIN;
    private long enableTimestampMs;
    private boolean northWaterFlowed;
    private boolean northWaterCleared;
@@ -63,7 +63,7 @@ public class PolarFlyMode extends FlyMode {
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          this.initializedOnGround = false;
          this.waterBucketSlot = -1;
          this.blinkRequested = false;
@@ -74,13 +74,13 @@ public class PolarFlyMode extends FlyMode {
          this.waitingStartFly = false;
          this.waitingStartBlink = false;
          this.enableTimestampMs = System.currentTimeMillis();
-         C_28786548 north = C_28786548.f_85894169;
+         Direction north = Direction.NORTH;
          this.northWaterFlowed = this.northWaterCleared = this.isAdjacentBlockSolid(this.originBlockPos, north);
-         C_28786548 south = C_28786548.f_69435489;
+         Direction south = Direction.SOUTH;
          this.southWaterFlowed = this.southWaterCleared = this.isAdjacentBlockSolid(this.originBlockPos, south);
-         C_28786548 east = C_28786548.f_13837784;
+         Direction east = Direction.EAST;
          this.eastWaterFlowed = this.eastWaterCleared = this.isAdjacentBlockSolid(this.originBlockPos, east);
-         C_28786548 west = C_28786548.f_22873477;
+         Direction west = Direction.WEST;
          this.westWaterFlowed = this.westWaterCleared = this.isAdjacentBlockSolid(this.originBlockPos, west);
       }
    }
@@ -91,11 +91,11 @@ public class PolarFlyMode extends FlyMode {
 
    @Override
    public void onEarlyTick() {
-      if (!this.initializedOnGround && mc.f_28396371.f_47825615) {
+      if (!this.initializedOnGround && mc.player.onGround) {
          if (this.hasClearAirAroundPlayer()) {
             this.initializedOnGround = true;
-            this.originBlockPos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.lastGroundY, mc.f_28396371.f_97691941);
-            this.startY = mc.f_28396371.lastGroundY;
+            this.originBlockPos = new BlockPos(mc.player.x, mc.player.lastGroundY, mc.player.z);
+            this.startY = mc.player.lastGroundY;
             this.initDelayTimer.reset();
          } else {
             this.fly.setToggled(false);
@@ -170,9 +170,9 @@ public class PolarFlyMode extends FlyMode {
    @Override
    public void onSilentSlot() {
       if (this.waterBucketSlot == -1 && this.initializedOnGround) {
-         ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
+         ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
          containerSlotQuery = containerSlotQuery.fromSlot(36);
-         OptionalInt optionalInt = containerSlotQuery.filterItemExact(C_97448347.f_13410684).findFirstSlotIndex();
+         OptionalInt optionalInt = containerSlotQuery.filterItemExact(Items.WATER_BUCKET).findFirstSlotIndex();
          if (optionalInt.isPresent()) {
             this.waterBucketSlot = optionalInt.getAsInt() - 36;
          } else {
@@ -191,47 +191,47 @@ public class PolarFlyMode extends FlyMode {
 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
-      C_03562565 packet = event.getPacket();
+      Packet packet = event.getPacket();
       if (this.blinkRequested) {
          this.blinkActive = true;
       }
 
-      if (packet instanceof C_92666871) {
-         C_92666871 packet2 = (C_92666871)packet;
-         C_32594356 blockPosition = packet2.m_55588133();
+      if (packet instanceof BlockUpdateS2CPacket) {
+         BlockUpdateS2CPacket packet2 = (BlockUpdateS2CPacket)packet;
+         BlockPos blockPosition = packet2.getPos();
          if (this.isNearOrigin(blockPosition)) {
-            C_15815210 blockState = packet2.m_57300253();
-            C_81592558 block = blockState.m_41958956();
-            if (block instanceof C_13709197) {
-               float f = ((Integer)blockState.m_55588988(C_13709197.f_64120905)).intValue();
+            BlockState blockState = packet2.getBlockState();
+            Block block = blockState.getBlock();
+            if (block instanceof LiquidBlock) {
+               float f = ((Integer)blockState.get(LiquidBlock.LEVEL)).intValue();
                this.debugLog("Value: " + f);
             }
 
             this.updateAdjacentWaterState(blockPosition, block);
-            this.debugLog("Water flowing block " + blockPosition + " " + blockState.m_41958956() + " " + this.getElapsedMs());
+            this.debugLog("Water flowing block " + blockPosition + " " + blockState.getBlock() + " " + this.getElapsedMs());
          }
       }
 
-      if (packet instanceof C_31847740) {
+      if (packet instanceof InventoryMenuConfirmS2CPacket) {
          this.debugLog("Confirm transaction " + this.getElapsedMs());
       }
 
-      if (packet instanceof C_36877109) {
-         C_29575995[] changedBlocks = ((C_36877109)packet).m_20124707();
+      if (packet instanceof BlocksUpdateS2CPacket) {
+         BlockUpdate[] changedBlocks = ((BlocksUpdateS2CPacket)packet).getUpdates();
          boolean flag = false;
 
-         for (C_29575995 blockUpdateData : changedBlocks) {
-            C_32594356 pos = blockUpdateData.m_83138081();
+         for (BlockUpdate blockUpdateData : changedBlocks) {
+            BlockPos pos = blockUpdateData.getBlockPos();
             if (this.isNearOrigin(pos)) {
-               C_15815210 blockState2 = blockUpdateData.m_22058575();
-               C_81592558 block2 = blockState2.m_41958956();
-               if (block2 instanceof C_13709197) {
-                  float f2 = ((Integer)blockState2.m_55588988(C_13709197.f_64120905)).intValue();
+               BlockState blockState2 = blockUpdateData.getBlockState();
+               Block block2 = blockState2.getBlock();
+               if (block2 instanceof LiquidBlock) {
+                  float f2 = ((Integer)blockState2.get(LiquidBlock.LEVEL)).intValue();
                   this.debugLog("Value: " + f2);
                }
 
                this.updateAdjacentWaterState(pos, block2);
-               this.debugLog("Water flowing multi block " + pos + " " + blockState2.m_41958956() + " " + this.getElapsedMs());
+               this.debugLog("Water flowing multi block " + pos + " " + blockState2.getBlock() + " " + this.getElapsedMs());
                flag = true;
             }
          }
@@ -241,7 +241,7 @@ public class PolarFlyMode extends FlyMode {
          }
       }
 
-      if (event.getPacket() instanceof C_24866764) {
+      if (event.getPacket() instanceof PlayerMoveS2CPacket) {
          this.fly.setToggled(false);
       }
 
@@ -253,7 +253,7 @@ public class PolarFlyMode extends FlyMode {
          event.setDelayed(true);
       }
 
-      if (this.blinkRequested && packet instanceof C_31847740) {
+      if (this.blinkRequested && packet instanceof InventoryMenuConfirmS2CPacket) {
          this.blinkActive = true;
       }
    }
@@ -271,76 +271,67 @@ public class PolarFlyMode extends FlyMode {
    @Override
    public void onBlockBoundingBox(EventBlockBoundingBox event) {
       if (this.flyingActive) {
-         C_81592558 block = event.getBlock();
-         if ((block instanceof C_63816781 || block instanceof C_13709197) && event.getBlockPos().m_62825721() < this.startY) {
-            C_32594356 blockPos = event.getBlockPos();
-            event.setBoundingBox(
-               new C_82690114(
-                  blockPos.m_32364273(),
-                  blockPos.m_62825721(),
-                  blockPos.m_23514936(),
-                  blockPos.m_32364273() + 1,
-                  blockPos.m_62825721() + 1,
-                  blockPos.m_23514936() + 1
-               )
-            );
+         Block block = event.getBlock();
+         if ((block instanceof AirBlock || block instanceof LiquidBlock) && event.getBlockPos().getY() < this.startY) {
+            BlockPos blockPos = event.getBlockPos();
+            event.setBoundingBox(new Box(blockPos.getX(), blockPos.getY(), blockPos.getZ(), blockPos.getX() + 1, blockPos.getY() + 1, blockPos.getZ() + 1));
          }
       }
    }
 
-   private void updateAdjacentWaterState(C_32594356 pos, C_81592558 block) {
-      if (this.originBlockPos.m_10876766().equals(pos) && block instanceof C_05042406) {
+   private void updateAdjacentWaterState(BlockPos pos, Block block) {
+      if (this.originBlockPos.north().equals(pos) && block instanceof LiquidSourceBlock) {
          this.northWaterFlowed = true;
       }
 
-      if (this.originBlockPos.m_76976825().equals(pos) && block instanceof C_05042406) {
+      if (this.originBlockPos.south().equals(pos) && block instanceof LiquidSourceBlock) {
          this.southWaterFlowed = true;
       }
 
-      if (this.originBlockPos.m_27527718().equals(pos) && block instanceof C_05042406) {
+      if (this.originBlockPos.west().equals(pos) && block instanceof LiquidSourceBlock) {
          this.westWaterFlowed = true;
       }
 
-      if (this.originBlockPos.m_15177183().equals(pos) && block instanceof C_05042406) {
+      if (this.originBlockPos.east().equals(pos) && block instanceof LiquidSourceBlock) {
          this.eastWaterFlowed = true;
       }
 
-      if (this.originBlockPos.m_10876766().equals(pos) && block instanceof C_63816781) {
+      if (this.originBlockPos.north().equals(pos) && block instanceof AirBlock) {
          this.northWaterCleared = true;
       }
 
-      if (this.originBlockPos.m_76976825().equals(pos) && block instanceof C_63816781) {
+      if (this.originBlockPos.south().equals(pos) && block instanceof AirBlock) {
          this.southWaterCleared = true;
       }
 
-      if (this.originBlockPos.m_27527718().equals(pos) && block instanceof C_63816781) {
+      if (this.originBlockPos.west().equals(pos) && block instanceof AirBlock) {
          this.westWaterCleared = true;
       }
 
-      if (this.originBlockPos.m_15177183().equals(pos) && block instanceof C_63816781) {
+      if (this.originBlockPos.east().equals(pos) && block instanceof AirBlock) {
          this.eastWaterCleared = true;
       }
    }
 
-   private boolean isNearOrigin(C_32594356 pos) {
+   private boolean isNearOrigin(BlockPos pos) {
       if (this.flyingActive) {
          return false;
-      } else {
-         for (int i = -1; i <= 1; i++) {
-            for (int j = -2; j <= 0; j++) {
-               for (int k = -1; k <= 1; k++) {
-                  int n = this.originBlockPos.m_32364273() + i;
-                  int n2 = this.originBlockPos.m_62825721() + j;
-                  int n3 = this.originBlockPos.m_23514936() + k;
-                  if (n == pos.m_32364273() && n2 == pos.m_62825721() && n3 == pos.m_23514936()) {
-                     return true;
-                  }
+      }
+
+      for (int i = -1; i <= 1; i++) {
+         for (int j = -2; j <= 0; j++) {
+            for (int k = -1; k <= 1; k++) {
+               int n = this.originBlockPos.getX() + i;
+               int n2 = this.originBlockPos.getY() + j;
+               int n3 = this.originBlockPos.getZ() + k;
+               if (n == pos.getX() && n2 == pos.getY() && n3 == pos.getZ()) {
+                  return true;
                }
             }
          }
-
-         return false;
       }
+
+      return false;
    }
 
    private long getElapsedMs() {
@@ -359,22 +350,22 @@ public class PolarFlyMode extends FlyMode {
       this.getClass();
    }
 
-   private boolean isAdjacentBlockSolid(C_32594356 pos, C_28786548 facing) {
-      return mc.f_26407825
-            .getBlockState2(pos.m_32364273() + facing.m_48689500(), pos.m_62825721() + facing.m_29389506(), pos.m_23514936() + facing.m_22521050())
-            .m_41958956()
-            .m_80029306()
-         != C_89604096.f_74758574;
+   private boolean isAdjacentBlockSolid(BlockPos pos, Direction facing) {
+      return mc.world
+            .getBlockState2(pos.getX() + facing.getOffsetX(), pos.getY() + facing.getOffsetY(), pos.getZ() + facing.getOffsetZ())
+            .getBlock()
+            .getMaterial()
+         != Material.AIR;
    }
 
    private boolean hasClearAirAroundPlayer() {
       for (int i = -1; i <= 1; i++) {
-         for (C_28786548 facing : C_28786548.f_89301433) {
-            if (facing.m_25426570().m_19017659()) {
-               double d = mc.f_28396371.f_78826675 + facing.m_48689500();
-               double d2 = mc.f_28396371.f_31030949 + i;
-               double d3 = mc.f_28396371.f_97691941 + facing.m_22521050();
-               if (mc.f_26407825.getBlockState(d, d2, d3).m_41958956().m_80029306() != C_89604096.f_74758574) {
+         for (Direction facing : Direction.ALL) {
+            if (facing.getAxis().isHorizontal()) {
+               double d = mc.player.x + facing.getOffsetX();
+               double d2 = mc.player.y + i;
+               double d3 = mc.player.z + facing.getOffsetZ();
+               if (mc.world.getBlockState(d, d2, d3).getBlock().getMaterial() != Material.AIR) {
                   return false;
                }
             }

@@ -1,7 +1,6 @@
 package net.augustus.modules.movement;
 
 import com.google.gson.JsonObject;
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.awt.Color;
 import java.io.File;
 import java.io.IOException;
@@ -73,12 +72,13 @@ import net.augustus.utils.file.ClientPaths;
 import net.augustus.utils.file.DirectoryWatchService;
 import net.augustus.utils.file.DirectoryWatcher;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_83946278;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.block.Block;
+import net.minecraft.client.render.Window;
+import net.minecraft.entity.living.mob.monster.boss.EnderDragonEntity;
+import net.minecraft.network.PacketUtils;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.Vec3d;
 
 public class Fly
    extends Module
@@ -94,7 +94,7 @@ public class Fly
    PacketListener,
    PacketDelayListener,
    TickListener {
-   private C_83946278 spawnedEnderDragon = null;
+   private EnderDragonEntity spawnedEnderDragon = null;
    public final StringValue mode = new StringValue(this, "Mode", "", new String[0]);
    public final BooleanValue waitForDamage = (BooleanValue)new BooleanValue(this, "WaitForDamage", true).withVisibility(() -> this.isWaitForDamageVisible());
    public final BooleanValue autoJump = (BooleanValue)new BooleanValue(this, "AutoJump", true).withVisibility(() -> this.isAutoJumpVisible());
@@ -131,11 +131,11 @@ public class Fly
    private final BooleanValue enderDragon;
    private final BooleanValue enderDragonSound;
    private final DecimalFormat distanceFormat;
-   private C_94584382 lastPosition;
+   private Vec3d lastPosition;
    private double traveledDistance;
    private long flyStartTimeMs;
    private final TimeHelper timeHelper;
-   private final HashMap<String, FlyMode> modesByName;
+   private final HashMap modesByName;
    private final ConcurrentHashMap customModeHashes;
    private final HashMap builtinModes;
    private final AirJumpFlyMode airJumpFlyMode;
@@ -172,7 +172,7 @@ public class Fly
       BooleanValue enderDragon3 = this.enderDragon;
       this.enderDragonSound = (BooleanValue)booleanValue10.withVisibility(() -> enderDragon3.getValue());
       this.distanceFormat = new DecimalFormat("0.0");
-      this.lastPosition = new C_94584382(0.0, 0.0, 0.0);
+      this.lastPosition = new Vec3d(0.0, 0.0, 0.0);
       this.flyStartTimeMs = 0L;
       this.timeHelper = new TimeHelper();
       this.modesByName = new HashMap();
@@ -222,44 +222,41 @@ public class Fly
    @Override
    public void onEnable() {
       this.timeHelper.reset();
-      mc.getTimer().f_18308006 = 1.0F;
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.setSpeedInAir(0.02F);
-         mc.f_28396371.setSpeedOnGround(0.1F);
-         mc.f_28396371.f_02077150 = 0.6F;
-         this.lastPosition = new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941);
+      mc.getTimer().tpsScale = 1.0F;
+      if (mc.player != null) {
+         mc.player.setSpeedInAir(0.02F);
+         mc.player.setSpeedOnGround(0.1F);
+         mc.player.stepHeight = 0.6F;
+         this.lastPosition = new Vec3d(mc.player.x, mc.player.y, mc.player.z);
       }
 
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          this.getActiveMode().onEnable();
       }
 
       this.traveledDistance = 0.0;
       this.flyStartTimeMs = System.currentTimeMillis();
-      if (mc.f_26407825 != null && mc.f_28396371 != null && this.enderDragon.getValue()) {
-         this.spawnedEnderDragon = new FlyDragonEntity(this, mc.f_26407825);
-         mc.f_26407825.m_34714727(-1337, this.spawnedEnderDragon);
-         this.spawnedEnderDragon
-            .m_03000503(
-               mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 2.6, mc.f_28396371.f_97691941, mc.f_28396371.f_80130373 - 180.0F, mc.f_28396371.f_03549461
-            );
+      if (mc.world != null && mc.player != null && this.enderDragon.getValue()) {
+         this.spawnedEnderDragon = new FlyDragonEntity(this, mc.world);
+         mc.world.forceEntity(-1337, this.spawnedEnderDragon);
+         this.spawnedEnderDragon.updatePositionAndAngles(mc.player.x, mc.player.y - 2.6, mc.player.z, mc.player.yaw - 180.0F, mc.player.pitch);
       }
    }
 
    @Override
    public void onDisable() {
-      mc.getTimer().f_18308006 = 1.0F;
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.setSpeedInAir(0.02F);
-         mc.f_28396371.setSpeedOnGround(0.1F);
-         mc.f_28396371.f_02077150 = 0.6F;
+      mc.getTimer().tpsScale = 1.0F;
+      if (mc.player != null) {
+         mc.player.setSpeedInAir(0.02F);
+         mc.player.setSpeedOnGround(0.1F);
+         mc.player.stepHeight = 0.6F;
       }
 
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          this.getActiveMode().onDisable();
       }
 
-      mc.getTimer().f_18308006 = 1.0F;
+      mc.getTimer().tpsScale = 1.0F;
       this.despawnEnderDragon();
    }
 
@@ -286,8 +283,8 @@ public class Fly
 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
-      if (mc.f_26407825 == null || mc.f_28396371 == null || this.disableAtSetback.getValue() && event.getPacket() instanceof C_24866764) {
-         PacketUtilsStatics.runOnMainThreadImmediate(() -> this.setToggled(false));
+      if (mc.world == null || mc.player == null || this.disableAtSetback.getValue() && event.getPacket() instanceof PlayerMoveS2CPacket) {
+         PacketUtils.runOnMainThreadImmediate(() -> this.setToggled(false));
       }
 
       if (this.blinkMode.getSelectedValue().equals("OnlyIncoming") || this.blinkMode.getSelectedValue().equals("Both")) {
@@ -325,12 +322,12 @@ public class Fly
    @Override
    public void onPreMotion(EventMotion event) {
       this.getActiveMode().onMotion(event);
-      double posX = mc.f_28396371.f_78826675;
-      double d = this.absDiff(this.lastPosition.f_96140729, posX);
-      double posZ = mc.f_28396371.f_97691941;
-      double d2 = this.absDiff(this.lastPosition.f_88390642, posZ);
+      double posX = mc.player.x;
+      double d = this.absDiff(this.lastPosition.x, posX);
+      double posZ = mc.player.z;
+      double d2 = this.absDiff(this.lastPosition.z, posZ);
       this.traveledDistance = this.traveledDistance + Math.sqrt(d * d + d2 * d2);
-      this.lastPosition = new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941);
+      this.lastPosition = new Vec3d(mc.player.x, mc.player.y, mc.player.z);
    }
 
    @Override
@@ -353,22 +350,22 @@ public class Fly
    public void onPostUpdate() {
       this.getActiveMode().onPostUpdate();
       if (this.enderDragon.getValue() && this.spawnedEnderDragon != null) {
-         this.spawnedEnderDragon.f_09368719 = mc.f_28396371.f_09368719;
-         this.spawnedEnderDragon.f_93723721 = mc.f_28396371.f_93723721 - 2.6;
-         this.spawnedEnderDragon.f_84066837 = mc.f_28396371.f_84066837;
-         this.spawnedEnderDragon.m_70517412(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 2.6, mc.f_28396371.f_97691941);
-         this.spawnedEnderDragon.m_35311407(mc.f_28396371.f_80130373 - 180.0F, mc.f_28396371.f_03549461);
+         this.spawnedEnderDragon.prevX = mc.player.prevX;
+         this.spawnedEnderDragon.prevY = mc.player.prevY - 2.6;
+         this.spawnedEnderDragon.prevZ = mc.player.prevZ;
+         this.spawnedEnderDragon.setPosition(mc.player.x, mc.player.y - 2.6, mc.player.z);
+         this.spawnedEnderDragon.setRotation(mc.player.yaw - 180.0F, mc.player.pitch);
       }
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (this.distanceFlown.getValue()) {
          String str = "flown "
             + this.distanceFormat.format(this.traveledDistance)
             + ";  Seconds: "
             + (System.currentTimeMillis() - this.flyStartTimeMs) / 1000L;
-         mc.f_21497584.m_72964882(str, (int)(sr.m_39119333() / 2.0F - mc.f_21497584.m_09235706(str) / 2.0F), sr.m_16103615() - 65, -1);
+         mc.textRenderer.draw(str, (int)(sr.getWidth() / 2.0F - mc.textRenderer.getWidth(str) / 2.0F), sr.getHeight() - 65, -1);
       }
 
       RenderUtil.resetGlColorState();
@@ -398,7 +395,7 @@ public class Fly
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (this.cancelS08.getValue() && event.getPacket() instanceof C_24866764) {
+      if (this.cancelS08.getValue() && event.getPacket() instanceof PlayerMoveS2CPacket) {
          event.cancel();
       }
 
@@ -421,32 +418,32 @@ public class Fly
    }
 
    private FlyMode getActiveMode() {
-      return this.modesByName.getOrDefault(this.mode.getSelectedValue(), this.airJumpFlyMode);
+      return (FlyMode)this.modesByName.getOrDefault(this.mode.getSelectedValue(), this.airJumpFlyMode);
    }
 
    private void performSpigotKickBypass() {
-      if (this.spigotFlyKickBypass.getValue() && this.timeHelper.reached(1000L) && mc.f_28396371 != null && mc.f_26407825 != null) {
+      if (this.spigotFlyKickBypass.getValue() && this.timeHelper.reached(1000L) && mc.player != null && mc.world != null) {
          double d = 0.0;
 
-         for (int i = (int)mc.f_28396371.f_31030949; i > 0; i--) {
-            C_81592558 block = mc.f_26407825.getBlockState(mc.f_28396371.f_78826675, i, mc.f_28396371.f_97691941).m_41958956();
-            if (block.m_80741346()) {
-               d = i + block.m_34246495();
+         for (int i = (int)mc.player.y; i > 0; i--) {
+            Block block = mc.world.getBlockState(mc.player.x, i, mc.player.z).getBlock();
+            if (block.isOpaque()) {
+               d = i + block.getMaxY();
                break;
             }
          }
 
-         for (double j = mc.f_28396371.f_31030949; j > d; j -= 8.0) {
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, j, mc.f_28396371.f_97691941, true));
+         for (double j = mc.player.y; j > d; j -= 8.0) {
+            mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, j, mc.player.z, true));
          }
 
-         mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, d, mc.f_28396371.f_97691941, true));
+         mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, d, mc.player.z, true));
 
-         for (double k = d; k < mc.f_28396371.f_31030949; k += 8.0) {
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, k, mc.f_28396371.f_97691941, true));
+         for (double k = d; k < mc.player.y; k += 8.0) {
+            mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, k, mc.player.z, true));
          }
 
-         mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941, true));
+         mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y, mc.player.z, true));
          this.timeHelper.reset();
       }
    }
@@ -462,7 +459,7 @@ public class Fly
          }
       }
 
-      String[] strings = this.modesByName.keySet().stream().sorted().toArray(size -> new String[size]);
+      String[] strings = (String[])this.modesByName.keySet().stream().sorted().toArray(x$0 -> new String[x$0]);
       if (this.modesByName.get(this.mode.getSelectedValue()) == null) {
          String str = strings[0];
          this.mode.setSelectedValue(str);
@@ -488,27 +485,29 @@ public class Fly
       JsonObject json = ClientFileUtil.readJsonObject(this.customModesDir, file.getName(), (Runnable)null);
       if (json == null) {
          return null;
-      } else {
-         JSON_CODEC.setFeatures2(new Module[]{motionModifierFlyMode.dummy});
-         if (!JSON_CODEC.deserializeFromObject(json, true, obj2 -> true)) {
-            System.out.println("Failed to read fly");
-            return null;
-         } else if (!flag) {
-            return motionModifierFlyMode;
-         } else {
-            try {
-               this.customModeHashes.put(str, MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file.toPath())));
-               return motionModifierFlyMode;
-            } catch (NoSuchAlgorithmException | IOException e) {
-               throw new RuntimeException(e);
-            }
-         }
+      }
+
+      JSON_CODEC.setFeatures2(new Module[]{motionModifierFlyMode.dummy});
+      if (!JSON_CODEC.deserializeFromObject(json, true, obj2 -> true)) {
+         System.out.println("Failed to read fly");
+         return null;
+      }
+
+      if (!flag) {
+         return motionModifierFlyMode;
+      }
+
+      try {
+         this.customModeHashes.put(str, MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file.toPath())));
+         return motionModifierFlyMode;
+      } catch (IOException | NoSuchAlgorithmException e) {
+         throw new RuntimeException(e);
       }
    }
 
    private void despawnEnderDragon() {
-      if (this.spawnedEnderDragon != null && mc.f_26407825 != null && this.enderDragon.getValue()) {
-         mc.f_26407825.m_28736857(this.spawnedEnderDragon);
+      if (this.spawnedEnderDragon != null && mc.world != null && this.enderDragon.getValue()) {
+         mc.world.removeEntity(this.spawnedEnderDragon);
       }
    }
 
@@ -522,7 +521,7 @@ public class Fly
       }
 
       StringValue mode3 = this.mode;
-      String[] strings = this.modesByName.keySet().stream().sorted(Comparator.comparing(str -> ((String)str).toLowerCase())).toArray(String[]::new);
+      String[] strings = ((java.util.Set<String>)this.modesByName.keySet()).stream().sorted(Comparator.comparing(String::toLowerCase)).toArray(String[]::new);
       mode3.setOptions(strings);
    }
 

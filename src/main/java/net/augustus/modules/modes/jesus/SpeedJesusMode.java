@@ -35,12 +35,12 @@ public class SpeedJesusMode extends AbstractJesusMode implements TickListener {
 
    @Override
    public void onTick() {
-      if (this.shouldApplyJesus() && mc.f_28396371.m_26067036()) {
-         if (!mc.f_58088711.f_94470987.m_70603120() && !mc.f_58088711.f_89071996.m_70603120() && this.speedModifyMotionY.getValue()) {
-            mc.f_28396371.f_35148123 = 0.0;
+      if (this.shouldApplyJesus() && mc.player.isInWater()) {
+         if (!mc.options.jumpKey.isPressed() && !mc.options.sneakKey.isPressed() && this.speedModifyMotionY.getValue()) {
+            mc.player.velocityY = 0.0;
          }
 
-         mc.f_28396371.m_66390769(mc.f_28396371.f_33223369, mc.f_28396371.f_21699669, (float)(this.speedSpeed.getValue() / 100.0));
+         mc.player.updateVelocity(mc.player.sidewaysSpeed, mc.player.forwardSpeed, (float)(this.speedSpeed.getValue() / 100.0));
       }
    }
 }

@@ -3,20 +3,20 @@ package net.augustus.settings;
 import net.augustus.ClientManagers;
 import net.augustus.modules.Module;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
 
 public class LookDownDisableSettings extends SettingComposite implements MC {
    private final StringValue disableWhileLookingDown;
    private final DoubleValue lookDownPitch;
 
    private boolean isHoldingBlock() {
-      if (mc.f_28396371 == null) {
+      if (mc.player == null) {
          return false;
-      } else {
-         C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-         return currentEquippedItem == null ? false : currentEquippedItem.m_23235460() instanceof C_71827890;
       }
+
+      ItemStack currentEquippedItem = mc.player.getItemInHand();
+      return currentEquippedItem == null ? false : currentEquippedItem.getItem() instanceof BlockItem;
    }
 
    private boolean isPitchSettingVisible() {
@@ -40,8 +40,7 @@ public class LookDownDisableSettings extends SettingComposite implements MC {
    }
 
    public boolean shouldDisable() {
-      String str = this.disableWhileLookingDown.getSelectedValue();
-      switch (str) {
+      switch (this.disableWhileLookingDown.getSelectedValue()) {
          case "None":
             return false;
          case "OnlyHoldingBlock":

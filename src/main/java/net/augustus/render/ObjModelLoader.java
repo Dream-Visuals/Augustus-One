@@ -9,43 +9,43 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import net.minecraft.unmapped.C_02041937;
-import net.minecraft.unmapped.C_37925375;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.platform.MemoryTracker;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
 import org.lwjgl.util.vector.Vector3f;
 
 public class ObjModelLoader {
-   private static Map<String, ArrayList<ObjModelFace>> facesByMaterial = new HashMap();
+   private static Map facesByMaterial = new HashMap();
    public static List vertices = new ArrayList();
    public static List faces = new ArrayList();
    private static int modelDisplayList;
    public static List texCoords = new ArrayList();
    public static List normals = new ArrayList();
    private static int textureId;
-   public static Map<Object, ObjMaterial> materials = new HashMap();
+   public static Map materials = new HashMap();
 
    public static void renderModel() {
-      for (Entry entry : facesByMaterial.entrySet()) {
+      for (Entry entry : (Iterable<Entry>)(Iterable)facesByMaterial.entrySet()) {
          ObjMaterial objMaterial = (ObjMaterial)materials.get(entry.getKey());
          if (objMaterial != null) {
-            C_37925375.m_38257475(objMaterial.diffuseColor.x, objMaterial.diffuseColor.y, objMaterial.diffuseColor.z);
+            GlStateManager.color3f(objMaterial.diffuseColor.x, objMaterial.diffuseColor.y, objMaterial.diffuseColor.z);
          }
       }
 
-      for (ObjMaterial objMaterial2 : materials.values()) {
-         C_37925375.m_20466433(textureId);
-         C_37925375.m_52628043(objMaterial2.displayListId);
+      for (ObjMaterial objMaterial2 : (Iterable<ObjMaterial>)(Iterable)materials.values()) {
+         GlStateManager.bindTexture(textureId);
+         GlStateManager.callList(objMaterial2.displayListId);
       }
 
-      C_37925375.m_46595713();
+      GlStateManager.clearColor();
    }
 
    public static void compileDisplayLists() {
-      for (Entry entry : facesByMaterial.entrySet()) {
+      for (Entry entry : (Iterable<Entry>)(Iterable)facesByMaterial.entrySet()) {
          ObjMaterial objMaterial = (ObjMaterial)materials.get(entry.getKey());
          if (objMaterial.displayListId >= 0) {
-            C_02041937.m_01064782(objMaterial.displayListId);
+            MemoryTracker.releaseList(objMaterial.displayListId);
          }
 
          int n = GL11.glGenLists(1);
@@ -53,7 +53,7 @@ public class ObjModelLoader {
          GL11.glNewList(n, 4864);
          GL11.glColor3f(objMaterial.diffuseColor.x, objMaterial.diffuseColor.y, objMaterial.diffuseColor.z);
 
-         for (ObjModelFace objModelFace : (List<ObjModelFace>)entry.getValue()) {
+         for (ObjModelFace objModelFace : (Iterable<ObjModelFace>)(Iterable)(List)entry.getValue()) {
             GL11.glBegin(7);
 
             for (int i = 0; i < objModelFace.vertexIndices.length; i++) {
@@ -133,7 +133,7 @@ public class ObjModelLoader {
                   str3
                );
                faces.add(objModelFace);
-               facesByMaterial.computeIfAbsent(str3, obj4 -> new ArrayList<>()).add(objModelFace);
+               ((java.util.Collection)facesByMaterial.computeIfAbsent(str3, obj4 -> new ArrayList<>())).add(objModelFace);
             }
          }
 
@@ -149,71 +149,71 @@ public class ObjModelLoader {
       InputStream resourceAsStream = ObjModelLoader.class.getResourceAsStream(String.format("/assets/augustus/custommodels/%s", str));
       if (resourceAsStream == null) {
          throw new IOException("Datei nicht gefunden: " + str);
-      } else {
-         BufferedReader reader = new BufferedReader(new InputStreamReader(resourceAsStream));
-         ObjMaterial objMaterial = null;
+      }
 
-         String str2;
-         while ((str2 = reader.readLine()) != null) {
-            if (str2.startsWith("newmtl ")) {
-               if (objMaterial != null) {
-                  materials.put(objMaterial.name, objMaterial);
-               }
+      BufferedReader reader = new BufferedReader(new InputStreamReader(resourceAsStream));
+      ObjMaterial objMaterial = null;
 
-               objMaterial = new ObjMaterial();
-               objMaterial.name = str2.substring(7).trim();
-            } else if (str2.startsWith("Ka ")) {
-               String[] parts = str2.split("\\s+");
-               Vector3f vector3f = new Vector3f(Float.parseFloat(parts[1]), Float.parseFloat(parts[2]), Float.parseFloat(parts[3]));
-               if (objMaterial != null) {
-                  objMaterial.ambientColor = vector3f;
-               }
-            } else if (str2.startsWith("Kd ")) {
-               String[] strings2 = str2.split("\\s+");
-               Vector3f vector3f2 = new Vector3f(Float.parseFloat(strings2[1]), Float.parseFloat(strings2[2]), Float.parseFloat(strings2[3]));
-               if (objMaterial != null) {
-                  objMaterial.diffuseColor = vector3f2;
-               }
-            } else if (str2.startsWith("Ks ")) {
-               String[] strings3 = str2.split("\\s+");
-               Vector3f vector3f3 = new Vector3f(Float.parseFloat(strings3[1]), Float.parseFloat(strings3[2]), Float.parseFloat(strings3[3]));
-               if (objMaterial != null) {
-                  objMaterial.specularColor = vector3f3;
-               }
-            } else if (str2.startsWith("Ke ")) {
-               String[] strings4 = str2.split("\\s+");
-               Vector3f vector3f4 = new Vector3f(Float.parseFloat(strings4[1]), Float.parseFloat(strings4[2]), Float.parseFloat(strings4[3]));
-               if (objMaterial != null) {
-                  objMaterial.emissiveColor = vector3f4;
-               }
-            } else if (str2.startsWith("Ns ")) {
-               float f = Float.parseFloat(str2.split("\\s+")[1]);
-               if (objMaterial != null) {
-                  objMaterial.specularExponent = f;
-               }
-            } else if (str2.startsWith("Ni ")) {
-               float f2 = Float.parseFloat(str2.split("\\s+")[1]);
-               if (objMaterial != null) {
-                  objMaterial.opticalDensity = f2;
-               }
-            } else if (str2.startsWith("d ")) {
-               float f3 = Float.parseFloat(str2.split("\\s+")[1]);
-               if (objMaterial != null) {
-                  objMaterial.dissolve = f3;
-               }
-            } else if (str2.startsWith("illum ")) {
-               int n = Integer.parseInt(str2.split("\\s+")[1]);
-               if (objMaterial != null) {
-                  objMaterial.illuminationModel = n;
-               }
+      String str2;
+      while ((str2 = reader.readLine()) != null) {
+         if (str2.startsWith("newmtl ")) {
+            if (objMaterial != null) {
+               materials.put(objMaterial.name, objMaterial);
+            }
+
+            objMaterial = new ObjMaterial();
+            objMaterial.name = str2.substring(7).trim();
+         } else if (str2.startsWith("Ka ")) {
+            String[] parts = str2.split("\\s+");
+            Vector3f vector3f = new Vector3f(Float.parseFloat(parts[1]), Float.parseFloat(parts[2]), Float.parseFloat(parts[3]));
+            if (objMaterial != null) {
+               objMaterial.ambientColor = vector3f;
+            }
+         } else if (str2.startsWith("Kd ")) {
+            String[] strings2 = str2.split("\\s+");
+            Vector3f vector3f2 = new Vector3f(Float.parseFloat(strings2[1]), Float.parseFloat(strings2[2]), Float.parseFloat(strings2[3]));
+            if (objMaterial != null) {
+               objMaterial.diffuseColor = vector3f2;
+            }
+         } else if (str2.startsWith("Ks ")) {
+            String[] strings3 = str2.split("\\s+");
+            Vector3f vector3f3 = new Vector3f(Float.parseFloat(strings3[1]), Float.parseFloat(strings3[2]), Float.parseFloat(strings3[3]));
+            if (objMaterial != null) {
+               objMaterial.specularColor = vector3f3;
+            }
+         } else if (str2.startsWith("Ke ")) {
+            String[] strings4 = str2.split("\\s+");
+            Vector3f vector3f4 = new Vector3f(Float.parseFloat(strings4[1]), Float.parseFloat(strings4[2]), Float.parseFloat(strings4[3]));
+            if (objMaterial != null) {
+               objMaterial.emissiveColor = vector3f4;
+            }
+         } else if (str2.startsWith("Ns ")) {
+            float f = Float.parseFloat(str2.split("\\s+")[1]);
+            if (objMaterial != null) {
+               objMaterial.specularExponent = f;
+            }
+         } else if (str2.startsWith("Ni ")) {
+            float f2 = Float.parseFloat(str2.split("\\s+")[1]);
+            if (objMaterial != null) {
+               objMaterial.opticalDensity = f2;
+            }
+         } else if (str2.startsWith("d ")) {
+            float f3 = Float.parseFloat(str2.split("\\s+")[1]);
+            if (objMaterial != null) {
+               objMaterial.dissolve = f3;
+            }
+         } else if (str2.startsWith("illum ")) {
+            int n = Integer.parseInt(str2.split("\\s+")[1]);
+            if (objMaterial != null) {
+               objMaterial.illuminationModel = n;
             }
          }
-
-         if (objMaterial != null) {
-            materials.put(objMaterial.name, objMaterial);
-         }
-
-         reader.close();
       }
+
+      if (objMaterial != null) {
+         materials.put(objMaterial.name, objMaterial);
+      }
+
+      reader.close();
    }
 }

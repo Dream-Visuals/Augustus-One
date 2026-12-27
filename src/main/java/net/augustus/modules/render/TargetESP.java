@@ -29,12 +29,12 @@ import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
 import org.lwjgl.opengl.GL11;
 
 public class TargetESP extends Module implements RenderListener, AttackEntityListener {
@@ -73,11 +73,13 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
       BooleanValue booleanValue2 = critVisualizer2;
       this.bestAimPointSize = bestAimPointSizeSetting.visibleWhen(() -> booleanValue2.getValue());
       ColorSetting colorSetting4 = new ColorSetting(this, "bestAimPointColor", new Color(41, 146, 222));
-      final BooleanValue bestAimPoint2 = this.bestAimPoint;
-      this.bestAimPointColor = (ColorSetting)colorSetting4.withVisibility(() -> bestAimPoint2.getValue());
+      critVisualizer2 = this.bestAimPoint;
+      BooleanValue booleanValue3 = critVisualizer2;
+      this.bestAimPointColor = (ColorSetting)colorSetting4.withVisibility(() -> booleanValue3.getValue());
       DoubleValue durationSetting = new DoubleValue(this, "Duration", 1000.0, 100.0, 4000.0, 0);
-      final BooleanValue critVisualizer3 = this.critVisualizer;
-      this.duration = durationSetting.visibleWhen(() -> critVisualizer3.getValue());
+      critVisualizer2 = this.critVisualizer;
+      BooleanValue booleanValue4 = critVisualizer2;
+      this.duration = durationSetting.visibleWhen(() -> booleanValue4.getValue());
       this.hitMarkerPopups = new CopyOnWriteArrayList();
    }
 
@@ -98,20 +100,20 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
    @Override
    public void onAttackEntity(EventAttackEntity event) {
       if (this.getActiveTarget() != null) {
-         boolean flag = mc.f_28396371.f_80036488 > 0.0F
-            && !mc.f_28396371.f_47825615
-            && !mc.f_28396371.m_05676876()
-            && !mc.f_28396371.m_26067036()
-            && !mc.f_28396371.m_27258118(C_26934808.f_80991810)
-            && mc.f_28396371.f_03824457 == null
-            && mc.f_81460813.f_38514196 instanceof C_74425583;
-         this.hitMarkerPopups.add(new HitMarkerPopup(flag ? "Crit!" : "Hit!", mc.f_81460813.f_94083482, System.currentTimeMillis()));
+         boolean flag = mc.player.fallDistance > 0.0F
+            && !mc.player.onGround
+            && !mc.player.isClimbing()
+            && !mc.player.isInWater()
+            && !mc.player.hasStatusEffect(StatusEffect.BLINDNESS)
+            && mc.player.vehicle == null
+            && mc.crosshairTarget.entity instanceof LivingEntity;
+         this.hitMarkerPopups.add(new HitMarkerPopup(flag ? "Crit!" : "Hit!", mc.crosshairTarget.facePos, System.currentTimeMillis()));
       }
    }
 
    @Override
    public void onRender3D(float partialTicks) {
-      C_74425583 activeTarget = this.getActiveTarget();
+      LivingEntity activeTarget = this.getActiveTarget();
       if (activeTarget != null && this.mode.getAbstractSubMode() != null) {
          RenderUtil.begin3DRender();
          ((AbstractTargetEspMode)this.mode.getAbstractSubMode()).renderTargetEsp(activeTarget);
@@ -128,28 +130,30 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
             if (HitMarkerPopup.getCreatedAtMs(hitMarkerPopup) + this.duration.getValue() < System.currentTimeMillis()) {
                this.hitMarkerPopups.remove(hitMarkerPopup);
             } else {
-               double d = HitMarkerPopup.getPosition(hitMarkerPopup).f_96140729 - mc.m_64046137().getRenderPosX();
-               double d2 = HitMarkerPopup.getPosition(hitMarkerPopup).f_95060918 - mc.m_64046137().getRenderPosY();
-               double d3 = HitMarkerPopup.getPosition(hitMarkerPopup).f_88390642 - mc.m_64046137().getRenderPosZ();
-               C_37925375.m_55305366();
-               C_37925375.m_89474766(d, d2, d3);
-               C_37925375.m_51248307(-mc.m_64046137().f_72637476, 0.0F, 1.0F, 0.0F);
-               Minecraft minecraft = Minecraft.m_20213497();
+               double d = HitMarkerPopup.getPosition(hitMarkerPopup).x - mc.getEntityRenderDispatcher().getRenderPosX();
+               double d2 = HitMarkerPopup.getPosition(hitMarkerPopup).y - mc.getEntityRenderDispatcher().getRenderPosY();
+               double d3 = HitMarkerPopup.getPosition(hitMarkerPopup).z - mc.getEntityRenderDispatcher().getRenderPosZ();
+               GlStateManager.pushMatrix();
+               GlStateManager.translated(d, d2, d3);
+               GlStateManager.rotatef(-mc.getEntityRenderDispatcher().cameraYaw, 0.0F, 1.0F, 0.0F);
+               Minecraft minecraft = Minecraft.getInstance();
                float f2;
-               if (minecraft.f_58088711.f_33865429 == 2) {
-                  f2 = -mc.m_64046137().f_56957493;
+               if (minecraft.options.perspective == 2) {
+                  f2 = -mc.getEntityRenderDispatcher().cameraPitch;
                } else {
-                  f2 = mc.m_64046137().f_56957493;
+                  f2 = mc.getEntityRenderDispatcher().cameraPitch;
                }
 
-               C_37925375.m_51248307(f2, 1.0F, 0.0F, 0.0F);
-               C_37925375.m_55521633(-0.02, -0.02, 0.02);
-               C_37925375.m_94091499(true);
-               C_37925375.m_96682108();
-               C_37925375.m_33736929();
-               mc.f_21497584
-                  .m_27673420(HitMarkerPopup.getText(hitMarkerPopup), -mc.f_21497584.m_09235706(HitMarkerPopup.getText(hitMarkerPopup)) / 2.0F, -4.0F, colorInt);
-               C_37925375.m_23590488();
+               GlStateManager.rotatef(f2, 1.0F, 0.0F, 0.0F);
+               GlStateManager.scaled(-0.02, -0.02, 0.02);
+               GlStateManager.depthMask(true);
+               GlStateManager.disableCull();
+               GlStateManager.enableTexture();
+               mc.textRenderer
+                  .drawWithShadow(
+                     HitMarkerPopup.getText(hitMarkerPopup), -mc.textRenderer.getWidth(HitMarkerPopup.getText(hitMarkerPopup)) / 2.0F, -4.0F, colorInt
+                  );
+               GlStateManager.popMatrix();
             }
          }
 
@@ -159,17 +163,21 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
 
       if (this.bestAimPoint.getValue() && activeTarget != null) {
          RenderUtil.begin3DRender();
-         C_94584382 vec = RotationUtil.getInterpolatedBestHitVec(activeTarget, partialTicks, 100, 80)
-            .m_88858529(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
+         Vec3d vec = RotationUtil.getInterpolatedBestHitVec(activeTarget, partialTicks, 100, 80)
+            .add(
+               -mc.getEntityRenderDispatcher().getRenderPosX(),
+               -mc.getEntityRenderDispatcher().getRenderPosY(),
+               -mc.getEntityRenderDispatcher().getRenderPosZ()
+            );
          float f3 = (float)this.bestAimPointSize.getValue() / 10.0F;
          RenderUtil.setGlColor(this.bestAimPointColor.getColorInt(0));
-         RenderUtil.drawFilledBox(vec.f_96140729 - f3, vec.f_95060918 - f3, vec.f_88390642 - f3, vec.f_96140729 + f3, vec.f_95060918 + f3, vec.f_88390642 + f3);
+         RenderUtil.drawFilledBox(vec.x - f3, vec.y - f3, vec.z - f3, vec.x + f3, vec.y + f3, vec.z + f3);
          RenderUtil.end3DRender();
       }
    }
 
-   public C_74425583 getActiveTarget() {
-      C_74425583 entity;
+   public LivingEntity getActiveTarget() {
+      LivingEntity entity;
       if (ClientManagers.moduleManager.killAura.isToggled()
          && ClientManagers.moduleManager.killAura.target != null
          && TargetEspModuleOption.KILL_AURA.isSelected()) {
@@ -197,20 +205,20 @@ public class TargetESP extends Module implements RenderListener, AttackEntityLis
       return entity;
    }
 
-   private C_74425583 getCrosshairTarget() {
+   private LivingEntity getCrosshairTarget() {
       if (!TargetEspModuleOption.LEGIT.isSelected()) {
          return null;
-      } else {
-         Rotation rotation = new Rotation(mc.f_28396371.f_80130373, mc.f_28396371.f_03549461);
-         double d = 0.5;
-         double d2 = 6.0;
-         C_24654288 hit = RayTraceUtil.rayTraceEntity(1.0F, rotation, d2, d);
-         return hit == null
-               || !(hit.f_38514196 instanceof C_74425583)
-               || hit.f_38514196 instanceof C_40996800 && CombatTargetUtil.hasProtectionEffect((C_40996800)hit.f_38514196)
-            ? null
-            : (C_74425583)hit.f_38514196;
       }
+
+      Rotation rotation = new Rotation(mc.player.yaw, mc.player.pitch);
+      double d = 0.5;
+      double d2 = 6.0;
+      HitResult hit = RayTraceUtil.rayTraceEntity(1.0F, rotation, d2, d);
+      return hit != null
+            && hit.entity instanceof LivingEntity
+            && (!(hit.entity instanceof PlayerEntity) || !CombatTargetUtil.hasProtectionEffect((PlayerEntity)hit.entity))
+         ? (LivingEntity)hit.entity
+         : null;
    }
 
    private boolean isBlurShadowVisible() {

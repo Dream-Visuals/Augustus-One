@@ -1,16 +1,16 @@
 package wdl;
 
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 import wdl.api.IEntityEditor;
 import wdl.api.IWDLModDescripted;
 
 public class EntityRealigner implements IWDLModDescripted, IEntityEditor {
    @Override
-   public void editEntity(C_42232651 entity) {
+   public void editEntity(Entity entity) {
       System.out.println("Realigning " + entity);
-      entity.f_78826675 = convertServerPos(entity.f_16319839);
-      entity.f_31030949 = convertServerPos(entity.f_59722398);
-      entity.f_97691941 = convertServerPos(entity.f_79826809);
+      entity.x = convertServerPos(entity.lastKnownX);
+      entity.y = convertServerPos(entity.lastKnownY);
+      entity.z = convertServerPos(entity.lastKnownZ);
       System.out.println("Realigned " + entity);
    }
 
@@ -19,8 +19,8 @@ public class EntityRealigner implements IWDLModDescripted, IEntityEditor {
    }
 
    @Override
-   public boolean shouldEdit(C_42232651 entity) {
-      return entity.f_16319839 != 0 || entity.f_59722398 != 0 || entity.f_79826809 != 0;
+   public boolean shouldEdit(Entity entity) {
+      return entity.lastKnownX != 0 || entity.lastKnownY != 0 || entity.lastKnownZ != 0;
    }
 
    @Override

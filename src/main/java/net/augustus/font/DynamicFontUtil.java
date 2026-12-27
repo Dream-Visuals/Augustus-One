@@ -48,7 +48,7 @@ public class DynamicFontUtil extends CustomFontUtil {
                this.sizedFontCache.put(j, new UnicodeFontRenderer(FontManager.deriveFontSize(font, j), n));
             }
          }
-      } catch (IOException | FontFormatException e) {
+      } catch (FontFormatException | IOException e) {
          e.printStackTrace();
       }
    }
@@ -83,6 +83,9 @@ public class DynamicFontUtil extends CustomFontUtil {
    public DynamicFontUtil(String str, String str2, int n, int n2) {
       super(str, FontManager.loadFontResource(str2, n), n2);
       this.resourcePath = str2;
+      // Port Fabric : OneClient tourne sur LWJGL 3, qui interdit OpenGL hors du fil de rendu.
+      // Le préchargement asynchrone créait des textures depuis un autre fil (abandon de la JVM) ;
+      // les tailles sont désormais créées à la demande par setFontSize, sur le fil de rendu.
    }
 
    private void preloadResourceFontsAsync(int n) {

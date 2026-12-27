@@ -16,7 +16,7 @@ public enum IpLookupProvider implements IpLookupService {
       return this.service.lookup(str);
    }
 
-   private IpLookupProvider(String str, IpLookupService ipLookupService) {
+   IpLookupProvider(String str, IpLookupService ipLookupService) {
       this.displayName = str;
       this.service = ipLookupService;
    }

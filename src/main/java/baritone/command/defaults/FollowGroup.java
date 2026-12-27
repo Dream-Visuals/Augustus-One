@@ -2,17 +2,17 @@ package baritone.command.defaults;
 
 import baritone.KeepName;
 import java.util.function.Predicate;
-import net.minecraft.unmapped.C_21461336;
-import net.minecraft.unmapped.C_40996800;
+import net.minecraft.entity.living.mob.MobEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 @KeepName
 public enum FollowGroup {
-   ENTITIES(C_21461336.class::isInstance),
-   PLAYERS(C_40996800.class::isInstance);
+   ENTITIES(MobEntity.class::isInstance),
+   PLAYERS(PlayerEntity.class::isInstance);
 
    public final Predicate filter;
 
-   private FollowGroup(Predicate predicate) {
+   FollowGroup(Predicate predicate) {
       this.filter = predicate;
    }
 }

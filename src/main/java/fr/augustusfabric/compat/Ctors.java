@@ -1,136 +1,130 @@
 package fr.augustusfabric.compat;
 
-import java.util.ArrayList;
 import net.augustus.ui.account.AccountEntry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Session;
+import net.minecraft.client.gui.overlay.PlayerTabOverlay;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.menu.multiplayer.DirectConnectScreen;
+import net.minecraft.client.gui.screen.menu.multiplayer.MultiplayerScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.ServerListEntryWidget;
+import net.minecraft.client.options.ServerListEntry;
+import net.minecraft.client.render.world.RenderChunkRegion;
+import net.minecraft.network.packet.c2s.play.InventoryMenuConfirmC2SPacket;
 import net.augustus.ui.multiplayer.ServerListHost;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_09553359;
-import net.minecraft.unmapped.C_10350466;
-import net.minecraft.unmapped.C_20444150;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_45915694;
-import net.minecraft.unmapped.C_53395757;
-import net.minecraft.unmapped.C_60676429;
-import net.minecraft.unmapped.C_64041439;
-import net.minecraft.unmapped.C_77068734;
-import net.minecraft.unmapped.C_81669619;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_84978437;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_87542771;
-import net.minecraft.unmapped.C_87604186;
-import net.minecraft.unmapped.C_91543234;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_16311865.C_96414940;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.client.entity.particle.EmitterParticle;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.texture.SimpleTexture;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.entity.living.player.PlayerInventory;
+import net.minecraft.entity.particle.ParticleType;
+import net.minecraft.inventory.menu.PlayerMenu;
+import net.minecraft.resource.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.World;
 import net.raphimc.minecraftauth.step.java.StepPlayerCertificates.PlayerCertificates;
 
+/**
+ * Constructeurs qu'Augustus avait ajoutés à des classes de Minecraft.
+ * Mixin ne sait pas ajouter de constructeur : les appels « new X(...) » du client
+ * sont réécrits en bytecode vers ces fabriques (voir outils-build/GenAdded.java).
+ */
 public final class Ctors {
-   private Ctors() {
-   }
+	private Ctors() {}
 
-   public static C_94584382 new_Vec3d(C_94584382 v) {
-      return new C_94584382(v.f_96140729, v.f_95060918, v.f_88390642);
-   }
+	public static Vec3d new_Vec3d(Vec3d v) { return new Vec3d(v.x, v.y, v.z); }
 
-   public static C_82690114 new_Box(C_82690114 b) {
-      return new C_82690114(b.f_87518512, b.f_80314167, b.f_85940458, b.f_89130367, b.f_98553650, b.f_24562106);
-   }
+	public static Box new_Box(Box b) { return new Box(b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ); }
 
-   public static C_82690114 new_Box(C_94584382 a, C_94584382 b) {
-      return new C_82690114(a.f_96140729, a.f_95060918, a.f_88390642, b.f_96140729, b.f_95060918, b.f_88390642);
-   }
+	public static Box new_Box(Vec3d a, Vec3d b) { return new Box(a.x, a.y, a.z, b.x, b.y, b.z); }
 
-   public static C_24654288 new_HitResult(C_25850426 type, C_94584382 vec, C_28786548 face, C_32594356 pos, boolean ignored) {
-      return new C_24654288(type, vec, face, pos);
-   }
+	public static HitResult new_HitResult(HitResult.Type type, Vec3d vec, Direction face, BlockPos pos, boolean ignored) {
+		return new HitResult(type, vec, face, pos);
+	}
 
-   public static C_24654288 new_HitResult(C_24654288 hit) {
-      if (hit == null) {
-         return new C_24654288(C_25850426.f_05942551, new C_94584382(0.0, 0.0, 0.0), C_28786548.f_59813843, C_32594356.f_39884733);
-      } else {
-         C_24654288 r = hit.f_38514196 != null
-            ? new C_24654288(hit.f_38514196, hit.f_94083482)
-            : new C_24654288(hit.f_92820457, hit.f_94083482, hit.f_72698539, hit.m_76126067());
-         r.f_92820457 = hit.f_92820457;
-         r.f_38514196 = hit.f_38514196;
-         return r;
-      }
-   }
+	public static HitResult new_HitResult(HitResult hit) {
+		if (hit == null) return new HitResult(HitResult.Type.MISS, new Vec3d(0, 0, 0), Direction.UP, BlockPos.ORIGIN);
+		HitResult r = hit.entity != null ? new HitResult(hit.entity, hit.facePos) : new HitResult(hit.type, hit.facePos, hit.face, hit.getPos());
+		r.type = hit.type;
+		r.entity = hit.entity;
+		return r;
+	}
 
-   public static C_43718703 new_Window(double w, double h, int scale) {
-      C_43718703 win = new C_43718703(Minecraft.m_20213497());
-      win.f_95549760 = w;
-      win.f_15541299 = h;
-      win.f_91462382 = scale;
-      win.f_35141180 = C_45510667.m_78771816(w);
-      win.f_37321290 = C_45510667.m_78771816(h);
-      return win;
-   }
+	public static Window new_Window(double w, double h, int scale) {
+		Window win = new Window(Minecraft.getInstance());
+		win.scaledWidth = w;
+		win.scaledHeight = h;
+		win.scale = scale;
+		win.width = MathHelper.ceil(w);
+		win.height = MathHelper.ceil(h);
+		return win;
+	}
 
-   public static C_45915694 new_SimpleTexture(C_22168528 location, boolean useResourceManager) {
-      C_45915694 t = new C_45915694(location);
-      t.useResourceManager = useResourceManager;
-      return t;
-   }
+	public static SimpleTexture new_SimpleTexture(Identifier location, boolean useResourceManager) {
+		SimpleTexture t = new SimpleTexture(location);
+		t.useResourceManager = useResourceManager;
+		return t;
+	}
 
-   public static C_09553359 new_PlayerMenu(C_87542771 inv, boolean active, C_40996800 player, boolean compact) {
-      return new C_09553359(inv, active, player);
-   }
+	public static PlayerMenu new_PlayerMenu(PlayerInventory inv, boolean active, PlayerEntity player, boolean compact) {
+		// Le mode « compact » d'Augustus (Hotbar) n'a pas d'équivalent vanilla : menu standard.
+		return new PlayerMenu(inv, active, player);
+	}
 
-   public static C_60676429 new_EmitterParticle(C_64041439 world, C_42232651 entity, C_53395757 type, float yOffset) {
-      C_60676429 p = new C_60676429(world, entity, type);
-      p.yOffset = yOffset;
-      return p;
-   }
+	public static EmitterParticle new_EmitterParticle(World world, Entity entity, ParticleType type, float yOffset) {
+		EmitterParticle p = new EmitterParticle(world, entity, type);
+		p.yOffset = yOffset;
+		return p;
+	}
 
-   public static C_87604186 new_Session(String username, String uuid, String accessToken, String type, PlayerCertificates certs, AccountEntry account) {
-      C_87604186 s = new C_87604186(username, uuid, accessToken, type);
-      s.playerCertificates = certs;
-      s.accountEntry = account;
-      return s;
-   }
+	public static Session new_Session(String username, String uuid, String accessToken, String type, PlayerCertificates certs, AccountEntry account) {
+		Session s = new Session(username, uuid, accessToken, type);
+		s.playerCertificates = certs;
+		s.accountEntry = account;
+		return s;
+	}
 
-   public static C_10350466 new_DirectConnectScreen(ServerListHost host, C_91543234 entry) {
-      C_10350466 s = new C_10350466(host instanceof C_85740840 ? (C_85740840)host : null, entry);
-      s.timeHelper = new TimeHelper();
-      s.serverListHost = host;
-      s.serverData = entry;
-      s.ipLookupLines = new ArrayList();
-      return s;
-   }
+	public static DirectConnectScreen new_DirectConnectScreen(ServerListHost host, ServerListEntry entry) {
+		DirectConnectScreen s = new DirectConnectScreen(host instanceof Screen ? (Screen) host : null, entry);
+		s.timeHelper = new TimeHelper();
+		s.serverListHost = host;
+		s.serverData = entry;
+		s.ipLookupLines = new java.util.ArrayList();
+		return s;
+	}
 
-   public static C_20444150 new_ServerListEntryWidget(ServerListHost host, C_91543234 entry) {
-      C_20444150 w = new C_20444150(host instanceof C_84978437 ? (C_84978437)host : null, entry);
-      w.owner = host;
-      w.serverData = entry;
-      return w;
-   }
+	public static ServerListEntryWidget new_ServerListEntryWidget(ServerListHost host, ServerListEntry entry) {
+		ServerListEntryWidget w = new ServerListEntryWidget(host instanceof MultiplayerScreen ? (MultiplayerScreen) host : null, entry);
+		w.owner = host;
+		w.serverData = entry;
+		return w;
+	}
 
-   public static C_77068734 new_InventoryMenuConfirmC2SPacket(int menuId) {
-      return new C_77068734(menuId, (short)0, false);
-   }
+	public static InventoryMenuConfirmC2SPacket new_InventoryMenuConfirmC2SPacket(int menuId) {
+		return new InventoryMenuConfirmC2SPacket(menuId, (short) 0, false);
+	}
 
-   public static C_96414940 new_PlayerInfoComparator() {
-      return new C_96414940();
-   }
+	/** Augustus passait une entrée inutilisée : on garde le comparateur vanilla (arguments ignorés par GenAdded). */
+	public static PlayerTabOverlay.PlayerInfoComparator new_PlayerInfoComparator() {
+		return new PlayerTabOverlay.PlayerInfoComparator();
+	}
 
-   public static C_81669619 new_RenderChunkRegion(C_64041439 world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int padding) {
-      return new C_81669619(world, new C_32594356(minX, minY, minZ), new C_32594356(maxX, maxY, maxZ), padding);
-   }
+	/** Variante OptiFine (bornes min/max) traduite vers le constructeur vanilla. */
+	public static RenderChunkRegion new_RenderChunkRegion(World world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, int padding) {
+		return new RenderChunkRegion(world, new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ), padding);
+	}
 
-   public static C_85125467 new_ButtonWidget(int id, int x, int y, int width, int height, String text, boolean forceVanillaStyle) {
-      C_85125467 b = new C_85125467(id, x, y, width, height, text);
-      b.forceVanillaStyle = forceVanillaStyle;
-      return b;
-   }
+	public static ButtonWidget new_ButtonWidget(int id, int x, int y, int width, int height, String text, boolean forceVanillaStyle) {
+		ButtonWidget b = new ButtonWidget(id, x, y, width, height, text);
+		b.forceVanillaStyle = forceVanillaStyle;
+		return b;
+	}
 }

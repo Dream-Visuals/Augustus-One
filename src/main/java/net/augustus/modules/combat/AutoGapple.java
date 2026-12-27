@@ -19,13 +19,13 @@ import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.utils.player.ContainerSlotQuery;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_30281404;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.effect.StatusEffectInstance;
+import net.minecraft.item.Item;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 
 public class AutoGapple extends Module implements ClickListener, PacketListener, SilentSlotListener, MoveInputListener {
    private final RandomizedRangeSettings health = new RandomizedRangeSettings(this, "Health", 13.0, 15.0, 0.0, 20.0, 0).withoutNotInARow();
@@ -60,7 +60,7 @@ public class AutoGapple extends Module implements ClickListener, PacketListener,
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if ((mc.f_28396371.f_29439708.f_13682807 == this.gappleSlot || this.gappleSlot <= -1)
+      if ((mc.player.inventory.selectedSlot == this.gappleSlot || this.gappleSlot <= -1)
          && this.gappleSlot >= 0
          && mc.isNotInGui()
          && mc.getTicksWithoutScreen() > 3
@@ -72,7 +72,7 @@ public class AutoGapple extends Module implements ClickListener, PacketListener,
 
    @Override
    public void onClick(EventClick event) {
-      if ((mc.f_28396371.f_29439708.f_13682807 == this.gappleSlot || this.gappleSlot <= -1)
+      if ((mc.player.inventory.selectedSlot == this.gappleSlot || this.gappleSlot <= -1)
          && this.gappleSlot >= 0
          && mc.isNotInGui()
          && mc.getTicksWithoutScreen() > 3) {
@@ -82,8 +82,8 @@ public class AutoGapple extends Module implements ClickListener, PacketListener,
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_04694721 || packet instanceof C_24866764) {
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerRespawnS2CPacket || packet instanceof PlayerMoveS2CPacket) {
          this.timeHelper.reset();
       }
    }
@@ -92,27 +92,27 @@ public class AutoGapple extends Module implements ClickListener, PacketListener,
       boolean flag = false;
       boolean flag2 = false;
 
-      for (C_30281404 potionEffect : mc.f_28396371.m_90679760()) {
-         if (potionEffect.m_18765928() == C_26934808.f_20427533.f_00979005) {
+      for (StatusEffectInstance potionEffect : (Iterable<StatusEffectInstance>)(Iterable)mc.player.getStatusEffects()) {
+         if (potionEffect.getId() == StatusEffect.REGENERATION.id) {
             flag = true;
-         } else if (potionEffect.m_18765928() == C_26934808.f_81493979.f_00979005) {
+         } else if (potionEffect.getId() == StatusEffect.ABSORPTION.id) {
             flag2 = true;
          }
       }
 
       boolean flag3 = true;
       if (this.considerTargetHealth.getValue()) {
-         C_74425583 activeTarget = CombatTargetUtil.getActiveTarget();
-         if (activeTarget != null && activeTarget.getCurrentHealth() < mc.f_28396371.getCurrentHealth()) {
+         LivingEntity activeTarget = CombatTargetUtil.getActiveTarget();
+         if (activeTarget != null && activeTarget.getCurrentHealth() < mc.player.getCurrentHealth()) {
             flag3 = false;
          }
       }
 
       return flag3
-         && mc.f_28396371.getCurrentHealth() < this.health.getLastIntValue()
+         && mc.player.getCurrentHealth() < this.health.getLastIntValue()
          && (!this.notWhileKillAura.getValue() || !ClientManagers.moduleManager.killAura.isToggled() || ClientManagers.moduleManager.killAura.target == null)
          && !BlockUtil.isScaffoldActiveAndValid()
-         && (!flag && !flag2 || flag2 && !flag || mc.f_28396371.m_25185826() == 0.0F && this.whileRegeneration.getValue());
+         && (!flag && !flag2 || flag2 && !flag || mc.player.getAbsorption() == 0.0F && this.whileRegeneration.getValue());
    }
 
    public int getGappleSlot() {
@@ -122,10 +122,10 @@ public class AutoGapple extends Module implements ClickListener, PacketListener,
    @Override
    public void onPostSilentSlot() {
       this.gappleSlot = -1;
-      if (this.shouldEatGapple() && mc.f_28396371.f_41909716 > 10 && mc.isNotInGui() && mc.getTicksWithoutScreen() > 3) {
-         ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
+      if (this.shouldEatGapple() && mc.player.ticks > 10 && mc.isNotInGui() && mc.getTicksWithoutScreen() > 3) {
+         ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
          containerSlotQuery = containerSlotQuery.fromSlot(36);
-         OptionalInt optionalInt = containerSlotQuery.filterItemExact(C_98888256.m_57542431("golden_apple")).findFirstSlotIndex();
+         OptionalInt optionalInt = containerSlotQuery.filterItemExact(Item.byKey("golden_apple")).findFirstSlotIndex();
          if (optionalInt.isPresent()) {
             this.gappleSlot = optionalInt.getAsInt() - 36;
          }

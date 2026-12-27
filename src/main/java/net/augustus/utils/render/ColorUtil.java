@@ -2,9 +2,9 @@ package net.augustus.utils.render;
 
 import java.awt.Color;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_97595263;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.scoreboard.team.Team;
 
 public class ColorUtil {
    public static int getAlpha(int n) {
@@ -37,13 +37,13 @@ public class ColorUtil {
       return (n >> 8 & 0xFF) / 255.0F;
    }
 
-   public static int getTeamColor(C_40996800 player) {
+   public static int getTeamColor(PlayerEntity player) {
       int n = 16777215;
-      C_97595263 team = (C_97595263)player.m_00786958();
+      Team team = (Team)player.getScoreboardTeam();
       if (team != null) {
-         String formatFromString = C_23014920.m_68052299(team.m_92719207());
+         String formatFromString = TextRenderer.isolateFormatting(team.getPrefix());
          if (formatFromString.length() >= 2) {
-            n = Minecraft.m_20213497().f_21497584.m_66924653(formatFromString.charAt(1));
+            n = Minecraft.getInstance().textRenderer.getColor(formatFromString.charAt(1));
          }
       }
 

@@ -61,10 +61,10 @@ public class CustomZoom extends Module implements ZoomListener, MouseMoveListene
 
    @Override
    public void onMouseMove(EventMouseMove event) {
-      if (mc.f_58088711.ofKeyBindZoom.m_70603120() && !this.wasZoomKeyDown) {
+      if (mc.options.ofKeyBindZoom.isPressed() && !this.wasZoomKeyDown) {
       }
 
-      this.wasZoomKeyDown = mc.f_58088711.ofKeyBindZoom.m_70603120();
+      this.wasZoomKeyDown = mc.options.ofKeyBindZoom.isPressed();
    }
 
    public AnimationUtil getZoomAnimation() {

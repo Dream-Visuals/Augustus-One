@@ -1,13 +1,13 @@
 package net.augustus.modules.render.helper;
 
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public class HitMarkerPopup {
    private final String text;
-   private final C_94584382 position;
+   private final Vec3d position;
    private final long createdAtMs;
 
-   public HitMarkerPopup(String str, C_94584382 vec, long l) {
+   public HitMarkerPopup(String str, Vec3d vec, long l) {
       this.text = str;
       this.position = vec;
       this.createdAtMs = l;
@@ -17,7 +17,7 @@ public class HitMarkerPopup {
       return hitMarkerPopup.createdAtMs;
    }
 
-   public static C_94584382 getPosition(HitMarkerPopup hitMarkerPopup) {
+   public static Vec3d getPosition(HitMarkerPopup hitMarkerPopup) {
       return hitMarkerPopup.position;
    }
 

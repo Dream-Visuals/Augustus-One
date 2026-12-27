@@ -10,9 +10,9 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.ActionRateAccumulator;
 import net.augustus.utils.TickCounter;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class SmartClickPatternMode extends AbstractClickPatternMode {
    private final StringValue smartMode;
@@ -150,12 +150,12 @@ public class SmartClickPatternMode extends AbstractClickPatternMode {
    @Override
    public int computeClicks(EventClick event) {
       int n = 0;
-      C_24654288 objectMouseOver = mc.f_81460813;
-      boolean flag = objectMouseOver != null && objectMouseOver.f_92820457 == C_25850426.f_19478796 && objectMouseOver.f_38514196 instanceof C_74425583;
+      HitResult objectMouseOver = mc.crosshairTarget;
+      boolean flag = objectMouseOver != null && objectMouseOver.type == Type.ENTITY && objectMouseOver.entity instanceof LivingEntity;
       this.updateRecalcTimers();
-      C_74425583 target = ((ClickModuleContext)this.parentModule).getTarget();
+      LivingEntity target = ((ClickModuleContext)this.parentModule).getTarget();
       if (flag) {
-         int n2 = target != null ? target.f_51635995 : 0;
+         int n2 = target != null ? target.damagedTimer : 0;
          if (ClientManagers.moduleManager.smartClicking.isSuppressingClicks()) {
             n = 0;
          } else if (n2 != this.lastTargetHurtTime) {
@@ -192,7 +192,7 @@ public class SmartClickPatternMode extends AbstractClickPatternMode {
          }
 
          this.consecutiveTargetClickTicks = n > 0 ? ++this.consecutiveTargetClickTicks : 0;
-      } else if (objectMouseOver != null && objectMouseOver.f_92820457 != C_25850426.f_05942551) {
+      } else if (objectMouseOver != null && objectMouseOver.type != Type.MISS) {
          TickCounter wallCpsRecalcCounter2 = this.wallCpsRecalcCounter;
          if (wallCpsRecalcCounter2.hasReached(this.smartCPSOnWallRecalculateTickDelay.getLastIntValue())) {
             this.wallCpsRecalcCounter.reset();
@@ -237,7 +237,7 @@ public class SmartClickPatternMode extends AbstractClickPatternMode {
       }
 
       if (target != null) {
-         this.lastTargetHurtTime = target.f_51635995;
+         this.lastTargetHurtTime = target.damagedTimer;
       }
 
       if (ClientManagers.moduleManager.smartClicking.isSuppressingClicks()) {
@@ -256,8 +256,7 @@ public class SmartClickPatternMode extends AbstractClickPatternMode {
    }
 
    private ActionRateAccumulator getClickAccumulator(int n) {
-      String str = this.smartClickMode.getSelectedValue();
-      switch (str) {
+      switch (this.smartClickMode.getSelectedValue()) {
          case "Combined":
             return this.combinedClickAccumulator;
          case "Default":
@@ -270,8 +269,7 @@ public class SmartClickPatternMode extends AbstractClickPatternMode {
    }
 
    private ActionRateAccumulator getDoubleClickAccumulator(int n) {
-      String str = this.smartDoubleClickModeS.getSelectedValue();
-      switch (str) {
+      switch (this.smartDoubleClickModeS.getSelectedValue()) {
          case "Combined":
             return this.combinedDoubleClickAccumulator;
          case "Default":

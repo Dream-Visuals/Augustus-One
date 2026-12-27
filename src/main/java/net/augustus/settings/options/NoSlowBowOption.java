@@ -20,7 +20,7 @@ public enum NoSlowBowOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private NoSlowBowOption(String str) {
+   NoSlowBowOption(String str) {
       this.name = str;
    }
 

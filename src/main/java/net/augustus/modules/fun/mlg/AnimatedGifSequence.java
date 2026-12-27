@@ -8,21 +8,21 @@ import javax.imageio.ImageIO;
 import net.augustus.utils.audio.ClientSounds;
 import net.augustus.utils.file.JarResourceListingUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_22168528;
+import net.minecraft.resource.Identifier;
 
 public class AnimatedGifSequence {
-   private C_22168528 currentFrameLocation;
+   private Identifier currentFrameLocation;
    private final int frameDelayMs;
    private int width;
    private int height;
-   private C_22168528 soundLocation;
+   private Identifier soundLocation;
    private final ArrayList frames = new ArrayList();
    private int currentFrameIndex = -1;
    private final int frameCount;
    private final String resourceFolder;
    private long lastFrameTimeMs = 0L;
 
-   public C_22168528 getCurrentFrame() {
+   public Identifier getCurrentFrame() {
       return this.updateAndGetFrame(this.frameDelayMs);
    }
 
@@ -51,19 +51,19 @@ public class AnimatedGifSequence {
       }
    }
 
-   private C_22168528 updateAndGetFrame(int n) {
+   private Identifier updateAndGetFrame(int n) {
       long currentTimeMs = System.currentTimeMillis();
       if (this.lastFrameTimeMs == 0L) {
-         if (this.soundLocation != null && Minecraft.m_20213497() != null && Minecraft.m_20213497().m_08508000() != null) {
+         if (this.soundLocation != null && Minecraft.getInstance() != null && Minecraft.getInstance().getSoundManager() != null) {
             ClientSounds.playSound(this.soundLocation);
          }
 
          this.lastFrameTimeMs = currentTimeMs;
          this.advanceFrame();
-         this.currentFrameLocation = (C_22168528)this.frames.get(this.currentFrameIndex);
+         this.currentFrameLocation = (Identifier)this.frames.get(this.currentFrameIndex);
       } else if (currentTimeMs - this.lastFrameTimeMs > n) {
          this.lastFrameTimeMs = currentTimeMs;
-         this.currentFrameLocation = (C_22168528)this.frames.get(this.currentFrameIndex);
+         this.currentFrameLocation = (Identifier)this.frames.get(this.currentFrameIndex);
          this.advanceFrame();
       }
 
@@ -79,7 +79,7 @@ public class AnimatedGifSequence {
       n = !str.contains("yolo") && !str.contains("pussy") ? (str.contains("wow") ? 31 : (str.contains("snoop") ? 40 : (str.contains("sonic") ? 900 : n))) : 36;
       this.frameDelayMs = n;
       this.resourceFolder = str;
-      ArrayList<String> list = JarResourceListingUtil.listResourceEntries(str);
+      ArrayList list = JarResourceListingUtil.listResourceEntries(str);
       Collections.sort(list);
       String str2 = (String)list.get(0);
       if (str2.endsWith(".ogg")) {
@@ -95,18 +95,18 @@ public class AnimatedGifSequence {
          this.height = 0;
       }
 
-      for (String str3 : list) {
+      for (String str3 : (Iterable<String>)(Iterable)list) {
          if (str3.endsWith(".ogg")) {
             String str4 = "mlg/gif/" + str.substring(9) + "/";
             String str5 = "sounds/" + str4;
             ArrayList list2 = JarResourceListingUtil.listResourceEntries(str5);
-            if (!list2.isEmpty() && Minecraft.m_20213497() != null && Minecraft.m_20213497().m_08508000() != null) {
+            if (!list2.isEmpty() && Minecraft.getInstance() != null && Minecraft.getInstance().getSoundManager() != null) {
                String str6 = (String)list2.get(0);
-               this.soundLocation = new C_22168528("augustus", str5 + str6);
-               Minecraft.m_20213497().m_08508000().registerAugustusSound(this.soundLocation, str4 + str6.substring(0, str6.length() - 4));
+               this.soundLocation = new Identifier("augustus", str5 + str6);
+               Minecraft.getInstance().getSoundManager().registerAugustusSound(this.soundLocation, str4 + str6.substring(0, str6.length() - 4));
             }
          } else {
-            this.frames.add(new C_22168528("augustus", str + "/" + str3));
+            this.frames.add(new Identifier("augustus", str + "/" + str3));
          }
       }
 

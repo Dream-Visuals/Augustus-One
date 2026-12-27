@@ -1,27 +1,27 @@
 package net.augustus.utils.math;
 
 public interface RandomNumberGenerator {
-   long nextLong(long value, long value2);
+   long nextLong(long var1, long var3);
 
-   long nextLong(double d, double d2);
+   long nextLong(double var1, double var3);
 
-   int nextInt(int n, int n2);
+   int nextInt(int var1, int var2);
 
-   double nextDouble(double d, double d2);
+   double nextDouble(double var1, double var3);
 
-   float nextSecureFloat(double d, double d2);
+   float nextSecureFloat(double var1, double var3);
 
-   double nextSecureDouble(double d, double d2);
+   double nextSecureDouble(double var1, double var3);
 
-   float nextFloat(double d, double d2);
+   float nextFloat(double var1, double var3);
 
-   int nextInt(double d, double d2);
+   int nextInt(double var1, double var3);
 
    double nextRandomSin();
 
-   double nextSecureIntAsDouble(double d, double d2);
+   double nextSecureIntAsDouble(double var1, double var3);
 
-   int nextSecureInt(int n, int n2);
+   int nextSecureInt(int var1, int var2);
 
-   float nextFloat(float f, float f2);
+   float nextFloat(float var1, float var2);
 }

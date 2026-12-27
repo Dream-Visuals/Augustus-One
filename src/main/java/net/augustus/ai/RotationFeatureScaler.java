@@ -62,36 +62,14 @@ public final class RotationFeatureScaler {
    }
 
    public static RotationFeatureScaler fromFile(File file) throws IOException {
-      FileInputStream fileInputStream = new FileInputStream(file);
-
       RotationFeatureScaler rotationFeatureScaler;
-      try {
+      try (
+         FileInputStream fileInputStream = new FileInputStream(file);
          InputStreamReader inputStreamReader = new InputStreamReader(fileInputStream, StandardCharsets.UTF_8);
-
-         try {
-            rotationFeatureScaler = fromJson(new JsonParser().parse(inputStreamReader));
-         } catch (Throwable e) {
-            try {
-               inputStreamReader.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-
-            throw e;
-         }
-
-         inputStreamReader.close();
-      } catch (Throwable e) {
-         try {
-            fileInputStream.close();
-         } catch (Throwable e3) {
-            e3.addSuppressed(e3);
-         }
-
-         throw e;
+      ) {
+         rotationFeatureScaler = fromJson(new JsonParser().parse(inputStreamReader));
       }
 
-      fileInputStream.close();
       return rotationFeatureScaler;
    }
 
@@ -102,51 +80,23 @@ public final class RotationFeatureScaler {
    public void normalizeInPlace(float[] floats) {
       if (floats.length != this.featureSpecs.size()) {
          throw new IllegalArgumentException("feature length mismatch: got " + floats.length + ", expected " + this.featureSpecs.size());
-      } else {
-         for (int i = 0; i < floats.length; i++) {
-            floats[i] = normalizeValue((FeatureNormalizationSpec)this.featureSpecs.get(i), floats[i]);
-         }
+      }
+
+      for (int i = 0; i < floats.length; i++) {
+         floats[i] = normalizeValue((FeatureNormalizationSpec)this.featureSpecs.get(i), floats[i]);
       }
    }
 
    public static RotationFeatureScaler fromResource(String str) throws IOException {
-      InputStream resourceAsStream = RotationFeatureScaler.class.getResourceAsStream(str);
-
       RotationFeatureScaler rotationFeatureScaler;
-      try {
+      try (InputStream resourceAsStream = RotationFeatureScaler.class.getResourceAsStream(str)) {
          if (resourceAsStream == null) {
             throw new IOException("normalization resource not found: " + str);
          }
 
-         InputStreamReader inputStreamReader = new InputStreamReader(resourceAsStream, StandardCharsets.UTF_8);
-
-         try {
+         try (InputStreamReader inputStreamReader = new InputStreamReader(resourceAsStream, StandardCharsets.UTF_8)) {
             rotationFeatureScaler = fromJson(new JsonParser().parse(inputStreamReader));
-         } catch (Throwable e) {
-            try {
-               inputStreamReader.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-
-            throw e;
          }
-
-         inputStreamReader.close();
-      } catch (Throwable e) {
-         if (resourceAsStream != null) {
-            try {
-               resourceAsStream.close();
-            } catch (Throwable e3) {
-               e3.addSuppressed(e3);
-            }
-         }
-
-         throw e;
-      }
-
-      if (resourceAsStream != null) {
-         resourceAsStream.close();
       }
 
       return rotationFeatureScaler;

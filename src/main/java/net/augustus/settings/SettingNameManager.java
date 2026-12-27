@@ -22,7 +22,8 @@ public class SettingNameManager {
 
    public void initialize() {
       String str = Augustus.getInstance().getName().toLowerCase() + "/settings/settingsnames";
-      ClientFileUtil.extractResource("assets/augustus/English_New.txt", str, true);
+      String str2 = str;
+      ClientFileUtil.extractResource("assets/augustus/English_New.txt", str2, true);
       this.loadLanguageFile("English_New");
       this.exportDefaultNames();
       StringValue settingNames = Augustus.getInstance().getModuleManager().clickGui.settingNames;
@@ -55,36 +56,22 @@ public class SettingNameManager {
       String str = Augustus.getInstance().getName().toLowerCase() + "/settings/settingsnames";
       ClientFileUtil.extractResource("assets/augustus/English_New.txt", str, false);
 
-      try {
-         BufferedWriter writer = new BufferedWriter(new FileWriter(SETTINGS_NAMES_DIR + "English_New.txt"));
-
-         try {
-            for (Setting setting : ClientManagers.settingManager.getSettings()) {
-               if (!setting.getParentModule().equals(ClientManagers.moduleManager.motionModifier)
-                  && !setting.getParentModule().equals(ClientManagers.moduleManager.clientAntiCheat)) {
-                  for (String str3 : setting.getTranslationKeys()) {
-                     String str4 = setting.getParentModule().getCategorys().name().toLowerCase(Locale.ROOT)
-                        + "."
-                        + setting.getParentModuleName().toLowerCase(Locale.ROOT)
-                        + "."
-                        + str3.toLowerCase(Locale.ROOT);
-                     String str5 = setting.getTranslatedName() + ";";
-                     writer.write(str4 + "::" + str5);
-                     writer.newLine();
-                  }
+      try (BufferedWriter writer = new BufferedWriter(new FileWriter(SETTINGS_NAMES_DIR + "English_New.txt"))) {
+         for (Setting setting : (Iterable<Setting>)(Iterable)ClientManagers.settingManager.getSettings()) {
+            if (!setting.getParentModule().equals(ClientManagers.moduleManager.motionModifier)
+               && !setting.getParentModule().equals(ClientManagers.moduleManager.clientAntiCheat)) {
+               for (String str3 : setting.getTranslationKeys()) {
+                  String str4 = setting.getParentModule().getCategorys().name().toLowerCase(Locale.ROOT)
+                     + "."
+                     + setting.getParentModuleName().toLowerCase(Locale.ROOT)
+                     + "."
+                     + str3.toLowerCase(Locale.ROOT);
+                  String str5 = setting.getTranslatedName() + ";";
+                  writer.write(str4 + "::" + str5);
+                  writer.newLine();
                }
             }
-         } catch (Throwable e) {
-            try {
-               writer.close();
-            } catch (Throwable e2) {
-               e2.addSuppressed(e2);
-            }
-
-            throw e;
          }
-
-         writer.close();
       } catch (IOException e) {
          e.printStackTrace();
       }
@@ -92,7 +79,7 @@ public class SettingNameManager {
 
    public synchronized void loadLanguageFile(String str) {
       if (str.equals("English_Default")) {
-         for (Setting setting : ClientManagers.settingManager.getSettings()) {
+         for (Setting setting : (Iterable<Setting>)(Iterable)ClientManagers.settingManager.getSettings()) {
             setting.applyTranslation("", str);
          }
       } else {
@@ -111,7 +98,7 @@ public class SettingNameManager {
                if (parts.length > 1) {
                   String[] strings2 = parts[0].split("\\.");
                   if (strings2.length > 1) {
-                     for (Setting setting2 : ClientManagers.settingManager.getSettings()) {
+                     for (Setting setting2 : (Iterable<Setting>)(Iterable)ClientManagers.settingManager.getSettings()) {
                         if (strings2[0].equalsIgnoreCase(setting2.getParentModule().getCategorys().name())
                            && strings2[1].equalsIgnoreCase(setting2.getParentModule().getName())) {
                            boolean flag = false;
@@ -161,7 +148,7 @@ public class SettingNameManager {
    }
 
    public String[] listLanguageFiles() {
-      ArrayList<String> list = new ArrayList();
+      ArrayList list = new ArrayList();
       File file = new File(SETTINGS_NAMES_DIR);
       ClientFileUtil.ensureDirectory(SETTINGS_NAMES_DIR);
       File[] files = file.listFiles();
@@ -175,20 +162,20 @@ public class SettingNameManager {
          }
       }
 
-      return list.toArray(new String[0]);
+      return (String[])list.toArray(new String[0]);
    }
 
    public String resolveValidLanguage(String str, String[] strings) {
       if (strings.length < 1) {
          return "";
-      } else {
-         for (String str2 : strings) {
-            if (str2.equals(str)) {
-               return str;
-            }
-         }
-
-         return strings[0];
       }
+
+      for (String str2 : strings) {
+         if (str2.equals(str)) {
+            return str;
+         }
+      }
+
+      return strings[0];
    }
 }

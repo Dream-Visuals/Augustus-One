@@ -11,12 +11,12 @@ public class GoalComposite implements Goal {
 
    @Override
    public String toString() {
-      return "GoalComposite" + Arrays.toString((Object[])this.goals);
+      return "GoalComposite" + Arrays.toString(this.goals);
    }
 
    @Override
    public int hashCode() {
-      return Arrays.hashCode((Object[])this.goals);
+      return Arrays.hashCode(this.goals);
    }
 
    public GoalComposite(Goal[] goals2) {
@@ -62,7 +62,7 @@ public class GoalComposite implements Goal {
          return true;
       } else if (obj != null && this.getClass() == obj.getClass()) {
          GoalComposite goalComposite = (GoalComposite)obj;
-         return Arrays.equals((Object[])this.goals, (Object[])goalComposite.goals);
+         return Arrays.equals(this.goals, goalComposite.goals);
       } else {
          return false;
       }

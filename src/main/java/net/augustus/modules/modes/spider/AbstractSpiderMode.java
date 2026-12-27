@@ -10,6 +10,6 @@ public abstract class AbstractSpiderMode extends AbstractSubMode {
    }
 
    public boolean canClimbWall() {
-      return mc.f_28396371 != null && mc.f_28396371.f_76585361 && !mc.f_28396371.m_05676876() && !mc.f_28396371.m_26067036() && !mc.f_28396371.m_16897760();
+      return mc.player != null && mc.player.collidingHorizontally && !mc.player.isClimbing() && !mc.player.isInWater() && !mc.player.isInLava();
    }
 }

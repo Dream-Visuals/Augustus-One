@@ -1,8 +1,8 @@
 package net.augustus.modules.modes.killaura.unoise3;
 
 import net.augustus.settings.RandomizedRangeSettings;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.living.LivingEntity;
 
 public class UNoise3PredictionScheduler {
    private UNoise3SettingContext uNoise3SettingContext;
@@ -65,11 +65,11 @@ public class UNoise3PredictionScheduler {
       this.uNoise3lookahead = (RandomizedRangeSettings)randomizedRangeSettings.withDisplayNamePrefix("Lookahead Time");
    }
 
-   public void updatePredictions(C_57778754 player, C_74425583 entity) {
-      if (player.f_41909716 - this.baseSnapshotTick >= this.reactionDelayTicks
-         || this.lookaheadTicks > 0 && this.lookaheadEndTick <= player.f_41909716
+   public void updatePredictions(LocalClientPlayerEntity player, LivingEntity entity) {
+      if (player.ticks - this.baseSnapshotTick >= this.reactionDelayTicks
+         || this.lookaheadTicks > 0 && this.lookaheadEndTick <= player.ticks
          || this.forceRecompute) {
-         this.baseSnapshotTick = player.f_41909716 - this.uNoise3timeoffset.nextInt(true);
+         this.baseSnapshotTick = player.ticks - this.uNoise3timeoffset.nextInt(true);
          this.reactionDelayTicks = this.uNoise3reactiontime.nextInt(true);
          this.predictionFailTicks = this.uNoise3predictionfailticks.nextInt(true);
          this.playerFailTicks = this.uNoise3playerpredictionfailticks.nextInt(true);
@@ -78,7 +78,7 @@ public class UNoise3PredictionScheduler {
          this.inputOffset = this.uNoise3inputoffset.nextInt(true);
          this.lookaheadTicks = this.uNoise3lookahead.nextInt(true);
          if (this.lookaheadTicks > 0) {
-            this.lookaheadEndTick = this.lookaheadTicks + player.f_41909716;
+            this.lookaheadEndTick = this.lookaheadTicks + player.ticks;
          } else {
             this.lookaheadEndTick = 0;
          }
@@ -86,16 +86,16 @@ public class UNoise3PredictionScheduler {
          this.forceRecompute = false;
       }
 
-      int n = player.f_41909716 + this.predictionFailTicks;
+      int n = player.ticks + this.predictionFailTicks;
       if (this.lookaheadTicks > 0) {
          n = this.lookaheadEndTick;
       }
 
-      int n2 = player.f_41909716 - this.inputKnowledgeOffset;
+      int n2 = player.ticks - this.inputKnowledgeOffset;
       int inputOffset2 = this.inputOffset;
       int baseSnapshotTick2 = this.baseSnapshotTick;
       this.yawPredictions = this.uNoise3MovementFilter.predictYawEntries(player, entity, baseSnapshotTick2, n2, inputOffset2, n);
-      int n4 = player.f_41909716 - this.inputKnowledgeOffset;
+      int n4 = player.ticks - this.inputKnowledgeOffset;
       int inputOffset3 = this.inputOffset;
       int baseSnapshotTick3 = this.baseSnapshotTick;
       this.pitchPredictions = this.uNoise3MovementFilter.predictPitchEntries(player, entity, baseSnapshotTick3, n4, inputOffset3, n);
@@ -105,7 +105,7 @@ public class UNoise3PredictionScheduler {
    }
 
    private int decrementTowardZero(int n) {
-      return (int)(Math.signum((float)n) * (Math.abs(n) - 1));
+      return (int)(Math.signum(n) * (Math.abs(n) - 1));
    }
 
    public void resetSnapshotTick(int n) {

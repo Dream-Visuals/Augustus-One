@@ -30,7 +30,7 @@ public enum FlagCertainty {
       return n;
    }
 
-   private FlagCertainty(String str, String str2, int n) {
+   FlagCertainty(String str, String str2, int n) {
       this.label = str;
       this.symbol = str2;
       this.weight = n;

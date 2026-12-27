@@ -20,7 +20,7 @@ public enum ConsoleMessageType {
       return this.color;
    }
 
-   private ConsoleMessageType(String str, Color color2) {
+   ConsoleMessageType(String str, Color color2) {
       this.color = color2;
       this.prefix = str;
    }

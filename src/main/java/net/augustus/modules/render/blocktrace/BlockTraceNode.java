@@ -3,7 +3,7 @@ package net.augustus.modules.render.blocktrace;
 import java.util.ArrayList;
 import java.util.List;
 import net.augustus.utils.interfaces.MC;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class BlockTraceNode implements Comparable, MC {
    private float hCost;
@@ -53,7 +53,7 @@ public class BlockTraceNode implements Comparable, MC {
       this.hCost = f2;
       this.traceBlockPos = traceBlockPos2;
       this.minY = n;
-      this.blockHardness = mc.f_26407825.m_77852500(traceBlockPos2.getBlockPos()).m_41958956().m_01230849(null, null);
+      this.blockHardness = mc.world.getBlockState(traceBlockPos2.getBlockPos()).getBlock().getMiningTime(null, null);
       this.gCost = f;
       this.blockTraceNode = blockTraceNode2;
       this.neighbors.clear();
@@ -67,8 +67,8 @@ public class BlockTraceNode implements Comparable, MC {
    }
 
    private void addNeighborOffset(int n, int n2, int n3) {
-      C_32594356 pos = this.traceBlockPos.getBlockPos().m_78204897(n, n2, n3);
-      if (pos.m_62825721() >= this.minY && !pos.equalsPos(this.traceBlockPos.getBlockPos())) {
+      BlockPos pos = this.traceBlockPos.getBlockPos().add(n, n2, n3);
+      if (pos.getY() >= this.minY && !pos.equalsPos(this.traceBlockPos.getBlockPos())) {
          this.neighbors.add(new TraceBlockPos(pos));
       }
    }
@@ -86,7 +86,7 @@ public class BlockTraceNode implements Comparable, MC {
       }
    }
 
-   public List<TraceBlockPos> getNeighbors() {
+   public List getNeighbors() {
       return this.neighbors;
    }
 }

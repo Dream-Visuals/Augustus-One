@@ -5,10 +5,10 @@ import net.augustus.events.listeners.LadderListener;
 import net.augustus.modules.movement.FastLadder;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 public class VulcanFastLadderMode extends FastLadderMode implements LadderListener {
    public final DoubleValue vulcanMotionY = new DoubleValue(this.parentModule, "VulcanMotionY", 5.0, 0.2, 10.0, 3, this.modeSetting)
@@ -43,15 +43,9 @@ public class VulcanFastLadderMode extends FastLadderMode implements LadderListen
          }
 
          event.setMotionY(d);
-         mc.f_28396371
-            .f_92520382
-            .m_43500316(
-               new C_98608386(
-                  C_61305662.f_86491769,
-                  new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 1.0, mc.f_28396371.f_97691941),
-                  C_28786548.f_49145803
-               )
-            );
+         mc.player
+            .networkHandler
+            .sendPacket(new PlayerHandActionC2SPacket(Action.STOP_DESTROY_BLOCK, new BlockPos(mc.player.x, mc.player.y + 1.0, mc.player.z), Direction.DOWN));
       }
    }
 }

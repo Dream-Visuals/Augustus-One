@@ -1,13 +1,13 @@
 package net.augustus.modules.combat.helper;
 
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
 
 public interface ClickModuleContext {
-   C_74425583 getTarget();
+   LivingEntity getTarget();
 
-   int applyHitReduction(int n);
+   int applyHitReduction(int var1);
 
-   void setHoldingAttack(boolean flag);
+   void setHoldingAttack(boolean var1);
 
    boolean hasLandedCrit();
 

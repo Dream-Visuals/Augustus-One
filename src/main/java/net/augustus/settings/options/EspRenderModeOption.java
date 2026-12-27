@@ -15,7 +15,7 @@ public enum EspRenderModeOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private EspRenderModeOption(String str, boolean flag) {
+   EspRenderModeOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

@@ -16,48 +16,48 @@ public final class BinaryHeapOpenSet implements IOpenSet {
    public final PathNode removeLowest() {
       if (this.size == 0) {
          throw new IllegalStateException();
-      } else {
-         PathNode pathNode = this.array[1];
-         PathNode pathNode2 = this.array[this.size];
-         this.array[1] = pathNode2;
-         pathNode2.heapPosition = 1;
-         this.array[this.size] = null;
-         this.size--;
-         pathNode.heapPosition = -1;
-         if (this.size < 2) {
-            return pathNode;
-         } else {
-            int n = 1;
-            int n2 = 2;
-            double combinedCost = pathNode2.combinedCost;
-
-            do {
-               PathNode pathNode3 = this.array[n2];
-               double combinedCost2 = pathNode3.combinedCost;
-               if (n2 < this.size) {
-                  PathNode pathNode4 = this.array[n2 + 1];
-                  double combinedCost3 = pathNode4.combinedCost;
-                  if (combinedCost2 > combinedCost3) {
-                     n2++;
-                     combinedCost2 = combinedCost3;
-                     pathNode3 = pathNode4;
-                  }
-               }
-
-               if (combinedCost <= combinedCost2) {
-                  break;
-               }
-
-               this.array[n] = pathNode3;
-               this.array[n2] = pathNode2;
-               pathNode2.heapPosition = n2;
-               pathNode3.heapPosition = n;
-               n = n2;
-            } while ((n2 <<= 1) <= this.size);
-
-            return pathNode;
-         }
       }
+
+      PathNode pathNode = this.array[1];
+      PathNode pathNode2 = this.array[this.size];
+      this.array[1] = pathNode2;
+      pathNode2.heapPosition = 1;
+      this.array[this.size] = null;
+      this.size--;
+      pathNode.heapPosition = -1;
+      if (this.size < 2) {
+         return pathNode;
+      }
+
+      int n = 1;
+      int n2 = 2;
+      double combinedCost = pathNode2.combinedCost;
+
+      do {
+         PathNode pathNode3 = this.array[n2];
+         double combinedCost2 = pathNode3.combinedCost;
+         if (n2 < this.size) {
+            PathNode pathNode4 = this.array[n2 + 1];
+            double combinedCost3 = pathNode4.combinedCost;
+            if (combinedCost2 > combinedCost3) {
+               n2++;
+               combinedCost2 = combinedCost3;
+               pathNode3 = pathNode4;
+            }
+         }
+
+         if (combinedCost <= combinedCost2) {
+            break;
+         }
+
+         this.array[n] = pathNode3;
+         this.array[n2] = pathNode2;
+         pathNode2.heapPosition = n2;
+         pathNode3.heapPosition = n;
+         n = n2;
+      } while ((n2 <<= 1) <= this.size);
+
+      return pathNode;
    }
 
    @Override

@@ -6,7 +6,7 @@ import net.augustus.events.EventWorldTime;
 public interface WorldTimeListener {
    EventWorldTime WORLD_TIME_EVENT = new EventWorldTime();
 
-   void onWorldTime(EventWorldTime eventWorldTime);
+   void onWorldTime(EventWorldTime var1);
 
    static EventWorldTime postWorldTime(long l) {
       EventWorldTime.reset(WORLD_TIME_EVENT, l);

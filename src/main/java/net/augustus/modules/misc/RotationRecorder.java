@@ -1,6 +1,5 @@
 package net.augustus.modules.misc;
 
-import com.google.gson.ExclusionStrategy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -42,12 +41,12 @@ import net.augustus.utils.file.ClientPaths;
 import net.augustus.utils.rotation.BezierRotationEngine;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_04411667;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
+import net.minecraft.util.math.Vec3d;
 
 public class RotationRecorder extends Module implements TickListener, ClickListener, MouseMoveListener, PacketListener {
    private final BooleanValue createNewDatasetIfTargetIsNull = new BooleanValue(this, "Create new dataset if target is null", true);
@@ -88,7 +87,7 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
       this.recordedEntityIds = new HashSet();
       this.recordedFrames = null;
       RotationRecorderExclusionStrategy strategy = new RotationRecorderExclusionStrategy(this);
-      this.gson = new GsonBuilder().setExclusionStrategies(new ExclusionStrategy[]{strategy}).create();
+      this.gson = new GsonBuilder().setExclusionStrategies(strategy).create();
    }
 
    @Override
@@ -100,14 +99,14 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
    @Override
    public void onEnable() {
       this.finishAndCloseRecording();
-      this.savedFramerateLimit = mc.f_58088711.f_35709851;
-      mc.f_58088711.f_35709851 = 60;
+      this.savedFramerateLimit = mc.options.fpsLimit;
+      mc.options.fpsLimit = 60;
    }
 
    @Override
    public void onDisable() {
       this.finishAndCloseRecording();
-      mc.f_58088711.f_35709851 = this.savedFramerateLimit;
+      mc.options.fpsLimit = this.savedFramerateLimit;
    }
 
    @Override
@@ -127,7 +126,7 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
 
    @Override
    public void onClick(EventClick event) {
-      if (mc.f_58088711.f_16700522.m_70603120() || mc.f_58088711.f_16700522.getPressTime() > 0) {
+      if (mc.options.attackKey.isPressed() || mc.options.attackKey.getPressTime() > 0) {
          this.timeHelper.reset();
       }
    }
@@ -144,7 +143,7 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
    }
 
    private void recordTickOrFrame(boolean flag) {
-      C_74425583 entity = this.killAuraTarget.getValue() ? ClientManagers.moduleManager.killAura.target : this.findTargetEntity();
+      LivingEntity entity = this.killAuraTarget.getValue() ? ClientManagers.moduleManager.killAura.target : this.findTargetEntity();
       if (entity == null) {
          if (this.createNewDatasetIfTargetIsNull.getValue() && this.outputStream != null) {
             this.finishAndCloseRecording();
@@ -194,44 +193,44 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
       }
    }
 
-   private void recordRenderFrame(C_74425583 entity) {
+   private void recordRenderFrame(LivingEntity entity) {
       JsonObject json = new JsonObject();
-      json.addProperty("ticksExisted", mc.f_28396371.f_41909716);
-      json.addProperty("yaw", mc.f_28396371.f_80130373);
-      json.addProperty("pitch", mc.f_28396371.f_03549461);
-      C_94584382 interpolatedPos = mc.f_28396371.getInterpolatedPos(mc.getTimer().f_09102819);
-      json.addProperty("playerX", interpolatedPos.f_96140729);
-      json.addProperty("playerY", interpolatedPos.f_95060918);
-      json.addProperty("playerZ", interpolatedPos.f_88390642);
-      interpolatedPos = entity.getInterpolatedPos(mc.getTimer().f_09102819);
-      json.addProperty("targetX", interpolatedPos.f_96140729);
-      json.addProperty("targetY", interpolatedPos.f_95060918);
-      json.addProperty("targetZ", interpolatedPos.f_88390642);
+      json.addProperty("ticksExisted", mc.player.ticks);
+      json.addProperty("yaw", mc.player.yaw);
+      json.addProperty("pitch", mc.player.pitch);
+      Vec3d interpolatedPos = mc.player.getInterpolatedPos(mc.getTimer().partialTick);
+      json.addProperty("playerX", interpolatedPos.x);
+      json.addProperty("playerY", interpolatedPos.y);
+      json.addProperty("playerZ", interpolatedPos.z);
+      interpolatedPos = entity.getInterpolatedPos(mc.getTimer().partialTick);
+      json.addProperty("targetX", interpolatedPos.x);
+      json.addProperty("targetY", interpolatedPos.y);
+      json.addProperty("targetZ", interpolatedPos.z);
       this.recordedFrames.add(json);
    }
 
-   private void recordTickSnapshot(C_74425583 entity) {
+   private void recordTickSnapshot(LivingEntity entity) {
       if (entity.motionSnapshotHistory.size() != 0) {
          JsonObject json = new JsonObject();
-         json.addProperty("ticksExisted", mc.f_28396371.f_41909716);
-         json.addProperty("yaw", mc.f_28396371.f_80130373);
-         json.addProperty("pitch", mc.f_28396371.f_03549461);
-         json.addProperty("playerX", mc.f_28396371.f_78826675);
-         json.addProperty("playerY", mc.f_28396371.f_31030949);
-         json.addProperty("playerZ", mc.f_28396371.f_97691941);
-         json.addProperty("targetX", entity.f_78826675);
-         json.addProperty("targetY", entity.f_31030949);
-         json.addProperty("targetZ", entity.f_97691941);
+         json.addProperty("ticksExisted", mc.player.ticks);
+         json.addProperty("yaw", mc.player.yaw);
+         json.addProperty("pitch", mc.player.pitch);
+         json.addProperty("playerX", mc.player.x);
+         json.addProperty("playerY", mc.player.y);
+         json.addProperty("playerZ", mc.player.z);
+         json.addProperty("targetX", entity.x);
+         json.addProperty("targetY", entity.y);
+         json.addProperty("targetZ", entity.z);
          json.addProperty("applyVelocity", this.velocityReceived);
-         json.addProperty("AI_MOVESPEED", mc.f_28396371.m_77759738());
-         json.addProperty("jumpMovementFactor", mc.f_28396371.f_12506421);
-         json.addProperty("motionX", mc.f_28396371.f_24826402);
-         json.addProperty("motionY", mc.f_28396371.f_35148123);
-         json.addProperty("motionZ", mc.f_28396371.f_21201587);
-         json.addProperty("isSprinting", mc.f_28396371.m_27780286());
+         json.addProperty("AI_MOVESPEED", mc.player.getSpeed());
+         json.addProperty("jumpMovementFactor", mc.player.speedInAir);
+         json.addProperty("motionX", mc.player.velocityX);
+         json.addProperty("motionY", mc.player.velocityY);
+         json.addProperty("motionZ", mc.player.velocityZ);
+         json.addProperty("isSprinting", mc.player.isSprinting());
          json.add("entityState", this.gson.toJsonTree(entity.motionSnapshotHistory.getFromEnd(0)));
-         json.add("movementInput", this.gson.toJsonTree(mc.f_28396371.f_92990329));
-         json.add("playerState", this.gson.toJsonTree(mc.f_28396371.extraSnapshotHistory.getFromEnd(0)));
+         json.add("movementInput", this.gson.toJsonTree(mc.player.input));
+         json.add("playerState", this.gson.toJsonTree(mc.player.extraSnapshotHistory.getFromEnd(0)));
          json.add("targetState", this.gson.toJsonTree(entity.positionHistory.getFromEnd(0)));
          this.recordedFrames.add(json);
          this.velocityReceived = false;
@@ -240,12 +239,12 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_27971442) {
-         if (((C_27971442)event.getPacket()).m_74342766() == mc.f_28396371.m_27036738()) {
+      if (event.getPacket() instanceof EntityVelocityS2CPacket) {
+         if (((EntityVelocityS2CPacket)event.getPacket()).getId() == mc.player.getNetworkId()) {
             this.velocityReceived = true;
          }
-      } else if (event.getPacket() instanceof C_04411667) {
-         C_04411667 packet2 = (C_04411667)event.getPacket();
+      } else if (event.getPacket() instanceof ExplosionS2CPacket) {
+         ExplosionS2CPacket packet2 = (ExplosionS2CPacket)event.getPacket();
          if (Math.abs(packet2.getMotionX()) > 0.0F && Math.abs(packet2.getMotionY()) > 0.0F) {
             this.velocityReceived = true;
          }
@@ -276,12 +275,12 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
       }
    }
 
-   private C_74425583 findTargetEntity() {
+   private LivingEntity findTargetEntity() {
       if (mc.isNotInGui() && (!this.timeHelper.reached(1000L) || !this.onlyOnClick.getValue())) {
-         Stream stream = mc.f_26407825.f_97717459.stream();
+         Stream stream = ((java.util.List<net.minecraft.entity.Entity>)(java.util.List)mc.world.entities).stream();
          stream = stream.filter(
             obj -> {
-               if (obj instanceof C_74425583) {
+               if (obj instanceof LivingEntity) {
                   boolean isSelected = RotationRecorderTargetOption.PLAYER.isSelected();
                   boolean isSelected2 = RotationRecorderTargetOption.MOB.isSelected();
                   boolean isSelected3 = RotationRecorderTargetOption.ANIMAL.isSelected();
@@ -290,13 +289,13 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
                   boolean isSelected6 = RotationRecorderTargetOption.INVISIBLE.isSelected();
                   boolean isSelected7 = RotationRecorderTargetOption.DEAD.isSelected();
                   if (CombatTargetUtil.isValidTarget(
-                     (C_42232651)obj, isSelected, isSelected2, isSelected3, isSelected4, isSelected5, isSelected6, true, true, true, isSelected7, true
+                     (Entity)obj, isSelected, isSelected2, isSelected3, isSelected4, isSelected5, isSelected6, true, true, true, isSelected7, true
                   )) {
                      float realYaw = Augustus.getInstance().getYawPitchHelper().realYaw;
                      float realPitch = Augustus.getInstance().getYawPitchHelper().realPitch;
-                     float[] floats = RotationUtil.getAngleDiffToEntityNearestPoint((C_42232651)obj, realYaw, realPitch);
-                     return !(obj instanceof C_57778754)
-                        && mc.f_28396371.getDistanceToEntityBox((C_42232651)obj) < this.searchReach.getValue()
+                     float[] floats = RotationUtil.getAngleDiffToEntityNearestPoint((Entity)obj, realYaw, realPitch);
+                     return !(obj instanceof LocalClientPlayerEntity)
+                        && mc.player.getDistanceToEntityBox((Entity)obj) < this.searchReach.getValue()
                         && Math.abs(floats[0]) <= this.yawFov.getValue()
                         && Math.abs(floats[1]) <= this.pitchFov.getValue();
                   }
@@ -308,11 +307,11 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
          Object[] array = stream.sorted(
                Comparator.comparingDouble(
                   obj2 -> {
-                     if (obj2 instanceof C_74425583) {
+                     if (obj2 instanceof LivingEntity) {
                         float[] angleDiffToPos = RotationUtil.getAngleDiffToPos(
-                           ((C_42232651)obj2).f_78826675,
-                           ((C_42232651)obj2).f_31030949 + ((C_42232651)obj2).m_75246573(),
-                           ((C_42232651)obj2).f_97691941,
+                           ((Entity)obj2).x,
+                           ((Entity)obj2).y + ((Entity)obj2).getEyeHeight(),
+                           ((Entity)obj2).z,
                            Augustus.getInstance().getYawPitchHelper().realYaw,
                            Augustus.getInstance().getYawPitchHelper().realPitch
                         );
@@ -324,7 +323,7 @@ public class RotationRecorder extends Module implements TickListener, ClickListe
                )
             )
             .toArray();
-         return array.length == 0 ? null : (C_74425583)array[0];
+         return array.length == 0 ? null : (LivingEntity)array[0];
       } else {
          return null;
       }

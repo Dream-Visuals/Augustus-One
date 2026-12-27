@@ -10,7 +10,7 @@ public enum FastUseItemOption implements SelectableOption {
    private String name;
    private boolean selected = true;
 
-   private FastUseItemOption(String str) {
+   FastUseItemOption(String str) {
       this.name = str;
    }
 

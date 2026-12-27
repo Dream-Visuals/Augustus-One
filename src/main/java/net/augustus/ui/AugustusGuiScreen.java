@@ -7,17 +7,17 @@ import java.util.List;
 import java.util.Map;
 import net.augustus.utils.render.BlurShadowManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_16178213;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.render.Window;
 import org.lwjgl.opengl.GL11;
 
-public class AugustusGuiScreen extends C_85740840 {
-   private final List<GuiPasswordField> passwordFields;
+public class AugustusGuiScreen extends Screen {
+   private final List passwordFields;
    private boolean renderDefaultBackground;
-   private final List<C_16178213> textFields;
-   private C_85740840 parentScreen;
+   private final List textFields;
+   private Screen parentScreen;
    private int nextControlId;
    private final Map buttonClickHandlers = new HashMap();
 
@@ -26,7 +26,7 @@ public class AugustusGuiScreen extends C_85740840 {
    }
 
    public void navigateBack() {
-      this.f_78495264.m_52715402(this.getParentScreen());
+      this.minecraft.openScreen(this.getParentScreen());
    }
 
    public void drawCenteredString(String str, float f, float f2) {
@@ -37,11 +37,12 @@ public class AugustusGuiScreen extends C_85740840 {
       this.renderDefaultBackground = false;
    }
 
-   public void m_95528742(Minecraft mc2, int n, int n2) {
-      super.m_95528742(mc2, n, n2);
+   @Override
+   public void resize(Minecraft mc2, int n, int n2) {
+      super.resize(mc2, n, n2);
    }
 
-   private void onBackButtonClicked(C_85125467 button) {
+   private void onBackButtonClicked(ButtonWidget button) {
       this.navigateBack();
    }
 
@@ -52,7 +53,8 @@ public class AugustusGuiScreen extends C_85740840 {
       this.renderDefaultBackground = true;
    }
 
-   public AugustusGuiScreen(C_85740840 screen) {
+   public AugustusGuiScreen(Screen screen) {
+      super();
       this.parentScreen = screen;
       this.textFields = new ArrayList();
       this.passwordFields = new ArrayList();
@@ -60,10 +62,10 @@ public class AugustusGuiScreen extends C_85740840 {
       this.renderDefaultBackground = true;
    }
 
-   public C_85125467 addButton(int n, int n2, int n3, int n4, String str, GuiButtonClickHandler guiButtonClickHandler) {
+   public ButtonWidget addButton(int n, int n2, int n3, int n4, String str, GuiButtonClickHandler guiButtonClickHandler) {
       int nextControlId2 = this.nextControlId;
-      C_85125467 button = new C_85125467(nextControlId2, n, n2, n3, n4, str);
-      this.f_78519977.add(button);
+      ButtonWidget button = new ButtonWidget(nextControlId2, n, n2, n3, n4, str);
+      this.buttons.add(button);
       this.buttonClickHandlers.put(nextControlId2, guiButtonClickHandler);
       this.nextControlId++;
       return button;
@@ -73,139 +75,144 @@ public class AugustusGuiScreen extends C_85740840 {
    }
 
    public int getCenterY() {
-      return this.f_07021018 / 2;
+      return this.height / 2;
    }
 
    public static void enableScissor(int n, int n2, int n3, int n4) {
       int n5 = n3 - n;
       int n6 = n4 - n2;
-      C_43718703 sr = new C_43718703(Minecraft.m_20213497());
-      int scaleFactor = sr.m_51467571();
-      GL11.glScissor(n * scaleFactor, (sr.m_16103615() - n4) * scaleFactor, n5 * scaleFactor, n6 * scaleFactor);
+      Window sr = new Window(Minecraft.getInstance());
+      int scaleFactor = sr.getScale();
+      GL11.glScissor(n * scaleFactor, (sr.getHeight() - n4) * scaleFactor, n5 * scaleFactor, n6 * scaleFactor);
       GL11.glEnable(3089);
    }
 
    public int getCenterX() {
-      return this.f_05230747 / 2;
+      return this.width / 2;
    }
 
    public void drawTooltip(List list, int n, int n2) {
-      this.m_27390762(list, n + 5, n2 + 5);
+      this.renderTooltip(list, n + 5, n2 + 5);
    }
 
-   public void m_29116903(char typedChar, int keyCode) {
+   @Override
+   public void keyPressed(char typedChar, int keyCode) throws IOException {
       if (keyCode == 1 && this.getParentScreen() != null) {
          this.navigateBack();
       } else {
-         super.m_29116903(typedChar, keyCode);
+         super.keyPressed(typedChar, keyCode);
 
-         for (C_16178213 guiTextField : this.textFields) {
-            guiTextField.m_47314154(typedChar, keyCode);
+         for (TextFieldWidget guiTextField : (Iterable<TextFieldWidget>)(Iterable)this.textFields) {
+            guiTextField.keyPressed(typedChar, keyCode);
          }
 
-         for (GuiPasswordField guiPasswordField : this.passwordFields) {
+         for (GuiPasswordField guiPasswordField : (Iterable<GuiPasswordField>)(Iterable)this.passwordFields) {
             guiPasswordField.textboxKeyTyped(typedChar, keyCode);
          }
       }
    }
 
    public void drawCenteredString(String str, float f, float f2, int n) {
-      Minecraft.m_20213497().f_21497584.m_27673420(str, f - Minecraft.m_20213497().f_21497584.m_09235706(str) / 2.0F, f2, n);
+      Minecraft.getInstance().textRenderer.drawWithShadow(str, f - Minecraft.getInstance().textRenderer.getWidth(str) / 2.0F, f2, n);
    }
 
    public void drawString(String str, float f, float f2, int n) {
-      Minecraft.m_20213497().f_21497584.m_27673420(str, f, f2, n);
+      Minecraft.getInstance().textRenderer.drawWithShadow(str, f, f2, n);
    }
 
-   public void openScreen(C_85740840 screen) {
-      Minecraft.m_20213497().m_52715402(screen);
+   public void openScreen(Screen screen) {
+      Minecraft.getInstance().openScreen(screen);
    }
 
    public void drawString(String str, float f, float f2) {
       this.drawString(str, f, f2, -1);
    }
 
-   public void setParentScreen(C_85740840 screen) {
+   public void setParentScreen(Screen screen) {
       this.parentScreen = screen;
    }
 
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
+   @Override
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
 
-      for (C_16178213 guiTextField : this.textFields) {
-         guiTextField.m_27301372(mouseX, mouseY, mouseButton);
+      for (TextFieldWidget guiTextField : (Iterable<TextFieldWidget>)(Iterable)this.textFields) {
+         guiTextField.mouseClicked(mouseX, mouseY, mouseButton);
       }
 
-      for (GuiPasswordField guiPasswordField : this.passwordFields) {
+      for (GuiPasswordField guiPasswordField : (Iterable<GuiPasswordField>)(Iterable)this.passwordFields) {
          guiPasswordField.mouseClicked(mouseX, mouseY, mouseButton);
       }
    }
 
    public void drawCenteredScaledString(String str, float f, float f2, float f3) {
-      this.drawScaledString(str, f - Minecraft.m_20213497().f_21497584.m_09235706(str) / 2.0F, f2, f3, -1);
+      this.drawScaledString(str, f - Minecraft.getInstance().textRenderer.getWidth(str) / 2.0F, f2, f3, -1);
    }
 
    public void drawScaledString(String str, float f, float f2, float f3, int n) {
       GL11.glPushMatrix();
       GL11.glScalef(f3, f3, f3);
-      Minecraft.m_20213497().f_21497584.m_27673420(str, f, f2, n);
+      Minecraft.getInstance().textRenderer.drawWithShadow(str, f, f2, n);
       GL11.glPopMatrix();
    }
 
-   public C_85740840 getParentScreen() {
+   public Screen getParentScreen() {
       return this.parentScreen;
    }
 
    public void drawContent(int n, int n2, float f) {
    }
 
-   public void m_53520780() {
-      super.m_53520780();
+   @Override
+   public void tick() {
+      super.tick();
 
-      for (C_16178213 guiTextField : this.textFields) {
-         guiTextField.m_85307449();
+      for (TextFieldWidget guiTextField : (Iterable<TextFieldWidget>)(Iterable)this.textFields) {
+         guiTextField.tick();
       }
 
-      for (GuiPasswordField guiPasswordField : this.passwordFields) {
+      for (GuiPasswordField guiPasswordField : (Iterable<GuiPasswordField>)(Iterable)this.passwordFields) {
          guiPasswordField.updateCursorCounter();
       }
    }
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
       if (this.renderDefaultBackground) {
-         this.m_34695786();
-         BlurShadowManager.flushRenderQueues(new C_43718703(this.f_78495264), true);
+         this.renderBackground();
+         BlurShadowManager.flushRenderQueues(new Window(this.minecraft), true);
       }
 
-      for (C_16178213 guiTextField : this.textFields) {
-         guiTextField.m_30049367();
+      for (TextFieldWidget guiTextField : (Iterable<TextFieldWidget>)(Iterable)this.textFields) {
+         guiTextField.render();
       }
 
-      for (GuiPasswordField guiPasswordField : this.passwordFields) {
+      for (GuiPasswordField guiPasswordField : (Iterable<GuiPasswordField>)(Iterable)this.passwordFields) {
          guiPasswordField.drawTextBox();
       }
 
       this.drawContent(mouseX, mouseY, partialTicks);
-      super.m_93956703(mouseX, mouseY, partialTicks);
+      super.render(mouseX, mouseY, partialTicks);
    }
 
    public GuiPasswordField addPasswordField(int n, int n2, int n3, int n4) {
       int nextControlId2 = this.nextControlId;
-      GuiPasswordField guiPasswordField = new GuiPasswordField(nextControlId2, Minecraft.m_20213497().f_21497584, n, n2, n3, n4);
+      GuiPasswordField guiPasswordField = new GuiPasswordField(nextControlId2, Minecraft.getInstance().textRenderer, n, n2, n3, n4);
       guiPasswordField.setMaxStringLength(1337);
       this.nextControlId++;
       this.passwordFields.add(guiPasswordField);
       return guiPasswordField;
    }
 
-   public final void m_41805697() {
-      super.m_41805697();
+   @Override
+   public final void init() {
+      super.init();
       this.buttonClickHandlers.clear();
-      this.f_78519977.clear();
+      this.buttons.clear();
       this.textFields.clear();
       this.passwordFields.clear();
       if (this.getParentScreen() != null) {
-         int n = this.f_07021018 - 26;
+         int n = this.height - 26;
          GuiButtonClickHandler guiButtonClickHandler = button -> this.onBackButtonClicked(button);
          this.addButton(5, n, 20, 20, "<-", guiButtonClickHandler);
       }
@@ -218,24 +225,25 @@ public class AugustusGuiScreen extends C_85740840 {
    }
 
    public int getStringWidth(String str) {
-      return Minecraft.m_20213497().f_21497584.m_09235706(str);
+      return Minecraft.getInstance().textRenderer.getWidth(str);
    }
 
-   public C_16178213 addTextField(int n, int n2, int n3, int n4) {
+   public TextFieldWidget addTextField(int n, int n2, int n3, int n4) {
       int nextControlId2 = this.nextControlId;
-      C_16178213 guiTextField = new C_16178213(nextControlId2, Minecraft.m_20213497().f_21497584, n, n2, n3, n4);
-      guiTextField.m_59977312(1337);
+      TextFieldWidget guiTextField = new TextFieldWidget(nextControlId2, Minecraft.getInstance().textRenderer, n, n2, n3, n4);
+      guiTextField.setMaxLength(1337);
       this.nextControlId++;
       this.textFields.add(guiTextField);
       return guiTextField;
    }
 
-   public void m_30778170(C_85125467 button) {
-      super.m_30778170(button);
+   @Override
+   public void buttonClicked(ButtonWidget button) throws IOException {
+      super.buttonClicked(button);
 
       try {
-         ((GuiButtonClickHandler)this.buttonClickHandlers.get(button.f_92999450)).onClick(button);
-      } catch (Exception e) {
+         ((GuiButtonClickHandler)this.buttonClickHandlers.get(button.id)).onClick(button);
+      } catch (Exception var3) {
       }
    }
 }

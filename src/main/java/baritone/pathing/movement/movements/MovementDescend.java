@@ -14,12 +14,12 @@ import baritone.utils.BlockStateInterface;
 import baritone.utils.pathing.MutableMoveResult;
 import com.google.common.collect.ImmutableSet;
 import java.util.Set;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_77418302;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.FallingBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 public class MovementDescend extends Movement {
    private int numTicks = 0;
@@ -30,7 +30,7 @@ public class MovementDescend extends Movement {
    }
 
    public boolean skipToAscend() {
-      C_32594356 pos = this.dest.m_28074946(this.src.down2()).m_77833549(this.dest);
+      BlockPos pos = this.dest.subtract(this.src.down2()).add(this.dest);
       return !MovementHelper.canWalkThrough(this.ctx, new BetterBlockPos(pos))
          && MovementHelper.canWalkThrough(this.ctx, new BetterBlockPos(pos).up2())
          && MovementHelper.canWalkThrough(this.ctx, new BetterBlockPos(pos).up2(2));
@@ -41,45 +41,43 @@ public class MovementDescend extends Movement {
       super.updateState(movementState);
       if (movementState.getStatus() != MovementStatus.RUNNING) {
          return movementState;
-      } else {
-         BetterBlockPos betterBlockPos = this.ctx.playerFeet();
-         C_32594356 pos = new C_32594356(
-            this.dest.m_32364273() * 2 - this.src.m_32364273(), this.dest.m_62825721(), this.dest.m_23514936() * 2 - this.src.m_23514936()
-         );
-         if (!betterBlockPos.equals(this.dest) && !betterBlockPos.equals(pos)
-            || !MovementHelper.isLiquid(this.ctx, this.dest) && !(this.ctx.player().f_31030949 - this.dest.m_62825721() < 0.5)) {
-            if (this.safeMode()) {
-               double d = (this.src.m_32364273() + 0.5) * 0.17 + (this.dest.m_32364273() + 0.5) * 0.83;
-               double d2 = (this.src.m_23514936() + 0.5) * 0.17 + (this.dest.m_23514936() + 0.5) * 0.83;
-               movementState.setTarget(
-                     new MovementTarget(
-                        RotationUtils.calcRotationFromVec3d(this.ctx.playerHead(), new C_94584382(d, this.dest.m_62825721(), d2), this.ctx.playerRotations())
-                           .withPitch(this.ctx.playerRotations().getPitch()),
-                        false
-                     )
-                  )
-                  .setInput(Input.MOVE_FORWARD, true);
-               return movementState;
-            } else {
-               double d3 = this.ctx.player().f_78826675 - (this.dest.m_32364273() + 0.5);
-               double d4 = this.ctx.player().f_97691941 - (this.dest.m_23514936() + 0.5);
-               double d5 = Math.sqrt(d3 * d3 + d4 * d4);
-               double d6 = this.ctx.player().f_78826675 - (this.src.m_32364273() + 0.5);
-               double d7 = this.ctx.player().f_97691941 - (this.src.m_23514936() + 0.5);
-               double d8 = Math.sqrt(d6 * d6 + d7 * d7);
-               if (!betterBlockPos.equals(this.dest) || d5 > 0.25) {
-                  if (this.numTicks++ < 20 && d8 < 1.25) {
-                     MovementHelper.moveTowards(this.ctx, movementState, pos);
-                  } else {
-                     MovementHelper.moveTowards(this.ctx, movementState, this.dest);
-                  }
-               }
+      }
 
-               return movementState;
-            }
-         } else {
-            return movementState.setStatus(MovementStatus.SUCCESS);
+      BetterBlockPos betterBlockPos = this.ctx.playerFeet();
+      BlockPos pos = new BlockPos(this.dest.getX() * 2 - this.src.getX(), this.dest.getY(), this.dest.getZ() * 2 - this.src.getZ());
+      if (!betterBlockPos.equals(this.dest) && !betterBlockPos.equals(pos)
+         || !MovementHelper.isLiquid(this.ctx, this.dest) && !(this.ctx.player().y - this.dest.getY() < 0.5)) {
+         if (this.safeMode()) {
+            double d = (this.src.getX() + 0.5) * 0.17 + (this.dest.getX() + 0.5) * 0.83;
+            double d2 = (this.src.getZ() + 0.5) * 0.17 + (this.dest.getZ() + 0.5) * 0.83;
+            movementState.setTarget(
+                  new MovementTarget(
+                     RotationUtils.calcRotationFromVec3d(this.ctx.playerHead(), new Vec3d(d, this.dest.getY(), d2), this.ctx.playerRotations())
+                        .withPitch(this.ctx.playerRotations().getPitch()),
+                     false
+                  )
+               )
+               .setInput(Input.MOVE_FORWARD, true);
+            return movementState;
          }
+
+         double d3 = this.ctx.player().x - (this.dest.getX() + 0.5);
+         double d4 = this.ctx.player().z - (this.dest.getZ() + 0.5);
+         double d5 = Math.sqrt(d3 * d3 + d4 * d4);
+         double d6 = this.ctx.player().x - (this.src.getX() + 0.5);
+         double d7 = this.ctx.player().z - (this.src.getZ() + 0.5);
+         double d8 = Math.sqrt(d6 * d6 + d7 * d7);
+         if (!betterBlockPos.equals(this.dest) || d5 > 0.25) {
+            if (this.numTicks++ < 20 && d8 < 1.25) {
+               MovementHelper.moveTowards(this.ctx, movementState, pos);
+            } else {
+               MovementHelper.moveTowards(this.ctx, movementState, this.dest);
+            }
+         }
+
+         return movementState;
+      } else {
+         return movementState.setStatus(MovementStatus.SUCCESS);
       }
    }
 
@@ -101,95 +99,97 @@ public class MovementDescend extends Movement {
    }
 
    public static boolean dynamicFallCost(
-      CalculationContext calculationContext, int n, int n2, int n3, int n4, int n5, double d, C_15815210 state, MutableMoveResult mutableMoveResult
+      CalculationContext calculationContext, int n, int n2, int n3, int n4, int n5, double d, BlockState state, MutableMoveResult mutableMoveResult
    ) {
-      if (d != 0.0 && calculationContext.get(n4, n2 + 2, n5).m_41958956() instanceof C_77418302) {
+      if (d != 0.0 && calculationContext.get(n4, n2 + 2, n5).getBlock() instanceof FallingBlock) {
          return false;
-      } else if (!MovementHelper.canWalkThrough2(calculationContext, n4, n2 - 2, n5, state)) {
+      }
+
+      if (!MovementHelper.canWalkThrough2(calculationContext, n4, n2 - 2, n5, state)) {
          return false;
-      } else {
-         double d2 = 0.0;
-         int n6 = n2;
-         int n7 = 3;
+      }
 
-         while (true) {
-            int n8 = n2 - n7;
-            if (n8 < 0) {
-               return false;
-            }
+      double d2 = 0.0;
+      int n6 = n2;
+      int n7 = 3;
 
-            boolean flag = n7 >= calculationContext.minFallHeight;
-            C_15815210 state2 = calculationContext.get(n4, n8, n5);
-            int n9 = n7 - (n2 - n6);
-            double d3 = 3.7062775075283763 + FALL_N_BLOCKS_COST[n9] + d + d2;
-            if (flag && MovementHelper.isWater(state2.m_41958956())) {
-               if (!MovementHelper.canWalkThrough2(calculationContext, n4, n8, n5, state2)) {
-                  return false;
-               }
-
-               if (calculationContext.assumeWalkOnWater) {
-                  return false;
-               }
-
-               if (MovementHelper.isFlowing(n4, n8, n5, state2, calculationContext.bsi)) {
-                  return false;
-               }
-
-               if (!MovementHelper.canWalkOn2(calculationContext, n4, n8 - 1, n5)) {
-                  return false;
-               }
-
-               mutableMoveResult.x = n4;
-               mutableMoveResult.y = n8;
-               mutableMoveResult.z = n5;
-               mutableMoveResult.cost = d3;
-               return false;
-            }
-
-            if (flag && calculationContext.allowFallIntoLava && MovementHelper.isLava(state2.m_41958956())) {
-               mutableMoveResult.x = n4;
-               mutableMoveResult.y = n8;
-               mutableMoveResult.z = n5;
-               mutableMoveResult.cost = d3;
-               return false;
-            }
-
-            if (n9 > 11 || state2.m_41958956() != C_53524147.f_30632547 && state2.m_41958956() != C_53524147.f_29789050) {
-               if (!MovementHelper.canWalkThrough2(calculationContext, n4, n8, n5, state2)) {
-                  if (!MovementHelper.canWalkOn2(calculationContext, n4, n8, n5, state2)) {
-                     return false;
-                  }
-
-                  if (MovementHelper.isBottomSlab(state2)) {
-                     return false;
-                  }
-
-                  if (flag && n9 <= calculationContext.maxFallHeightNoWater + 1) {
-                     mutableMoveResult.x = n4;
-                     mutableMoveResult.y = n8 + 1;
-                     mutableMoveResult.z = n5;
-                     mutableMoveResult.cost = d3;
-                     return false;
-                  }
-
-                  if (flag && calculationContext.hasWaterBucket && n9 <= calculationContext.maxFallHeightBucket + 1) {
-                     mutableMoveResult.x = n4;
-                     mutableMoveResult.y = n8 + 1;
-                     mutableMoveResult.z = n5;
-                     mutableMoveResult.cost = d3 + calculationContext.getPlaceBlockCost();
-                     return true;
-                  }
-
-                  return false;
-               }
-            } else {
-               d2 += FALL_N_BLOCKS_COST[n9 - 1];
-               d2 += 6.666666666666667;
-               n6 = n8;
-            }
-
-            n7++;
+      while (true) {
+         int n8 = n2 - n7;
+         if (n8 < 0) {
+            return false;
          }
+
+         boolean flag = n7 >= calculationContext.minFallHeight;
+         BlockState state2 = calculationContext.get(n4, n8, n5);
+         int n9 = n7 - (n2 - n6);
+         double d3 = 3.7062775075283763 + FALL_N_BLOCKS_COST[n9] + d + d2;
+         if (flag && MovementHelper.isWater(state2.getBlock())) {
+            if (!MovementHelper.canWalkThrough2(calculationContext, n4, n8, n5, state2)) {
+               return false;
+            }
+
+            if (calculationContext.assumeWalkOnWater) {
+               return false;
+            }
+
+            if (MovementHelper.isFlowing(n4, n8, n5, state2, calculationContext.bsi)) {
+               return false;
+            }
+
+            if (!MovementHelper.canWalkOn2(calculationContext, n4, n8 - 1, n5)) {
+               return false;
+            }
+
+            mutableMoveResult.x = n4;
+            mutableMoveResult.y = n8;
+            mutableMoveResult.z = n5;
+            mutableMoveResult.cost = d3;
+            return false;
+         }
+
+         if (flag && calculationContext.allowFallIntoLava && MovementHelper.isLava(state2.getBlock())) {
+            mutableMoveResult.x = n4;
+            mutableMoveResult.y = n8;
+            mutableMoveResult.z = n5;
+            mutableMoveResult.cost = d3;
+            return false;
+         }
+
+         if (n9 > 11 || state2.getBlock() != Blocks.VINE && state2.getBlock() != Blocks.LADDER) {
+            if (!MovementHelper.canWalkThrough2(calculationContext, n4, n8, n5, state2)) {
+               if (!MovementHelper.canWalkOn2(calculationContext, n4, n8, n5, state2)) {
+                  return false;
+               }
+
+               if (MovementHelper.isBottomSlab(state2)) {
+                  return false;
+               }
+
+               if (flag && n9 <= calculationContext.maxFallHeightNoWater + 1) {
+                  mutableMoveResult.x = n4;
+                  mutableMoveResult.y = n8 + 1;
+                  mutableMoveResult.z = n5;
+                  mutableMoveResult.cost = d3;
+                  return false;
+               }
+
+               if (flag && calculationContext.hasWaterBucket && n9 <= calculationContext.maxFallHeightBucket + 1) {
+                  mutableMoveResult.x = n4;
+                  mutableMoveResult.y = n8 + 1;
+                  mutableMoveResult.z = n5;
+                  mutableMoveResult.cost = d3 + calculationContext.getPlaceBlockCost();
+                  return true;
+               }
+
+               return false;
+            }
+         } else {
+            d2 += FALL_N_BLOCKS_COST[n9 - 1];
+            d2 += 6.666666666666667;
+            n6 = n8;
+         }
+
+         n7++;
       }
    }
 
@@ -203,20 +203,20 @@ public class MovementDescend extends Movement {
    public boolean safeMode() {
       if (this.forceSafeMode) {
          return true;
-      } else {
-         C_32594356 pos = this.dest.m_28074946(this.src.down2()).m_77833549(this.dest);
-         if (this.skipToAscend()) {
-            return true;
-         } else {
-            for (int j = 0; j <= 2; j++) {
-               if (MovementHelper.avoidWalkingInto(BlockStateInterface.getBlock(this.ctx, pos.m_64154259(j)))) {
-                  return true;
-               }
-            }
+      }
 
-            return false;
+      BlockPos pos = this.dest.subtract(this.src.down2()).add(this.dest);
+      if (this.skipToAscend()) {
+         return true;
+      }
+
+      for (int j = 0; j <= 2; j++) {
+         if (MovementHelper.avoidWalkingInto(BlockStateInterface.getBlock(this.ctx, pos.up(j)))) {
+            return true;
          }
       }
+
+      return false;
    }
 
    @Override
@@ -226,21 +226,21 @@ public class MovementDescend extends Movement {
 
    public static void cost(CalculationContext calculationContext, int n, int n2, int n3, int n4, int n5, MutableMoveResult mutableMoveResult) {
       double d = 0.0;
-      C_15815210 state = calculationContext.get(n4, n2 - 1, n5);
+      BlockState state = calculationContext.get(n4, n2 - 1, n5);
       d += MovementHelper.getMiningDurationTicks(calculationContext, n4, n2 - 1, n5, state, false);
       if (!(d >= 1000000.0)) {
          d += MovementHelper.getMiningDurationTicks(calculationContext, n4, n2, n5, false);
          if (!(d >= 1000000.0)) {
             d += MovementHelper.getMiningDurationTicks(calculationContext, n4, n2 + 1, n5, true);
             if (!(d >= 1000000.0)) {
-               C_81592558 block = calculationContext.get(n, n2 - 1, n3).m_41958956();
-               if (block != C_53524147.f_29789050 && block != C_53524147.f_30632547) {
-                  C_15815210 state2 = calculationContext.get(n4, n2 - 2, n5);
+               Block block = calculationContext.get(n, n2 - 1, n3).getBlock();
+               if (block != Blocks.LADDER && block != Blocks.VINE) {
+                  BlockState state2 = calculationContext.get(n4, n2 - 2, n5);
                   if (!MovementHelper.canWalkOn2(calculationContext, n4, n2 - 2, n5, state2)) {
                      dynamicFallCost(calculationContext, n, n2, n3, n4, n5, d, state2, mutableMoveResult);
-                  } else if (state.m_41958956() != C_53524147.f_29789050 && state.m_41958956() != C_53524147.f_30632547) {
+                  } else if (state.getBlock() != Blocks.LADDER && state.getBlock() != Blocks.VINE) {
                      double d2 = 3.7062775075283763;
-                     if (block == C_53524147.f_37882916) {
+                     if (block == Blocks.SOUL_SAND) {
                         d2 *= 2.0;
                      }
 

@@ -11,7 +11,7 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.animation.AnimationUtil;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class EntityColor extends Module implements EntityColorListener, EntityHurtListener {
    private final ColorSetting hitColor = new ColorSetting(this, "HitColor", new Color(0, 255, 0, 36));
@@ -40,13 +40,13 @@ public class EntityColor extends Module implements EntityColorListener, EntityHu
 
    @Override
    public void onEntityColor(EventEntityColor event) {
-      if (event.getEntity().f_51635995 > 0) {
+      if (event.getEntity().damagedTimer > 0) {
          if (!this.hitColorAnimation.getSelectedValue().equals("None")) {
             this.hitColor.getColorInt(0);
             event.setRed(this.hitColor.getRedFloat());
             event.setGreen(this.hitColor.getGreenFloat());
             event.setBlue(this.hitColor.getBlueFloat());
-            event.setAlpha(C_45510667.m_42950628((int)(this.hitColor.getAlpha() * event.getEntity().colorAnimation.getEasedProgress()), 0, 255) / 255.0F);
+            event.setAlpha(MathHelper.clamp((int)(this.hitColor.getAlpha() * event.getEntity().colorAnimation.getEasedProgress()), 0, 255) / 255.0F);
             return;
          }
 

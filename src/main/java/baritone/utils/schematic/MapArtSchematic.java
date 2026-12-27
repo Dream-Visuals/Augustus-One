@@ -4,8 +4,8 @@ import baritone.api.schematic.IStaticSchematic;
 import baritone.api.schematic.MaskSchematic;
 import java.util.OptionalInt;
 import java.util.function.Predicate;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_63816781;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.state.BlockState;
 
 public class MapArtSchematic extends MaskSchematic {
    private final int[][] heightMap;
@@ -15,7 +15,7 @@ public class MapArtSchematic extends MaskSchematic {
 
       for (int i = 0; i < staticSchematic.widthX(); i++) {
          for (int j = 0; j < staticSchematic.lengthZ(); j++) {
-            OptionalInt optionalInt = lastIndexMatching(staticSchematic.getColumn(i, j), obj -> !(((C_15815210)obj).m_41958956() instanceof C_63816781));
+            OptionalInt optionalInt = lastIndexMatching(staticSchematic.getColumn(i, j), obj -> !(((BlockState)obj).getBlock() instanceof AirBlock));
             if (optionalInt.isPresent()) {
                intsArr[i][j] = optionalInt.getAsInt();
             } else {
@@ -30,7 +30,7 @@ public class MapArtSchematic extends MaskSchematic {
    }
 
    @Override
-   public boolean partOfMask(int n, int n2, int n3, C_15815210 state) {
+   public boolean partOfMask(int n, int n2, int n3, BlockState state) {
       return n2 >= this.heightMap[n][n3];
    }
 

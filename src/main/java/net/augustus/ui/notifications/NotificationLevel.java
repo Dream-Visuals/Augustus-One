@@ -13,7 +13,7 @@ public enum NotificationLevel {
       return this.color;
    }
 
-   private NotificationLevel(Color color2) {
+   NotificationLevel(Color color2) {
       this.color = color2;
    }
 }

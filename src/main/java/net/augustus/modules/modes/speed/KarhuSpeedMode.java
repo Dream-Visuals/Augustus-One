@@ -41,11 +41,11 @@ public class KarhuSpeedMode extends SpeedMode {
 
    @Override
    public void onEarlyTick() {
-      if (mc.f_28396371.f_47825615) {
-         mc.f_28396371.m_47773948();
-         mc.getTimer().f_18308006 = 1.009F;
-      } else if (mc.f_28396371.f_35148123 > 0.2101) {
-         mc.f_28396371.f_35148123 *= 0.87F;
+      if (mc.player.onGround) {
+         mc.player.jump();
+         mc.getTimer().tpsScale = 1.009F;
+      } else if (mc.player.velocityY > 0.2101) {
+         mc.player.velocityY *= 0.87F;
       }
    }
 }

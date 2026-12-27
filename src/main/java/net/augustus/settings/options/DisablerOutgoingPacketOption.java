@@ -1,66 +1,66 @@
 package net.augustus.settings.options;
 
-import fr.augustusfabric.added.cls.network.play.client.CPacketPlayerTryUseItemOnBlock;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.RangeSetting;
 import net.augustus.settings.SelectableOption;
 import net.augustus.settings.StringValue;
 import net.augustus.viaversion.packet.C0APacketSwingHand;
-import net.minecraft.unmapped.C_07273679;
-import net.minecraft.unmapped.C_10517052;
-import net.minecraft.unmapped.C_13347427;
-import net.minecraft.unmapped.C_16198061;
-import net.minecraft.unmapped.C_18902094;
-import net.minecraft.unmapped.C_19596493;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_21412062;
-import net.minecraft.unmapped.C_27747732;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_40940240;
-import net.minecraft.unmapped.C_43232316;
-import net.minecraft.unmapped.C_44230573;
-import net.minecraft.unmapped.C_45678716;
-import net.minecraft.unmapped.C_48895263;
-import net.minecraft.unmapped.C_59311987;
-import net.minecraft.unmapped.C_74445000;
-import net.minecraft.unmapped.C_77068734;
-import net.minecraft.unmapped.C_80703883;
-import net.minecraft.unmapped.C_88033048;
-import net.minecraft.unmapped.C_94816707;
-import net.minecraft.unmapped.C_97680019;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_20099658.C_04602016;
-import net.minecraft.unmapped.C_20099658.C_12465969;
-import net.minecraft.unmapped.C_20099658.C_80598010;
+import net.minecraft.network.packet.c2s.play.ArmSwingC2SPacket;
+import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientSettingsC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
+import net.minecraft.network.packet.c2s.play.CloseInventoryMenuC2SPacket;
+import net.minecraft.network.packet.c2s.play.CommandSuggestionsC2SPacket;
+import net.minecraft.network.packet.c2s.play.CreativeMenuSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.CustomPayloadC2SPacket;
+import net.minecraft.network.packet.c2s.play.InventoryMenuClickSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.InventoryMenuConfirmC2SPacket;
+import net.minecraft.network.packet.c2s.play.KeepAliveC2SPacket;
+import net.minecraft.network.packet.c2s.play.MenuClickButtonC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerAbilitiesC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerSpectateC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerUseC2SPacket;
+import net.minecraft.network.packet.c2s.play.ResourcePackC2SPacket;
+import net.minecraft.network.packet.c2s.play.SelectSlotC2SPacket;
+import net.minecraft.network.packet.c2s.play.SignUpdateC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Angles;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.network.play.client.CPacketPlayerTryUseItemOnBlock;
 
 public enum DisablerOutgoingPacketOption implements SelectableOption {
-   C00PacketKeepAlive("C00PacketKeepAlive", C_40940240.class),
-   C01PacketChatMessage("C01PacketChatMessage", C_16198061.class),
-   C02PacketUseEntity("C02PacketUseEntity", C_94816707.class),
-   C03PacketPlayer("C03PacketPlayer", C_20099658.class),
-   C03PacketPlayer$C04PacketPlayerPosition("C04PacketPlayerPosition", C_80598010.class),
-   C03PacketPlayer$C05PacketPlayerLook("C05PacketPlayerLook", C_04602016.class),
-   C03PacketPlayer$C06PacketPlayerPosLook("C06PacketPlayerPosLook", C_12465969.class),
-   C07PacketPlayerDigging("C07PacketPlayerDigging", C_98608386.class),
-   C08PacketPlayerBlockPlacement("C08PacketPlayerBlockPlacement", C_18902094.class),
-   C09PacketHeldItemChange("C09PacketHeldItemChange", C_21412062.class),
-   C0APacketAnimation("C0APacketAnimation", C_48895263.class),
-   C0BPacketEntityAction("C0BPacketEntityAction", C_39385348.class),
-   C0CPacketInput("C0CPacketInput", C_74445000.class),
-   C0DPacketCloseWindow("C0DPacketCloseWindow", C_07273679.class),
-   C0EPacketClickWindow("C0EPacketClickWindow", C_88033048.class),
-   C0FPacketConfirmTransaction("C0FPacketConfirmTransaction", C_77068734.class),
-   C10PacketCreativeInventoryAction("C10PacketCreativeInventoryAction", C_13347427.class),
-   C11PacketEnchantItem("C11PacketEnchantItem", C_27747732.class),
-   C12PacketUpdateSign("C12PacketUpdateSign", C_97680019.class),
-   C13PacketPlayerAbilities("C13PacketPlayerAbilities", C_44230573.class),
-   C14PacketTabComplete("C14PacketTabComplete", C_59311987.class),
-   C15PacketClientSettings("C15PacketClientSettings", C_10517052.class),
-   C16PacketClientStatus("C16PacketClientStatus", C_43232316.class),
-   C17PacketCustomPayload("C17PacketCustomPayload", C_19596493.class),
-   C18PacketSpectate("C18PacketSpectate", C_45678716.class),
-   C19PacketResourcePackStatus("C19PacketResourcePackStatus", C_80703883.class),
+   C00PacketKeepAlive("C00PacketKeepAlive", KeepAliveC2SPacket.class),
+   C01PacketChatMessage("C01PacketChatMessage", ChatMessageC2SPacket.class),
+   C02PacketUseEntity("C02PacketUseEntity", PlayerInteractEntityC2SPacket.class),
+   C03PacketPlayer("C03PacketPlayer", PlayerMoveC2SPacket.class),
+   C03PacketPlayer$C04PacketPlayerPosition("C04PacketPlayerPosition", Position.class),
+   C03PacketPlayer$C05PacketPlayerLook("C05PacketPlayerLook", Angles.class),
+   C03PacketPlayer$C06PacketPlayerPosLook("C06PacketPlayerPosLook", PositionAndAngles.class),
+   C07PacketPlayerDigging("C07PacketPlayerDigging", PlayerHandActionC2SPacket.class),
+   C08PacketPlayerBlockPlacement("C08PacketPlayerBlockPlacement", PlayerUseC2SPacket.class),
+   C09PacketHeldItemChange("C09PacketHeldItemChange", SelectSlotC2SPacket.class),
+   C0APacketAnimation("C0APacketAnimation", ArmSwingC2SPacket.class),
+   C0BPacketEntityAction("C0BPacketEntityAction", PlayerMovementActionC2SPacket.class),
+   C0CPacketInput("C0CPacketInput", PlayerInputC2SPacket.class),
+   C0DPacketCloseWindow("C0DPacketCloseWindow", CloseInventoryMenuC2SPacket.class),
+   C0EPacketClickWindow("C0EPacketClickWindow", InventoryMenuClickSlotC2SPacket.class),
+   C0FPacketConfirmTransaction("C0FPacketConfirmTransaction", InventoryMenuConfirmC2SPacket.class),
+   C10PacketCreativeInventoryAction("C10PacketCreativeInventoryAction", CreativeMenuSlotC2SPacket.class),
+   C11PacketEnchantItem("C11PacketEnchantItem", MenuClickButtonC2SPacket.class),
+   C12PacketUpdateSign("C12PacketUpdateSign", SignUpdateC2SPacket.class),
+   C13PacketPlayerAbilities("C13PacketPlayerAbilities", PlayerAbilitiesC2SPacket.class),
+   C14PacketTabComplete("C14PacketTabComplete", CommandSuggestionsC2SPacket.class),
+   C15PacketClientSettings("C15PacketClientSettings", ClientSettingsC2SPacket.class),
+   C16PacketClientStatus("C16PacketClientStatus", ClientStatusC2SPacket.class),
+   C17PacketCustomPayload("C17PacketCustomPayload", CustomPayloadC2SPacket.class),
+   C18PacketSpectate("C18PacketSpectate", PlayerSpectateC2SPacket.class),
+   C19PacketResourcePackStatus("C19PacketResourcePackStatus", ResourcePackC2SPacket.class),
    CAnimateHandPacket("CAnimateHandPacket", C0APacketSwingHand.class),
    CPacketPlayerTryUseItemOnBlock("CPacketPlayerTryUseItemOnBlock", CPacketPlayerTryUseItemOnBlock.class);
 
@@ -74,7 +74,7 @@ public enum DisablerOutgoingPacketOption implements SelectableOption {
    private RangeSetting tickRangeSetting;
    private int packetCount = 0;
 
-   private DisablerOutgoingPacketOption(String str, Class clazz) {
+   DisablerOutgoingPacketOption(String str, Class clazz) {
       this.name = str;
       this.packetClass = clazz;
    }

@@ -34,7 +34,7 @@ public class Panic extends Module implements TickListener {
    @Override
    public void onLateTick() {
       if (this.pendingDisable) {
-         for (Module module : ClientManagers.moduleManager.getModules()) {
+         for (Module module : (Iterable<Module>)(Iterable)ClientManagers.moduleManager.getModules()) {
             if (module.isToggled()) {
                for (PanicCategoryOption panicCategoryOption : PanicCategoryOption.values()) {
                   if (PanicCategoryOption.getCategory(panicCategoryOption).equals(module.getCategorys())

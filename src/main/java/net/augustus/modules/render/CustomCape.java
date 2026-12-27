@@ -1,6 +1,5 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.compat.optifine.CapeUtils;
 import java.awt.Color;
 import java.io.File;
 import java.io.IOException;
@@ -30,7 +29,8 @@ import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.file.ClientPaths;
 import net.augustus.utils.file.DirectoryWatchService;
 import net.augustus.utils.file.DirectoryWatcher;
-import net.minecraft.unmapped.C_22168528;
+import net.minecraft.resource.Identifier;
+import fr.augustusfabric.compat.optifine.CapeUtils;
 
 public class CustomCape extends Module implements TickListener {
    private final String customCapesDir = ClientPaths.CLIENT_DIR + File.separator + "customcapes";
@@ -46,7 +46,7 @@ public class CustomCape extends Module implements TickListener {
    public final StringValue wind;
    public final DoubleValue gravity;
    public final DoubleValue heightMultiplier;
-   public final HashMap<String, Object> customCapeTextures;
+   public final HashMap customCapeTextures;
    public final HashMap mojangCapeResources;
 
    public CustomCape() {
@@ -60,11 +60,13 @@ public class CustomCape extends Module implements TickListener {
       BooleanValue booleanValue = capePhysics2;
       this.style = (StringValue)setting2.withVisibility(() -> booleanValue.getValue());
       StringValue setting3 = new StringValue(this, "Movement", "Simulation", new String[]{"Simulation", "Vanilla"});
-      final BooleanValue capePhysics3 = this.capePhysics;
-      this.movement = (StringValue)setting3.withVisibility(() -> capePhysics3.getValue());
+      capePhysics2 = this.capePhysics;
+      BooleanValue booleanValue2 = capePhysics2;
+      this.movement = (StringValue)setting3.withVisibility(() -> booleanValue2.getValue());
       StringValue setting4 = new StringValue(this, "Wind", "None", new String[]{"None", "Waves"});
-      final BooleanValue capePhysics4 = this.capePhysics;
-      this.wind = (StringValue)setting4.withVisibility(() -> capePhysics4.getValue());
+      capePhysics2 = this.capePhysics;
+      BooleanValue booleanValue3 = capePhysics2;
+      this.wind = (StringValue)setting4.withVisibility(() -> booleanValue3.getValue());
       DoubleValue gravitySetting = new DoubleValue(this, "Gravity", 25.0, 5.0, 32.0, 0);
       SettingVisibilityCondition condition7 = () -> this.capePhysics.getValue() && this.movement.getSelectedValue().equals("Simulation");
       this.gravity = gravitySetting.visibleWhen(condition7);
@@ -131,17 +133,17 @@ public class CustomCape extends Module implements TickListener {
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null && mc.f_28396371.m_96591750() != null) {
-         mc.f_28396371.m_96591750().f_91241503 = false;
-         mc.f_28396371.m_96591750().m_43711914();
+      if (mc.player != null && mc.player.getInfo() != null) {
+         mc.player.getInfo().waitingForTextures = false;
+         mc.player.getInfo().registerTextures();
       }
    }
 
    @Override
    public void onDisable() {
-      if (mc.f_28396371 != null && mc.f_28396371.m_96591750() != null) {
-         mc.f_28396371.m_96591750().f_91241503 = false;
-         mc.f_28396371.m_96591750().m_43711914();
+      if (mc.player != null && mc.player.getInfo() != null) {
+         mc.player.getInfo().waitingForTextures = false;
+         mc.player.getInfo().registerTextures();
       }
 
       WaveyCapeSimulationManager.getWaveyCapeSimulationManager().clearAll();
@@ -155,8 +157,8 @@ public class CustomCape extends Module implements TickListener {
    @Override
    public void onPreTick() {
       this.syncWaveyCapeConfig();
-      if (mc.f_28396371 != null && this.movement.getSelectedValue().equals("Simulation")) {
-         WaveyCapeSimulationManager.getWaveyCapeSimulationManager().tickPlayer(mc.f_28396371);
+      if (mc.player != null && this.movement.getSelectedValue().equals("Simulation")) {
+         WaveyCapeSimulationManager.getWaveyCapeSimulationManager().tickPlayer(mc.player);
       }
    }
 
@@ -177,7 +179,7 @@ public class CustomCape extends Module implements TickListener {
    public void loadMojangCapes() {
       java.util.ArrayList list = new java.util.ArrayList();
       String str = "cape/mojang/";
-      List<String> list2 = Arrays.asList(
+      List list2 = Arrays.asList(
          "Birthday.png",
          "Cobalt.png",
          "dB.png",
@@ -224,10 +226,10 @@ public class CustomCape extends Module implements TickListener {
       );
       this.mojangCapeResources.clear();
 
-      for (String str2 : list2) {
+      for (String str2 : (Iterable<String>)(Iterable)list2) {
          String[] parts = str2.split("\\.");
          String str3 = str2.replace("." + parts[parts.length - 1], "");
-         this.mojangCapeResources.put(str3, new C_22168528("augustus", str + str2));
+         this.mojangCapeResources.put(str3, new Identifier("augustus", str + str2));
          list.add(str3);
       }
 
@@ -281,7 +283,7 @@ public class CustomCape extends Module implements TickListener {
       }
 
       StringValue labyModCapes3 = this.labyModCapes;
-      String[] strings = this.customCapeTextures.keySet().stream().sorted(Comparator.comparing(str -> ((String)str).toLowerCase())).toArray(String[]::new);
+      String[] strings = ((java.util.Set<String>)this.customCapeTextures.keySet()).stream().sorted(Comparator.comparing(String::toLowerCase)).toArray(String[]::new);
       labyModCapes3.setOptions(strings);
    }
 

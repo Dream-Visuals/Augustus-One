@@ -4,17 +4,17 @@ import java.util.ArrayList;
 import net.augustus.modules.Module;
 
 public abstract class AbstractNoiseSetting extends Setting {
-   public ArrayList<NoiseLayerSetting> layers = new ArrayList();
+   public ArrayList layers = new ArrayList();
    public SettingGroup noisegroup;
    private long lastUpdateTimeMs;
    public boolean normalized;
 
-   public ArrayList<NoiseLayerSetting> getLayers() {
+   public ArrayList getLayers() {
       return this.layers;
    }
 
    public void advanceByMillis(long l) {
-      for (NoiseLayerSetting noiseLayerSetting : this.layers) {
+      for (NoiseLayerSetting noiseLayerSetting : (Iterable<NoiseLayerSetting>)(Iterable)this.layers) {
          noiseLayerSetting.advanceByMillis(l);
       }
    }
@@ -26,7 +26,7 @@ public abstract class AbstractNoiseSetting extends Setting {
    public abstract double sample();
 
    public void stepLayers() {
-      for (NoiseLayerSetting noiseLayerSetting : this.layers) {
+      for (NoiseLayerSetting noiseLayerSetting : (Iterable<NoiseLayerSetting>)(Iterable)this.layers) {
          noiseLayerSetting.step();
       }
    }
@@ -71,7 +71,7 @@ public abstract class AbstractNoiseSetting extends Setting {
    }
 
    public void setPhasePosition(float phasePosition) {
-      for (NoiseLayerSetting noiseLayerSetting : this.layers) {
+      for (NoiseLayerSetting noiseLayerSetting : (Iterable<NoiseLayerSetting>)(Iterable)this.layers) {
          noiseLayerSetting.setPhasePosition(phasePosition);
       }
    }

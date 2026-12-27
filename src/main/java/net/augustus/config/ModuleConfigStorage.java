@@ -4,7 +4,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonReader;
-import fr.augustusfabric.added.PacketUtilsStatics;
 import java.io.File;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +17,7 @@ import net.augustus.ui.notifications.NotificationManager;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.audio.ClientSounds;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.PacketUtils;
 
 public class ModuleConfigStorage extends JsonConfigFile {
    private static final byte[] ENCRYPTED_MAGIC_HEADER = new byte[]{-82, 83, 1, 0};
@@ -97,14 +97,14 @@ public class ModuleConfigStorage extends JsonConfigFile {
 
             try {
                byte[] raw = CONFIG_CIPHER.decryptRawBlocks(bytes, ENCRYPTED_MAGIC_HEADER.length, payloadLen);
-               String textx = stripBom(new String(raw, StandardCharsets.UTF_8));
-               if (containsJsonMarkers(textx)) {
+               String text = stripBom(new String(raw, StandardCharsets.UTF_8));
+               if (containsJsonMarkers(text)) {
                   if (report != null) {
                      report.setDecryptionMode("aes256-ecb-raw-fallback");
                      report.markFallback("Recovered plaintext via lenient AES-256-ECB block decryption (ignored invalid padding / truncated tail)");
                   }
 
-                  return textx;
+                  return text;
                }
 
                if (report != null) {
@@ -116,9 +116,9 @@ public class ModuleConfigStorage extends JsonConfigFile {
                      null
                   );
                }
-            } catch (Exception e) {
+            } catch (Exception e2) {
                if (report != null) {
-                  report.recordError("Decrypt Fallback (aes256-ecb-raw)", "Lenient block decryption failed", e);
+                  report.recordError("Decrypt Fallback (aes256-ecb-raw)", "Lenient block decryption failed", e2);
                }
             }
 
@@ -129,15 +129,15 @@ public class ModuleConfigStorage extends JsonConfigFile {
                report.recordError("Header", "Unexpected encrypted magic header " + ConfigLoadReport.toHexPreview(bytes, 4) + " (expected AE 53 01 00)", null);
             }
 
-            byte[] rawx = CONFIG_CIPHER.decryptRawBlocks(bytes, 4, payloadLen);
-            String textxx = stripBom(new String(rawx, StandardCharsets.UTF_8));
-            if (containsJsonMarkers(textxx)) {
+            byte[] raw = CONFIG_CIPHER.decryptRawBlocks(bytes, 4, payloadLen);
+            String text = stripBom(new String(raw, StandardCharsets.UTF_8));
+            if (containsJsonMarkers(text)) {
                if (report != null) {
                   report.setDecryptionMode("aes256-ecb-alt-header-fallback");
                   report.markFallback("Recovered config with non-standard AE 53 header via lenient AES-256-ECB fallback");
                }
 
-               return textxx;
+               return text;
             } else {
                return null;
             }
@@ -180,45 +180,45 @@ public class ModuleConfigStorage extends JsonConfigFile {
                String b64Decoded = tryDecodeBase64Wrapper(trimmed, report);
                if (b64Decoded != null) {
                   return b64Decoded;
-               } else {
-                  if (bytes.length >= 16) {
-                     byte[] rawNoHeader = CONFIG_CIPHER.decryptRawBlocks(bytes, 0, bytes.length);
-                     String textxx = stripBom(new String(rawNoHeader, StandardCharsets.UTF_8));
-                     if (containsJsonMarkers(textxx)) {
-                        if (report != null) {
-                           report.setDecryptionMode("aes256-ecb-noheader-fallback");
-                           report.markFallback("Recovered headerless AES-256-ECB payload (4-byte AE 53 01 00 header was missing)");
-                        }
-
-                        return textxx;
-                     }
-                  }
-
-                  if (containsJsonMarkers(utf8)) {
-                     int brace = utf8.indexOf(123);
-                     if (brace > 0) {
-                        if (report != null) {
-                           report.setDecryptionMode("embedded-json-fallback");
-                           report.markFallback("Skipped " + brace + " non-JSON leading bytes before '{'");
-                        }
-
-                        return utf8.substring(brace);
-                     }
-                  }
-
-                  if (report != null) {
-                     report.setDecryptionMode("failed");
-                     report.recordError(
-                        "Decrypt",
-                        "Unrecognized config format (not plain JSON, not Base64, and not decryptable with Augustus AES-256-ECB key; header="
-                           + ConfigLoadReport.toHexPreview(bytes, 16)
-                           + ")",
-                        null
-                     );
-                  }
-
-                  return null;
                }
+
+               if (bytes.length >= 16) {
+                  byte[] rawNoHeader = CONFIG_CIPHER.decryptRawBlocks(bytes, 0, bytes.length);
+                  String text = stripBom(new String(rawNoHeader, StandardCharsets.UTF_8));
+                  if (containsJsonMarkers(text)) {
+                     if (report != null) {
+                        report.setDecryptionMode("aes256-ecb-noheader-fallback");
+                        report.markFallback("Recovered headerless AES-256-ECB payload (4-byte AE 53 01 00 header was missing)");
+                     }
+
+                     return text;
+                  }
+               }
+
+               if (containsJsonMarkers(utf8)) {
+                  int brace = utf8.indexOf(123);
+                  if (brace > 0) {
+                     if (report != null) {
+                        report.setDecryptionMode("embedded-json-fallback");
+                        report.markFallback("Skipped " + brace + " non-JSON leading bytes before '{'");
+                     }
+
+                     return utf8.substring(brace);
+                  }
+               }
+
+               if (report != null) {
+                  report.setDecryptionMode("failed");
+                  report.recordError(
+                     "Decrypt",
+                     "Unrecognized config format (not plain JSON, not Base64, and not decryptable with Augustus AES-256-ECB key; header="
+                        + ConfigLoadReport.toHexPreview(bytes, 16)
+                        + ")",
+                     null
+                  );
+               }
+
+               return null;
             }
          }
       } else {
@@ -234,7 +234,7 @@ public class ModuleConfigStorage extends JsonConfigFile {
    private static String tryDecodeBase64Wrapper(String trimmed, ConfigLoadReport report) {
       if (trimmed != null && !trimmed.isEmpty()) {
          String candidate = trimmed;
-         if (trimmed.startsWith("Name_")) {
+         if (candidate.startsWith("Name_")) {
             int underscores = 0;
 
             for (int i = 0; i < candidate.length(); i++) {
@@ -274,7 +274,7 @@ public class ModuleConfigStorage extends JsonConfigFile {
                      }
                   }
                }
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException var6) {
             }
 
             return null;
@@ -293,10 +293,10 @@ public class ModuleConfigStorage extends JsonConfigFile {
    private static boolean looksLikeJsonStart(String text) {
       if (text == null) {
          return false;
-      } else {
-         String t = text.trim();
-         return t.startsWith("{");
       }
+
+      String t = text.trim();
+      return t.startsWith("{");
    }
 
    private static boolean containsJsonMarkers(String text) {
@@ -344,8 +344,7 @@ public class ModuleConfigStorage extends JsonConfigFile {
             report.logToConsole();
             if (notify) {
                this.notifyConfigStatus(
-                  "Error leyendo config: §c" + configName + " §7(" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")",
-                  NotificationLevel.ERROR
+                  "Error leyendo config: §c" + configName + " §7(" + e.getClass().getSimpleName() + ": " + e.getMessage() + ")", NotificationLevel.ERROR
                );
             }
 
@@ -389,25 +388,25 @@ public class ModuleConfigStorage extends JsonConfigFile {
             if (report != null) {
                report.recordError("JSON Parse", "Root JSON element is not an object: " + (elem == null ? "null" : elem.getClass().getSimpleName()), null);
             }
-         } catch (Exception e) {
+         } catch (Exception strictEx) {
             if (report != null) {
-               report.recordError("JSON Parse (strict)", "Strict JSON parse failed", e);
+               report.recordError("JSON Parse (strict)", "Strict JSON parse failed", strictEx);
             }
 
             try {
                JsonReader reader = new JsonReader(new StringReader(rawText));
                reader.setLenient(true);
-               JsonElement elemx = new JsonParser().parse(reader);
-               if (elemx != null && elemx.isJsonObject()) {
+               JsonElement elem = new JsonParser().parse(reader);
+               if (elem != null && elem.isJsonObject()) {
                   if (report != null) {
                      report.markFallback("Recovered JSON via lenient parser (fixed minor syntax/trailing garbage)");
                   }
 
-                  return elemx.getAsJsonObject();
+                  return elem.getAsJsonObject();
                }
-            } catch (Exception e2) {
+            } catch (Exception lenientEx) {
                if (report != null) {
-                  report.recordError("JSON Parse (lenient)", "Lenient JSON parse also failed", e2);
+                  report.recordError("JSON Parse (lenient)", "Lenient JSON parse also failed", lenientEx);
                }
             }
 
@@ -468,117 +467,117 @@ public class ModuleConfigStorage extends JsonConfigFile {
 
       if (scanStart < 0) {
          return null;
-      } else {
-         int i = scanStart + 1;
-         int len = text.length();
+      }
 
-         while (i < len) {
-            i = skipWhitespaceAndCommas(text, i);
-            if (i >= len || text.charAt(i) == '}') {
+      int i = scanStart + 1;
+      int len = text.length();
+
+      while (i < len) {
+         i = skipWhitespaceAndCommas(text, i);
+         if (i >= len || text.charAt(i) == '}') {
+            break;
+         }
+
+         if (text.charAt(i) != '"') {
+            i++;
+         } else {
+            int keyEnd = findStringEnd(text, i);
+            if (keyEnd < 0) {
+               if (report != null) {
+                  report.recordError("JSON Salvage", "Unterminated key string at char offset " + i, null);
+               }
                break;
             }
 
-            if (text.charAt(i) != '"') {
-               i++;
-            } else {
-               int keyEnd = findStringEnd(text, i);
-               if (keyEnd < 0) {
+            String key = text.substring(i + 1, keyEnd);
+            int colon = skipWhitespace(text, keyEnd + 1);
+            if (colon < len && text.charAt(colon) == ':') {
+               int valStart = skipWhitespace(text, colon + 1);
+               if (valStart >= len) {
                   if (report != null) {
-                     report.recordError("JSON Salvage", "Unterminated key string at char offset " + i, null);
+                     report.recordError("JSON Salvage", "Truncated value for entry '" + key + "' at EOF (char " + valStart + ")", null);
                   }
                   break;
                }
 
-               String key = text.substring(i + 1, keyEnd);
-               int colon = skipWhitespace(text, keyEnd + 1);
-               if (colon < len && text.charAt(colon) == ':') {
-                  int valStart = skipWhitespace(text, colon + 1);
-                  if (valStart >= len) {
+               if (text.charAt(valStart) == '{') {
+                  int valEnd = findMatchingBrace(text, valStart);
+                  if (valEnd < 0) {
+                     corruptedBlocks++;
                      if (report != null) {
-                        report.recordError("JSON Salvage", "Truncated value for entry '" + key + "' at EOF (char " + valStart + ")", null);
+                        report.recordError(
+                           "JSON Salvage",
+                           "Truncated/unclosed JSON object for module '" + key + "' starting at char " + valStart + " (filled with defaults)",
+                           null
+                        );
                      }
                      break;
                   }
 
-                  if (text.charAt(valStart) == '{') {
-                     int valEnd = findMatchingBrace(text, valStart);
-                     if (valEnd < 0) {
+                  if (!"Config_Header".equals(key)) {
+                     String slice = text.substring(valStart, valEnd + 1);
+
+                     try {
+                        JsonReader r = new JsonReader(new StringReader(slice));
+                        r.setLenient(true);
+                        JsonElement parsed = new JsonParser().parse(r);
+                        if (parsed != null && parsed.isJsonObject()) {
+                           recoveredConfig.add(key, parsed.getAsJsonObject());
+                           salvagedCount++;
+                        }
+                     } catch (Exception e) {
                         corruptedBlocks++;
                         if (report != null) {
                            report.recordError(
-                              "JSON Salvage",
-                              "Truncated/unclosed JSON object for module '" + key + "' starting at char " + valStart + " (filled with defaults)",
-                              null
+                              "JSON Salvage (Module '" + key + "')", "Corrupted JSON inside module block (char " + valStart + ".." + valEnd + ")", e
                            );
                         }
-                        break;
                      }
-
-                     if (!"Config_Header".equals(key)) {
-                        String slice = text.substring(valStart, valEnd + 1);
-
-                        try {
-                           JsonReader rx = new JsonReader(new StringReader(slice));
-                           rx.setLenient(true);
-                           JsonElement parsed = new JsonParser().parse(rx);
-                           if (parsed != null && parsed.isJsonObject()) {
-                              recoveredConfig.add(key, parsed.getAsJsonObject());
-                              salvagedCount++;
-                           }
-                        } catch (Exception e) {
-                           corruptedBlocks++;
-                           if (report != null) {
-                              report.recordError(
-                                 "JSON Salvage (Module '" + key + "')", "Corrupted JSON inside module block (char " + valStart + ".." + valEnd + ")", e
-                              );
-                           }
-                        }
-                     }
-
-                     i = valEnd + 1;
-                  } else {
-                     int next = skipNonObjectValue(text, valStart);
-                     if (next <= valStart) {
-                        break;
-                     }
-
-                     i = next;
                   }
+
+                  i = valEnd + 1;
                } else {
-                  i = keyEnd + 1;
+                  int next = skipNonObjectValue(text, valStart);
+                  if (next <= valStart) {
+                     break;
+                  }
+
+                  i = next;
                }
+            } else {
+               i = keyEnd + 1;
             }
          }
+      }
 
-         if (salvagedCount == 0) {
-            if (report != null) {
-               report.recordError("JSON Salvage", "0 intact module blocks could be recovered from corrupted JSON", null);
-            }
-
-            return null;
-         } else {
-            JsonObject result = new JsonObject();
-            if (recoveredHeader == null) {
-               recoveredHeader = new JsonObject();
-               recoveredHeader.addProperty("Config_Version", 2);
-               recoveredHeader.addProperty("Config_Editable", "true");
-            } else if (!recoveredHeader.has("Config_Version") && !recoveredHeader.has("ConfigVersion")) {
-               recoveredHeader.addProperty("Config_Version", 2);
-            }
-
-            result.add("Config_Header", recoveredHeader);
-            result.add("Configuration", recoveredConfig);
-            if (report != null) {
-               report.markFallback(
-                  "Partial JSON recovery salvaged "
-                     + salvagedCount
-                     + " intact module block(s)"
-                     + (corruptedBlocks > 0 ? " (" + corruptedBlocks + " corrupted/truncated block(s) skipped and filled with defaults)" : "")
-               );
-            }
-
-            return result;
+      if (salvagedCount == 0) {
+         if (report != null) {
+            report.recordError("JSON Salvage", "0 intact module blocks could be recovered from corrupted JSON", null);
          }
+
+         return null;
+      } else {
+         JsonObject result = new JsonObject();
+         if (recoveredHeader == null) {
+            recoveredHeader = new JsonObject();
+            recoveredHeader.addProperty("Config_Version", 2);
+            recoveredHeader.addProperty("Config_Editable", "true");
+         } else if (!recoveredHeader.has("Config_Version") && !recoveredHeader.has("ConfigVersion")) {
+            recoveredHeader.addProperty("Config_Version", 2);
+         }
+
+         result.add("Config_Header", recoveredHeader);
+         result.add("Configuration", recoveredConfig);
+         if (report != null) {
+            report.markFallback(
+               "Partial JSON recovery salvaged "
+                  + salvagedCount
+                  + " intact module block(s)"
+                  + (corruptedBlocks > 0 ? " (" + corruptedBlocks + " corrupted/truncated block(s) skipped and filled with defaults)" : "")
+            );
+         }
+
+         return result;
       }
    }
 
@@ -669,7 +668,9 @@ public class ModuleConfigStorage extends JsonConfigFile {
       if (c == '"') {
          int end = findStringEnd(s, start);
          return end < 0 ? n : end + 1;
-      } else if (c == '[') {
+      }
+
+      if (c == '[') {
          int depth = 0;
          boolean inString = false;
          boolean escaped = false;
@@ -697,15 +698,15 @@ public class ModuleConfigStorage extends JsonConfigFile {
 
          return n;
       } else {
-         int ix;
-         for (ix = start; ix < n; ix++) {
-            char ch = s.charAt(ix);
+         int i;
+         for (i = start; i < n; i++) {
+            char ch = s.charAt(i);
             if (ch == ',' || ch == '}' || ch == ']') {
                break;
             }
          }
 
-         return ix;
+         return i;
       }
    }
 
@@ -717,15 +718,15 @@ public class ModuleConfigStorage extends JsonConfigFile {
       File file = new File(this.getDirectoryPath() + subDir, configName + ".json");
       if (!file.exists()) {
          return null;
-      } else {
-         try {
-            byte[] bytes = Files.readAllBytes(file.toPath());
-            ConfigLoadReport silent = new ConfigLoadReport(configName, file);
-            String text = decryptWithDiagnostics(bytes, silent);
-            return text != null && !text.trim().isEmpty() ? parseConfigJsonWithFallback(text, silent) : null;
-         } catch (Exception e) {
-            return null;
-         }
+      }
+
+      try {
+         byte[] bytes = Files.readAllBytes(file.toPath());
+         ConfigLoadReport silent = new ConfigLoadReport(configName, file);
+         String text = decryptWithDiagnostics(bytes, silent);
+         return text != null && !text.trim().isEmpty() ? parseConfigJsonWithFallback(text, silent) : null;
+      } catch (Exception e) {
+         return null;
       }
    }
 
@@ -848,11 +849,13 @@ public class ModuleConfigStorage extends JsonConfigFile {
 
    private void notifyConfigStatus(String message, NotificationLevel level) {
       ChatUtil.sendChat(message);
-      if (Augustus.getInstance().getModuleManager().notifications.isToggled() && NotificationCategoryOption.CONFIG_SYSTEM.isSelected()) {
-         if (Minecraft.m_20213497().m_33616981()) {
-            NotificationManager.pushNotification("Configsystem", message, level);
-         } else {
-            PacketUtilsStatics.runOnMainThreadImmediate(() -> showNotification(message, level));
+      if (Augustus.getInstance().getModuleManager().notifications.isToggled()) {
+         if (NotificationCategoryOption.CONFIG_SYSTEM.isSelected()) {
+            if (Minecraft.getInstance().isOnSameThread()) {
+               NotificationManager.pushNotification("Configsystem", message, level);
+            } else {
+               PacketUtils.runOnMainThreadImmediate(() -> showNotification(message, level));
+            }
          }
       }
    }
@@ -883,19 +886,19 @@ public class ModuleConfigStorage extends JsonConfigFile {
       JsonObject json = this.readConfigJson(subDir, configName);
       if (json == null) {
          return null;
-      } else {
-         Integer version = this.readConfigVersion(json);
-         if (version == null) {
-            version = 2;
-         }
-
-         ModuleConfigCodec codec = this.formatCodecs.get(version);
-         if (codec == null) {
-            codec = this.formatCodecs.get(2);
-         }
-
-         return codec.readHeaderInfo(json);
       }
+
+      Integer version = this.readConfigVersion(json);
+      if (version == null) {
+         version = 2;
+      }
+
+      ModuleConfigCodec codec = this.formatCodecs.get(version);
+      if (codec == null) {
+         codec = this.formatCodecs.get(2);
+      }
+
+      return codec.readHeaderInfo(json);
    }
 
    private Integer readConfigVersion(JsonObject json) {
@@ -910,7 +913,7 @@ public class ModuleConfigStorage extends JsonConfigFile {
             if (header.has("ConfigVersion")) {
                return header.get("ConfigVersion").getAsInt();
             }
-         } catch (Exception e) {
+         } catch (Exception var4) {
          }
       }
 

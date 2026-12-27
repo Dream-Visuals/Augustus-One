@@ -11,11 +11,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.block.Blocks;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_93816630;
-import net.minecraft.unmapped.C_95231345;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.item.Item;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Vec3i;
 
 public final class Settings {
    public final Settings.Setting allowBreak = new Settings.Setting(this, "allowBreak", true, false);
@@ -45,14 +45,7 @@ public final class Settings {
    public final Settings.Setting acceptableThrowawayItems = new Settings.Setting(
       this,
       "acceptableThrowawayItems",
-      new ArrayList<>(
-         Arrays.asList(
-            C_98888256.m_11873116(C_53524147.f_61331968),
-            C_98888256.m_11873116(C_53524147.f_57569845),
-            C_98888256.m_11873116(C_53524147.f_27272123),
-            C_98888256.m_11873116(C_53524147.f_55862445)
-         )
-      ),
+      new ArrayList<>(Arrays.asList(Item.byBlock(Blocks.DIRT), Item.byBlock(Blocks.COBBLESTONE), Item.byBlock(Blocks.NETHERRACK), Item.byBlock(Blocks.STONE))),
       false
    );
    public final Settings.Setting blocksToAvoid = new Settings.Setting(this, "blocksToAvoid", new ArrayList(), false);
@@ -61,15 +54,7 @@ public final class Settings {
       this,
       "blocksToAvoidBreaking",
       new ArrayList<>(
-         Arrays.asList(
-            C_53524147.f_99351527,
-            C_53524147.f_59963875,
-            C_53524147.f_97410861,
-            C_53524147.f_00206270,
-            C_53524147.f_01692748,
-            C_53524147.f_27539439,
-            C_53524147.f_49412985
-         )
+         Arrays.asList(Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.LIT_FURNACE, Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.STANDING_SIGN, Blocks.WALL_SIGN)
       ),
       false
    );
@@ -189,7 +174,7 @@ public final class Settings {
    public final Settings.Setting startAtLayer = new Settings.Setting(this, "startAtLayer", 0);
    public final Settings.Setting skipFailedLayers = new Settings.Setting(this, "skipFailedLayers", false);
    public final Settings.Setting buildOnlySelection = new Settings.Setting(this, "buildOnlySelection", false);
-   public final Settings.Setting buildRepeat = new Settings.Setting(this, "buildRepeat", new C_93816630(0, 0, 0));
+   public final Settings.Setting buildRepeat = new Settings.Setting(this, "buildRepeat", new Vec3i(0, 0, 0));
    public final Settings.Setting buildRepeatCount = new Settings.Setting(this, "buildRepeatCount", -1);
    public final Settings.Setting buildRepeatSneaky = new Settings.Setting(this, "buildRepeatSneaky", true);
    public final Settings.Setting breakFromAbove = new Settings.Setting(this, "breakFromAbove", false);
@@ -221,7 +206,7 @@ public final class Settings {
    public final Settings.Setting cachedChunksExpirySeconds = new Settings.Setting(this, "cachedChunksExpirySeconds", -1L);
    @JavaOnly
    public final Settings.Setting logger = new Settings.Setting(
-      this, "logger", (Consumer<C_95231345>)component -> Minecraft.m_20213497().ingameGUI.m_20387035().m_01836522(component), true
+      this, "logger", (Consumer<Text>)component -> Minecraft.getInstance().ingameGUI.getChat().addMessage(component), true
    );
    @JavaOnly
    public final Settings.Setting notifier = new Settings.Setting(this, "notifier", (java.util.function.BiConsumer<String, Boolean>)NotificationHelper::notify, true);

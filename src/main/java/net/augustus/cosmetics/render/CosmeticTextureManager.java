@@ -10,7 +10,7 @@ import net.augustus.cosmetics.CosmeticsHttpUtil;
 import net.augustus.cosmetics.MoreCosmeticsCore;
 import net.augustus.cosmetics.TrustedHostWhitelist;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_22168528;
+import net.minecraft.resource.Identifier;
 import org.apache.commons.io.FileUtils;
 
 public class CosmeticTextureManager {
@@ -30,7 +30,7 @@ public class CosmeticTextureManager {
       }
    }
 
-   private void readLocalImageTask(String str, C_22168528 location, CosmeticImageProcessor cosmeticImageProcessor, File file, BufferedImage image, String str2) {
+   private void readLocalImageTask(String str, Identifier location, CosmeticImageProcessor cosmeticImageProcessor, File file, BufferedImage image, String str2) {
       try {
          this.registerStaticTexture(str, location, cosmeticImageProcessor.processImage(ImageIO.read(file)), image);
       } catch (IOException e) {
@@ -38,7 +38,7 @@ public class CosmeticTextureManager {
       }
    }
 
-   public C_22168528 getTextureLocation(String str, String str2) {
+   public Identifier getTextureLocation(String str, String str2) {
       CosmeticBufferedTexture orLoadTexture = this.getOrLoadTexture(str, str2, (BufferedImage)null);
       return orLoadTexture != null ? orLoadTexture.getTextureLocation() : null;
    }
@@ -58,7 +58,7 @@ public class CosmeticTextureManager {
       if (!file.exists()) {
          MoreCosmeticsCore.logInfo("Failed to load file: " + str2);
       } else {
-         C_22168528 location = new C_22168528(this.namespace + "/" + str.hashCode());
+         Identifier location = new Identifier(this.namespace + "/" + str.hashCode());
          MoreCosmeticsCore.EXECUTOR.execute(() -> this.readLocalImageTask(str, location, cosmeticImageProcessor, file, image, str2));
       }
    }
@@ -87,7 +87,7 @@ public class CosmeticTextureManager {
       this.namespace = str;
    }
 
-   private void downloadImageTask(String str, String str2, C_22168528 location, CosmeticImageProcessor cosmeticImageProcessor, BufferedImage image) {
+   private void downloadImageTask(String str, String str2, Identifier location, CosmeticImageProcessor cosmeticImageProcessor, BufferedImage image) {
       try {
          this.registerStaticTexture(
             str2,
@@ -107,31 +107,33 @@ public class CosmeticTextureManager {
    public CosmeticBufferedTexture getOrLoadTexture(String str, String str2, BufferedImage image, CosmeticImageProcessor cosmeticImageProcessor) {
       if (this.animatedTextures.containsKey(str)) {
          return ((AnimatedCosmeticTexture)this.animatedTextures.get(str)).getCurrentFrame();
-      } else if (this.staticTextures.containsKey(str)) {
+      }
+
+      if (this.staticTextures.containsKey(str)) {
          return (CosmeticBufferedTexture)this.staticTextures.get(str);
-      } else {
-         this.staticTextures.put(str, null);
-         String str3 = str2.toLowerCase();
-         boolean flag = str3.startsWith("http");
-         boolean flag2 = str3.contains(".jpeg") || str3.contains(".jpg");
-         if (!str3.contains(".png") && !flag2) {
-            if (str3.contains(".gif")) {
-               if (flag) {
-                  this.loadRemoteGif(str, str2, image, cosmeticImageProcessor);
-               } else {
-                  this.loadLocalGif(str, str2, image, cosmeticImageProcessor);
-               }
-            } else if (flag) {
-               this.loadRemoteAutoDetect(str, str2, image, cosmeticImageProcessor);
+      }
+
+      this.staticTextures.put(str, null);
+      String str3 = str2.toLowerCase();
+      boolean flag = str3.startsWith("http");
+      boolean flag2 = str3.contains(".jpeg") || str3.contains(".jpg");
+      if (!str3.contains(".png") && !flag2) {
+         if (str3.contains(".gif")) {
+            if (flag) {
+               this.loadRemoteGif(str, str2, image, cosmeticImageProcessor);
+            } else {
+               this.loadLocalGif(str, str2, image, cosmeticImageProcessor);
             }
          } else if (flag) {
-            this.loadRemoteImage(str, str2, image, cosmeticImageProcessor);
-         } else {
-            this.loadLocalImage(str, str2, image, cosmeticImageProcessor);
+            this.loadRemoteAutoDetect(str, str2, image, cosmeticImageProcessor);
          }
-
-         return null;
+      } else if (flag) {
+         this.loadRemoteImage(str, str2, image, cosmeticImageProcessor);
+      } else {
+         this.loadLocalImage(str, str2, image, cosmeticImageProcessor);
       }
+
+      return null;
    }
 
    private void registerGifFrames(String str, CosmeticGifFrame[] cosmeticGifFrames, BufferedImage image, CosmeticImageProcessor cosmeticImageProcessor) {
@@ -150,21 +152,21 @@ public class CosmeticTextureManager {
 
          int delay = cosmeticGifFrame.getDelay();
          ints[i] = delay == 0 ? 50 : delay * 10;
-         C_22168528 location = new C_22168528(str2 + i);
+         Identifier location = new Identifier(str2 + i);
          image3 = cosmeticTextureAlphaMask == null ? image3 : cosmeticTextureAlphaMask.applyMask(image3);
          CosmeticBufferedTexture cosmeticBufferedTexture = cosmeticBufferedTextures[i] = new CosmeticBufferedTexture(location, image3);
          if (image != null) {
             cosmeticBufferedTexture.setAspectRatio((float)image.getWidth() / image.getHeight());
          }
 
-         Minecraft.m_20213497().m_65924382().m_33729172(location, cosmeticBufferedTexture);
+         Minecraft.getInstance().getTextureManager().register(location, cosmeticBufferedTexture);
       }
 
       this.animatedTextures.put(str, new AnimatedCosmeticTexture(cosmeticBufferedTextures, ints));
    }
 
    private void loadRemoteAutoDetect(String str, String str2, BufferedImage image, CosmeticImageProcessor cosmeticImageProcessor) {
-      C_22168528 location = new C_22168528(this.namespace + "/" + str.hashCode());
+      Identifier location = new Identifier(this.namespace + "/" + str.hashCode());
       MoreCosmeticsCore.EXECUTOR.execute(() -> {
          try {
             String[] strings = new String[1];
@@ -180,10 +182,10 @@ public class CosmeticTextureManager {
       });
    }
 
-   public C_22168528 getOrCreateResourceLocation(String str, String str2) {
-      C_22168528 location = (C_22168528)this.resourceLocations.get(str);
+   public Identifier getOrCreateResourceLocation(String str, String str2) {
+      Identifier location = (Identifier)this.resourceLocations.get(str);
       if (location == null) {
-         location = new C_22168528(str2);
+         location = new Identifier(str2);
          this.resourceLocations.put(str, location);
       }
 
@@ -191,7 +193,7 @@ public class CosmeticTextureManager {
    }
 
    private void loadRemoteImage(String str, String str2, BufferedImage image, CosmeticImageProcessor cosmeticImageProcessor) {
-      C_22168528 location = new C_22168528(this.namespace + "/" + str.hashCode());
+      Identifier location = new Identifier(this.namespace + "/" + str.hashCode());
       MoreCosmeticsCore.EXECUTOR.execute(() -> this.downloadImageTask(str2, str, location, cosmeticImageProcessor, image));
    }
 
@@ -205,7 +207,7 @@ public class CosmeticTextureManager {
       this.resourceLocations.clear();
    }
 
-   private void registerStaticTexture(String str, C_22168528 location, BufferedImage image, BufferedImage image2) {
+   private void registerStaticTexture(String str, Identifier location, BufferedImage image, BufferedImage image2) {
       if (image2 != null) {
          image = new CosmeticTextureAlphaMask(image2, image.getWidth(), image.getHeight(), true).applyMask(image);
       }
@@ -216,6 +218,6 @@ public class CosmeticTextureManager {
       }
 
       this.staticTextures.put(str, cosmeticBufferedTexture);
-      Minecraft.m_20213497().m_65924382().m_33729172(location, cosmeticBufferedTexture);
+      Minecraft.getInstance().getTextureManager().register(location, cosmeticBufferedTexture);
    }
 }

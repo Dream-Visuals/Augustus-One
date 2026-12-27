@@ -5,10 +5,10 @@ import it.unimi.dsi.fastutil.doubles.DoubleIterator;
 import it.unimi.dsi.fastutil.doubles.DoubleOpenHashSet;
 import java.util.Arrays;
 import java.util.Objects;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public class GoalRunAway implements Goal {
-   private final C_32594356[] from;
+   private final BlockPos[] from;
    private final int distanceSq;
    private final Integer maintainY;
 
@@ -19,14 +19,14 @@ public class GoalRunAway implements Goal {
       } else if (obj != null && this.getClass() == obj.getClass()) {
          GoalRunAway goalRunAway = (GoalRunAway)obj;
          return this.distanceSq == goalRunAway.distanceSq
-            && Arrays.equals((Object[])this.from, (Object[])goalRunAway.from)
+            && Arrays.equals(this.from, goalRunAway.from)
             && Objects.equals(this.maintainY, goalRunAway.maintainY);
       } else {
          return false;
       }
    }
 
-   public GoalRunAway(double d, C_32594356[] posArr) {
+   public GoalRunAway(double d, BlockPos[] posArr) {
       this(d, null, posArr);
    }
 
@@ -34,8 +34,8 @@ public class GoalRunAway implements Goal {
    public double heuristic(int n, int n2, int n3) {
       double maxvalue = Double.MAX_VALUE;
 
-      for (C_32594356 pos : this.from) {
-         double d = GoalXZ.calculate(pos.m_32364273() - n, pos.m_23514936() - n3);
+      for (BlockPos pos : this.from) {
+         double d = GoalXZ.calculate(pos.getX() - n, pos.getZ() - n3);
          if (d < maxvalue) {
             maxvalue = d;
          }
@@ -53,29 +53,29 @@ public class GoalRunAway implements Goal {
    public String toString() {
       return this.maintainY != null
          ? String.format("GoalRunAwayFromMaintainY y=%s, %s", SettingsUtil.maybeCensor(this.maintainY), Arrays.asList(this.from))
-         : "GoalRunAwayFrom" + Arrays.<C_32594356>asList(this.from);
+         : "GoalRunAwayFrom" + Arrays.<BlockPos>asList(this.from);
    }
 
    @Override
    public boolean isInGoal(int n, int n2, int n3) {
       if (this.maintainY != null && this.maintainY != n2) {
          return false;
-      } else {
-         for (C_32594356 pos : this.from) {
-            int n4 = n - pos.m_32364273();
-            int n5 = n3 - pos.m_23514936();
-            if (n4 * n4 + n5 * n5 < this.distanceSq) {
-               return false;
-            }
-         }
-
-         return true;
       }
+
+      for (BlockPos pos : this.from) {
+         int n4 = n - pos.getX();
+         int n5 = n3 - pos.getZ();
+         if (n4 * n4 + n5 * n5 < this.distanceSq) {
+            return false;
+         }
+      }
+
+      return true;
    }
 
    @Override
    public int hashCode() {
-      int n = Arrays.hashCode((Object[])this.from);
+      int n = Arrays.hashCode(this.from);
       n = n * 1196803141 + this.distanceSq;
       return n * -2053788840 + this.maintainY;
    }
@@ -90,13 +90,13 @@ public class GoalRunAway implements Goal {
       int minvalue2 = Integer.MIN_VALUE;
       int minvalue3 = Integer.MIN_VALUE;
 
-      for (C_32594356 pos : this.from) {
-         maxvalue = Math.min(maxvalue, pos.m_32364273() - n);
-         maxvalue2 = Math.min(maxvalue2, pos.m_62825721() - n);
-         maxvalue3 = Math.min(maxvalue3, pos.m_23514936() - n);
-         minvalue = Math.max(maxvalue, pos.m_32364273() + n);
-         minvalue2 = Math.max(maxvalue2, pos.m_62825721() + n);
-         minvalue3 = Math.max(maxvalue3, pos.m_23514936() + n);
+      for (BlockPos pos : this.from) {
+         maxvalue = Math.min(maxvalue, pos.getX() - n);
+         maxvalue2 = Math.min(maxvalue2, pos.getY() - n);
+         maxvalue3 = Math.min(maxvalue3, pos.getZ() - n);
+         minvalue = Math.max(maxvalue, pos.getX() + n);
+         minvalue2 = Math.max(maxvalue2, pos.getY() + n);
+         minvalue3 = Math.max(maxvalue3, pos.getZ() + n);
       }
 
       DoubleOpenHashSet doubleOpenHashSet = new DoubleOpenHashSet();
@@ -128,13 +128,13 @@ public class GoalRunAway implements Goal {
       return negativeinfinity;
    }
 
-   public GoalRunAway(double d, Integer num, C_32594356[] posArr) {
+   public GoalRunAway(double d, Integer num, BlockPos[] posArr) {
       if (posArr.length == 0) {
          throw new IllegalArgumentException();
-      } else {
-         this.from = posArr;
-         this.distanceSq = (int)(d * d);
-         this.maintainY = num;
       }
+
+      this.from = posArr;
+      this.distanceSq = (int)(d * d);
+      this.maintainY = num;
    }
 }

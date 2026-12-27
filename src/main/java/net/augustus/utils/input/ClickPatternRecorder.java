@@ -1,7 +1,6 @@
 package net.augustus.utils.input;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonObject;
 import java.io.File;
 import java.util.ArrayList;
@@ -66,13 +65,13 @@ public class ClickPatternRecorder implements TickListener, MC {
    public void onEarlyTick() {
       if (this.recording) {
          if (!this.isSneaking()) {
-            this.anchorYaw = mc.f_28396371.f_80130373;
-            this.anchorPitch = mc.f_28396371.f_03549461;
+            this.anchorYaw = mc.player.yaw;
+            this.anchorPitch = mc.player.pitch;
          }
 
-         this.setSneaking(mc.f_28396371.m_40164672());
+         this.setSneaking(mc.player.isSneaking());
          if (this.isSneaking()) {
-            this.getRecordedRotations().add(new float[]{mc.f_28396371.f_80130373 - this.anchorYaw, mc.f_28396371.f_03549461 - this.anchorPitch});
+            this.getRecordedRotations().add(new float[]{mc.player.yaw - this.anchorYaw, mc.player.pitch - this.anchorPitch});
          }
       }
    }
@@ -136,8 +135,8 @@ public class ClickPatternRecorder implements TickListener, MC {
    }
 
    private void recordLoop() {
-      ArrayList<Integer> list = new ArrayList();
-      int keyCode = mc.f_58088711.f_16700522.m_31350030();
+      ArrayList list = new ArrayList();
+      int keyCode = mc.options.attackKey.getKeyCode();
       long currentTimeMs = System.currentTimeMillis();
       boolean flag = false;
 
@@ -171,33 +170,35 @@ public class ClickPatternRecorder implements TickListener, MC {
          }
       }
 
-      if (!this.cancelled() && !list.isEmpty()) {
-         if (list.size() % 2 != 0) {
-            list.remove(list.size() - 1);
-         }
-
-         JsonObject json = new JsonObject();
-         JsonArray array = new JsonArray();
-         JsonArray array2 = new JsonArray();
-
-         for (int n : list) {
-            array.add(new JsonPrimitive(n));
-         }
-
-         for (int i = 0; i < this.getRecordedRotations().size(); i++) {
-            float[] floats = (float[])this.getRecordedRotations().get(i);
-            JsonArray array3 = new JsonArray();
-
-            for (float f : floats) {
-               array3.add(new JsonPrimitive(f));
+      if (!this.cancelled()) {
+         if (!list.isEmpty()) {
+            if (list.size() % 2 != 0) {
+               list.remove(list.size() - 1);
             }
 
-            array2.add(array3);
-         }
+            JsonObject json = new JsonObject();
+            JsonArray array = new JsonArray();
+            JsonArray array2 = new JsonArray();
 
-         json.add("Delays", array);
-         json.add("Rotations", array2);
-         ClientFileUtil.writeJsonObject(PATTERN_DIR, this.getPatternName() + ".json", json);
+            for (int n : (Iterable<Integer>)(Iterable)list) {
+               array.add(n);
+            }
+
+            for (int i = 0; i < this.getRecordedRotations().size(); i++) {
+               float[] floats = (float[])this.getRecordedRotations().get(i);
+               JsonArray array3 = new JsonArray();
+
+               for (float f : floats) {
+                  array3.add(f);
+               }
+
+               array2.add(array3);
+            }
+
+            json.add("Delays", array);
+            json.add("Rotations", array2);
+            ClientFileUtil.writeJsonObject(PATTERN_DIR, this.getPatternName() + ".json", json);
+         }
       }
    }
 }

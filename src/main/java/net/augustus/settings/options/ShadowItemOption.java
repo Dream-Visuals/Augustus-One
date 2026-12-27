@@ -10,7 +10,7 @@ public enum ShadowItemOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private ShadowItemOption(String str, boolean flag) {
+   ShadowItemOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

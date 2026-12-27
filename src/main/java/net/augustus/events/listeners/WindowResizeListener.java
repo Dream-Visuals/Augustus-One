@@ -11,5 +11,5 @@ public interface WindowResizeListener {
       EventManager.getEventBus().post(47, WINDOW_RESIZE_EVENT);
    }
 
-   void onWindowResize(int n, int n2);
+   void onWindowResize(int var1, int var2);
 }

@@ -5,7 +5,7 @@ import net.augustus.events.listeners.MotionListener;
 import net.augustus.modules.movement.FastLadder;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_20099658.C_12465969;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
 
 public class PositionFastLadderMode extends FastLadderMode implements MotionListener {
    public final DoubleValue positionSpeed;
@@ -36,20 +36,13 @@ public class PositionFastLadderMode extends FastLadderMode implements MotionList
 
    @Override
    public void onPreMotion(EventMotion event) {
-      if (((FastLadder)this.parentModule).isClimbing() && mc.f_28396371.f_41909716 % (this.positionTickDelay.getValue() + 1.0) == 0.0) {
-         mc.f_28396371
-            .f_92520382
-            .m_43500316(
-               new C_12465969(
-                  mc.f_28396371.f_78826675,
-                  mc.f_28396371.f_31030949 + (float)this.positionSpeed.getValue(),
-                  mc.f_28396371.f_97691941,
-                  mc.f_28396371.f_80130373,
-                  mc.f_28396371.f_03549461,
-                  false
-               )
+      if (((FastLadder)this.parentModule).isClimbing() && mc.player.ticks % (this.positionTickDelay.getValue() + 1.0) == 0.0) {
+         mc.player
+            .networkHandler
+            .sendPacket(
+               new PositionAndAngles(mc.player.x, mc.player.y + (float)this.positionSpeed.getValue(), mc.player.z, mc.player.yaw, mc.player.pitch, false)
             );
-         mc.f_28396371.m_70517412(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + (float)this.positionSpeed.getValue(), mc.f_28396371.f_97691941);
+         mc.player.setPosition(mc.player.x, mc.player.y + (float)this.positionSpeed.getValue(), mc.player.z);
       }
    }
 }

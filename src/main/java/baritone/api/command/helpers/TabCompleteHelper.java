@@ -11,10 +11,10 @@ import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_22168528;
+import net.minecraft.resource.Identifier;
 
 public class TabCompleteHelper {
-   private Stream<String> stream;
+   private Stream stream;
 
    public TabCompleteHelper filter(Predicate predicate) {
       this.stream = this.stream.filter(predicate);
@@ -36,11 +36,11 @@ public class TabCompleteHelper {
    }
 
    public TabCompleteHelper filterPrefixNamespaced(String str) {
-      return this.filterPrefix(new C_22168528(str).toString());
+      return this.filterPrefix(new Identifier(str).toString());
    }
 
    public TabCompleteHelper prepend2(Class clazz) {
-      return this.prepend(Stream.of((Enum[])clazz.getEnumConstants()).map(Enum::name).map(str -> str.toLowerCase()));
+      return this.prepend(Stream.of((Enum[])clazz.getEnumConstants()).map(Enum::name).map(String::toLowerCase));
    }
 
    public TabCompleteHelper() {
@@ -48,7 +48,7 @@ public class TabCompleteHelper {
    }
 
    public String[] build() {
-      return this.stream.toArray(size -> new String[size]);
+      return (String[])this.stream.toArray(x$0 -> new String[x$0]);
    }
 
    public TabCompleteHelper filterPrefix(String str) {
@@ -56,7 +56,7 @@ public class TabCompleteHelper {
    }
 
    public TabCompleteHelper append3(Class clazz) {
-      return this.append(Stream.of((Enum[])clazz.getEnumConstants()).map(Enum::name).map(str -> str.toLowerCase()));
+      return this.append(Stream.of((Enum[])clazz.getEnumConstants()).map(Enum::name).map(String::toLowerCase));
    }
 
    public Stream getStream() {

@@ -17,19 +17,18 @@ import baritone.utils.BlockStateInterface;
 import com.google.common.collect.ImmutableSet;
 import java.util.Objects;
 import java.util.Set;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_19120995;
-import net.minecraft.unmapped.C_22534799;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_60248056;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_77418302;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_60248056.C_85190492;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.FallingBlock;
+import net.minecraft.block.FenceGateBlock;
+import net.minecraft.block.LadderBlock;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.SlabBlock.Half;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 
 public class MovementPillar extends Movement {
    @Override
@@ -43,80 +42,80 @@ public class MovementPillar extends Movement {
    }
 
    public static double cost(CalculationContext calculationContext, int n, int n2, int n3) {
-      C_15815210 state = calculationContext.get(n, n2, n3);
-      C_81592558 block = state.m_41958956();
-      boolean flag = block == C_53524147.f_29789050 || block == C_53524147.f_30632547;
-      C_15815210 state2 = calculationContext.get(n, n2 - 1, n3);
+      BlockState state = calculationContext.get(n, n2, n3);
+      Block block = state.getBlock();
+      boolean flag = block == Blocks.LADDER || block == Blocks.VINE;
+      BlockState state2 = calculationContext.get(n, n2 - 1, n3);
       if (!flag) {
-         if (state2.m_41958956() == C_53524147.f_29789050 || state2.m_41958956() == C_53524147.f_30632547) {
+         if (state2.getBlock() == Blocks.LADDER || state2.getBlock() == Blocks.VINE) {
             return 1000000.0;
          }
 
-         if (state2.m_41958956() instanceof C_60248056
-            && !((C_60248056)state2.m_41958956()).m_07905513()
-            && state2.m_55588988(C_60248056.f_86254594) == C_85190492.f_93683456) {
+         if (state2.getBlock() instanceof SlabBlock && !((SlabBlock)state2.getBlock()).isDouble() && state2.get(SlabBlock.HALF) == Half.BOTTOM) {
             return 1000000.0;
          }
       }
 
-      if (block == C_53524147.f_30632547 && !hasAgainst(calculationContext, n, n2, n3)) {
+      if (block == Blocks.VINE && !hasAgainst(calculationContext, n, n2, n3)) {
          return 1000000.0;
-      } else {
-         C_15815210 state3 = calculationContext.get(n, n2 + 2, n3);
-         C_81592558 block2 = state3.m_41958956();
-         if (block2 instanceof C_19120995) {
-            return 1000000.0;
-         } else {
-            C_81592558 block3 = null;
-            if (MovementHelper.isWater(block2) && MovementHelper.isWater(block)) {
-               block3 = calculationContext.get(n, n2 + 1, n3).m_41958956();
-               if (MovementHelper.isWater(block3)) {
-                  return 8.51063829787234;
-               }
-            }
+      }
 
-            double d = 0.0;
-            if (!flag) {
-               d = calculationContext.costOfPlacingAt(n, n2, n3, state);
-               if (d >= 1000000.0) {
-                  return 1000000.0;
-               }
+      BlockState state3 = calculationContext.get(n, n2 + 2, n3);
+      Block block2 = state3.getBlock();
+      if (block2 instanceof FenceGateBlock) {
+         return 1000000.0;
+      }
 
-               if (state2.m_41958956() == C_53524147.f_11276734) {
-                  d += 0.1;
-               }
-            }
-
-            if (block instanceof C_13709197 || state2.m_41958956() instanceof C_13709197 && calculationContext.assumeWalkOnWater) {
-               return 1000000.0;
-            } else if ((block == C_53524147.f_36605105 || block == C_53524147.f_57376697) && state2.m_41958956() instanceof C_13709197) {
-               return 1000000.0;
-            } else {
-               double miningDurationTicks = MovementHelper.getMiningDurationTicks(calculationContext, n, n2 + 2, n3, state3, true);
-               if (miningDurationTicks >= 1000000.0) {
-                  return 1000000.0;
-               } else {
-                  if (miningDurationTicks != 0.0) {
-                     if (block2 != C_53524147.f_29789050 && block2 != C_53524147.f_30632547) {
-                        if (calculationContext.get(n, n2 + 3, n3).m_41958956() instanceof C_77418302) {
-                           if (block3 == null) {
-                              block3 = calculationContext.get(n, n2 + 1, n3).m_41958956();
-                           }
-
-                           if (!(block2 instanceof C_77418302) || !(block3 instanceof C_77418302)) {
-                              return 1000000.0;
-                           }
-                        }
-                     } else {
-                        miningDurationTicks = 0.0;
-                     }
-                  }
-
-                  return flag ? 8.51063829787234 + miningDurationTicks * 5.0 : JUMP_ONE_BLOCK_COST + d + calculationContext.jumpPenalty + miningDurationTicks;
-               }
-            }
+      Block block3 = null;
+      if (MovementHelper.isWater(block2) && MovementHelper.isWater(block)) {
+         block3 = calculationContext.get(n, n2 + 1, n3).getBlock();
+         if (MovementHelper.isWater(block3)) {
+            return 8.51063829787234;
          }
       }
+
+      double d = 0.0;
+      if (!flag) {
+         d = calculationContext.costOfPlacingAt(n, n2, n3, state);
+         if (d >= 1000000.0) {
+            return 1000000.0;
+         }
+
+         if (state2.getBlock() == Blocks.AIR) {
+            d += 0.1;
+         }
+      }
+
+      if (block instanceof LiquidBlock || state2.getBlock() instanceof LiquidBlock && calculationContext.assumeWalkOnWater) {
+         return 1000000.0;
+      }
+
+      if ((block == Blocks.LILY_PAD || block == Blocks.CARPET) && state2.getBlock() instanceof LiquidBlock) {
+         return 1000000.0;
+      }
+
+      double miningDurationTicks = MovementHelper.getMiningDurationTicks(calculationContext, n, n2 + 2, n3, state3, true);
+      if (miningDurationTicks >= 1000000.0) {
+         return 1000000.0;
+      }
+
+      if (miningDurationTicks != 0.0) {
+         if (block2 != Blocks.LADDER && block2 != Blocks.VINE) {
+            if (calculationContext.get(n, n2 + 3, n3).getBlock() instanceof FallingBlock) {
+               if (block3 == null) {
+                  block3 = calculationContext.get(n, n2 + 1, n3).getBlock();
+               }
+
+               if (!(block2 instanceof FallingBlock) || !(block3 instanceof FallingBlock)) {
+                  return 1000000.0;
+               }
+            }
+         } else {
+            miningDurationTicks = 0.0;
+         }
+      }
+
+      return flag ? 8.51063829787234 + miningDurationTicks * 5.0 : JUMP_ONE_BLOCK_COST + d + calculationContext.jumpPenalty + miningDurationTicks;
    }
 
    @Override
@@ -124,102 +123,100 @@ public class MovementPillar extends Movement {
       super.updateState(movementState);
       if (movementState.getStatus() != MovementStatus.RUNNING) {
          return movementState;
-      } else if (this.ctx.playerFeet().y2 < this.src.y2) {
+      }
+
+      if (this.ctx.playerFeet().y2 < this.src.y2) {
          return movementState.setStatus(MovementStatus.UNREACHABLE);
+      }
+
+      BlockState state = BlockStateInterface.get(this.ctx, this.src);
+      if (MovementHelper.isWater(state.getBlock()) && MovementHelper.isWater(this.ctx, this.dest)) {
+         movementState.setTarget(
+            new MovementTarget(
+               RotationUtils.calcRotationFromVec3d(this.ctx.playerHead(), VecUtils.getBlockPosCenter(this.dest), this.ctx.playerRotations()), false
+            )
+         );
+         Vec3d blockPosCenter = VecUtils.getBlockPosCenter(this.dest);
+         if (Math.abs(this.ctx.player().x - blockPosCenter.x) > 0.2 || Math.abs(this.ctx.player().z - blockPosCenter.z) > 0.2) {
+            movementState.setInput(Input.MOVE_FORWARD, true);
+         }
+
+         return this.ctx.playerFeet().equals(this.dest) ? movementState.setStatus(MovementStatus.SUCCESS) : movementState;
       } else {
-         C_15815210 state = BlockStateInterface.get(this.ctx, this.src);
-         if (MovementHelper.isWater(state.m_41958956()) && MovementHelper.isWater(this.ctx, this.dest)) {
-            movementState.setTarget(
-               new MovementTarget(
-                  RotationUtils.calcRotationFromVec3d(this.ctx.playerHead(), VecUtils.getBlockPosCenter(this.dest), this.ctx.playerRotations()), false
-               )
-            );
-            C_94584382 blockPosCenter = VecUtils.getBlockPosCenter(this.dest);
-            if (Math.abs(this.ctx.player().f_78826675 - blockPosCenter.f_96140729) > 0.2
-               || Math.abs(this.ctx.player().f_97691941 - blockPosCenter.f_88390642) > 0.2) {
-               movementState.setInput(Input.MOVE_FORWARD, true);
-            }
+         boolean flag = state.getBlock() == Blocks.LADDER || state.getBlock() == Blocks.VINE;
+         boolean flag2 = state.getBlock() == Blocks.VINE;
+         Rotation rotation = RotationUtils.calcRotationFromVec3d(
+            this.ctx.playerHead(), VecUtils.getBlockPosCenter(this.positionToPlace), this.ctx.playerRotations()
+         );
+         if (!flag) {
+            movementState.setTarget(new MovementTarget(this.ctx.playerRotations().withPitch(rotation.getPitch()), true));
+         }
 
-            return this.ctx.playerFeet().equals(this.dest) ? movementState.setStatus(MovementStatus.SUCCESS) : movementState;
-         } else {
-            boolean flag = state.m_41958956() == C_53524147.f_29789050 || state.m_41958956() == C_53524147.f_30632547;
-            boolean flag2 = state.m_41958956() == C_53524147.f_30632547;
-            Rotation rotation = RotationUtils.calcRotationFromVec3d(
-               this.ctx.playerHead(), VecUtils.getBlockPosCenter(this.positionToPlace), this.ctx.playerRotations()
-            );
-            if (!flag) {
-               movementState.setTarget(new MovementTarget(this.ctx.playerRotations().withPitch(rotation.getPitch()), true));
-            }
-
-            boolean flag3 = MovementHelper.canWalkOn2(this.ctx, this.src) || flag;
-            if (flag) {
-               C_32594356 pos = (C_32594356)(flag2
-                  ? getAgainst(new CalculationContext(this.baritone), this.src)
-                  : this.src.offset2(((C_28786548)state.m_55588988(C_22534799.f_29282944)).m_12506097()));
-               if (pos == null) {
-                  this.logDirect2("Unable to climb vines. Consider disabling allowVines.");
-                  return movementState.setStatus(MovementStatus.UNREACHABLE);
-               } else if (!this.ctx.playerFeet().equals(pos.m_61542932()) && !this.ctx.playerFeet().equals(this.dest)) {
-                  if (MovementHelper.isBottomSlab(BlockStateInterface.get(this.ctx, this.src.down2()))) {
-                     movementState.setInput(Input.JUMP, true);
-                  }
-
-                  MovementHelper.moveTowards(this.ctx, movementState, pos);
-                  return movementState;
-               } else {
-                  return movementState.setStatus(MovementStatus.SUCCESS);
-               }
-            } else if (!((Baritone)this.baritone).getInventoryBehavior().throwaway(true, this.src.x2, this.src.y2, this.src.z2)) {
+         boolean flag3 = MovementHelper.canWalkOn2(this.ctx, this.src) || flag;
+         if (flag) {
+            BlockPos pos = flag2 ? getAgainst(new CalculationContext(this.baritone), this.src) : this.src.offset2(((net.minecraft.util.math.Direction)state.get(LadderBlock.FACING)).getOpposite());
+            if (pos == null) {
+               this.logDirect2("Unable to climb vines. Consider disabling allowVines.");
                return movementState.setStatus(MovementStatus.UNREACHABLE);
-            } else {
-               movementState.setInput(
-                  Input.SNEAK, this.ctx.player().f_31030949 > this.dest.m_62825721() || this.ctx.player().f_31030949 < this.src.m_62825721() + 0.2
-               );
-               double d = this.ctx.player().f_78826675 - (this.dest.m_32364273() + 0.5);
-               double d2 = this.ctx.player().f_97691941 - (this.dest.m_23514936() + 0.5);
-               double d3 = Math.sqrt(d * d + d2 * d2);
-               double d4 = Math.sqrt(this.ctx.player().f_24826402 * this.ctx.player().f_24826402 + this.ctx.player().f_21201587 * this.ctx.player().f_21201587);
-               if (d3 > 0.17) {
-                  movementState.setInput(Input.MOVE_FORWARD, true);
-                  movementState.setTarget(new MovementTarget(rotation, true));
-               } else if (d4 < 0.05) {
-                  movementState.setInput(Input.JUMP, this.ctx.player().f_31030949 < this.dest.m_62825721());
-               }
-
-               if (!flag3) {
-                  C_15815210 state2 = BlockStateInterface.get(this.ctx, this.src);
-                  if (!(state2.m_41958956() instanceof C_63816781) && !state2.m_41958956().m_80029306().m_12141751()) {
-                     RotationUtils.reachable3(this.ctx, this.src, this.ctx.playerController().getBlockReachDistance())
-                        .map(obj -> new MovementTarget((Rotation)obj, true))
-                        .ifPresent(obj2 -> movementState.setTarget((MovementTarget)obj2));
-                     movementState.setInput(Input.JUMP, false);
-                     movementState.setInput(Input.CLICK_LEFT, true);
-                     flag3 = false;
-                  } else if (this.ctx.player().m_40164672()
-                     && (
-                        Objects.equals(this.src.down2(), this.ctx.objectMouseOver().m_76126067())
-                           || Objects.equals(this.src, this.ctx.objectMouseOver().m_76126067())
-                     )
-                     && this.ctx.player().f_31030949 > this.dest.m_62825721() + 0.1) {
-                     movementState.setInput(Input.CLICK_RIGHT, true);
-                  }
-               }
-
-               return this.ctx.playerFeet().equals(this.dest) && flag3 ? movementState.setStatus(MovementStatus.SUCCESS) : movementState;
             }
+
+            if (!this.ctx.playerFeet().equals(pos.up()) && !this.ctx.playerFeet().equals(this.dest)) {
+               if (MovementHelper.isBottomSlab(BlockStateInterface.get(this.ctx, this.src.down2()))) {
+                  movementState.setInput(Input.JUMP, true);
+               }
+
+               MovementHelper.moveTowards(this.ctx, movementState, pos);
+               return movementState;
+            } else {
+               return movementState.setStatus(MovementStatus.SUCCESS);
+            }
+         } else {
+            if (!((Baritone)this.baritone).getInventoryBehavior().throwaway(true, this.src.x2, this.src.y2, this.src.z2)) {
+               return movementState.setStatus(MovementStatus.UNREACHABLE);
+            }
+
+            movementState.setInput(Input.SNEAK, this.ctx.player().y > this.dest.getY() || this.ctx.player().y < this.src.getY() + 0.2);
+            double d = this.ctx.player().x - (this.dest.getX() + 0.5);
+            double d2 = this.ctx.player().z - (this.dest.getZ() + 0.5);
+            double d3 = Math.sqrt(d * d + d2 * d2);
+            double d4 = Math.sqrt(this.ctx.player().velocityX * this.ctx.player().velocityX + this.ctx.player().velocityZ * this.ctx.player().velocityZ);
+            if (d3 > 0.17) {
+               movementState.setInput(Input.MOVE_FORWARD, true);
+               movementState.setTarget(new MovementTarget(rotation, true));
+            } else if (d4 < 0.05) {
+               movementState.setInput(Input.JUMP, this.ctx.player().y < this.dest.getY());
+            }
+
+            if (!flag3) {
+               BlockState state2 = BlockStateInterface.get(this.ctx, this.src);
+               if (!(state2.getBlock() instanceof AirBlock) && !state2.getBlock().getMaterial().isReplaceable()) {
+                  RotationUtils.reachable3(this.ctx, this.src, this.ctx.playerController().getBlockReachDistance())
+                     .map(obj -> new MovementTarget((Rotation)obj, true))
+                     .ifPresent(obj2 -> movementState.setTarget((MovementTarget)obj2));
+                  movementState.setInput(Input.JUMP, false);
+                  movementState.setInput(Input.CLICK_LEFT, true);
+                  flag3 = false;
+               } else if (this.ctx.player().isSneaking()
+                  && (Objects.equals(this.src.down2(), this.ctx.objectMouseOver().getPos()) || Objects.equals(this.src, this.ctx.objectMouseOver().getPos()))
+                  && this.ctx.player().y > this.dest.getY() + 0.1) {
+                  movementState.setInput(Input.CLICK_RIGHT, true);
+               }
+            }
+
+            return this.ctx.playerFeet().equals(this.dest) && flag3 ? movementState.setStatus(MovementStatus.SUCCESS) : movementState;
          }
       }
    }
 
-   public static C_32594356 getAgainst(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
-      if (calculationContext.get(betterBlockPos.north2()).m_41958956().m_70034106()) {
+   public static BlockPos getAgainst(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
+      if (calculationContext.get(betterBlockPos.north2()).getBlock().blocksAmbientLight()) {
          return betterBlockPos.north2();
-      } else if (calculationContext.get(betterBlockPos.south2()).m_41958956().m_70034106()) {
+      } else if (calculationContext.get(betterBlockPos.south2()).getBlock().blocksAmbientLight()) {
          return betterBlockPos.south2();
-      } else if (calculationContext.get(betterBlockPos.east2()).m_41958956().m_70034106()) {
+      } else if (calculationContext.get(betterBlockPos.east2()).getBlock().blocksAmbientLight()) {
          return betterBlockPos.east2();
       } else {
-         return calculationContext.get(betterBlockPos.west2()).m_41958956().m_70034106() ? betterBlockPos.west2() : null;
+         return calculationContext.get(betterBlockPos.west2()).getBlock().blocksAmbientLight() ? betterBlockPos.west2() : null;
       }
    }
 
@@ -230,8 +227,8 @@ public class MovementPillar extends Movement {
    @Override
    public boolean prepared(MovementState movementState) {
       if (this.ctx.playerFeet().equals(this.src) || this.ctx.playerFeet().equals(this.src.down2())) {
-         C_81592558 block = BlockStateInterface.getBlock(this.ctx, this.src.down2());
-         if (block == C_53524147.f_29789050 || block == C_53524147.f_30632547) {
+         Block block = BlockStateInterface.getBlock(this.ctx, this.src.down2());
+         if (block == Blocks.LADDER || block == Blocks.VINE) {
             movementState.setInput(Input.SNEAK, true);
          }
       }
@@ -240,9 +237,9 @@ public class MovementPillar extends Movement {
    }
 
    public static boolean hasAgainst(CalculationContext calculationContext, int n, int n2, int n3) {
-      return calculationContext.get(n + 1, n2, n3).m_41958956().m_70034106()
-         || calculationContext.get(n - 1, n2, n3).m_41958956().m_70034106()
-         || calculationContext.get(n, n2, n3 + 1).m_41958956().m_70034106()
-         || calculationContext.get(n, n2, n3 - 1).m_41958956().m_70034106();
+      return calculationContext.get(n + 1, n2, n3).getBlock().blocksAmbientLight()
+         || calculationContext.get(n - 1, n2, n3).getBlock().blocksAmbientLight()
+         || calculationContext.get(n, n2, n3 + 1).getBlock().blocksAmbientLight()
+         || calculationContext.get(n, n2, n3 - 1).getBlock().blocksAmbientLight();
    }
 }

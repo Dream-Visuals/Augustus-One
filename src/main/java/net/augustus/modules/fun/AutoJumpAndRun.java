@@ -12,15 +12,15 @@ import net.augustus.utils.TimeHelper;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.util.math.BlockPos;
 
 public class AutoJumpAndRun extends Module implements TickListener, MoveInputListener {
    public final StringValue mode = new StringValue(this, "Mode", "Gomme", new String[]{"Gomme"});
    private final TimeHelper timeHelper = new TimeHelper();
-   private C_32594356 nextWoolBlock = null;
-   private C_32594356 currentStandingBlock = null;
+   private BlockPos nextWoolBlock = null;
+   private BlockPos currentStandingBlock = null;
    private boolean wasAirborne;
 
    public AutoJumpAndRun() {
@@ -44,9 +44,9 @@ public class AutoJumpAndRun extends Module implements TickListener, MoveInputLis
 
    @Override
    public void onEarlyTick() {
-      if (mc.f_28396371.f_47825615) {
-         C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941);
-         this.currentStandingBlock = mc.f_26407825.m_77852500(pos).m_41958956().m_80741346() ? pos : this.currentStandingBlock;
+      if (mc.player.onGround) {
+         BlockPos pos = new BlockPos(mc.player.x, mc.player.y - 0.5, mc.player.z);
+         this.currentStandingBlock = mc.world.getBlockState(pos).getBlock().isOpaque() ? pos : this.currentStandingBlock;
          if (this.currentStandingBlock == null) {
             return;
          }
@@ -55,20 +55,20 @@ public class AutoJumpAndRun extends Module implements TickListener, MoveInputLis
             this.timeHelper.reset();
          }
 
-         this.nextWoolBlock = this.findNearbyWoolBlock(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941));
+         this.nextWoolBlock = this.findNearbyWoolBlock(new BlockPos(mc.player.x, mc.player.y - 0.5, mc.player.z));
          if (this.nextWoolBlock != null) {
             float f;
             if (this.timeHelper.reached(1000L)) {
-               double d = this.nextWoolBlock.m_32364273() + 0.5;
-               double d2 = this.nextWoolBlock.m_62825721() + 0.5;
-               double d3 = this.nextWoolBlock.m_23514936() + 0.5;
+               double d = this.nextWoolBlock.getX() + 0.5;
+               double d2 = this.nextWoolBlock.getY() + 0.5;
+               double d3 = this.nextWoolBlock.getZ() + 0.5;
                Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
                float f2 = 180.0F;
                f = RotationUtil.getRotationsToPos(d, d2, d3, previousRotation, 180.0F, f2, false).yaw;
             } else {
-               double d4 = this.currentStandingBlock.m_32364273() + 0.5;
-               double d5 = this.currentStandingBlock.m_62825721() + 0.5;
-               double d6 = this.currentStandingBlock.m_23514936() + 0.5;
+               double d4 = this.currentStandingBlock.getX() + 0.5;
+               double d5 = this.currentStandingBlock.getY() + 0.5;
+               double d6 = this.currentStandingBlock.getZ() + 0.5;
                Rotation previousRotation2 = ClientManagers.rotationController.getPreviousRotation();
                float f4 = 180.0F;
                f = RotationUtil.getRotationsToPos(d4, d5, d6, previousRotation2, 180.0F, f4, false).yaw;
@@ -88,36 +88,34 @@ public class AutoJumpAndRun extends Module implements TickListener, MoveInputLis
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (mc.isNotInGui() && mc.f_28396371 != null && this.nextWoolBlock != null && this.currentStandingBlock != null) {
+      if (mc.isNotInGui() && mc.player != null && this.nextWoolBlock != null && this.currentStandingBlock != null) {
          if (this.timeHelper.reached(2000L)) {
-            C_81592558 block = mc.f_26407825
-               .m_77852500(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 1.0, mc.f_28396371.f_97691941))
-               .m_41958956();
+            Block block = mc.world.getBlockState(new BlockPos(mc.player.x, mc.player.y - 1.0, mc.player.z)).getBlock();
             double d = 1.29;
             double d2 = 0.29;
-            double posX = mc.f_28396371.f_78826675;
-            double posZ = mc.f_28396371.f_97691941;
-            posX += (mc.f_28396371.f_78826675 - mc.f_28396371.f_59999765) * 0.0;
-            posZ += (mc.f_28396371.f_97691941 - mc.f_28396371.f_88346412) * 0.0;
-            double d3 = this.currentStandingBlock.m_32364273() + d;
-            double d4 = this.currentStandingBlock.m_32364273() - d2;
-            double d5 = this.currentStandingBlock.m_23514936() + d;
-            double d6 = this.currentStandingBlock.m_23514936() - d2;
-            if (mc.f_28396371.m_65039111(this.nextWoolBlock.m_32364273(), this.nextWoolBlock.m_62825721(), this.nextWoolBlock.m_23514936()) > 2.6) {
+            double posX = mc.player.x;
+            double posZ = mc.player.z;
+            posX += (mc.player.x - mc.player.lastX) * 0.0;
+            posZ += (mc.player.z - mc.player.lastZ) * 0.0;
+            double d3 = this.currentStandingBlock.getX() + d;
+            double d4 = this.currentStandingBlock.getX() - d2;
+            double d5 = this.currentStandingBlock.getZ() + d;
+            double d6 = this.currentStandingBlock.getZ() - d2;
+            if (mc.player.distanceTo(this.nextWoolBlock.getX(), this.nextWoolBlock.getY(), this.nextWoolBlock.getZ()) > 2.6) {
                if (posX > d3 || posX < d4 || posZ > d5 || posZ < d6) {
                   event.setJump(true);
                }
-            } else if (!block.m_80741346()) {
+            } else if (!block.isOpaque()) {
                event.setJump(true);
             }
 
             event.setMoveForward(1.0F);
 
             for (int i = 1; i < 4; i++) {
-               C_32594356 pos = new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - i, mc.f_28396371.f_97691941);
+               BlockPos pos = new BlockPos(mc.player.x, mc.player.y - i, mc.player.z);
                if (BlockUtil.isSolidBlock(pos) && pos.equalsPos(this.nextWoolBlock)) {
                   event.setMoveForward(-1.0F);
-                  if (mc.f_28396371.f_47825615) {
+                  if (mc.player.onGround) {
                      event.setSneak(true);
                   }
                }
@@ -129,18 +127,18 @@ public class AutoJumpAndRun extends Module implements TickListener, MoveInputLis
       }
    }
 
-   private C_32594356 findNearbyWoolBlock(C_32594356 pos) {
+   private BlockPos findNearbyWoolBlock(BlockPos pos) {
       for (int i = -6; i <= 6; i++) {
          for (int j = 0; j <= 1; j++) {
             for (int k = -6; k <= 6; k++) {
-               int n = pos.m_32364273() + i;
-               int n2 = pos.m_62825721() + j;
-               int n3 = pos.m_23514936() + k;
+               int n = pos.getX() + i;
+               int n2 = pos.getY() + j;
+               int n3 = pos.getZ() + k;
                if (BlockUtil.isSolidBlock(n, n2, n3)) {
-                  C_81592558 block = mc.f_26407825.getBlockState2(n, n2, n3).m_41958956();
-                  C_81592558 block2 = mc.f_26407825.getBlockState2(n, n2 + 1, n3).m_41958956();
-                  if (block.equals(C_53524147.f_06064716) && !block2.m_80741346()) {
-                     return pos.m_78204897(i, j, k);
+                  Block block = mc.world.getBlockState2(n, n2, n3).getBlock();
+                  Block block2 = mc.world.getBlockState2(n, n2 + 1, n3).getBlock();
+                  if (block.equals(Blocks.WOOL) && !block2.isOpaque()) {
+                     return pos.add(i, j, k);
                   }
                }
             }

@@ -19,14 +19,14 @@ import net.augustus.settings.options.FastUseItemOption;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_15146037;
-import net.minecraft.unmapped.C_16776552;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_76154632;
-import net.minecraft.unmapped.C_92086655;
-import net.minecraft.unmapped.C_20099658.C_12465969;
+import net.minecraft.item.BowItem;
+import net.minecraft.item.FoodItem;
+import net.minecraft.item.MilkBucketItem;
+import net.minecraft.item.PotionItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.util.math.MathHelper;
 
 public class FastUse extends Module implements UpdateListener, TimerListener, PacketListener, TickListener {
    public final StringValue mode = new StringValue(this, "Mode", "Packet", new String[]{"Packet", "TimeManipulation", "NewPacket", "Grim-1.17"});
@@ -78,32 +78,36 @@ public class FastUse extends Module implements UpdateListener, TimerListener, Pa
 
    @Override
    public void onEarlyTick() {
-      if (this.mode.getSelectedValue().equals("Grim-1.17")
-         && this.canFastUse()
-         && ClientManagers.rotationController.getPreviousRotation().equalsRotation(ClientManagers.rotationController.getCurrentRotation())) {
-         RotationController rotationController = ClientManagers.rotationController;
-         float yaw = ClientManagers.rotationController.getPreviousRotation().yaw;
-         float f = ClientManagers.rotationController.getPreviousRotation().pitch > 0.0F
-            ? ClientManagers.rotationController.getPreviousRotation().pitch + 0.2F
-            : ClientManagers.rotationController.getPreviousRotation().pitch - 0.2F;
-         float f2;
-         rotationController.requestRotation(RotationUtil.applyGcdFix(yaw, f, f2 = ClientManagers.rotationController.getPreviousRotation().pitch, f2), 1, this);
+      if (this.mode.getSelectedValue().equals("Grim-1.17") && this.canFastUse()) {
+         if (ClientManagers.rotationController.getPreviousRotation().equalsRotation(ClientManagers.rotationController.getCurrentRotation())) {
+            RotationController rotationController = ClientManagers.rotationController;
+            float yaw = ClientManagers.rotationController.getPreviousRotation().yaw;
+            float f = ClientManagers.rotationController.getPreviousRotation().pitch > 0.0F
+               ? ClientManagers.rotationController.getPreviousRotation().pitch + 0.2F
+               : ClientManagers.rotationController.getPreviousRotation().pitch - 0.2F;
+            float f2;
+            rotationController.requestRotation(
+               RotationUtil.applyGcdFix(yaw, f, f2 = ClientManagers.rotationController.getPreviousRotation().pitch, f2), 1, this
+            );
+         }
       }
    }
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (this.mode.getSelectedValue().equals("Grim-1.17") && this.canFastUse() && packet instanceof C_12465969) {
-         int value = (int)this.grimPackets.getValue();
-         if (mc.f_28396371.m_91163182() < value) {
-            value = mc.f_28396371.m_91163182();
-         }
+      Packet packet = event.getPacket();
+      if (this.mode.getSelectedValue().equals("Grim-1.17") && this.canFastUse()) {
+         if (packet instanceof PositionAndAngles) {
+            int value = (int)this.grimPackets.getValue();
+            if (mc.player.getItemUseTimer() < value) {
+               value = mc.player.getItemUseTimer();
+            }
 
-         mc.f_28396371.setItemInUseCount(mc.f_28396371.m_91163182() - value);
+            mc.player.setItemInUseCount(mc.player.getItemUseTimer() - value);
 
-         for (int i = 0; i < value; i++) {
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(packet);
+            for (int i = 0; i < value; i++) {
+               mc.player.networkHandler.addToSendQueueUnchecked(packet);
+            }
          }
       }
    }
@@ -113,17 +117,16 @@ public class FastUse extends Module implements UpdateListener, TimerListener, Pa
       if (!this.canFastUse()) {
          this.sentPacketCount = 0;
       } else {
-         System.out.println(mc.f_28396371.m_91163182());
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+         System.out.println(mc.player.getItemUseTimer());
+         switch (this.mode.getSelectedValue()) {
             case "Packet":
-               int n = C_45510667.m_42950628((int)this.packets.getValue(), 2, 31);
+               int n = MathHelper.clamp((int)this.packets.getValue(), 2, 31);
                boolean flag = false;
-               if (mc.f_28396371.m_42839784() > 32.0 - n * this.packetLoops.getValue()) {
+               if (mc.player.getRemainingItemUseDuration() > 32.0 - n * this.packetLoops.getValue()) {
                   for (int i = 0; i < n; i++) {
                      i += this.sendUseTickPacket();
                      this.sentPacketCount++;
-                     if (mc.f_28396371.m_42839784() + this.sentPacketCount >= 32) {
+                     if (mc.player.getRemainingItemUseDuration() + this.sentPacketCount >= 32) {
                         flag = true;
                      }
 
@@ -133,18 +136,18 @@ public class FastUse extends Module implements UpdateListener, TimerListener, Pa
                   }
 
                   if (flag) {
-                     mc.f_17639899.m_19215196(mc.f_28396371);
+                     mc.interactionManager.stopUsingHand(mc.player);
                      this.sentPacketCount = 0;
                   }
                }
                break;
             case "NewPacket":
                int value = (int)this.newPackets.getValue();
-               if (mc.f_28396371.m_91163182() < value) {
-                  value = mc.f_28396371.m_91163182();
+               if (mc.player.getItemUseTimer() < value) {
+                  value = mc.player.getItemUseTimer();
                }
 
-               mc.f_28396371.setItemInUseCount(mc.f_28396371.m_91163182() - value);
+               mc.player.setItemInUseCount(mc.player.getItemUseTimer() - value);
 
                for (int j = 0; j < value; j++) {
                   this.sendUseTickPacket();
@@ -164,40 +167,39 @@ public class FastUse extends Module implements UpdateListener, TimerListener, Pa
             return;
          }
 
-         int n = C_45510667.m_42950628((int)this.timePackets.getValue(), 2, 31);
-         if (mc.f_28396371.m_42839784() == 32 - n) {
+         int n = MathHelper.clamp((int)this.timePackets.getValue(), 2, 31);
+         if (mc.player.getRemainingItemUseDuration() == 32 - n) {
             event.setExtraTicks(n);
          }
       }
    }
 
    private int sendUseTickPacket() {
-      String str = this.packetMode.getSelectedValue();
-      switch (str) {
+      switch (this.packetMode.getSelectedValue()) {
          case "Default":
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_20099658(true));
+            mc.player.networkHandler.addToSendQueueUnchecked(new PlayerMoveC2SPacket(true));
             break;
          case "Legit":
-            mc.f_28396371.onUpdateWalkingPlayer(false);
+            mc.player.onUpdateWalkingPlayer(false);
       }
 
       return 0;
    }
 
    private boolean canFastUse() {
-      return mc.f_26407825 != null
-         && mc.f_28396371 != null
-         && (mc.f_28396371.f_47825615 || !this.onlyOnGround.getValue())
-         && mc.f_28396371.m_14571956()
-         && mc.f_28396371.m_01577449() != null
+      return mc.world != null
+         && mc.player != null
+         && (mc.player.onGround || !this.onlyOnGround.getValue())
+         && mc.player.hasItemInUse()
+         && mc.player.getItemInHand() != null
          && (
-            mc.f_28396371.m_01577449().m_23235460() instanceof C_16776552 && FastUseItemOption.isOptionSelected(FastUseItemOption.FOOD)
-               || (mc.f_28396371.m_01577449().m_23235460() instanceof C_92086655 || mc.f_28396371.m_01577449().m_23235460() instanceof C_15146037)
+            mc.player.getItemInHand().getItem() instanceof FoodItem && FastUseItemOption.isOptionSelected(FastUseItemOption.FOOD)
+               || (mc.player.getItemInHand().getItem() instanceof PotionItem || mc.player.getItemInHand().getItem() instanceof MilkBucketItem)
                   && FastUseItemOption.isOptionSelected(FastUseItemOption.OTHER)
-               || mc.f_28396371.m_01577449().m_23235460() instanceof C_76154632 && FastUseItemOption.isOptionSelected(FastUseItemOption.BOW)
+               || mc.player.getItemInHand().getItem() instanceof BowItem && FastUseItemOption.isOptionSelected(FastUseItemOption.BOW)
          )
          && (MoveUtil.isMoving() || !this.onlyWhileMoving.getValue())
-         && (!mc.f_28396371.m_77726682() || !this.onlyAtFullLife.getValue());
+         && (!mc.player.needsHealing() || !this.onlyAtFullLife.getValue());
    }
 
    private boolean isTimePacketsVisible() {

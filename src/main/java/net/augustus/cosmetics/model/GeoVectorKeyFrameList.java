@@ -4,9 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GeoVectorKeyFrameList {
-   public List<AnimationKeyframe> xKeyFrames;
-   public List<AnimationKeyframe> yKeyFrames;
-   public List<AnimationKeyframe> zKeyFrames;
+   public List xKeyFrames;
+   public List yKeyFrames;
+   public List zKeyFrames;
 
    public GeoVectorKeyFrameList(List list, List list2, List list3) {
       this.xKeyFrames = list;
@@ -23,19 +23,19 @@ public class GeoVectorKeyFrameList {
    public double getLastKeyframeTime() {
       double d = 0.0;
 
-      for (AnimationKeyframe animationKeyframe : this.xKeyFrames) {
+      for (AnimationKeyframe animationKeyframe : (Iterable<AnimationKeyframe>)(Iterable)this.xKeyFrames) {
          d += animationKeyframe.getLength();
       }
 
       double d2 = 0.0;
 
-      for (AnimationKeyframe animationKeyframe2 : this.yKeyFrames) {
+      for (AnimationKeyframe animationKeyframe2 : (Iterable<AnimationKeyframe>)(Iterable)this.yKeyFrames) {
          d2 += animationKeyframe2.getLength();
       }
 
       double d3 = 0.0;
 
-      for (AnimationKeyframe animationKeyframe3 : this.zKeyFrames) {
+      for (AnimationKeyframe animationKeyframe3 : (Iterable<AnimationKeyframe>)(Iterable)this.zKeyFrames) {
          d3 += animationKeyframe3.getLength();
       }
 

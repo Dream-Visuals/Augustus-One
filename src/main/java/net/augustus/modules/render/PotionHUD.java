@@ -1,6 +1,6 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.compat.Ctors;
+import net.augustus.settings.SelectableOption;
 import java.awt.Color;
 import java.util.Collection;
 import java.util.HashMap;
@@ -19,12 +19,12 @@ import net.augustus.settings.options.PotionHudEffectOption;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_30281404;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_85589673;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.effect.StatusEffectInstance;
 import org.lwjgl.opengl.GL11;
 
 public class PotionHUD extends Module implements RenderListener {
@@ -40,10 +40,10 @@ public class PotionHUD extends Module implements RenderListener {
 
    public PotionHUD() {
       super("PotionHUD", "Tränke-ÜberlagerungsElemente", new Color(123, 252, 3), Categorys.RENDER);
-      List<PotionHudEffectOption> list = PotionHudEffectOption.createAllOptions();
-      this.potionsToDisplay = new MultiOptionSetting(this, "PotionsToDisplay", list.toArray(new PotionHudEffectOption[0]));
+      List list = PotionHudEffectOption.createAllOptions();
+      this.potionsToDisplay = new MultiOptionSetting(this, "PotionsToDisplay", (SelectableOption[])list.toArray(new PotionHudEffectOption[0]));
 
-      for (PotionHudEffectOption potionHudEffectOption : list) {
+      for (PotionHudEffectOption potionHudEffectOption : (Iterable<PotionHudEffectOption>)(Iterable)list) {
          this.potionOptionMap.put(potionHudEffectOption.getPotion(), potionHudEffectOption);
       }
    }
@@ -62,28 +62,26 @@ public class PotionHUD extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      Collection activePotionEffects = mc.f_28396371.m_90679760();
+   public void onRender2DPost(float partialTicks, Window sr) {
+      Collection activePotionEffects = mc.player.getStatusEffects();
       GL11.glPushMatrix();
-      GL11.glScaled(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0);
+      GL11.glScaled(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0);
       GL11.glScaled(this.scale.getValue(), this.scale.getValue(), 1.0);
-      C_43718703 sr2 = Ctors.new_Window(
-         mc.f_31800787 * (1.0 / this.scale.getValue()), mc.f_74192110 * (1.0 / this.scale.getValue()), (int)this.scale.getValue()
-      );
+      Window sr2 = new Window(mc.width * (1.0 / this.scale.getValue()), mc.height * (1.0 / this.scale.getValue()), (int)this.scale.getValue());
       if (!activePotionEffects.isEmpty()) {
          byte b = 32;
          int n = (int)(b + this.margin.getValue());
-         int n2 = (int)((sr2.m_39119333() - 142) * (this.xCoord.getValue() / 100.0));
-         int n3 = (int)((sr2.m_16103615() - (n * (activePotionEffects.size() - 1) + b)) * (this.yCoord.getValue() / 100.0));
-         C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-         C_37925375.m_04437956();
-         C_37925375.m_65692258();
+         int n2 = (int)((sr2.getWidth() - 142) * (this.xCoord.getValue() / 100.0));
+         int n3 = (int)((sr2.getHeight() - (n * (activePotionEffects.size() - 1) + b)) * (this.yCoord.getValue() / 100.0));
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+         GlStateManager.disableLighting();
+         GlStateManager.enableAlphaTest();
          int colorInt = this.backgroundColor.getColorInt(0);
          int n4 = this.potionIcon.getValue() ? 23 : 0;
          int n5 = 119 + n4;
 
-         for (C_30281404 potionEffect : mc.f_28396371.m_90679760()) {
-            C_26934808 potion = C_26934808.f_21633586[potionEffect.m_18765928()];
+         for (StatusEffectInstance potionEffect : (Iterable<StatusEffectInstance>)(Iterable)mc.player.getStatusEffects()) {
+            StatusEffect potion = StatusEffect.BY_ID[potionEffect.getId()];
             if (potion != null) {
                PotionHudEffectOption potionHudEffectOption = (PotionHudEffectOption)this.potionOptionMap.get(potion);
                if (potionHudEffectOption == null || potionHudEffectOption.isSelected()) {
@@ -91,25 +89,25 @@ public class PotionHUD extends Module implements RenderListener {
                   int n7 = n3;
                   BlurShadowManager.enableOneShotPass(this.blurShadowSettings.isBlurActive(), this.blurShadowSettings.isShadowActive());
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass -> this.renderEntryBackgroundPass(n2, n6, n5, n7, b, colorInt, shaderRenderPass));
-                  C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
-                  if (this.potionIcon.getValue() && potion.m_01022196()) {
-                     mc.m_65924382().m_69671809(C_85589673.f_16649611);
-                     int statusIconIndex = potion.m_23607442();
-                     mc.ingameGUI.m_66359748(n2 + 6, n3 + 7, 0 + statusIconIndex % 8 * 18, 198 + statusIconIndex / 8 * 18, 18, 18);
+                  GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+                  if (this.potionIcon.getValue() && potion.hasIcon()) {
+                     mc.getTextureManager().bind(SurvivalInventoryScreen.MENU_LOCATION);
+                     int statusIconIndex = potion.getIconIndex();
+                     mc.ingameGUI.drawTexture(n2 + 6, n3 + 7, 0 + statusIconIndex % 8 * 18, 198 + statusIconIndex / 8 * 18, 18, 18);
                   }
 
-                  String str = C_38554624.m_54126296(potion.m_14916878());
-                  if (potionEffect.m_93377630() == 1) {
-                     str = str + " " + C_38554624.m_54126296("enchantment.level.2");
-                  } else if (potionEffect.m_93377630() == 2) {
-                     str = str + " " + C_38554624.m_54126296("enchantment.level.3");
-                  } else if (potionEffect.m_93377630() == 3) {
-                     str = str + " " + C_38554624.m_54126296("enchantment.level.4");
+                  String str = I18n.translate(potion.getTranslationKey(), new Object[0]);
+                  if (potionEffect.getAmplifier() == 1) {
+                     str = str + " " + I18n.translate("enchantment.level.2", new Object[0]);
+                  } else if (potionEffect.getAmplifier() == 2) {
+                     str = str + " " + I18n.translate("enchantment.level.3", new Object[0]);
+                  } else if (potionEffect.getAmplifier() == 3) {
+                     str = str + " " + I18n.translate("enchantment.level.4", new Object[0]);
                   }
 
-                  mc.f_21497584.m_27673420(str, n2 + 5 + n4, n3 + 6, 16777215);
-                  String durationString = C_26934808.m_87033912(potionEffect);
-                  mc.f_21497584.m_27673420(durationString, n2 + 5 + n4, n3 + 6 + 10, 8355711);
+                  mc.textRenderer.drawWithShadow(str, n2 + 5 + n4, n3 + 6, 16777215);
+                  String durationString = StatusEffect.getDurationString(potionEffect);
+                  mc.textRenderer.drawWithShadow(durationString, n2 + 5 + n4, n3 + 6 + 10, 8355711);
                   n3 += n;
                }
             }

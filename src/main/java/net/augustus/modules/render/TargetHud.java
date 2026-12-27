@@ -19,9 +19,9 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.ModeSetting;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.animation.AnimationUtil;
-import net.minecraft.unmapped.C_23527099;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.client.render.Window;
+import net.minecraft.util.math.Vec3d;
 
 public class TargetHud extends Module implements RenderListener, TickListener {
    public final ModeSetting modes;
@@ -34,9 +34,9 @@ public class TargetHud extends Module implements RenderListener, TickListener {
    public final StringValue toggleAnimationMode;
    public final DoubleValue animationTime;
    public final BlurShadowSettings blurShadowSettings;
-   private C_23527099 displayedTarget;
-   private C_23527099 lastActiveTarget;
-   public C_94584382 projectedTargetPos;
+   private ClientPlayerEntity displayedTarget;
+   private ClientPlayerEntity lastActiveTarget;
+   public Vec3d projectedTargetPos;
 
    public TargetHud() {
       super("TargetHud", "Angriffszieloberfläche", new Color(50, 168, 158), Categorys.RENDER);
@@ -45,11 +45,13 @@ public class TargetHud extends Module implements RenderListener, TickListener {
       this.healthMode = new StringValue(this, "HealthMode", "Entity", new String[]{"Entity", "Scoreboard", "NameTags"});
       this.trackEntity = new BooleanValue(this, "TrackEntity", true);
       DoubleValue trackYSetting = new DoubleValue(this, "TrackY", 0.0, -2.0, 2.0, 2);
-      final BooleanValue trackEntity2 = this.trackEntity;
-      this.trackY = trackYSetting.visibleWhen(() -> trackEntity2.getValue());
+      BooleanValue trackEntity2 = this.trackEntity;
+      BooleanValue booleanValue = trackEntity2;
+      this.trackY = trackYSetting.visibleWhen(() -> booleanValue.getValue());
       DoubleValue trackXSetting = new DoubleValue(this, "TrackX", 0.0, -200.0, 200.0, 2);
-      final BooleanValue trackEntity3 = this.trackEntity;
-      this.trackX = trackXSetting.visibleWhen(() -> trackEntity3.getValue());
+      trackEntity2 = this.trackEntity;
+      BooleanValue booleanValue2 = trackEntity2;
+      this.trackX = trackXSetting.visibleWhen(() -> booleanValue2.getValue());
       this.xCoord = new DoubleValue(this, "XCoord", 60.0, 0.0, 100.0, 2).visibleWhen(() -> this.isXCoordVisible());
       this.yCoord = new DoubleValue(this, "YCoord", 50.0, 0.0, 100.0, 2).visibleWhen(() -> this.isYCoordVisible());
       this.toggleAnimationMode = new StringValue(this, "ToggleAnimation", "easeOutBack", AnimationUtil.getEasingNames(true));
@@ -57,7 +59,7 @@ public class TargetHud extends Module implements RenderListener, TickListener {
       this.blurShadowSettings = new BlurShadowSettings(this).withCustomShadowColor(Color.black);
       this.displayedTarget = null;
       this.lastActiveTarget = null;
-      this.projectedTargetPos = new C_94584382(0.0, 0.0, 0.0);
+      this.projectedTargetPos = new Vec3d(0.0, 0.0, 0.0);
    }
 
    @Override
@@ -82,8 +84,8 @@ public class TargetHud extends Module implements RenderListener, TickListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      C_23527099 activeTarget = this.getActiveTarget();
+   public void onRender2DPost(float partialTicks, Window sr) {
+      ClientPlayerEntity activeTarget = this.getActiveTarget();
       if (activeTarget != this.lastActiveTarget && this.modes.getAbstractSubMode() != null) {
          ((AbstractTargetHudMode)this.modes.getAbstractSubMode()).onTargetChanged(activeTarget);
       }
@@ -92,8 +94,7 @@ public class TargetHud extends Module implements RenderListener, TickListener {
          this.displayedTarget = activeTarget;
       }
 
-      if ((!this.trackEntity.getValue() || this.projectedTargetPos.f_88390642 >= 0.0 && this.projectedTargetPos.f_88390642 <= 1.0)
-         && this.displayedTarget != null) {
+      if ((!this.trackEntity.getValue() || this.projectedTargetPos.z >= 0.0 && this.projectedTargetPos.z <= 1.0) && this.displayedTarget != null) {
          AbstractTargetHudMode abstractSubMode = (AbstractTargetHudMode)this.modes.getAbstractSubMode();
          if (abstractSubMode != null) {
             abstractSubMode.renderTargetHud(this.displayedTarget, activeTarget, sr);
@@ -113,30 +114,32 @@ public class TargetHud extends Module implements RenderListener, TickListener {
          && this.displayedTarget != null
          && this.modes.getAbstractSubMode() != null
          && (((AbstractTargetHudMode)this.modes.getAbstractSubMode()).toggleAnimation.getLinearProgress() != 1.0 || this.lastActiveTarget != null)) {
-         C_94584382 vec = new C_94584382(
-            this.displayedTarget.f_09368719
-               + (this.displayedTarget.f_78826675 - this.displayedTarget.f_09368719) * mc.getTimer().f_09102819
-               - mc.m_64046137().getRenderPosX(),
-            this.displayedTarget.f_93723721
-               + (this.displayedTarget.f_31030949 - this.displayedTarget.f_93723721) * mc.getTimer().f_09102819
-               - mc.m_64046137().getRenderPosY(),
-            this.displayedTarget.f_84066837
-               + (this.displayedTarget.f_97691941 - this.displayedTarget.f_84066837) * mc.getTimer().f_09102819
-               - mc.m_64046137().getRenderPosZ()
+         Vec3d vec = new Vec3d(
+            this.displayedTarget.prevX
+               + (this.displayedTarget.x - this.displayedTarget.prevX) * mc.getTimer().partialTick
+               - mc.getEntityRenderDispatcher().getRenderPosX(),
+            this.displayedTarget.prevY
+               + (this.displayedTarget.y - this.displayedTarget.prevY) * mc.getTimer().partialTick
+               - mc.getEntityRenderDispatcher().getRenderPosY(),
+            this.displayedTarget.prevZ
+               + (this.displayedTarget.z - this.displayedTarget.prevZ) * mc.getTimer().partialTick
+               - mc.getEntityRenderDispatcher().getRenderPosZ()
          );
          this.projectedTargetPos = ProjectionUtil.project3DTo2D(
-            vec.f_96140729, vec.f_95060918 + this.displayedTarget.f_80245663 / 2.0F + this.trackY.getValue(), vec.f_88390642, new C_43718703(mc)
+            vec.x, vec.y + this.displayedTarget.height / 2.0F + this.trackY.getValue(), vec.z, new Window(mc)
          );
       }
    }
 
-   private C_23527099 getActiveTarget() {
-      if (ClientManagers.moduleManager.killAura.target instanceof C_23527099) {
-         return (C_23527099)ClientManagers.moduleManager.killAura.target;
-      } else if (ClientManagers.moduleManager.aimBot.target instanceof C_23527099) {
-         return (C_23527099)ClientManagers.moduleManager.aimBot.target;
+   private ClientPlayerEntity getActiveTarget() {
+      if (ClientManagers.moduleManager.killAura.target instanceof ClientPlayerEntity) {
+         return (ClientPlayerEntity)ClientManagers.moduleManager.killAura.target;
+      } else if (ClientManagers.moduleManager.aimBot.target instanceof ClientPlayerEntity) {
+         return (ClientPlayerEntity)ClientManagers.moduleManager.aimBot.target;
       } else {
-         return ClientManagers.moduleManager.aimAssist.target instanceof C_23527099 ? (C_23527099)ClientManagers.moduleManager.aimAssist.target : null;
+         return ClientManagers.moduleManager.aimAssist.target instanceof ClientPlayerEntity
+            ? (ClientPlayerEntity)ClientManagers.moduleManager.aimAssist.target
+            : null;
       }
    }
 

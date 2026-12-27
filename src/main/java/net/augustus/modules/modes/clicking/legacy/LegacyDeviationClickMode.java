@@ -7,8 +7,8 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.HitResult.Type;
 
 public class LegacyDeviationClickMode extends AbstractLegacyClickMode {
    private final RandomizedRangeSettings deviationCPS;
@@ -33,7 +33,7 @@ public class LegacyDeviationClickMode extends AbstractLegacyClickMode {
    }
 
    @Override
-   public int computeClicks(C_74425583 entity) {
+   public int computeClicks(LivingEntity entity) {
       float minValue = (float)this.deviationCPS.getMinValue();
       float maxValue = (float)this.deviationCPS.getMaxValue();
       float f = (minValue + maxValue) / 2.0F;
@@ -43,11 +43,11 @@ public class LegacyDeviationClickMode extends AbstractLegacyClickMode {
       int n;
       for (n = 0; this.nextClickTimeMs < currentTimeMs; n++) {
          double d = (int)(1000.0F / (float)(f + f2 * new SecureRandom().nextGaussian()));
-         if (mc.f_81460813 == null || mc.f_81460813.f_92820457 == C_25850426.f_05942551) {
+         if (mc.crosshairTarget == null || mc.crosshairTarget.type == Type.MISS) {
             d /= this.deviationAirMultiplier.getValue();
          }
 
-         if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
+         if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK) {
             d /= this.deviationWallMultiplier.getValue();
          }
 
@@ -62,7 +62,7 @@ public class LegacyDeviationClickMode extends AbstractLegacyClickMode {
    }
 
    @Override
-   public void onClickPerformed(C_74425583 entity) {
+   public void onClickPerformed(LivingEntity entity) {
    }
 
    @Override

@@ -7,14 +7,14 @@ import net.augustus.events.listeners.MotionListener;
 import net.augustus.events.listeners.PacketListener;
 import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_27971442;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_20099658.C_12465969;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 public class Grim117VelocityMode extends VelocityMode implements PacketListener, MotionListener {
    private int lastSetbackTick = 0;
@@ -45,14 +45,14 @@ public class Grim117VelocityMode extends VelocityMode implements PacketListener,
    @Override
    public void onPacketReceive(EventPacket event) {
       if (this.canApplyVelocity()) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_27971442) {
-            if (((C_27971442)packet).m_74342766() == mc.f_28396371.m_27036738() && this.lastSetbackTick != mc.f_28396371.f_41909716) {
+         Packet packet = event.getPacket();
+         if (packet instanceof EntityVelocityS2CPacket) {
+            if (((EntityVelocityS2CPacket)packet).getId() == mc.player.getNetworkId() && this.lastSetbackTick != mc.player.ticks) {
                event.cancel();
                this.cancelStage = 1;
             }
-         } else if (packet instanceof C_24866764) {
-            this.lastSetbackTick = mc.f_28396371.f_41909716;
+         } else if (packet instanceof PlayerMoveS2CPacket) {
+            this.lastSetbackTick = mc.player.ticks;
          }
       }
    }
@@ -62,19 +62,14 @@ public class Grim117VelocityMode extends VelocityMode implements PacketListener,
       if (this.cancelStage > 0 && this.canApplyVelocity()) {
          this.cancelStage++;
          if (this.cancelStage == 2) {
-            mc.f_28396371
-               .f_92520382
+            mc.player
+               .networkHandler
                .addToSendQueueUnchecked(
-                  new C_12465969(
-                     mc.f_28396371.f_59999765,
-                     mc.f_28396371.f_90348373,
-                     mc.f_28396371.f_88346412,
-                     mc.f_28396371.f_74900774,
-                     mc.f_28396371.f_45219594,
-                     mc.f_28396371.f_90348373 % 0.015625 == 0.0
+                  new PositionAndAngles(
+                     mc.player.lastX, mc.player.lastY, mc.player.lastZ, mc.player.lastYaw, mc.player.lastPitch, mc.player.lastY % 0.015625 == 0.0
                   )
                );
-            mc.f_28396371.f_92520382.addToSendQueueUnchecked(new C_98608386(C_61305662.f_00180718, new C_32594356(mc.f_28396371), C_28786548.f_59813843));
+            mc.player.networkHandler.addToSendQueueUnchecked(new PlayerHandActionC2SPacket(Action.START_DESTROY_BLOCK, new BlockPos(mc.player), Direction.UP));
          } else {
             this.cancelStage = 0;
          }

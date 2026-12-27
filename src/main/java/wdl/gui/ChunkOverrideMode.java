@@ -9,7 +9,7 @@ public enum ChunkOverrideMode {
    public final int overlayU;
    public final int overlayV;
 
-   private ChunkOverrideMode(int n, int n2) {
+   ChunkOverrideMode(int n, int n2) {
       this.overlayU = n;
       this.overlayV = n2;
    }

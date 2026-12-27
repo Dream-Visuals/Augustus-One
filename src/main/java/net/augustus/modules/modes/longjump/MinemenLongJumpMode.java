@@ -14,8 +14,8 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.utils.MoveUtil;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_76154632;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.item.BowItem;
+import net.minecraft.item.ItemStack;
 
 public class MinemenLongJumpMode extends AbstractLongJumpMode implements ClickListener, UpdateListener, SilentSlotListener, TickListener, MoveInputListener {
    private boolean chargingBow = true;
@@ -97,26 +97,26 @@ public class MinemenLongJumpMode extends AbstractLongJumpMode implements ClickLi
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.f_51635995 != 0) {
-         if (mc.f_28396371.f_47825615) {
-            mc.f_28396371.f_35148123 = 0.42F;
+      if (mc.player.damagedTimer != 0) {
+         if (mc.player.onGround) {
+            mc.player.velocityY = 0.42F;
          }
 
-         if (mc.f_28396371.f_51635995 == 8) {
-            mc.f_28396371.f_92990329.rawMoveForward = mc.f_28396371.f_92990329.f_81168741;
+         if (mc.player.damagedTimer == 8) {
+            mc.player.input.rawMoveForward = mc.player.input.movementForward;
             MoveUtil.setMoveSpeed(6.0);
          }
 
-         if (mc.f_28396371.f_51635995 == 1) {
+         if (mc.player.damagedTimer == 1) {
             this.setEnabled(false);
          }
       }
    }
 
    private int findBowHotbarSlot() {
-      for (int i = 36; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-         C_88708284 stack = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
-         if (stack != null && stack.m_23235460() instanceof C_76154632) {
+      for (int i = 36; i < mc.player.playerMenu.slots.size(); i++) {
+         ItemStack stack = mc.player.playerMenu.getSlot(i).getItem();
+         if (stack != null && stack.getItem() instanceof BowItem) {
             return i - 36;
          }
       }

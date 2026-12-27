@@ -30,37 +30,41 @@ public class MessageRegistration {
    public boolean equals(Object obj) {
       if (this == obj) {
          return true;
-      } else if (obj == null) {
-         return false;
-      } else if (!(obj instanceof MessageRegistration)) {
-         return false;
-      } else {
-         MessageRegistration messageRegistration = (MessageRegistration)obj;
-         if (this.name == null) {
-            if (messageRegistration.name != null) {
-               return false;
-            }
-         } else if (!this.name.equals(messageRegistration.name)) {
-            return false;
-         }
-
-         if (this.category == null) {
-            if (messageRegistration.category != null) {
-               return false;
-            }
-         } else if (!this.category.equals(messageRegistration.category)) {
-            return false;
-         }
-
-         if (this.type == null) {
-            if (messageRegistration.type != null) {
-               return false;
-            }
-         } else if (!this.type.equals(messageRegistration.type)) {
-            return false;
-         }
-
-         return true;
       }
+
+      if (obj == null) {
+         return false;
+      }
+
+      if (!(obj instanceof MessageRegistration)) {
+         return false;
+      }
+
+      MessageRegistration messageRegistration = (MessageRegistration)obj;
+      if (this.name == null) {
+         if (messageRegistration.name != null) {
+            return false;
+         }
+      } else if (!this.name.equals(messageRegistration.name)) {
+         return false;
+      }
+
+      if (this.category == null) {
+         if (messageRegistration.category != null) {
+            return false;
+         }
+      } else if (!this.category.equals(messageRegistration.category)) {
+         return false;
+      }
+
+      if (this.type == null) {
+         if (messageRegistration.type != null) {
+            return false;
+         }
+      } else if (!this.type.equals(messageRegistration.type)) {
+         return false;
+      }
+
+      return true;
    }
 }

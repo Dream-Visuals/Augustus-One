@@ -3,7 +3,7 @@ package baritone.api.command.argument;
 import baritone.api.command.exception.CommandInvalidTypeException;
 
 public interface ICommandArgument {
-   boolean is(Class clazz);
+   boolean is(Class var1);
 
    int getIndex();
 
@@ -11,11 +11,11 @@ public interface ICommandArgument {
 
    String getRawRest();
 
-   Object getAs(Class clazz) throws CommandInvalidTypeException;
+   Object getAs(Class var1) throws CommandInvalidTypeException;
 
-   Object getAs(Class clazz, Class clazz2, Object obj) throws CommandInvalidTypeException;
+   Object getAs(Class var1, Class var2, Object var3) throws CommandInvalidTypeException;
 
-   boolean is(Class clazz, Class clazz2, Object obj);
+   boolean is(Class var1, Class var2, Object var3);
 
-   Enum getEnum(Class clazz) throws CommandInvalidTypeException;
+   Enum getEnum(Class var1) throws CommandInvalidTypeException;
 }

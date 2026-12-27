@@ -1,17 +1,17 @@
 package net.augustus.utils;
 
 import java.util.ArrayList;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
-public class BoundedHistoryList<T> {
+public class BoundedHistoryList {
    private int maxSize;
-   private ArrayList<T> entries;
+   private ArrayList entries;
 
    public boolean isFull() {
       return this.entries.size() == this.maxSize;
    }
 
-   public T getFromEnd(int n) {
+   public Object getFromEnd(int n) {
       return this.get(this.entries.size() - n - 1);
    }
 
@@ -19,7 +19,7 @@ public class BoundedHistoryList<T> {
       return this.entries.size();
    }
 
-   public void add(T obj) {
+   public void add(Object obj) {
       this.entries.add(obj);
       if (this.entries.size() > this.maxSize) {
          this.entries.remove(0);
@@ -34,20 +34,20 @@ public class BoundedHistoryList<T> {
       return this.maxSize;
    }
 
-   public ArrayList<T> getEntries() {
+   public ArrayList getEntries() {
       return this.entries;
    }
 
-   public T get(int n) {
-      return this.entries.get(C_45510667.m_42950628(n, 0, this.entries.size() - 1));
+   public Object get(int n) {
+      return this.entries.get(MathHelper.clamp(n, 0, this.entries.size() - 1));
    }
 
-   public T getOldest() {
+   public Object getOldest() {
       return this.entries.get(0);
    }
 
    public BoundedHistoryList(int n) {
-      this.entries = new ArrayList<T>(n);
+      this.entries = new ArrayList(n);
       this.maxSize = n;
    }
 }

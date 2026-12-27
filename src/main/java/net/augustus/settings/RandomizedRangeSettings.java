@@ -7,7 +7,7 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.MathStatisticsUtil;
 import net.augustus.utils.math.RandomNumberGenerator;
 import net.augustus.utils.random.GeneralizedNormalSampler;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class RandomizedRangeSettings extends SettingComposite {
    private RangeSetting outlierIntervalRange;
@@ -366,34 +366,34 @@ public class RandomizedRangeSettings extends SettingComposite {
 
    private double sampleRawDouble(RangeSetting rangeSetting2, boolean flag) {
       if (this.normalDistributionEnabled != null && this.normalDistributionEnabled.getValue()) {
-         return C_45510667.m_07556073(this.sampleFromDistribution(rangeSetting2), rangeSetting2.getMinValue(), rangeSetting2.getMaxValue());
-      } else {
-         double d2;
-         if (flag) {
-            d2 = DefaultRandomGenerator.instance.nextSecureDouble(rangeSetting2.getMinValue(), rangeSetting2.getMaxValue());
-         } else {
-            d2 = DefaultRandomGenerator.instance.nextDouble(rangeSetting2.getMinValue(), rangeSetting2.getMaxValue());
-         }
-
-         return d2;
+         return MathHelper.clamp(this.sampleFromDistribution(rangeSetting2), rangeSetting2.getMinValue(), rangeSetting2.getMaxValue());
       }
+
+      double d2;
+      if (flag) {
+         d2 = DefaultRandomGenerator.instance.nextSecureDouble(rangeSetting2.getMinValue(), rangeSetting2.getMaxValue());
+      } else {
+         d2 = DefaultRandomGenerator.instance.nextDouble(rangeSetting2.getMinValue(), rangeSetting2.getMaxValue());
+      }
+
+      return d2;
    }
 
    private int sampleRawInt(RangeSetting rangeSetting2, boolean flag, boolean flag2) {
       if (this.normalDistributionEnabled != null && this.normalDistributionEnabled.getValue()) {
-         return C_45510667.m_42950628(
+         return MathHelper.clamp(
             (int)Math.round(this.sampleFromDistribution(rangeSetting2)), (int)rangeSetting2.getMinValue(), (int)rangeSetting2.getMaxValue()
          );
-      } else {
-         int n2;
-         if (flag) {
-            n2 = (int)DefaultRandomGenerator.instance.nextSecureIntAsDouble(rangeSetting2.getMinValue(flag2), rangeSetting2.getMaxValue(flag2));
-         } else {
-            n2 = DefaultRandomGenerator.instance.nextInt(rangeSetting2.getMinValue(flag2), rangeSetting2.getMaxValue(flag2));
-         }
-
-         return n2;
       }
+
+      int n2;
+      if (flag) {
+         n2 = (int)DefaultRandomGenerator.instance.nextSecureIntAsDouble(rangeSetting2.getMinValue(flag2), rangeSetting2.getMaxValue(flag2));
+      } else {
+         n2 = DefaultRandomGenerator.instance.nextInt(rangeSetting2.getMinValue(flag2), rangeSetting2.getMaxValue(flag2));
+      }
+
+      return n2;
    }
 
    public int nextInt(boolean flag) {

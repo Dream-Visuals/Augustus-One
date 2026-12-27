@@ -1,40 +1,40 @@
 package net.augustus.ui.multiplayer;
 
-import net.minecraft.unmapped.C_20444150;
-import net.minecraft.unmapped.C_57884255;
-import net.minecraft.unmapped.C_84401788;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ServerListEntryWidget;
+import net.minecraft.client.network.MultiplayerServerListPinger;
+import net.minecraft.client.options.ServerList;
 
 public interface ServerListHost {
    default void selectServer(int n) {
    }
 
-   default boolean canMoveUp(C_20444150 serverListEntryNormal, int n) {
+   default boolean canMoveUp(ServerListEntryWidget serverListEntryNormal, int n) {
       return false;
    }
 
-   void setHoveringText(String str);
+   void setHoveringText(String var1);
 
    default void connectToSelected() {
    }
 
-   default boolean canMoveDown(C_20444150 serverListEntryNormal, int n) {
+   default boolean canMoveDown(ServerListEntryWidget serverListEntryNormal, int n) {
       return false;
    }
 
-   default C_57884255 getServerList() {
+   default ServerList getServerList() {
       return null;
    }
 
-   void confirmClicked(boolean flag, int n);
+   void confirmClicked(boolean var1, int var2);
 
-   default void moveServerUp(C_20444150 serverListEntryNormal, int n, boolean flag) {
+   default void moveServerUp(ServerListEntryWidget serverListEntryNormal, int n, boolean flag) {
    }
 
-   default void moveServerDown(C_20444150 serverListEntryNormal, int n, boolean flag) {
+   default void moveServerDown(ServerListEntryWidget serverListEntryNormal, int n, boolean flag) {
    }
 
-   void renderHoveringText(C_85740840 value, int n, int n2);
+   void renderHoveringText(Screen var1, int var2, int var3);
 
-   C_84401788 getOldServerPinger();
+   MultiplayerServerListPinger getOldServerPinger();
 }

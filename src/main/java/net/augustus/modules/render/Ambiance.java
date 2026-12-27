@@ -13,7 +13,7 @@ import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.ColorSetting;
 import net.augustus.settings.DoubleValue;
-import net.minecraft.unmapped.C_23459903;
+import net.minecraft.network.packet.s2c.play.WorldTimeS2CPacket;
 
 public class Ambiance extends Module implements PacketListener, WorldColorListener, WorldTimeListener {
    public final DoubleValue time = new DoubleValue(this, "Time", 1900.0, 0.0, 24000.0, 0);
@@ -40,12 +40,14 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
       this.worldColor = (ColorSetting)colorSetting.withVisibility(() -> booleanValue2.getValue());
       this.customFogColor = new BooleanValue(this, "CustomFogColor", false);
       ColorSetting colorSetting2 = new ColorSetting(this, "FogColor", Augustus.getInstance().getClientColor());
-      final BooleanValue customFogColor2 = this.customFogColor;
-      this.fogColor = (ColorSetting)colorSetting2.withVisibility(() -> customFogColor2.getValue());
+      customWorldColor2 = this.customFogColor;
+      BooleanValue booleanValue3 = customWorldColor2;
+      this.fogColor = (ColorSetting)colorSetting2.withVisibility(() -> booleanValue3.getValue());
       this.customFogDistance = new BooleanValue(this, "CustomFogDistance", false);
       DoubleValue fogDistanceSetting = new DoubleValue(this, "FogDistance", 192.0, 0.0, 1000.0, 0);
-      final BooleanValue customFogDistance2 = this.customFogDistance;
-      this.fogDistance = fogDistanceSetting.visibleWhen(() -> customFogDistance2.getValue());
+      customWorldColor2 = this.customFogDistance;
+      BooleanValue booleanValue4 = customWorldColor2;
+      this.fogDistance = fogDistanceSetting.visibleWhen(() -> booleanValue4.getValue());
       this.savedRainStrength = 0.0F;
       this.savedThunderStrength = 0.0F;
    }
@@ -53,18 +55,18 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
    @Override
    public void onEnable() {
       this.elapsedTimeOffset = 0L;
-      if (mc.f_26407825 != null) {
-         this.savedRainStrength = mc.f_26407825.m_77661568(1.0F);
-         this.savedThunderStrength = mc.f_26407825.m_10970845(1.0F);
+      if (mc.world != null) {
+         this.savedRainStrength = mc.world.getRain(1.0F);
+         this.savedThunderStrength = mc.world.getThunder(1.0F);
       }
    }
 
    @Override
    public void onDisable() {
       this.elapsedTimeOffset = 0L;
-      if (mc.f_26407825 != null) {
-         mc.f_26407825.m_04000603(this.savedRainStrength);
-         mc.f_26407825.m_29822868(this.savedThunderStrength);
+      if (mc.world != null) {
+         mc.world.setRain(this.savedRainStrength);
+         mc.world.setThunder(this.savedThunderStrength);
       }
    }
 
@@ -97,7 +99,7 @@ public class Ambiance extends Module implements PacketListener, WorldColorListen
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_23459903) {
+      if (event.getPacket() instanceof WorldTimeS2CPacket) {
          event.cancel();
       }
    }

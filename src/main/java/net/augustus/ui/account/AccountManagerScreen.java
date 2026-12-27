@@ -40,44 +40,45 @@ import net.augustus.ui.widgets.ScrollBar;
 import net.augustus.utils.TuplePair;
 import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.file.ClientPaths;
-import net.minecraft.unmapped.C_08565163;
-import net.minecraft.unmapped.C_16178213;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_29058632;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_66554568;
-import net.minecraft.unmapped.C_74087615;
-import net.minecraft.unmapped.C_79370641;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_88095733;
-import net.minecraft.unmapped.C_91543234;
+import net.minecraft.client.gui.GuiElement;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.options.ServerListEntry;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.client.render.texture.DynamicTexture;
+import net.minecraft.client.render.texture.TextureUtil;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.resource.Identifier;
 import org.apache.commons.lang3.Validate;
 
 public class AccountManagerScreen extends ClientMenuTab {
    public static AccountManagerScreen instance;
    public static List randomNames = new ArrayList();
-   private final List<C_91543234> savedServers;
-   public static final CopyOnWriteArrayList<AccountEntry> accounts = new CopyOnWriteArrayList();
+   private final List savedServers;
+   public static final CopyOnWriteArrayList accounts = new CopyOnWriteArrayList();
    public final BooleanProperty removeInvalidAccounts;
    private CompletableFuture activeLoginTask = null;
    private final StringProperty apiKey;
-   private C_16178213 emailOrTokenField;
+   private TextFieldWidget emailOrTokenField;
    private AccountEntry selectedAccount;
    public static final ScrollBar scrollBar = new ScrollBar(42);
    private GuiPasswordField passwordField;
 
-   public void m_52921597(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-      super.m_52921597(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+   @Override
+   public void mouseDragged(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
+      super.mouseDragged(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       double d = mouseY;
       scrollBar.handleMouseDrag(d);
    }
 
    private void loginFromClipboard() {
       if (this.activeLoginTask == null || this.activeLoginTask.isDone()) {
-         String clipboardString = C_85740840.m_38845775();
+         String clipboardString = Screen.getClipboard();
          String[] parts = clipboardString.split(":");
          if (parts.length == 1 && parts[0].contains("@alt")) {
             this.setActiveLoginTask(CompletableFuture.runAsync(() -> loginClipboardAlteningToken(parts)));
@@ -107,7 +108,7 @@ public class AccountManagerScreen extends ClientMenuTab {
          }
 
          reader.close();
-      } catch (IOException e) {
+      } catch (IOException var4) {
       }
 
       Collections.shuffle(randomNames);
@@ -117,18 +118,19 @@ public class AccountManagerScreen extends ClientMenuTab {
       AccountAuthenticator.generateAndLoginTheAltening(str);
    }
 
-   public void m_29921564() {
-      super.m_29921564();
+   @Override
+   public void handleMouse() throws IOException {
+      super.handleMouse();
       scrollBar.handleMouseWheel();
    }
 
    private void loginInputCredentials() {
-      AccountAuthenticator.loginMicrosoftCredentials(this.emailOrTokenField.m_79292215(), this.passwordField.getText());
+      AccountAuthenticator.loginMicrosoftCredentials(this.emailOrTokenField.getText(), this.passwordField.getText());
    }
 
    private void performFieldLogin() {
       if (this.activeLoginTask == null || this.activeLoginTask.isDone()) {
-         if (this.emailOrTokenField.m_79292215().isEmpty() && this.passwordField.getText().isEmpty()) {
+         if (this.emailOrTokenField.getText().isEmpty() && this.passwordField.getText().isEmpty()) {
             CompletableFuture completableFuture = CompletableFuture.runAsync(() -> {
                String str;
                if (ThreadLocalRandom.current().nextBoolean()) {
@@ -140,10 +142,10 @@ public class AccountManagerScreen extends ClientMenuTab {
                AccountAuthenticator.loginCracked(str, false);
             });
             this.setActiveLoginTask(completableFuture);
-         } else if (!this.emailOrTokenField.m_79292215().isEmpty() && !this.passwordField.getText().isEmpty()) {
+         } else if (!this.emailOrTokenField.getText().isEmpty() && !this.passwordField.getText().isEmpty()) {
             this.setActiveLoginTask(CompletableFuture.runAsync(() -> this.loginInputCredentials()));
-         } else if (!this.emailOrTokenField.m_79292215().isEmpty() && this.passwordField.getText().isEmpty()) {
-            String str2 = this.emailOrTokenField.m_79292215().trim();
+         } else if (!this.emailOrTokenField.getText().isEmpty() && this.passwordField.getText().isEmpty()) {
+            String str2 = this.emailOrTokenField.getText().trim();
             if (str2.contains("@alt")) {
                this.setActiveLoginTask(CompletableFuture.runAsync(() -> loginInputAlteningToken(str2)));
             } else if (str2.contains(":") && str2.contains("@")) {
@@ -158,7 +160,7 @@ public class AccountManagerScreen extends ClientMenuTab {
       }
    }
 
-   private void onDeleteSelectedClick(C_85125467 button) {
+   private void onDeleteSelectedClick(ButtonWidget button) {
       if (this.selectedAccount != null) {
          accounts.remove(this.selectedAccount);
          scrollBar.setItemCount(accounts.size());
@@ -179,23 +181,23 @@ public class AccountManagerScreen extends ClientMenuTab {
       this.loadSavedServerList();
       HashMap map = new HashMap();
 
-      for (C_91543234 serverData : this.savedServers) {
-         C_22168528 location = new C_22168528("servers/" + serverData.f_01631523 + "/icon");
-         map.put(serverData.f_01631523, this.loadServerIconTexture(serverData, location));
+      for (ServerListEntry serverData : (Iterable<ServerListEntry>)(Iterable)this.savedServers) {
+         Identifier location = new Identifier("servers/" + serverData.ip + "/icon");
+         map.put(serverData.ip, this.loadServerIconTexture(serverData, location));
       }
 
       if (accounts.isEmpty()) {
          Augustus.getInstance().getConfigManager().accountConfig.load();
       }
 
-      for (AccountEntry accountEntry : accounts) {
+      for (AccountEntry accountEntry : (Iterable<AccountEntry>)(Iterable)accounts) {
          accountEntry.refreshServerIcons(map);
       }
 
       Color green = Color.GREEN;
       this.setStatus("Waiting...", green);
-      C_43718703 sr = new C_43718703(this.f_78495264);
-      int n = (int)Math.max(118.0F, Math.min(sr.m_39119333() / 2.0F - 100.0F - 20.0F, 150.0F));
+      Window sr = new Window(this.minecraft);
+      int n = (int)Math.max(118.0F, Math.min(sr.getWidth() / 2.0F - 100.0F - 20.0F, 150.0F));
       this.emailOrTokenField = this.addTextField(104, 54, n, 20);
       this.passwordField = this.addPasswordField(104, 79, n, 20);
       GuiButtonClickHandler guiButtonClickHandler = button -> this.onLoginButtonClick(button);
@@ -217,30 +219,15 @@ public class AccountManagerScreen extends ClientMenuTab {
                conn.setRequestProperty("HOST", "fritz.box:49000");
                conn.setRequestProperty("SOAPACTION", "\"urn:schemas-upnp-org:service:WANIPConnection:1#ForceTermination\"");
                conn.setDoOutput(true);
-               OutputStream outputStream = conn.getOutputStream();
 
-               try {
+               try (OutputStream outputStream = conn.getOutputStream()) {
                   outputStream.write(str4.getBytes("UTF-8"));
-               } catch (Throwable var13x) {
-                  if (outputStream != null) {
-                     try {
-                        outputStream.close();
-                     } catch (Throwable var12x) {
-                        var13x.addSuppressed(var12x);
-                     }
-                  }
-
-                  throw var13x;
-               }
-
-               if (outputStream != null) {
-                  outputStream.close();
                }
 
                int responseCode = conn.getResponseCode();
                System.out.println("Response Code: " + responseCode);
-            } catch (Exception var14x) {
-               System.err.println("Fehler: " + var14x.getMessage());
+            } catch (Exception e) {
+               System.err.println("Fehler: " + e.getMessage());
             }
          }
       };
@@ -266,14 +253,14 @@ public class AccountManagerScreen extends ClientMenuTab {
       GuiButtonClickHandler guiButtonClickHandler9 = button9 -> {
          try {
             Desktop.getDesktop().browse(new URI("https://alts.fernan.club/"));
-         } catch (IOException | URISyntaxException e) {
-            e.printStackTrace();
+         } catch (URISyntaxException | IOException e2) {
+            e2.printStackTrace();
          }
       };
       this.addButton(104, 304, n, 20, "§cFernan's Altshop", guiButtonClickHandler9);
-      int n2 = this.f_05230747 - 5;
-      int height2 = this.f_07021018;
-      int width2 = this.f_05230747;
+      int n2 = this.width - 5;
+      int height2 = this.height;
+      int width2 = this.width;
       scrollBar.setBounds(n2, 52, width2, height2);
       scrollBar.setItemCount(accounts.size());
    }
@@ -281,21 +268,21 @@ public class AccountManagerScreen extends ClientMenuTab {
    public void loadSavedServerList() {
       try {
          this.savedServers.clear();
-         C_74087615 tag = C_08565163.m_55568032(new File(this.f_78495264.f_25803373, "servers.dat"));
+         NbtCompound tag = NbtIo.read(new File(this.minecraft.gameDir, "servers.dat"));
          if (tag == null) {
             return;
          }
 
-         C_79370641 tagList = tag.m_95654166("servers", 10);
+         NbtList tagList = tag.getList("servers", 10);
 
-         for (int i = 0; i < tagList.m_89439680(); i++) {
-            this.savedServers.add(C_91543234.m_24508005(tagList.m_41419071(i)));
+         for (int i = 0; i < tagList.size(); i++) {
+            this.savedServers.add(ServerListEntry.fromNbt(tagList.getCompound(i)));
          }
-      } catch (Exception e) {
+      } catch (Exception var4) {
       }
    }
 
-   private void onExternalBrowserLoginClick(C_85125467 button) {
+   private void onExternalBrowserLoginClick(ButtonWidget button) {
       this.startExternalBrowserLogin();
    }
 
@@ -303,43 +290,37 @@ public class AccountManagerScreen extends ClientMenuTab {
       this.activeLoginTask = completableFuture;
    }
 
-   private TuplePair loadServerIconTexture(C_91543234 serverData, C_22168528 location) {
-      C_66554568 dynamicTexture = null;
-      if (serverData.m_93007113() == null) {
-         this.f_78495264.m_65924382().m_85604610(location);
+   private TuplePair loadServerIconTexture(ServerListEntry serverData, Identifier location) {
+      DynamicTexture dynamicTexture = null;
+      if (serverData.getIcon() == null) {
+         this.minecraft.getTextureManager().close(location);
          dynamicTexture = null;
       } else {
-         ByteBuf buf = Unpooled.copiedBuffer(serverData.m_93007113(), Charsets.UTF_8);
+         ByteBuf buf = Unpooled.copiedBuffer(serverData.getIcon(), Charsets.UTF_8);
          ByteBuf buf2 = Base64.decode(buf);
 
          BufferedImage image;
-         load: {
-            TuplePair tuplePair;
-            try {
-               image = C_88095733.m_44042584(new ByteBufInputStream(buf2));
-               Validate.validState(image.getWidth() == 64, "Must be 64 pixels wide");
-               Validate.validState(image.getHeight() == 64, "Must be 64 pixels high");
-               break load;
-            } catch (Throwable e) {
-               serverData.m_19541485((String)null);
-               tuplePair = new TuplePair(location, null);
-            } finally {
-               buf.release();
-               buf2.release();
-            }
-
-            return tuplePair;
+         try {
+            image = TextureUtil.readImage(new ByteBufInputStream(buf2));
+            Validate.validState(image.getWidth() == 64, "Must be 64 pixels wide");
+            Validate.validState(image.getHeight() == 64, "Must be 64 pixels high");
+         } catch (Throwable e) {
+            serverData.setIcon((String)null);
+            return new TuplePair(location, null);
+         } finally {
+            buf.release();
+            buf2.release();
          }
 
-         dynamicTexture = new C_66554568(image.getWidth(), image.getHeight());
-         this.f_78495264.m_65924382().m_33729172(location, dynamicTexture);
+         dynamicTexture = new DynamicTexture(image.getWidth(), image.getHeight());
+         this.minecraft.getTextureManager().register(location, dynamicTexture);
 
          try {
-            image.getRGB(0, 0, image.getWidth(), image.getHeight(), dynamicTexture.m_64648215(), 0, image.getWidth());
-         } catch (Throwable e) {
+            image.getRGB(0, 0, image.getWidth(), image.getHeight(), dynamicTexture.getPixels(), 0, image.getWidth());
+         } catch (Throwable var13) {
          }
 
-         dynamicTexture.m_43836065();
+         dynamicTexture.upload();
       }
 
       return new TuplePair(location, dynamicTexture);
@@ -353,14 +334,14 @@ public class AccountManagerScreen extends ClientMenuTab {
       AccountAuthenticator.loginMicrosoftCredentials(strings[0], strings[1]);
    }
 
-   private int drawServerIconRow(Collection<TuplePair> items, int n, int n2, int n3, int n4, int n5) {
+   private int drawServerIconRow(Collection items, int n, int n2, int n3, int n4, int n5) {
       int n6 = 0;
       int n8 = n * this.countLoadedServerIcons(items);
 
-      for (TuplePair tuplePair : items) {
+      for (TuplePair tuplePair : (Iterable<TuplePair>)(Iterable)items) {
          if (tuplePair.getSecond() != null) {
-            C_37925375.m_38257475(1.0F, 1.0F, 1.0F);
-            this.drawDetailServerIcon((int)(n2 + (n4 - n2) / 2.0F) - n8 / 2 + n6, n3 + n5, (C_22168528)tuplePair.getFirst());
+            GlStateManager.color3f(1.0F, 1.0F, 1.0F);
+            this.drawDetailServerIcon((int)(n2 + (n4 - n2) / 2.0F) - n8 / 2 + n6, n3 + n5, (Identifier)tuplePair.getFirst());
             n6 += n;
          }
       }
@@ -380,19 +361,19 @@ public class AccountManagerScreen extends ClientMenuTab {
       return this.activeLoginTask;
    }
 
-   private void onClipboardLoginClick(C_85125467 button) {
+   private void onClipboardLoginClick(ButtonWidget button) {
       this.loginFromClipboard();
    }
 
-   private void onLoginButtonClick(C_85125467 button) {
+   private void onLoginButtonClick(ButtonWidget button) {
       this.performFieldLogin();
    }
 
-   private void onGenerateAlteningClick(C_85125467 button) {
+   private void onGenerateAlteningClick(ButtonWidget button) {
       this.generateAlteningAccount();
    }
 
-   private void onToggleRemoveInvalidClick(C_85125467 button) {
+   private void onToggleRemoveInvalidClick(ButtonWidget button) {
       BooleanProperty removeInvalidAccounts2 = this.removeInvalidAccounts;
       Boolean bool = !(Boolean)this.removeInvalidAccounts.getValue();
       removeInvalidAccounts2.setValue(bool);
@@ -405,40 +386,40 @@ public class AccountManagerScreen extends ClientMenuTab {
          str = "§aTrue";
       }
 
-      button.f_35112386 = sb.append(str).toString();
+      button.message = sb.append(str).toString();
    }
 
-   private void onDeviceCodeLoginClick(C_85125467 button) {
+   private void onDeviceCodeLoginClick(ButtonWidget button) {
       this.startDeviceCodeLogin();
    }
 
    @Override
    public void drawContent(int n, int n2, float f) {
       super.drawContent(n, n2, f);
-      C_23014920 fontRendererObj2 = this.f_11884601;
-      C_43718703 sr = new C_43718703(this.f_78495264);
-      int n3 = sr.m_39119333() - 102;
-      int n4 = (int)Math.max(118.0F, Math.min(sr.m_39119333() / 2.0F - 100.0F - 20.0F, 150.0F));
-      if (this.emailOrTokenField != null && this.emailOrTokenField.m_79292215().isEmpty() && !this.emailOrTokenField.m_88884748()) {
-         fontRendererObj2.m_27673420("Email / Email:Password", 109.0F, 60.0F, Color.gray.getRGB());
+      TextRenderer fontRendererObj2 = this.textRenderer;
+      Window sr = new Window(this.minecraft);
+      int n3 = sr.getWidth() - 102;
+      int n4 = (int)Math.max(118.0F, Math.min(sr.getWidth() / 2.0F - 100.0F - 20.0F, 150.0F));
+      if (this.emailOrTokenField != null && this.emailOrTokenField.getText().isEmpty() && !this.emailOrTokenField.isFocused()) {
+         fontRendererObj2.drawWithShadow("Email / Email:Password", 109.0F, 60.0F, Color.gray.getRGB());
       }
 
       if (this.passwordField != null && this.passwordField.getText().isEmpty() && !this.passwordField.isFocused()) {
-         fontRendererObj2.m_27673420("Password", 109.0F, 85.0F, Color.gray.getRGB());
+         fontRendererObj2.drawWithShadow("Password", 109.0F, 85.0F, Color.gray.getRGB());
       }
 
       int n5 = Math.min(n3 - n4 - 20, 300);
-      int n6 = sr.m_39119333() - 10 - n5;
+      int n6 = sr.getWidth() - 10 - n5;
       int clampedScrollOffset = (int)scrollBar.getClampedScrollOffset();
 
-      for (AccountEntry accountEntry : accounts) {
+      for (AccountEntry accountEntry : (Iterable<AccountEntry>)(Iterable)accounts) {
          if (accountEntry.isMarked()) {
             accountEntry.drawEntry(n6, 57 + clampedScrollOffset, n5, 40, n, n2, accountEntry == this.selectedAccount, this.savedServers);
             clampedScrollOffset += 42;
          }
       }
 
-      for (AccountEntry accountEntry2 : accounts) {
+      for (AccountEntry accountEntry2 : (Iterable<AccountEntry>)(Iterable)accounts) {
          if (!accountEntry2.isMarked()) {
             accountEntry2.drawEntry(n6, 57 + clampedScrollOffset, n5, 40, n, n2, accountEntry2 == this.selectedAccount, this.savedServers);
             clampedScrollOffset += 42;
@@ -493,10 +474,10 @@ public class AccountManagerScreen extends ClientMenuTab {
    }
 
    @Override
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
 
-      for (AccountEntry accountEntry : accounts) {
+      for (AccountEntry accountEntry : (Iterable<AccountEntry>)(Iterable)accounts) {
          accountEntry.mouseClicked(mouseX, mouseY, mouseButton);
          if ((mouseButton == 1 || mouseButton == 0)
             && RenderUtil.isHovered(
@@ -512,24 +493,24 @@ public class AccountManagerScreen extends ClientMenuTab {
    }
 
    @Override
-   public void m_29116903(char typedChar, int keyCode) {
-      super.m_29116903(typedChar, keyCode);
-      if ((keyCode == 211 || keyCode == 14) && this.selectedAccount != null && !this.emailOrTokenField.m_88884748() && !this.passwordField.isFocused()) {
+   public void keyPressed(char typedChar, int keyCode) throws IOException {
+      super.keyPressed(typedChar, keyCode);
+      if ((keyCode == 211 || keyCode == 14) && this.selectedAccount != null && !this.emailOrTokenField.isFocused() && !this.passwordField.isFocused()) {
          accounts.remove(this.selectedAccount);
          scrollBar.setItemCount(accounts.size());
          this.selectedAccount = null;
       }
    }
 
-   private void drawDetailServerIcon(int n, int n2, C_22168528 location) {
-      this.f_78495264.m_65924382().m_69671809(location);
-      C_37925375.m_94088189();
-      C_29058632.m_38144770(n, n2, 0.0F, 0.0F, 30, 30, 30.0F, 30.0F);
-      C_37925375.m_72824863();
+   private void drawDetailServerIcon(int n, int n2, Identifier location) {
+      this.minecraft.getTextureManager().bind(location);
+      GlStateManager.enableBlend();
+      GuiElement.drawTexture(n, n2, 0.0F, 0.0F, 30, 30, 30.0F, 30.0F);
+      GlStateManager.disableBlend();
    }
 
    private void generateAlteningAccount() {
-      String clipboardString = m_38845775();
+      String clipboardString = getClipboard();
       if (clipboardString.contains("api-")) {
          this.apiKey.setValue(clipboardString);
       }
@@ -542,10 +523,10 @@ public class AccountManagerScreen extends ClientMenuTab {
       }
    }
 
-   private int countLoadedServerIcons(Collection<TuplePair> items) {
+   private int countLoadedServerIcons(Collection items) {
       int n = 0;
 
-      for (TuplePair tuplePair : items) {
+      for (TuplePair tuplePair : (Iterable<TuplePair>)(Iterable)items) {
          if (tuplePair.getSecond() != null) {
             n++;
          }
@@ -568,7 +549,7 @@ public class AccountManagerScreen extends ClientMenuTab {
    }
 
    private int drawCenteredDetailLine(String str, int n, int n2, int n3, int n4, int n5) {
-      this.f_11884601.drawString(str, n + (n3 - n) / 2.0F - this.f_11884601.m_09235706(str) / 2.0F, n2 + 5 + n5, Color.white.getRGB());
+      this.textRenderer.drawString(str, n + (n3 - n) / 2.0F - this.textRenderer.getWidth(str) / 2.0F, n2 + 5 + n5, Color.white.getRGB());
       return n5 + 11;
    }
 }

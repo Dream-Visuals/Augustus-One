@@ -1,12 +1,9 @@
 package fr.augustusfabric.compat.optifine;
 
-import net.minecraft.unmapped.C_22168528;
+import net.minecraft.resource.Identifier;
 
+/** Sans OptiFine : pas de textures d'entités aléatoires. */
 public final class RandomEntities {
-   private RandomEntities() {
-   }
-
-   public static C_22168528 getTextureLocation(C_22168528 id) {
-      return id;
-   }
+	private RandomEntities() {}
+	public static Identifier getTextureLocation(Identifier id) { return id; }
 }

@@ -59,7 +59,7 @@ public abstract class AbstractIndexedFeatureConfigFile extends JsonConfigFile {
 
    public abstract Supplier createEntrySupplier();
 
-   public abstract void onEntryLoaded(Supplier supplier);
+   public abstract void onEntryLoaded(Supplier var1);
 
    @Override
    public JsonElement serialize() {

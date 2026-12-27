@@ -1,6 +1,5 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.compat.Ctors;
 import java.awt.Color;
 import java.util.Date;
 import java.util.GregorianCalendar;
@@ -24,11 +23,11 @@ import net.augustus.ui.GuiIngameHook;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
 import net.augustus.utils.render.ShaderRenderPass;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_23014920;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.client.render.TextRenderer;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.resource.Identifier;
+import net.minecraft.util.math.MathHelper;
 import org.lwjgl.opengl.GL11;
 
 public class HUD extends Module implements RenderListener {
@@ -50,10 +49,10 @@ public class HUD extends Module implements RenderListener {
    private final BlurShadowSettings hud;
    private final String upperCaseClientName;
    private final String lowerCaseClientName;
-   private final C_22168528 augustusTexture;
-   private final C_22168528 augustusTexture2;
-   private final C_22168528 augustusTexture3;
-   private final C_22168528 augustusTexture4;
+   private final Identifier augustusTexture;
+   private final Identifier augustusTexture2;
+   private final Identifier augustusTexture3;
+   private final Identifier augustusTexture4;
    private int lastSimpleFontSize;
 
    public HUD() {
@@ -84,10 +83,10 @@ public class HUD extends Module implements RenderListener {
       this.hud = (BlurShadowSettings)blurShadowSettings2.withVisibility(condition13);
       this.upperCaseClientName = Augustus.getInstance().getName().toUpperCase(Locale.ROOT);
       this.lowerCaseClientName = Augustus.getInstance().getName().toLowerCase(Locale.ROOT);
-      this.augustusTexture = new C_22168528("augustus", "pictures/augustus.png");
-      this.augustusTexture2 = new C_22168528("augustus", "pictures/amogus.png");
-      this.augustusTexture3 = new C_22168528("augustus", "pictures/logo.png");
-      this.augustusTexture4 = new C_22168528("augustus", "pictures/fanart.png");
+      this.augustusTexture = new Identifier("augustus", "pictures/augustus.png");
+      this.augustusTexture2 = new Identifier("augustus", "pictures/amogus.png");
+      this.augustusTexture3 = new Identifier("augustus", "pictures/logo.png");
+      this.augustusTexture4 = new Identifier("augustus", "pictures/fanart.png");
       this.lastSimpleFontSize = 0;
    }
 
@@ -105,40 +104,40 @@ public class HUD extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPre(float partialTicks, C_43718703 sr) {
+   public void onRender2DPre(float partialTicks, Window sr) {
       if (this.isImageLogoMode() && this.hud.isBlurActive()) {
          GL11.glPushMatrix();
-         GL11.glScaled(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0);
-         GL11.glTranslated(this.xPos.getValue() / 100.0 * mc.f_31800787, this.yPos.getValue() / 100.0 * mc.f_74192110, 0.0);
+         GL11.glScaled(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0);
+         GL11.glTranslated(this.xPos.getValue() / 100.0 * mc.width, this.yPos.getValue() / 100.0 * mc.height, 0.0);
          boolean flag = this.side.getSelectedValue().equals("Left");
          double value = this.size.getValue();
          GL11.glScaled(value, value, 1.0);
-         C_43718703 sr2 = Ctors.new_Window(mc.f_31800787 * (1.0 / value), mc.f_74192110 * (1.0 / value), (int)value);
-         C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+         Window sr2 = new Window(mc.width * (1.0 / value), mc.height * (1.0 / value), (int)value);
+         GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
          int n = !this.mode.getSelectedValue().equals("Amogus") && !this.mode.getSelectedValue().equals("Logo") ? 210 : 256;
-         int n2 = flag ? -20 : sr2.m_39119333() - n;
-         mc.m_65924382()
+         int n2 = flag ? -20 : sr2.getWidth() - n;
+         mc.getTextureManager()
             .bindTexture(
                this.mode.getSelectedValue().equals("Augustus")
                   ? this.augustusTexture
                   : (this.mode.getSelectedValue().equals("Logo") ? this.augustusTexture3 : this.augustusTexture2),
                false
             );
-         mc.ingameGUI.m_66359748(n2, -3, 0, 0, n, 256);
+         mc.ingameGUI.drawTexture(n2, -3, 0, 0, n, 256);
          BlurShadowManager.enableBlurOnce();
          BlurShadowManager.disableNormalPass();
-         BlurShadowManager.submitRenderTask(false, shaderRenderPass -> mc.ingameGUI.m_66359748(n2, -3, 0, 0, n, 256));
+         BlurShadowManager.submitRenderTask(false, shaderRenderPass -> mc.ingameGUI.drawTexture(n2, -3, 0, 0, n, 256));
          GL11.glScaled(value, value, 1.0);
          GL11.glPopMatrix();
       }
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      if (!mc.f_58088711.f_63869242) {
+   public void onRender2DPost(float partialTicks, Window sr) {
+      if (!mc.options.debugEnabled) {
          GL11.glPushMatrix();
-         GL11.glScaled(1.0F / sr.m_51467571(), 1.0F / sr.m_51467571(), 1.0);
-         GL11.glTranslated(this.xPos.getValue() / 100.0 * mc.f_31800787, this.yPos.getValue() / 100.0 * mc.f_74192110, 0.0);
+         GL11.glScaled(1.0F / sr.getScale(), 1.0F / sr.getScale(), 1.0);
+         GL11.glTranslated(this.xPos.getValue() / 100.0 * mc.width, this.yPos.getValue() / 100.0 * mc.height, 0.0);
          boolean isImageLogoMode = this.isImageLogoMode();
          boolean flag = this.side.getSelectedValue().equals("Left");
          double d = isImageLogoMode ? this.size.getValue() : this.scale.getValue();
@@ -146,21 +145,20 @@ public class HUD extends Module implements RenderListener {
             GL11.glScaled(d, d, 1.0);
          }
 
-         C_37925375.m_72824863();
-         C_43718703 sr2 = Ctors.new_Window(mc.f_31800787 * (1.0 / d), mc.f_74192110 * (1.0 / d), (int)d);
-         C_23014920 fontRendererObj = mc.f_21497584;
-         String str5 = this.mode.getSelectedValue();
-         switch (str5) {
+         GlStateManager.disableBlend();
+         Window sr2 = new Window(mc.width * (1.0 / d), mc.height * (1.0 / d), (int)d);
+         TextRenderer fontRendererObj = mc.textRenderer;
+         switch (this.mode.getSelectedValue()) {
             case "Augustus":
             case "Logo":
             case "Fanart":
             case "Amogus":
-               C_37925375.m_65692258();
-               C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+               GlStateManager.enableAlphaTest();
+               GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
                int n = this.mode.getSelectedValue().equals("Augustus") ? 210 : 256;
-               int n2 = flag ? -20 : sr2.m_39119333() - n;
-               mc.m_65924382()
-                  .m_69671809(
+               int n2 = flag ? -20 : sr2.getWidth() - n;
+               mc.getTextureManager()
+                  .bind(
                      this.mode.getSelectedValue().equals("Augustus")
                         ? this.augustusTexture
                         : (
@@ -177,15 +175,15 @@ public class HUD extends Module implements RenderListener {
                   BlurShadowManager.enableNormalPassOnce();
                }
 
-               BlurShadowManager.submitRenderTask(true, shaderRenderPass -> mc.ingameGUI.m_66359748(n2, -3, 0, 0, n, 256));
+               BlurShadowManager.submitRenderTask(true, shaderRenderPass -> mc.ingameGUI.drawTexture(n2, -3, 0, 0, n, 256));
                this.updateArrayListOffset((float)(256.0 * d) + 1.0F, 1.0);
                break;
             case "Other":
                GL11.glPushMatrix();
                GL11.glScaled(1.5, 1.5, 1.0);
-               this.updateArrayListOffset((int)((fontRendererObj.f_30706543 * 1.75F + 5.0F) * 1.5), d);
-               int stringWidth = fontRendererObj.m_09235706("A");
-               int stringWidth2 = fontRendererObj.m_09235706("ugustus");
+               this.updateArrayListOffset((int)((fontRendererObj.fontHeight * 1.75F + 5.0F) * 1.5), d);
+               int stringWidth = fontRendererObj.getWidth("A");
+               int stringWidth2 = fontRendererObj.getWidth("ugustus");
                int colorInt = this.color2.getColorInt(0);
                int colorInt2 = this.backgroundColor.getColorInt(0);
                if (this.backGround.getValue()) {
@@ -203,7 +201,7 @@ public class HUD extends Module implements RenderListener {
                   GL11.glScaled(1.75, 1.75, 1.0);
                   fontRendererObj.drawStringWithShadowOffset("A", 1.0F, 1.0F, colorInt, true, 0.5F);
                   GL11.glPopMatrix();
-                  fontRendererObj.drawStringWithShadowOffset("ugustus", stringWidth * 1.75F + 2.0F, 2 + fontRendererObj.f_30706543 - 4.0F, colorInt, true, 0.5F);
+                  fontRendererObj.drawStringWithShadowOffset("ugustus", stringWidth * 1.75F + 2.0F, 2 + fontRendererObj.fontHeight - 4.0F, colorInt, true, 0.5F);
                } else {
                   if (this.backGround.getValue()) {
                      BlurShadowManager.submitRenderTask(
@@ -215,13 +213,13 @@ public class HUD extends Module implements RenderListener {
                   GL11.glPushMatrix();
                   GL11.glScaled(1.75, 1.75, 1.0);
                   fontRendererObj.drawStringWithShadowOffset(
-                     "A", sr2.m_39119333() / 1.5F / 1.75F - stringWidth - stringWidth2 / 1.75F - 0.25F, 1.0F, colorInt, true, 0.5F
+                     "A", sr2.getWidth() / 1.5F / 1.75F - stringWidth - stringWidth2 / 1.75F - 0.25F, 1.0F, colorInt, true, 0.5F
                   );
                   GL11.glPopMatrix();
                   fontRendererObj.drawStringWithShadowOffset(
                      "ugustus",
-                     sr2.m_39119333() / 1.5F - 1.75F - stringWidth * 1.5F * 1.75F - stringWidth2 / 1.5F + 4.0F,
-                     2 + fontRendererObj.f_30706543 - 4.0F,
+                     sr2.getWidth() / 1.5F - 1.75F - stringWidth * 1.5F * 1.75F - stringWidth2 / 1.5F + 4.0F,
+                     2 + fontRendererObj.fontHeight - 4.0F,
                      colorInt,
                      true,
                      0.5F
@@ -258,9 +256,9 @@ public class HUD extends Module implements RenderListener {
                }
 
                String str4 = sb.append(str3).append(" ").append(Augustus.getInstance().getVersion()).toString();
-               float stringWidth3 = fontRendererObj.m_09235706(str4);
-               float stringWidth4 = fontRendererObj.m_09235706(str2);
-               this.updateArrayListOffset(fontRendererObj.f_30706543 + 1, d);
+               float stringWidth3 = fontRendererObj.getWidth(str4);
+               float stringWidth4 = fontRendererObj.getWidth(str2);
+               this.updateArrayListOffset(fontRendererObj.fontHeight + 1, d);
                int rgb = new Color(182, 186, 189).getRGB();
                int colorInt3 = this.color2.getColorInt(0);
                int colorInt4 = this.backgroundColor.getColorInt(0);
@@ -282,13 +280,13 @@ public class HUD extends Module implements RenderListener {
                                  0.0F,
                                  0.0F,
                                  stringWidth4 + 1.0F + stringWidth3 + f2 * 2.0F,
-                                 fontRendererObj.f_30706543 + 1,
+                                 fontRendererObj.fontHeight + 1,
                                  (float)this.roundFactor.getValue(),
                                  1,
                                  n5
                               );
                            } else {
-                              RenderUtil.drawRect(0.0F, 0.0F, stringWidth4 + 1.0F + stringWidth3, (float)(fontRendererObj.f_30706543 + 1), n5);
+                              RenderUtil.drawRect(0.0F, 0.0F, stringWidth4 + 1.0F + stringWidth3, fontRendererObj.fontHeight + 1, n5);
                            }
                         }
                      );
@@ -304,29 +302,23 @@ public class HUD extends Module implements RenderListener {
                            int n7 = this.hud.resolvePassColor(shaderRenderPass5, ColorUtil.resolvePassColor(shaderRenderPass5, colorInt4));
                            if (value2) {
                               RenderUtil.drawRoundedRect(
-                                 sr2.m_39119333() - stringWidth4 - 3.0F - stringWidth3,
+                                 sr2.getWidth() - stringWidth4 - 3.0F - stringWidth3,
                                  0.0F,
-                                 sr2.m_39119333(),
-                                 fontRendererObj.f_30706543 + 1,
+                                 sr2.getWidth(),
+                                 fontRendererObj.fontHeight + 1,
                                  (float)this.roundFactor.getValue(),
                                  1,
                                  n7
                               );
                            } else {
-                              RenderUtil.drawRect(
-                                 sr2.m_39119333() - stringWidth4 - 3.0F - stringWidth3,
-                                 0.0F,
-                                 (float)sr2.m_39119333(),
-                                 (float)(fontRendererObj.f_30706543 + 1),
-                                 n7
-                              );
+                              RenderUtil.drawRect(sr2.getWidth() - stringWidth4 - 3.0F - stringWidth3, 0.0F, sr2.getWidth(), fontRendererObj.fontHeight + 1, n7);
                            }
                         }
                      );
                   }
 
-                  fontRendererObj.drawStringWithShadowOffset(str4, sr2.m_39119333() - stringWidth3 - stringWidth4 - 1.0F - f2, 1.0F, colorInt3, true, 0.5F);
-                  fontRendererObj.drawStringWithShadowOffset(str2, sr2.m_39119333() - stringWidth4 - 1.0F - f2, 1.0F, rgb, true, 0.5F);
+                  fontRendererObj.drawStringWithShadowOffset(str4, sr2.getWidth() - stringWidth3 - stringWidth4 - 1.0F - f2, 1.0F, colorInt3, true, 0.5F);
+                  fontRendererObj.drawStringWithShadowOffset(str2, sr2.getWidth() - stringWidth4 - 1.0F - f2, 1.0F, rgb, true, 0.5F);
                }
                break;
             case "Xave":
@@ -344,11 +336,11 @@ public class HUD extends Module implements RenderListener {
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass7 -> this.renderXaveRightText(sr2, colorInt5, shaderRenderPass7));
                }
 
-               C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+               GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
                this.updateArrayListOffset(FontManager.esp60.getFontHeight() * d + FontManager.esp16.getFontHeight() / 1.25, 1.0);
                break;
             case "Simple":
-               int n11 = C_45510667.m_42950628((int)this.newFontSize.getValue(), 1, 300);
+               int n11 = MathHelper.clamp((int)this.newFontSize.getValue(), 1, 300);
                if (this.lastSimpleFontSize != n11) {
                   FontManager.rubikBoldHud.setFontSize(n11);
                }
@@ -370,18 +362,21 @@ public class HUD extends Module implements RenderListener {
                if (flag) {
                   if (this.backGround.getValue()) {
                      int colorInt7 = this.backgroundColor.getColorInt(0);
+                     float f4 = f3;
+                     float f5 = stringWidth5;
                      BlurShadowManager.submitRenderTask(false, shaderRenderPass8 -> {
                         int n14 = this.hud.resolvePassColor(shaderRenderPass8, ColorUtil.resolvePassColor(shaderRenderPass8, colorInt7));
                         if (this.roundedBackGround.getValue()) {
-                           RenderUtil.drawRoundedRect(0.0F, 0.0F, stringWidth5 + 6.0F, f3, (float)this.roundFactor.getValue(), 1, n14);
+                           RenderUtil.drawRoundedRect(0.0F, 0.0F, f5 + 6.0F, f4, (float)this.roundFactor.getValue(), 1, n14);
                         } else {
-                           RenderUtil.drawRect(0.0F, 0.0F, stringWidth5 + 6.0F, f3, n14);
+                           RenderUtil.drawRect(0.0F, 0.0F, f5 + 6.0F, f4, n14);
                         }
                      });
                   }
 
                   BlurShadowManager.enableOneShotPass(false, this.hud.isShadowActive() && !this.backGround.getValue());
-                  BlurShadowManager.submitRenderTask(false, shaderRenderPass9 -> this.renderSimpleLeftText(str6, colorInt6, shaderRenderPass9));
+                  String str7 = str6;
+                  BlurShadowManager.submitRenderTask(false, shaderRenderPass9 -> this.renderSimpleLeftText(str7, colorInt6, shaderRenderPass9));
                } else {
                   if (this.backGround.getValue()) {
                      int colorInt8 = this.backgroundColor.getColorInt(0);
@@ -394,7 +389,7 @@ public class HUD extends Module implements RenderListener {
                   String str8 = str6;
                   BlurShadowManager.submitRenderTask(false, shaderRenderPass11 -> {
                      DynamicFontUtil rubikBoldHud = FontManager.rubikBoldHud;
-                     double d12 = mc.f_31800787 - stringWidth5 - 3.0F;
+                     double d12 = mc.width - stringWidth5 - 3.0F;
                      int n17 = this.hud.resolvePassColor(shaderRenderPass11, colorInt6);
                      rubikBoldHud.drawString(str8, d12, 0.0, n17);
                   });
@@ -434,9 +429,9 @@ public class HUD extends Module implements RenderListener {
    private void renderSimpleRightBackground(int n, float f, float f2, ShaderRenderPass shaderRenderPass) {
       int n3 = this.hud.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n));
       if (this.roundedBackGround.getValue()) {
-         RenderUtil.drawRoundedRect(mc.f_31800787 - f - 6.0F, 0.0F, mc.f_31800787, f2, (float)this.roundFactor.getValue(), 1, n3);
+         RenderUtil.drawRoundedRect(mc.width - f - 6.0F, 0.0F, mc.width, f2, (float)this.roundFactor.getValue(), 1, n3);
       } else {
-         RenderUtil.drawRect(mc.f_31800787 - f - 6.0F, 0.0F, (float)mc.f_31800787, f2, n3);
+         RenderUtil.drawRect(mc.width - f - 6.0F, 0.0F, mc.width, f2, n3);
       }
    }
 
@@ -447,46 +442,42 @@ public class HUD extends Module implements RenderListener {
       rubikBoldHud.drawString(str, 3.0, d, n2);
    }
 
-   private void renderXaveRightText(C_43718703 sr, int n, ShaderRenderPass shaderRenderPass) {
+   private void renderXaveRightText(Window sr, int n, ShaderRenderPass shaderRenderPass) {
       CustomFontUtil esp60 = FontManager.esp60;
       String upperCaseClientName2 = this.upperCaseClientName;
-      float scaledWidth = sr.m_39119333();
+      float scaledWidth = sr.getWidth();
       String upperCaseClientName3 = this.upperCaseClientName;
       double d = scaledWidth - FontManager.esp60.getStringWidth(upperCaseClientName3);
       int n2 = this.hud.resolvePassColor(shaderRenderPass, n);
       esp60.drawStringWithShadow(upperCaseClientName2, d, 4.0, n2);
    }
 
-   private void renderOtherRightBackground(int n, C_43718703 sr, int n2, int n3, C_23014920 fontRenderer, ShaderRenderPass shaderRenderPass) {
+   private void renderOtherRightBackground(int n, Window sr, int n2, int n3, TextRenderer fontRenderer, ShaderRenderPass shaderRenderPass) {
       int n5 = this.hud.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n));
       if (this.roundedBackGround.getValue()) {
          RenderUtil.drawRoundedRect(
-            (int)(sr.m_39119333() / 1.5F - (int)(n2 * 1.75F + n3 + 4.0F)),
+            (int)(sr.getWidth() / 1.5F - (int)(n2 * 1.75F + n3 + 4.0F)),
             0.0F,
-            (int)(sr.m_39119333() / 1.5F) + 1,
-            (int)(fontRenderer.f_30706543 * 1.75F + 3.0F),
+            (int)(sr.getWidth() / 1.5F) + 1,
+            (int)(fontRenderer.fontHeight * 1.75F + 3.0F),
             (float)this.roundFactor.getValue(),
             1,
             n5
          );
       } else {
          RenderUtil.drawRect(
-            (int)(sr.m_39119333() / 1.5F - (int)(n2 * 1.75F + n3 + 4.0F)),
-            0,
-            (int)(sr.m_39119333() / 1.5F) + 1,
-            (int)(fontRenderer.f_30706543 * 1.75F + 3.0F),
-            n5
+            (int)(sr.getWidth() / 1.5F - (int)(n2 * 1.75F + n3 + 4.0F)), 0, (int)(sr.getWidth() / 1.5F) + 1, (int)(fontRenderer.fontHeight * 1.75F + 3.0F), n5
          );
       }
    }
 
-   private void renderOtherLeftBackground(int n, int n2, int n3, C_23014920 fontRenderer, ShaderRenderPass shaderRenderPass) {
+   private void renderOtherLeftBackground(int n, int n2, int n3, TextRenderer fontRenderer, ShaderRenderPass shaderRenderPass) {
       int n5 = this.hud.resolvePassColor(shaderRenderPass, ColorUtil.resolvePassColor(shaderRenderPass, n));
       if (this.roundedBackGround.getValue()) {
          float value = (float)this.roundFactor.getValue();
-         RenderUtil.drawRoundedRect(0.0F, 0.0F, (int)(n2 * 1.75F + n3 + 4.0F), (int)(fontRenderer.f_30706543 * 1.75F + 3.0F), value, 1, n5);
+         RenderUtil.drawRoundedRect(0.0F, 0.0F, (int)(n2 * 1.75F + n3 + 4.0F), (int)(fontRenderer.fontHeight * 1.75F + 3.0F), value, 1, n5);
       } else {
-         RenderUtil.drawRect(0, 0, (int)(n2 * 1.75F + n3 + 4.0F), (int)(fontRenderer.f_30706543 * 1.75F + 3.0F), n5);
+         RenderUtil.drawRect(0, 0, (int)(n2 * 1.75F + n3 + 4.0F), (int)(fontRenderer.fontHeight * 1.75F + 3.0F), n5);
       }
    }
 

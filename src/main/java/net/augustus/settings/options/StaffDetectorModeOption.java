@@ -12,7 +12,7 @@ public enum StaffDetectorModeOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private StaffDetectorModeOption(String str) {
+   StaffDetectorModeOption(String str) {
       this.name = str;
    }
 

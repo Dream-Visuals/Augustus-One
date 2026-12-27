@@ -85,7 +85,7 @@ public class AnimationKeyframeParser {
    }
 
    public static MolangValue parseExpression(MolangParser molangParser, JsonElement elem) throws MolangException {
-      return (MolangValue)(elem.getAsJsonPrimitive().isString() ? molangParser.parseJson(elem) : ConstantValue.fromDouble(elem.getAsDouble()));
+      return elem.getAsJsonPrimitive().isString() ? molangParser.parseJson(elem) : ConstantValue.fromDouble(elem.getAsDouble());
    }
 
    private static GeoEasingType getEasingType(JsonElement elem) {

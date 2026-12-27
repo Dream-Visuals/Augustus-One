@@ -9,7 +9,7 @@ public enum MlgJumpOutcome {
 
    private final String displayName;
 
-   private MlgJumpOutcome(String str) {
+   MlgJumpOutcome(String str) {
       this.displayName = str;
    }
 

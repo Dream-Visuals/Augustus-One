@@ -11,7 +11,7 @@ public interface MoveInputListener {
    default void onPostJumpMoveInput(EventMoveInput event) {
    }
 
-   void onPreMoveInput(EventMoveInput eventMoveInput);
+   void onPreMoveInput(EventMoveInput var1);
 
    static EventMoveInput postMoveInput(float f, float f2, boolean flag, boolean flag2, MoveInputStage moveInputStage) {
       EventMoveInput event = new EventMoveInput(f, f2, flag, flag2, moveInputStage);

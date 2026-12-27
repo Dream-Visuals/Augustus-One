@@ -25,10 +25,10 @@ public enum MolangInterpolation {
          f3 *= 2.0F;
          if (f3 < 1.0F) {
             return f + (f2 - f) / 2.0F * f3 * f3;
-         } else {
-            f3--;
-            return f - (f2 - f) / 2.0F * (f3 * (f3 - 2.0F) - 1.0F);
          }
+
+         f3--;
+         return f - (f2 - f) / 2.0F * (f3 * (f3 - 2.0F) - 1.0F);
       }
    },
    CUBIC_IN("cubic_in") {
@@ -50,10 +50,10 @@ public enum MolangInterpolation {
          f3 *= 2.0F;
          if (f3 < 1.0F) {
             return f + (f2 - f) / 2.0F * f3 * f3 * f3;
-         } else {
-            f3 -= 2.0F;
-            return f + (f2 - f) / 2.0F * (f3 * f3 * f3 + 2.0F);
          }
+
+         f3 -= 2.0F;
+         return f + (f2 - f) / 2.0F * (f3 * f3 * f3 + 2.0F);
       }
    },
    EXP_IN("exp_in") {
@@ -73,23 +73,25 @@ public enum MolangInterpolation {
       public float interpolate(float f, float f2, float f3) {
          if (f3 == 0.0F) {
             return f;
-         } else if (f3 == 1.0F) {
-            return f2;
-         } else {
-            f3 *= 2.0F;
-            if (f3 < 1.0F) {
-               return f + (f2 - f) / 2.0F * (float)Math.pow(2.0, 10.0F * (f3 - 1.0F));
-            } else {
-               f3--;
-               return f + (f2 - f) / 2.0F * (float)(-Math.pow(2.0, -10.0F * f3) + 2.0);
-            }
          }
+
+         if (f3 == 1.0F) {
+            return f2;
+         }
+
+         f3 *= 2.0F;
+         if (f3 < 1.0F) {
+            return f + (f2 - f) / 2.0F * (float)Math.pow(2.0, 10.0F * (f3 - 1.0F));
+         }
+
+         f3--;
+         return f + (f2 - f) / 2.0F * (float)(-Math.pow(2.0, -10.0F * f3) + 2.0);
       }
    };
 
    public final String key;
 
-   private MolangInterpolation(String str, Object obj) {
+   MolangInterpolation(String str, Object obj) {
       this(str);
    }
 
@@ -97,9 +99,9 @@ public enum MolangInterpolation {
       return "mclib.interpolations." + this.key;
    }
 
-   private MolangInterpolation(String str) {
+   MolangInterpolation(String str) {
       this.key = str;
    }
 
-   public abstract float interpolate(float f, float f2, float f3);
+   public abstract float interpolate(float var1, float var2, float var3);
 }

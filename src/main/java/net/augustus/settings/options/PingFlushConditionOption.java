@@ -28,7 +28,7 @@ public enum PingFlushConditionOption implements SelectableOption {
    private DoubleValue flushDurationSetting;
    private final TimeHelper timeHelper = new TimeHelper();
 
-   private PingFlushConditionOption(String str, boolean flag) {
+   PingFlushConditionOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

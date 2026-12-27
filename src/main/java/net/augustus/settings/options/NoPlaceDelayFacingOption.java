@@ -1,14 +1,14 @@
 package net.augustus.settings.options;
 
 import net.augustus.settings.SelectableOption;
-import net.minecraft.unmapped.C_28786548;
+import net.minecraft.util.math.Direction;
 
 public class NoPlaceDelayFacingOption implements SelectableOption {
    private String name;
    private boolean selected;
 
-   public NoPlaceDelayFacingOption(C_28786548 facing, boolean flag) {
-      this.name = facing.m_50212521();
+   public NoPlaceDelayFacingOption(Direction facing, boolean flag) {
+      this.name = facing.getSerializedName();
       this.selected = flag;
    }
 

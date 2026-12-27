@@ -1,42 +1,42 @@
 package net.augustus.modules.world.scaffold;
 
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
 
 public class BlockPlacementData {
-   private C_32594356 blockPos;
+   private BlockPos blockPos;
    private double score;
-   private C_28786548 facing;
-   private C_94584382 hitVec;
+   private Direction facing;
+   private Vec3d hitVec;
 
-   public C_32594356 getBlockPos() {
+   public BlockPos getBlockPos() {
       return this.blockPos;
    }
 
-   public void setHitVec(C_94584382 vec) {
+   public void setHitVec(Vec3d vec) {
       this.hitVec = vec;
    }
 
-   public BlockPlacementData(C_32594356 pos, C_28786548 facing2, C_94584382 vec) {
+   public BlockPlacementData(BlockPos pos, Direction facing2, Vec3d vec) {
       this.blockPos = pos;
       this.facing = facing2;
       this.hitVec = vec;
    }
 
-   public C_28786548 getFacing() {
+   public Direction getFacing() {
       return this.facing;
    }
 
-   public void setFacing(C_28786548 facing2) {
+   public void setFacing(Direction facing2) {
       this.facing = facing2;
    }
 
-   public C_94584382 getHitVec() {
+   public Vec3d getHitVec() {
       return this.hitVec;
    }
 
-   public BlockPlacementData(C_32594356 pos, C_28786548 facing2, C_94584382 vec, double d) {
+   public BlockPlacementData(BlockPos pos, Direction facing2, Vec3d vec, double d) {
       this.blockPos = pos;
       this.facing = facing2;
       this.hitVec = vec;
@@ -47,7 +47,7 @@ public class BlockPlacementData {
       return this.score;
    }
 
-   public void setBlockPos(C_32594356 pos) {
+   public void setBlockPos(BlockPos pos) {
       this.blockPos = pos;
    }
 }

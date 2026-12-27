@@ -1,10 +1,10 @@
 package wdl.api;
 
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_74087615;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.util.math.BlockPos;
 
 public interface ITileEntityEditor extends IWDLMod {
-   void editTileEntity(C_32594356 value, C_74087615 value2, TileEntityCreationMode tileEntityCreationMode);
+   void editTileEntity(BlockPos var1, NbtCompound var2, TileEntityCreationMode var3);
 
-   boolean shouldEdit(C_32594356 value, C_74087615 value2, TileEntityCreationMode tileEntityCreationMode);
+   boolean shouldEdit(BlockPos var1, NbtCompound var2, TileEntityCreationMode var3);
 }

@@ -54,8 +54,8 @@ public class MouseDeltaInterpolator implements MC {
          int n2 = (int)Math.round(this.accumulatedDelta[0] - this.appliedDelta[0]);
          int n3 = (int)Math.round(this.accumulatedDelta[1] - this.appliedDelta[1]);
          if (this.minBoundRotation != null && this.maxBoundRotation != null && (n2 != 0 || n3 != 0)) {
-            float rotationPitch = mc.f_28396371.f_03549461;
-            Rotation rotation = RotationUtil.applyMouseDeltas(n2, n3, mc.f_28396371.f_80130373, rotationPitch);
+            float rotationPitch = mc.player.pitch;
+            Rotation rotation = RotationUtil.applyMouseDeltas(n2, n3, mc.player.yaw, rotationPitch);
             Rotation maxBoundRotation2 = this.maxBoundRotation;
             if (!rotation.isWithinBounds(this.minBoundRotation, maxBoundRotation2)) {
                n2 = 0;

@@ -1,13 +1,12 @@
 package net.augustus.settings.property.serializer;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonElement;
 import java.util.Set;
 
 public final class FloatSetPropertySerializer implements SetPropertySerializer {
    public void writeFloatElement(JsonArray array, Float f) {
-      array.add(new JsonPrimitive(f));
+      array.add(f);
    }
 
    @Override

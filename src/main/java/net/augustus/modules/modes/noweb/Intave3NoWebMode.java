@@ -39,7 +39,7 @@ public class Intave3NoWebMode extends AbstractNoWebMode implements MoveInputList
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (mc.f_28396371.isInWeb()) {
+      if (mc.player.isInWeb()) {
          event.setSneak(true);
       }
    }
@@ -52,7 +52,7 @@ public class Intave3NoWebMode extends AbstractNoWebMode implements MoveInputList
 
    @Override
    public void onOrientCamera(EventOrientCamera event) {
-      if (mc.f_28396371.isInWeb() && this.intave3HideSneakAnimation.getValue()) {
+      if (mc.player.isInWeb() && this.intave3HideSneakAnimation.getValue()) {
          event.setEyeHeight(1.62F);
       }
    }

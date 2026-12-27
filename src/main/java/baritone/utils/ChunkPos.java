@@ -1,7 +1,7 @@
 package baritone.utils;
 
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
 
 public class ChunkPos {
    public final int x;
@@ -16,9 +16,9 @@ public class ChunkPos {
       return this.z << 4;
    }
 
-   public ChunkPos(C_32594356 pos) {
-      this.x = pos.m_32364273() >> 4;
-      this.z = pos.m_23514936() >> 4;
+   public ChunkPos(BlockPos pos) {
+      this.x = pos.getX() >> 4;
+      this.z = pos.getZ() >> 4;
    }
 
    @Override
@@ -34,11 +34,11 @@ public class ChunkPos {
       return this.x << 4;
    }
 
-   public double getDistanceSq(C_42232651 entity) {
+   public double getDistanceSq(Entity entity) {
       double d = this.x * 16 + 8;
       double d2 = this.z * 16 + 8;
-      double d3 = d - entity.f_78826675;
-      double d4 = d2 - entity.f_97691941;
+      double d3 = d - entity.x;
+      double d4 = d2 - entity.z;
       return d3 * d3 + d4 * d4;
    }
 
@@ -46,12 +46,14 @@ public class ChunkPos {
    public boolean equals(Object obj) {
       if (this == obj) {
          return true;
-      } else if (!(obj instanceof ChunkPos)) {
-         return false;
-      } else {
-         ChunkPos chunkPos = (ChunkPos)obj;
-         return this.x == chunkPos.x && this.z == chunkPos.z;
       }
+
+      if (!(obj instanceof ChunkPos)) {
+         return false;
+      }
+
+      ChunkPos chunkPos = (ChunkPos)obj;
+      return this.x == chunkPos.x && this.z == chunkPos.z;
    }
 
    @Override
@@ -59,8 +61,8 @@ public class ChunkPos {
       return 1664525 * this.x + 1013904223 ^ 1664525 * (this.z ^ -559038737) + 1013904223;
    }
 
-   public C_32594356 getBlock(int n, int n2, int n3) {
-      return new C_32594356((this.x << 4) + n, n2, (this.z << 4) + n3);
+   public BlockPos getBlock(int n, int n2, int n3) {
+      return new BlockPos((this.x << 4) + n, n2, (this.z << 4) + n3);
    }
 
    public int getXEnd() {

@@ -17,15 +17,15 @@ import net.augustus.utils.file.ClientPaths;
 import net.augustus.utils.file.DirectoryWatchService;
 import net.augustus.utils.file.DirectoryWatcher;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_66554568;
+import net.minecraft.client.render.texture.DynamicTexture;
+import net.minecraft.resource.Identifier;
 
 public class CustomSkin extends Module {
    private final String customSkinsDir = ClientPaths.CLIENT_DIR + File.separator + "customskins";
    public final StringValue skinMode = new StringValue(this, "SkinMode", "default", new String[]{"default", "slim"});
    public final StringValue skins = (StringValue)new StringValue(this, "Skins", "", new String[0]).withChangeListener(() -> this.reloadPlayerTextures());
    public final ActionSetting openFolder = new ActionSetting(this, "OpenFolder", () -> this.openCustomSkinsFolder());
-   public final HashMap<String, Object> skinTextures = new HashMap();
+   public final HashMap skinTextures = new HashMap();
 
    public CustomSkin() {
       super("CustomSkin", "KundenspezifischeHaut", new Color(67, 209, 174), Categorys.RENDER);
@@ -44,9 +44,9 @@ public class CustomSkin extends Module {
 
    @Override
    public void onDisable() {
-      if (mc.f_28396371 != null && mc.f_28396371.m_96591750() != null) {
-         mc.f_28396371.m_96591750().f_91241503 = false;
-         mc.f_28396371.m_96591750().m_43711914();
+      if (mc.player != null && mc.player.getInfo() != null) {
+         mc.player.getInfo().waitingForTextures = false;
+         mc.player.getInfo().registerTextures();
       }
    }
 
@@ -55,9 +55,9 @@ public class CustomSkin extends Module {
    }
 
    private void reloadPlayerTextures() {
-      if (mc.f_28396371 != null && mc.f_28396371.m_96591750() != null) {
-         mc.f_28396371.m_96591750().f_91241503 = false;
-         mc.f_28396371.m_96591750().m_43711914();
+      if (mc.player != null && mc.player.getInfo() != null) {
+         mc.player.getInfo().waitingForTextures = false;
+         mc.player.getInfo().registerTextures();
       }
    }
 
@@ -81,9 +81,9 @@ public class CustomSkin extends Module {
             try {
                BufferedImage image = ImageIO.read(file.getAbsoluteFile());
                if (image != null && image.getWidth() == 64 && (image.getHeight() == 64 || image.getHeight() == 32)) {
-                  C_22168528 location = new C_22168528("customskins/" + str);
-                  C_66554568 dynamicTexture = new C_66554568(image);
-                  Minecraft.m_20213497().m_65924382().m_33729172(location, dynamicTexture);
+                  Identifier location = new Identifier("customskins/" + str);
+                  DynamicTexture dynamicTexture = new DynamicTexture(image);
+                  Minecraft.getInstance().getTextureManager().register(location, dynamicTexture);
                   this.skinTextures.put(str, location);
                }
             } catch (IOException e) {
@@ -99,12 +99,12 @@ public class CustomSkin extends Module {
       }
 
       StringValue skins3 = this.skins;
-      String[] strings = this.skinTextures.keySet().stream().sorted(Comparator.comparing(str -> ((String)str).toLowerCase())).toArray(String[]::new);
+      String[] strings = ((java.util.Set<String>)this.skinTextures.keySet()).stream().sorted(Comparator.comparing(String::toLowerCase)).toArray(String[]::new);
       skins3.setOptions(strings);
    }
 
-   public C_22168528 getSelectedSkinTexture() {
-      return (C_22168528)this.skinTextures.get(this.skins.getSelectedValue());
+   public Identifier getSelectedSkinTexture() {
+      return (Identifier)this.skinTextures.get(this.skins.getSelectedValue());
    }
 
    public String getSkinModelType() {

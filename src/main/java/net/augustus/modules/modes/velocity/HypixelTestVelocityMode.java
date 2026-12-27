@@ -5,8 +5,8 @@ import net.augustus.events.EventPacket;
 import net.augustus.events.listeners.PacketListener;
 import net.augustus.modules.combat.Velocity;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_27971442;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityVelocityS2CPacket;
 
 public class HypixelTestVelocityMode extends VelocityMode implements PacketListener {
    public HypixelTestVelocityMode(Velocity velocity, SettingGroup doubleValue) {
@@ -32,13 +32,13 @@ public class HypixelTestVelocityMode extends VelocityMode implements PacketListe
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_27971442 && this.canApplyVelocity()) {
-         C_27971442 packet2 = (C_27971442)packet;
-         if (packet2.m_74342766() == mc.f_28396371.m_27036738()) {
+      Packet packet = event.getPacket();
+      if (packet instanceof EntityVelocityS2CPacket && this.canApplyVelocity()) {
+         EntityVelocityS2CPacket packet2 = (EntityVelocityS2CPacket)packet;
+         if (packet2.getId() == mc.player.getNetworkId()) {
             event.cancel();
-            if (mc.f_28396371.f_47825615 && packet2.m_20197962() / 8000.0 < 0.2 && packet2.m_20197962() / 8000.0 > 0.41995) {
-               mc.f_28396371.f_35148123 = packet2.m_20197962() / 8000.0;
+            if (mc.player.onGround && packet2.getVelocityY() / 8000.0 < 0.2 && packet2.getVelocityY() / 8000.0 > 0.41995) {
+               mc.player.velocityY = packet2.getVelocityY() / 8000.0;
             }
          }
       }

@@ -15,16 +15,16 @@ public class Vanilla2FlyMode extends FlyMode {
 
    @Override
    public void onEnable() {
-      mc.f_28396371.f_77844715.f_86452611 = false;
+      mc.player.abilities.flying = false;
       this.damageReceived = false;
    }
 
    @Override
    public void onDisable() {
-      mc.f_28396371.f_24826402 = 0.0;
-      mc.f_28396371.f_21201587 = 0.0;
-      mc.f_28396371.f_35148123 = 0.0;
-      mc.f_28396371.f_77844715.f_86452611 = false;
+      mc.player.velocityX = 0.0;
+      mc.player.velocityZ = 0.0;
+      mc.player.velocityY = 0.0;
+      mc.player.abilities.flying = false;
    }
 
    @Override
@@ -33,7 +33,7 @@ public class Vanilla2FlyMode extends FlyMode {
 
    @Override
    public void onMotion(EventMotion event) {
-      if (mc.f_28396371.f_51635995 != 0) {
+      if (mc.player.damagedTimer != 0) {
          this.damageReceived = true;
       }
 
@@ -44,10 +44,10 @@ public class Vanilla2FlyMode extends FlyMode {
             MoveUtil.setSpeed(0.0F);
          }
 
-         if (!mc.f_58088711.f_94470987.m_70603120() && !mc.f_58088711.f_89071996.m_70603120()) {
-            mc.f_28396371.f_35148123 = 0.0;
+         if (!mc.options.jumpKey.isPressed() && !mc.options.sneakKey.isPressed()) {
+            mc.player.velocityY = 0.0;
          } else {
-            mc.f_28396371.f_35148123 = mc.f_58088711.f_89071996.m_70603120()
+            mc.player.velocityY = mc.options.sneakKey.isPressed()
                ? -0.2 * this.fly.vanillaSpeedVertical.getValue()
                : 0.2 * this.fly.vanillaSpeedVertical.getValue();
          }

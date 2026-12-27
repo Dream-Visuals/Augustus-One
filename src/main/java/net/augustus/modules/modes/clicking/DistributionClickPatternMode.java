@@ -132,7 +132,7 @@ public class DistributionClickPatternMode extends AbstractClickPatternMode {
    public int computeClicks(EventClick event) {
       int n = 0;
       long currentTimeMs = System.currentTimeMillis();
-      if (this.lastClickTick != mc.f_28396371.f_41909716 - 1) {
+      if (this.lastClickTick != mc.player.ticks - 1) {
          this.nextClickTimeMs = currentTimeMs - 50L;
          this.advanceClicksUntil(currentTimeMs - 50L);
       }
@@ -151,7 +151,7 @@ public class DistributionClickPatternMode extends AbstractClickPatternMode {
          ((ClickModuleContext)this.parentModule).setHoldingAttack(false);
       }
 
-      this.lastClickTick = mc.f_28396371.f_41909716;
+      this.lastClickTick = mc.player.ticks;
       return n;
    }
 
@@ -234,7 +234,7 @@ public class DistributionClickPatternMode extends AbstractClickPatternMode {
       int minvalue = Integer.MIN_VALUE;
 
       for (int i = 0; i < graphSetting.getPoints().size(); i++) {
-         minvalue = (int)Math.max((double)minvalue, ((GraphPoint)graphSetting.getPoints().get(i)).getY());
+         minvalue = (int)Math.max(minvalue, ((GraphPoint)graphSetting.getPoints().get(i)).getY());
       }
 
       return minvalue;
@@ -253,7 +253,7 @@ public class DistributionClickPatternMode extends AbstractClickPatternMode {
       MinKurtosisTracker minKurtosisTracker2 = new MinKurtosisTracker();
       DoubleSampleWindow doubleSampleWindow = new DoubleSampleWindow((int)this.buffersize.getValue());
       DoubleSampleWindow doubleSampleWindow2 = new DoubleSampleWindow(20);
-      TreeMap<Integer, MutableReference> treeMap = new TreeMap();
+      TreeMap treeMap = new TreeMap();
       boolean value = this.preventTripleclicks.getValue();
 
       for (int i = 0; i < 1000000; i++) {
@@ -294,7 +294,7 @@ public class DistributionClickPatternMode extends AbstractClickPatternMode {
          n3++;
          doubleSampleWindow2.add(n5);
          if (doubleSampleWindow2.isFull()) {
-            MutableReference mutableReference = treeMap.computeIfAbsent((int)doubleSampleWindow2.sum(), obj -> new MutableReference(0));
+            MutableReference mutableReference = (MutableReference)treeMap.computeIfAbsent((int)doubleSampleWindow2.sum(), obj -> new MutableReference(0));
             Integer num = (Integer)mutableReference.getValue() + 1;
             mutableReference.setValue(num);
             n4++;
@@ -334,7 +334,7 @@ public class DistributionClickPatternMode extends AbstractClickPatternMode {
       this.worstCps.setText(str7);
       StringBuilder sb = new StringBuilder("Probabilities (sampled):\n");
 
-      for (int n10 : treeMap.navigableKeySet()) {
+      for (int n10 : (Iterable<Integer>)(Iterable)treeMap.navigableKeySet()) {
          sb.append(n10)
             .append(" CPS - ")
             .append(MathStatisticsUtil.roundToDecimalPlaces((double)((Integer)((MutableReference)treeMap.get(n10)).getValue()).intValue() / n4 * 100.0, 5))

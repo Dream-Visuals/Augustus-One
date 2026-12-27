@@ -15,22 +15,26 @@ public abstract class MessageTypeCategory {
    public boolean equals(Object obj) {
       if (this == obj) {
          return true;
-      } else if (obj == null) {
+      }
+
+      if (obj == null) {
          return false;
-      } else if (this.getClass() != obj.getClass()) {
+      }
+
+      if (this.getClass() != obj.getClass()) {
          return false;
-      } else {
-         MessageTypeCategory messageTypeCategory = (MessageTypeCategory)obj;
-         if (this.internalName == null) {
-            if (messageTypeCategory.internalName != null) {
-               return false;
-            }
-         } else if (!this.internalName.equals(messageTypeCategory.internalName)) {
+      }
+
+      MessageTypeCategory messageTypeCategory = (MessageTypeCategory)obj;
+      if (this.internalName == null) {
+         if (messageTypeCategory.internalName != null) {
             return false;
          }
-
-         return true;
+      } else if (!this.internalName.equals(messageTypeCategory.internalName)) {
+         return false;
       }
+
+      return true;
    }
 
    @Override

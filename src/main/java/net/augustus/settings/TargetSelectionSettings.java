@@ -5,13 +5,13 @@ import net.augustus.modules.Module;
 import net.augustus.utils.combat.EntityTargetFilter;
 import net.augustus.utils.combat.TargetSortMode;
 import net.augustus.utils.rotation.Rotation;
-import net.minecraft.unmapped.C_42232651;
+import net.minecraft.entity.Entity;
 
 public class TargetSelectionSettings extends ModuleSettingGroupBase {
    private NamedOptionSetting targetSortingSetting;
    private BooleanValue switchOnlyToTargetsInRange;
    private final String namePrefix;
-   private C_42232651 currentTarget;
+   private Entity currentTarget;
    private final EntityTargetFilter targetFilter;
    private final MultiOptionSetting targets;
 
@@ -43,7 +43,7 @@ public class TargetSelectionSettings extends ModuleSettingGroupBase {
       this(module, "", entityTargetFilter);
    }
 
-   public void setCurrentTarget(C_42232651 entity) {
+   public void setCurrentTarget(Entity entity) {
       this.currentTarget = entity;
    }
 

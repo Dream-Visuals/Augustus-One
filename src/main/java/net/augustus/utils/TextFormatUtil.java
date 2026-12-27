@@ -61,8 +61,8 @@ public class TextFormatUtil {
    }
 
    public static String[] removeElement(String[] strings, String str) {
-      Stream<String> stream = Arrays.stream(strings);
-      return stream.filter(obj -> !obj.equals(str)).toArray(size -> new String[size]);
+      Stream stream = Arrays.stream(strings);
+      return (String[])stream.filter(obj -> !obj.equals(str)).toArray(x$0 -> new String[x$0]);
    }
 
    public static String findLongestString(String[] strings) {

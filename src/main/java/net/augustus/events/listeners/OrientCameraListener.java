@@ -6,7 +6,7 @@ import net.augustus.events.EventOrientCamera;
 public interface OrientCameraListener {
    EventOrientCamera ORIENT_CAMERA_EVENT = new EventOrientCamera();
 
-   void onOrientCamera(EventOrientCamera eventOrientCamera);
+   void onOrientCamera(EventOrientCamera var1);
 
    static EventOrientCamera onOrientCamera(float f, float f2, float f3) {
       EventOrientCamera.reset(ORIENT_CAMERA_EVENT, f, f2, f3);

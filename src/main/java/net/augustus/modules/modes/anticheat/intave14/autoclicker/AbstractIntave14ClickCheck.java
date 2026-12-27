@@ -7,10 +7,10 @@ import java.util.List;
 import net.augustus.events.EventPacket;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
+import net.minecraft.world.HitResult.Type;
 
 public abstract class AbstractIntave14ClickCheck extends ModuleMode {
    public int violationLevel;
@@ -34,14 +34,14 @@ public abstract class AbstractIntave14ClickCheck extends ModuleMode {
       atomicDouble.getAndAdd(Math.pow(num.doubleValue() - d, 2.0));
    }
 
-   public abstract void analyzeClicks(List list);
+   public abstract void analyzeClicks(List var1);
 
-   public double calculateMean(List<? extends Number> list) {
-      return list.stream().mapToDouble(Number::doubleValue).average().orElse(0.0);
+   public double calculateMean(List list) {
+      return ((java.util.List<Number>)list).stream().mapToDouble(Number::doubleValue).average().orElse(0.0);
    }
 
    private boolean isTargetingLivingEntity() {
-      return mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583;
+      return mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity;
    }
 
    public double calculateStdDev(Collection items) {
@@ -64,7 +64,7 @@ public abstract class AbstractIntave14ClickCheck extends ModuleMode {
 
    @Override
    public void onServerPacket(EventPacket event) {
-      if (event.getPacket() instanceof C_04694721) {
+      if (event.getPacket() instanceof PlayerRespawnS2CPacket) {
          this.violationLevel = 0;
       }
    }
@@ -88,6 +88,6 @@ public abstract class AbstractIntave14ClickCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 }

@@ -16,12 +16,12 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult.Type;
 
 public class FastPlace extends Module implements ClickListener, SilentSlotListener {
    private final MultiOptionSetting items = (MultiOptionSetting)new MultiOptionSetting(this, "Items", FastPlaceItemOption.values()).markVisualOnly();
@@ -90,7 +90,7 @@ public class FastPlace extends Module implements ClickListener, SilentSlotListen
    public void onPostSilentSlot() {
       if (this.autoSwap.getValue() && FastPlaceItemOption.BLOCKS.isSelected() && this.placedBlockThisTick) {
          for (int i = 0; i < 9; i++) {
-            if (BlockUtil.isValidScaffoldBlock(mc.f_28396371.f_67740326.m_89372629(i + 36).m_96527510())) {
+            if (BlockUtil.isValidScaffoldBlock(mc.player.playerMenu.getSlot(i + 36).getItem())) {
                SilentSlotManager.requestSlot(this, -2, i, true);
                SilentSlotManager.realHotbarSlot = i;
                break;
@@ -102,16 +102,16 @@ public class FastPlace extends Module implements ClickListener, SilentSlotListen
    @Override
    public void onClick(EventClick event) {
       this.placedBlockThisTick = false;
-      if (mc.isNotInGui() && (mc.f_58088711.f_49149367.m_70603120() || !this.onlyOnClick.getValue()) && mc.f_28396371.m_01577449() != null) {
+      if (mc.isNotInGui() && (mc.options.useKey.isPressed() || !this.onlyOnClick.getValue()) && mc.player.getItemInHand() != null) {
          for (FastPlaceItemOption fastPlaceItemOption : FastPlaceItemOption.values()) {
-            C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-            C_98888256 item = currentEquippedItem.m_23235460();
+            ItemStack currentEquippedItem = mc.player.getItemInHand();
+            Item item = currentEquippedItem.getItem();
             if (fastPlaceItemOption.matchesItem(currentEquippedItem)) {
                if (!fastPlaceItemOption.isSelected()) {
                   break;
                }
 
-               if (!(item instanceof C_71827890)) {
+               if (!(item instanceof BlockItem)) {
                   ActionRateAccumulator cpsAccumulator = fastPlaceItemOption.cpsAccumulator;
                   int n = cpsAccumulator.accumulate(fastPlaceItemOption.cpsRange.getLastIntValue());
                   boolean flag = n > 0;
@@ -144,12 +144,9 @@ public class FastPlace extends Module implements ClickListener, SilentSlotListen
                   break;
                }
 
-               if ((!this.onlyInAir.getValue() || !mc.f_28396371.f_47825615)
-                  && (!this.onlyInAir.getValue() || !this.onlyIfMotionIsPositive.getValue() || !(mc.f_28396371.f_35148123 <= 0.0))) {
-                  boolean isFullBlock = mc.f_26407825
-                     .getBlockState(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 - 0.5, mc.f_28396371.f_97691941)
-                     .m_41958956()
-                     .m_80741346();
+               if ((!this.onlyInAir.getValue() || !mc.player.onGround)
+                  && (!this.onlyInAir.getValue() || !this.onlyIfMotionIsPositive.getValue() || !(mc.player.velocityY <= 0.0))) {
+                  boolean isFullBlock = mc.world.getBlockState(mc.player.x, mc.player.y - 0.5, mc.player.z).getBlock().isOpaque();
                   if (isFullBlock && !this.wasOnFullBlock) {
                      this.preEdgePredictTicks = DefaultRandomGenerator.instance.nextInt(0, 1);
                      this.postEdgePauseTicks = DefaultRandomGenerator.instance.nextInt(0, 1);
@@ -161,8 +158,8 @@ public class FastPlace extends Module implements ClickListener, SilentSlotListen
 
                   boolean flag5 = (this.preEdgePredictTicks >= 0 || !this.wasOnFullBlock) && !isFullBlock;
                   this.wasOnFullBlock = isFullBlock;
-                  double[] doubles = PlayerUtil.predictPlayerPosition(this.preEdgePredictTicks - 1, mc.f_28396371);
-                  if (isFullBlock && !mc.f_26407825.getBlockState(doubles[0], mc.f_28396371.f_31030949 - 1.0, doubles[2]).m_41958956().m_80741346()) {
+                  double[] doubles = PlayerUtil.predictPlayerPosition(this.preEdgePredictTicks - 1, mc.player);
+                  if (isFullBlock && !mc.world.getBlockState(doubles[0], mc.player.y - 1.0, doubles[2]).getBlock().isOpaque()) {
                      flag5 = true;
                   }
 
@@ -171,13 +168,13 @@ public class FastPlace extends Module implements ClickListener, SilentSlotListen
                      this.remainingPostEdgeTicks--;
                   }
 
-                  if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
+                  if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.BLOCK) {
                      boolean flag6 = false;
                      if (flag5 || !this.clickPause.getValue()) {
-                        C_88708284 currentEquippedItem2 = mc.f_28396371.m_01577449();
-                        C_32594356 blockPos = mc.f_81460813.m_76126067();
-                        C_94584382 hitVec = mc.f_81460813.f_94083482;
-                        boolean canPlaceBlockAt = PlayerUtil.canPlaceBlockAt(currentEquippedItem2, blockPos, mc.f_81460813.f_72698539, hitVec);
+                        ItemStack currentEquippedItem2 = mc.player.getItemInHand();
+                        BlockPos blockPos = mc.crosshairTarget.getPos();
+                        Vec3d hitVec = mc.crosshairTarget.facePos;
+                        boolean canPlaceBlockAt = PlayerUtil.canPlaceBlockAt(currentEquippedItem2, blockPos, mc.crosshairTarget.face, hitVec);
                         ActionRateAccumulator cpsAccumulator2 = fastPlaceItemOption.cpsAccumulator;
                         int n2 = cpsAccumulator2.accumulate(fastPlaceItemOption.cpsRange.getLastIntValue());
                         boolean flag8 = n2 > 0 && !this.oneClick.getValue()

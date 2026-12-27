@@ -32,10 +32,10 @@ public class AccountConfigStorage extends JsonConfigFile {
    public JsonArray serializeAccounts() {
       JsonArray array = new JsonArray();
 
-      for (AccountEntry accountEntry : AccountManagerScreen.accounts) {
+      for (AccountEntry accountEntry : (Iterable<AccountEntry>)(Iterable)AccountManagerScreen.accounts) {
          try {
             array.add(accountEntry.toJson());
-         } catch (Exception e) {
+         } catch (Exception var5) {
          }
       }
 

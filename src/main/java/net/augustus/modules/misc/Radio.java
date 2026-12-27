@@ -55,7 +55,7 @@ public class Radio extends Module implements ClickGuiListener, TickListener {
    public void onEnable() {
       this.currentChannel = "";
       this.streamThread.stopStream();
-      if (!this.onlyIngame.getValue() || mc.f_28396371 != null) {
+      if (!this.onlyIngame.getValue() || mc.player != null) {
          this.switchRadioChannel();
       }
 
@@ -77,10 +77,10 @@ public class Radio extends Module implements ClickGuiListener, TickListener {
    @Override
    public void onPreTick() {
       if (this.onlyIngame.getValue()) {
-         if (mc.f_28396371 == null && this.isPlayingIngame) {
+         if (mc.player == null && this.isPlayingIngame) {
             this.streamThread.stopStream();
             this.isPlayingIngame = false;
-         } else if (mc.f_28396371 != null && !this.isPlayingIngame) {
+         } else if (mc.player != null && !this.isPlayingIngame) {
             this.currentChannel = "";
             this.streamThread.stopStream();
             this.switchRadioChannel();
@@ -101,8 +101,7 @@ public class Radio extends Module implements ClickGuiListener, TickListener {
    private void switchRadioChannel() {
       try {
          if (!this.currentChannel.equals(this.radioChannels.getSelectedValue())) {
-            String e = this.radioChannels.getSelectedValue();
-            switch (e) {
+            switch (this.radioChannels.getSelectedValue()) {
                case "I love Radio":
                   this.playStreamUrl("https://streams.ilovemusic.de/iloveradio1.mp3");
                   break;
@@ -158,8 +157,8 @@ public class Radio extends Module implements ClickGuiListener, TickListener {
                   this.playStreamUrl("https://orf-live.ors-shoutcast.at/tir-q1a");
             }
          }
-      } catch (IOException | JavaLayerException e2) {
-         e2.printStackTrace();
+      } catch (JavaLayerException | IOException e) {
+         e.printStackTrace();
       }
 
       this.currentChannel = this.radioChannels.getSelectedValue();

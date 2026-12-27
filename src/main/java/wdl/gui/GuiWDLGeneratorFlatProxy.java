@@ -1,16 +1,17 @@
 package wdl.gui;
 
 import java.io.IOException;
-import net.minecraft.unmapped.C_16162222;
-import net.minecraft.unmapped.C_85125467;
+import net.minecraft.client.gui.screen.menu.world.CustomizeFlatWorldScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
 import wdl.WDL;
 
-public class GuiWDLGeneratorFlatProxy extends C_16162222 {
+public class GuiWDLGeneratorFlatProxy extends CustomizeFlatWorldScreen {
    public final GuiWDLGenerator generatorGui;
 
-   public void m_41805697() {
+   @Override
+   public void init() {
       GuiWDLGenerator generatorGui2 = this.generatorGui;
-      this.f_78495264.m_52715402(generatorGui2);
+      this.minecraft.openScreen(generatorGui2);
    }
 
    public void setPreset(String str) {
@@ -21,10 +22,12 @@ public class GuiWDLGeneratorFlatProxy extends C_16162222 {
       WDL.worldProps.setProperty("GeneratorOptions", str);
    }
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
    }
 
-   public void m_30778170(C_85125467 button) {
+   @Override
+   public void buttonClicked(ButtonWidget button) throws IOException {
    }
 
    public String getPreset() {

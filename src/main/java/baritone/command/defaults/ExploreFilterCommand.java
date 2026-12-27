@@ -46,7 +46,7 @@ public class ExploreFilterCommand extends Command {
    @Override
    public void execute(String str, IArgConsumer argConsumer) throws CommandException {
       argConsumer.requireMax(2);
-      File datatypePost = (File)argConsumer.getDatatypePost(RelativeFile.INSTANCE, this.ctx.getMc().f_25803373.getAbsoluteFile().getParentFile());
+      File datatypePost = (File)argConsumer.getDatatypePost(RelativeFile.INSTANCE, this.ctx.getMc().gameDir.getAbsoluteFile().getParentFile());
       boolean flag = false;
       if (argConsumer.hasAny()) {
          if (!argConsumer.getString().equalsIgnoreCase("invert")) {
@@ -60,10 +60,10 @@ public class ExploreFilterCommand extends Command {
          this.baritone.getExploreProcess().applyJsonFilter(datatypePost.toPath().toAbsolutePath(), flag);
       } catch (NoSuchFileException e) {
          throw new CommandInvalidStateException("File not found");
-      } catch (JsonSyntaxException e) {
+      } catch (JsonSyntaxException e2) {
          throw new CommandInvalidStateException("Invalid JSON syntax");
-      } catch (Exception e) {
-         throw new IllegalStateException(e);
+      } catch (Exception e3) {
+         throw new IllegalStateException(e3);
       }
 
       this.logDirect2(String.format("Explore filter applied. Inverted: %s", Boolean.toString(flag)));

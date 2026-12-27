@@ -31,18 +31,18 @@ public class Polar1NoWebMode extends AbstractNoWebMode implements UpdateListener
    @Override
    public void onPreUpdate() {
       this.tickCounter.increment();
-      if (!mc.f_28396371.isInWeb()) {
+      if (!mc.player.isInWeb()) {
          this.tickCounter.reset();
-      } else if (mc.f_28396371.f_47825615 && this.tickCounter.hasReached(2) && mc.f_58088711.f_15607202.m_70603120()) {
-         mc.f_28396371.f_35148123 = 1.0E-5;
+      } else if (mc.player.onGround && this.tickCounter.hasReached(2) && mc.options.forwardKey.isPressed()) {
+         mc.player.velocityY = 1.0E-5;
          MoveUtil.addMotion(0.34, false);
       }
    }
 
    @Override
    public void onWebSlowDown(EventWebSlowDown event) {
-      if (this.tickCounter.hasReached(2) && !mc.f_28396371.f_47825615) {
-         if (mc.f_28396371.airTicks > 1) {
+      if (this.tickCounter.hasReached(2) && !mc.player.onGround) {
+         if (mc.player.airTicks > 1) {
             event.setHorizontalFactor(1.0);
          } else {
             event.setHorizontalFactor(0.45);
@@ -52,7 +52,8 @@ public class Polar1NoWebMode extends AbstractNoWebMode implements UpdateListener
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (mc.f_28396371.isInWeb() && !this.tickCounter.hasReached(2)) {
+      if (!mc.player.isInWeb() || !this.tickCounter.hasReached(2)) {
+         ;
       }
    }
 }

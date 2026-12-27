@@ -16,8 +16,8 @@ import net.augustus.utils.combat.CombatTargetUtil;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.DoubleSampleWindow;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
 
 public class LegitVelocityMode extends VelocityMode implements MoveInputListener {
    private final BooleanValue jumpInInv = (BooleanValue)new BooleanValue(this.parentModule, "JumpInInv", false, this.modeSetting)
@@ -154,22 +154,22 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
 
       this.tickCounter.increment();
       if (!this.canApplyVelocity()) {
-         double fallDistance = mc.f_28396371.f_80036488;
+         double fallDistance = mc.player.fallDistance;
          this.fallDistanceHistory.add(fallDistance);
       } else {
          if (this.debug.getValue()
-            && !mc.f_28396371.f_47825615
-            && mc.f_28396371.f_51635995 >= 9
+            && !mc.player.onGround
+            && mc.player.damagedTimer >= 9
             && (!this.checkFallDamageLegit.getValue() || this.fallDistanceHistory.max() < this.fallDistanceLegit.getValue())) {
-            ((Velocity)this.parentModule).sendChatMessage("Currently in air, not jumping even though i got hit tE=" + mc.f_28396371.f_41909716);
+            ((Velocity)this.parentModule).sendChatMessage("Currently in air, not jumping even though i got hit tE=" + mc.player.ticks);
          }
 
          if (this.canPerformLegitJump()) {
-            if (mc.f_28396371.f_51635995 >= 9) {
+            if (mc.player.damagedTimer >= 9) {
                if (this.shouldJumpThisHit()) {
                   this.successfulJumpCount++;
                   if (this.debug.getValue()) {
-                     ((Velocity)this.parentModule).sendChatMessage("Jumped! tE=" + mc.f_28396371.f_41909716);
+                     ((Velocity)this.parentModule).sendChatMessage("Jumped! tE=" + mc.player.ticks);
                   }
 
                   event.setJump(true);
@@ -179,20 +179,20 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
                }
 
                if (this.debug.getValue()) {
-                  ((Velocity)this.parentModule).sendChatMessage("No jump because of randomization tE=" + mc.f_28396371.f_41909716);
+                  ((Velocity)this.parentModule).sendChatMessage("No jump because of randomization tE=" + mc.player.ticks);
                }
 
                this.hitsSinceLastJump++;
-            } else if (mc.f_28396371.f_51635995 == 0) {
+            } else if (mc.player.damagedTimer == 0) {
                if (CombatTargetUtil.getActiveTarget() != null) {
-                  C_74425583 activeTarget = CombatTargetUtil.getActiveTarget();
-                  if (RotationUtil.getNearestPointFromEntity(activeTarget, mc.f_28396371).m_74339345(activeTarget.m_53162711(1.0F))
+                  LivingEntity activeTarget = CombatTargetUtil.getActiveTarget();
+                  if (RotationUtil.getNearestPointFromEntity(activeTarget, mc.player).distanceTo(activeTarget.getEyePosition(1.0F))
                      <= this.inReachDistance.getLastValue()) {
                      this.targetInReachTicks++;
                      if (this.targetInReachTicks >= this.targetInReachTickOffset.getLastIntValue()
                         && this.failJumpDelay.getLastIntValue() <= this.successfulJumpCount) {
                         if (this.debug.getValue()) {
-                           ((Velocity)this.parentModule).sendChatMessage("Jumping too early... tE=" + mc.f_28396371.f_41909716);
+                           ((Velocity)this.parentModule).sendChatMessage("Jumping too early... tE=" + mc.player.ticks);
                         }
 
                         this.successfulJumpCount = 0;
@@ -210,23 +210,22 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
             this.targetInReachTicks = 0;
          }
 
-         double fallDistance2 = mc.f_28396371.f_80036488;
+         double fallDistance2 = mc.player.fallDistance;
          this.fallDistanceHistory.add(fallDistance2);
       }
    }
 
    private boolean canPerformLegitJump() {
-      return mc.f_28396371.m_27780286()
+      return mc.player.isSprinting()
          && (mc.isNotInGui() || this.jumpInInv.getValue())
          && (this.fallDistanceHistory.max() < this.fallDistanceLegit.getValue() || !this.checkFallDamageLegit.getValue())
-         && !mc.f_28396371.m_52552341()
-         && mc.f_28396371.f_47825615
+         && !mc.player.isOnFire()
+         && mc.player.onGround
          && this.passesPotionChecks();
    }
 
    private boolean shouldJumpThisHit() {
-      String str = this.legitJumpDelayMode.getSelectedValue();
-      switch (str) {
+      switch (this.legitJumpDelayMode.getSelectedValue()) {
          case "IntervalDelay":
             return this.tickCounter.hasReached(this.tickDelayBetweenJumps.getLastIntValue()) && this.hitsSinceLastJump > this.jumpInterval.getLastIntValue();
          case "Chance":
@@ -255,8 +254,8 @@ public class LegitVelocityMode extends VelocityMode implements MoveInputListener
    }
 
    private boolean passesPotionChecks() {
-      return (!this.notWhileSpeedLegit.getValue() || !mc.f_28396371.m_27258118(C_26934808.f_83121517))
-         && (!this.notWhileJumpBoostLegit.getValue() || !mc.f_28396371.m_27258118(C_26934808.f_92758341));
+      return (!this.notWhileSpeedLegit.getValue() || !mc.player.hasStatusEffect(StatusEffect.SPEED))
+         && (!this.notWhileJumpBoostLegit.getValue() || !mc.player.hasStatusEffect(StatusEffect.JUMP_BOOST));
    }
 
    private boolean isFallDistanceBufferVisible() {

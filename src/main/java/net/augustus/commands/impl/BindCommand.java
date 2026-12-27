@@ -22,7 +22,7 @@ public class BindCommand extends Command {
    @Override
    public void commandAction(String[] args, String rawMessage) {
       if (args.length >= 3) {
-         for (Module module : Augustus.getInstance().getModuleManager().getModules()) {
+         for (Module module : (Iterable<Module>)(Iterable)Augustus.getInstance().getModuleManager().getModules()) {
             if (args[1].equalsIgnoreCase(module.getName())) {
                for (int i = 0; i < 84; i++) {
                   if (Keyboard.getKeyName(i).equalsIgnoreCase(args[2])) {

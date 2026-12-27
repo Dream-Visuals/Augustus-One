@@ -14,33 +14,33 @@ import baritone.api.event.events.TickEvent;
 import baritone.api.event.events.WorldEvent;
 
 public interface IGameEventListener {
-   void onBlockInteract(BlockInteractEvent blockInteractEvent);
+   void onBlockInteract(BlockInteractEvent var1);
 
-   void onReceivePacket(PacketEvent packetEvent);
+   void onReceivePacket(PacketEvent var1);
 
-   void onTick(TickEvent tickEvent);
+   void onTick(TickEvent var1);
 
-   void onPreTabComplete(TabCompleteEvent tabCompleteEvent);
+   void onPreTabComplete(TabCompleteEvent var1);
 
-   void onPlayerUpdate(PlayerUpdateEvent playerUpdateEvent);
+   void onPlayerUpdate(PlayerUpdateEvent var1);
 
-   void onBlockChange(BlockChangeEvent blockChangeEvent);
+   void onBlockChange(BlockChangeEvent var1);
 
-   void onSendPacket(PacketEvent packetEvent);
+   void onSendPacket(PacketEvent var1);
 
    void onPlayerDeath();
 
-   void onChunkEvent(ChunkEvent chunkEvent);
+   void onChunkEvent(ChunkEvent var1);
 
-   void onWorldEvent(WorldEvent worldEvent);
+   void onWorldEvent(WorldEvent var1);
 
-   void onRenderPass(RenderEvent renderEvent);
+   void onRenderPass(RenderEvent var1);
 
-   void onPathEvent(PathEvent pathEvent);
+   void onPathEvent(PathEvent var1);
 
-   void onPostTick(TickEvent tickEvent);
+   void onPostTick(TickEvent var1);
 
-   void onPlayerSprintState(SprintStateEvent sprintStateEvent);
+   void onPlayerSprintState(SprintStateEvent var1);
 
-   void onSendChatMessage(ChatEvent chatEvent);
+   void onSendChatMessage(ChatEvent var1);
 }

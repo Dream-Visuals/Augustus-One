@@ -1,7 +1,6 @@
 package net.augustus.settings.property.serializer;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonElement;
 import java.util.Set;
 
@@ -12,7 +11,7 @@ public final class IntegerSetPropertySerializer implements SetPropertySerializer
    }
 
    public void writeIntegerElement(JsonArray array, Integer num) {
-      array.add(new JsonPrimitive(num));
+      array.add(num);
    }
 
    @Override

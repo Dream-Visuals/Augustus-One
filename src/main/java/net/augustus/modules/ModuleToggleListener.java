@@ -1,5 +1,5 @@
 package net.augustus.modules;
 
 public interface ModuleToggleListener {
-   void onModuleToggled(boolean flag);
+   void onModuleToggled(boolean var1);
 }

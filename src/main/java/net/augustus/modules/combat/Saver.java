@@ -35,15 +35,15 @@ public class Saver extends Module implements TickListener {
 
    @Override
    public void onLateTick() {
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          this.recordedRotations.add(this.captureRotationJson());
       }
    }
 
    private JsonObject captureRotationJson() {
       JsonObject json = new JsonObject();
-      json.addProperty("Yaw", mc.f_28396371.f_80130373);
-      json.addProperty("Pitch", mc.f_28396371.f_03549461);
+      json.addProperty("Yaw", mc.player.yaw);
+      json.addProperty("Pitch", mc.player.pitch);
       return json;
    }
 }

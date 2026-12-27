@@ -24,14 +24,14 @@ import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.rotation.TargetTrajectoryPredictor;
 import net.labymod.ModelData;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_06196994;
-import net.minecraft.unmapped.C_06682593;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_34859172;
-import net.minecraft.unmapped.C_53593123;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.PlayerRenderer;
+import net.minecraft.client.render.model.entity.PlayerModel;
+import net.minecraft.client.render.pipeline.RenderTarget;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 
 public class WorldLoadWarmup implements MC {
    private static boolean warmedUp = false;
@@ -41,13 +41,13 @@ public class WorldLoadWarmup implements MC {
          warmedUp = true;
          System.currentTimeMillis();
          RotationUtil rotationUtil = new RotationUtil();
-         C_57778754 thePlayer = mc.f_28396371;
+         LocalClientPlayerEntity thePlayer = mc.player;
          RandomizedRangeSettings yawAcceleration = ClientManagers.moduleManager.killAura.yawAcceleration;
          RandomizedRangeSettings pitchAcceleration = ClientManagers.moduleManager.killAura.pitchAcceleration;
          RandomizedRangeSettings yawSpeed = ClientManagers.moduleManager.killAura.yawSpeed;
          RandomizedRangeSettings pitchSpeed = ClientManagers.moduleManager.killAura.pitchSpeed;
-         float rotationYaw = mc.f_28396371.f_80130373;
-         float rotationPitch = mc.f_28396371.f_03549461;
+         float rotationYaw = mc.player.yaw;
+         float rotationPitch = mc.player.pitch;
          String selectedValue = ClientManagers.moduleManager.killAura.randomizeMode.getSelectedValue();
          boolean value = ClientManagers.moduleManager.killAura.interpolation.getValue();
          boolean value2 = ClientManagers.moduleManager.killAura.smartAim.getValue();
@@ -89,67 +89,113 @@ public class WorldLoadWarmup implements MC {
          double value26 = ClientManagers.moduleManager.killAura.minDistanceToBestVec.getValue();
          String selectedValue6 = ClientManagers.moduleManager.killAura.minDistanceToBestVecCalculation.getSelectedValue();
          boolean value27 = ClientManagers.moduleManager.killAura.stopRotationInsideTarget.getValue();
+         String str = selectedValue6;
+         double d2 = value26;
+         double d3 = value25;
+         double d4 = value24;
+         double d5 = value23;
+         double d6 = d;
+         int n = value22;
+         boolean flag2 = value21;
+         float f = value20;
+         float f2 = value19;
+         float f3 = minValue3;
+         float f4 = value18;
+         float f5 = maxValue2;
+         float f6 = maxValue;
+         float f7 = minValue2;
+         float f8 = minValue;
+         float f9 = value17;
+         float f10 = value16;
+         float f11 = value15;
+         double d7 = value14;
+         RandomizedRangeSettings randomizedRangeSettings = pitchOutliersDelay;
+         RandomizedRangeSettings randomizedRangeSettings2 = pitchOutliersAdd;
+         boolean flag3 = value13;
+         boolean flag4 = value12;
+         boolean flag5 = value11;
+         String str2 = selectedValue5;
+         String str3 = selectedValue4;
+         int n2 = value10;
+         int n3 = value9;
+         int n4 = value8;
+         int n5 = value7;
          double d8 = 3.0;
+         String str4 = selectedValue3;
+         String str5 = selectedValue2;
+         boolean flag6 = value6;
+         boolean flag7 = value5;
+         float f12 = value4;
+         boolean flag8 = value3;
+         boolean flag9 = value2;
+         boolean flag10 = value;
+         String str6 = selectedValue;
+         float f13 = rotationPitch;
+         float f14 = rotationYaw;
+         RandomizedRangeSettings randomizedRangeSettings3 = pitchSpeed;
+         RandomizedRangeSettings randomizedRangeSettings4 = yawSpeed;
+         RandomizedRangeSettings randomizedRangeSettings5 = pitchAcceleration;
+         RandomizedRangeSettings randomizedRangeSettings6 = yawAcceleration;
          rotationUtil.computeKillAuraRotation(
             thePlayer,
-            yawAcceleration,
-            pitchAcceleration,
-            yawSpeed,
-            pitchSpeed,
-            rotationYaw,
-            rotationPitch,
-            selectedValue,
-            value,
-            value2,
-            value3,
-            value4,
-            (C_94584382)null,
-            value5,
-            value6,
-            selectedValue2,
-            selectedValue3,
+            randomizedRangeSettings6,
+            randomizedRangeSettings5,
+            randomizedRangeSettings4,
+            randomizedRangeSettings3,
+            f14,
+            f13,
+            str6,
+            flag10,
+            flag9,
+            flag8,
+            f12,
+            (Vec3d)null,
+            flag7,
+            flag6,
+            str5,
+            str4,
             d8,
-            value7,
-            value8,
-            value9,
-            value10,
+            n5,
+            n4,
+            n3,
+            n2,
             0,
-            selectedValue4,
-            selectedValue5,
-            value11,
-            value12,
-            value13,
-            pitchOutliersAdd,
-            pitchOutliersDelay,
-            value14,
-            value15,
-            value16,
-            value17,
-            minValue,
-            minValue2,
-            maxValue,
-            maxValue2,
-            value18,
-            minValue3,
-            value19,
-            value20,
-            value21,
-            value22,
-            d,
-            value23,
-            value24,
-            value25,
-            value26,
-            selectedValue6,
+            str3,
+            str2,
+            flag5,
+            flag4,
+            flag3,
+            randomizedRangeSettings2,
+            randomizedRangeSettings,
+            d7,
+            f11,
+            f10,
+            f9,
+            f8,
+            f7,
+            f6,
+            f5,
+            f4,
+            f3,
+            f2,
+            f,
+            flag2,
+            n,
+            d6,
+            d5,
+            d4,
+            d3,
+            d2,
+            str,
             value27
          );
-         C_57778754 thePlayer2 = mc.f_28396371;
+         LocalClientPlayerEntity thePlayer2 = mc.player;
          yawAcceleration = ClientManagers.moduleManager.killAura.yawAcceleration;
          pitchAcceleration = ClientManagers.moduleManager.killAura.pitchAcceleration;
          yawSpeed = ClientManagers.moduleManager.killAura.yawSpeed;
          pitchSpeed = ClientManagers.moduleManager.killAura.pitchSpeed;
-         rotationYaw = mc.f_28396371.f_80130373;
-         rotationPitch = mc.f_28396371.f_03549461;
+         rotationYaw = mc.player.yaw;
+         rotationPitch = mc.player.pitch;
          selectedValue = ClientManagers.moduleManager.killAura.randomizeMode.getSelectedValue();
          value = ClientManagers.moduleManager.killAura.interpolation.getValue();
          value2 = ClientManagers.moduleManager.killAura.smartAim.getValue();
@@ -191,67 +237,113 @@ public class WorldLoadWarmup implements MC {
          value26 = ClientManagers.moduleManager.killAura.minDistanceToBestVec.getValue();
          selectedValue6 = ClientManagers.moduleManager.killAura.minDistanceToBestVecCalculation.getSelectedValue();
          boolean value28 = ClientManagers.moduleManager.killAura.stopRotationInsideTarget.getValue();
+         String str7 = selectedValue6;
+         double d9 = value26;
+         double d10 = value25;
+         double d11 = value24;
+         double d12 = value23;
+         double d13 = d;
+         int n6 = value22;
+         boolean flag12 = value21;
+         float f15 = value20;
+         float f16 = value19;
+         float f17 = minValue3;
+         float f18 = value18;
+         float f19 = maxValue2;
+         float f20 = maxValue;
+         float f21 = minValue2;
+         float f22 = minValue;
+         float f23 = value17;
+         float f24 = value16;
+         float f25 = value15;
+         double d14 = value14;
+         RandomizedRangeSettings randomizedRangeSettings7 = pitchOutliersDelay;
+         RandomizedRangeSettings randomizedRangeSettings8 = pitchOutliersAdd;
+         boolean flag13 = value13;
+         boolean flag14 = value12;
+         boolean flag15 = value11;
+         String str8 = selectedValue5;
+         String str9 = selectedValue4;
+         int n7 = value10;
+         int n8 = value9;
+         int n9 = value8;
+         int n10 = value7;
          double d15 = 3.0;
+         String str10 = selectedValue3;
+         String str11 = selectedValue2;
+         boolean flag16 = value6;
+         boolean flag17 = value5;
+         float f26 = value4;
+         boolean flag18 = value3;
+         boolean flag19 = value2;
+         boolean flag20 = value;
+         String str12 = selectedValue;
+         float f27 = rotationPitch;
+         float f28 = rotationYaw;
+         RandomizedRangeSettings randomizedRangeSettings9 = pitchSpeed;
+         RandomizedRangeSettings randomizedRangeSettings10 = yawSpeed;
+         RandomizedRangeSettings randomizedRangeSettings11 = pitchAcceleration;
+         RandomizedRangeSettings randomizedRangeSettings12 = yawAcceleration;
          rotationUtil.computeKillAuraRotation(
             thePlayer2,
-            yawAcceleration,
-            pitchAcceleration,
-            yawSpeed,
-            pitchSpeed,
-            rotationYaw,
-            rotationPitch,
-            selectedValue,
-            value,
-            value2,
-            value3,
-            value4,
-            (C_94584382)null,
-            value5,
-            value6,
-            selectedValue2,
-            selectedValue3,
+            randomizedRangeSettings12,
+            randomizedRangeSettings11,
+            randomizedRangeSettings10,
+            randomizedRangeSettings9,
+            f28,
+            f27,
+            str12,
+            flag20,
+            flag19,
+            flag18,
+            f26,
+            (Vec3d)null,
+            flag17,
+            flag16,
+            str11,
+            str10,
             d15,
-            value7,
-            value8,
-            value9,
-            value10,
+            n10,
+            n9,
+            n8,
+            n7,
             0,
-            selectedValue4,
-            selectedValue5,
-            value11,
-            value12,
-            value13,
-            pitchOutliersAdd,
-            pitchOutliersDelay,
-            value14,
-            value15,
-            value16,
-            value17,
-            minValue,
-            minValue2,
-            maxValue,
-            maxValue2,
-            value18,
-            minValue3,
-            value19,
-            value20,
-            value21,
-            value22,
-            d,
-            value23,
-            value24,
-            value25,
-            value26,
-            selectedValue6,
+            str9,
+            str8,
+            flag15,
+            flag14,
+            flag13,
+            randomizedRangeSettings8,
+            randomizedRangeSettings7,
+            d14,
+            f25,
+            f24,
+            f23,
+            f22,
+            f21,
+            f20,
+            f19,
+            f18,
+            f17,
+            f16,
+            f15,
+            flag12,
+            n6,
+            d13,
+            d12,
+            d11,
+            d10,
+            d9,
+            str7,
             value28
          );
-         RotationUtil.getNearestPointInBox(new C_82690114(0.0, 0.0, 0.0, 1.0, 1.0, 1.0));
-         RotationUtil.getNearestPointOnEntity(mc.f_28396371);
-         C_57778754 thePlayer3 = mc.f_28396371;
-         RotationUtil.getNearestPointFromEntity(mc.f_28396371, thePlayer3);
-         C_94584382 vec = new C_94584382(0.0, 0.0, 0.0);
-         C_57778754 thePlayer4 = mc.f_28396371;
-         C_94584382 vec2 = new C_94584382(0.0, 0.0, 0.0);
+         RotationUtil.getNearestPointInBox(new Box(0.0, 0.0, 0.0, 1.0, 1.0, 1.0));
+         RotationUtil.getNearestPointOnEntity(mc.player);
+         LocalClientPlayerEntity thePlayer3 = mc.player;
+         RotationUtil.getNearestPointFromEntity(mc.player, thePlayer3);
+         Vec3d vec = new Vec3d(0.0, 0.0, 0.0);
+         LocalClientPlayerEntity thePlayer4 = mc.player;
+         Vec3d vec2 = new Vec3d(0.0, 0.0, 0.0);
          RotationUtil.getNearestPointOnEntityAt(vec, thePlayer4, vec2);
          rotationUtil.generateDeltaCandidates(6.0F, 5);
          RotationUtil.computeAngleBetweenRotations(new Rotation(20.0F, 30.0F), new Rotation(34.0F, 56.0F), new Rotation(100.0F, 102.0F));
@@ -267,18 +359,18 @@ public class WorldLoadWarmup implements MC {
          Rotation rotation6 = new Rotation(10.0F, 10.0F);
          double d16 = 10.0;
          rotationUtil.createBezierCurve(rotation5, rotation6, 1, 0.3, d16, false);
-         PlayerUtil.predictPlayerPosition(0, mc.f_28396371);
+         PlayerUtil.predictPlayerPosition(0, mc.player);
          SilentSlotManager.requestSlot((Module)null, -1, -1);
 
          try {
-            C_06196994 framebuffer = new C_06196994(mc.f_31800787, mc.f_74192110, false);
-            framebuffer.m_33031986(false);
-            Augustus.getInstance().getClickGui().setMc(Minecraft.m_20213497());
-            Augustus.getInstance().getClickGui().m_93956703(10, 10, 0.0F);
-            Augustus.getInstance().getClickGui().m_53520780();
-            framebuffer.m_33031986(false);
-            Augustus.getInstance().getClickGui().m_93956703(10, 10, 0.0F);
-            mc.m_17688331().m_33031986(false);
+            RenderTarget framebuffer = new RenderTarget(mc.width, mc.height, false);
+            framebuffer.bindWrite(false);
+            Augustus.getInstance().getClickGui().setMc(Minecraft.getInstance());
+            Augustus.getInstance().getClickGui().render(10, 10, 0.0F);
+            Augustus.getInstance().getClickGui().tick();
+            framebuffer.bindWrite(false);
+            Augustus.getInstance().getClickGui().render(10, 10, 0.0F);
+            mc.getRenderTarget().bindWrite(false);
          } catch (Throwable e) {
             e.printStackTrace();
          }
@@ -287,11 +379,11 @@ public class WorldLoadWarmup implements MC {
          double d18 = 1.0;
          double d19 = 1.0;
          double d20 = 1.0;
-         C_57778754 thePlayer5 = mc.f_28396371;
-         predictor.predictYawBounds(mc.f_28396371, thePlayer5, 1, 1, 1, d20, d19, d18);
+         LocalClientPlayerEntity thePlayer5 = mc.player;
+         predictor.predictYawBounds(mc.player, thePlayer5, 1, 1, 1, d20, d19, d18);
          new Dummy().updateEventSubscriptions();
          RayTraceUtil.rayTraceDefaultReach(1.0F, 1.0F, 1.0F);
-         C_32594356 pos = new C_32594356(1, 1, 1);
+         BlockPos pos = new BlockPos(1, 1, 1);
          double d21 = 1.0;
          float f33 = 1.0F;
          RayTraceUtil.rayTraceBlock(pos, 1.0F, f33, d21);
@@ -305,17 +397,17 @@ public class WorldLoadWarmup implements MC {
          if (cosmeticRenderer instanceof PlayerCosmeticRenderer) {
             PlayerCosmeticRenderer playerCosmeticRenderer = (PlayerCosmeticRenderer)cosmeticRenderer;
             HashMap modelsById = MoreCosmeticsCore.getInstance().getModelLoader().getModelsById();
-            C_53593123 entityRenderObject = mc.m_64046137().m_12262986(mc.f_28396371);
-            if (entityRenderObject instanceof C_34859172) {
-               C_34859172 renderPlayer = (C_34859172)entityRenderObject;
+            EntityRenderer entityRenderObject = mc.getEntityRenderDispatcher().getRenderer(mc.player);
+            if (entityRenderObject instanceof PlayerRenderer) {
+               PlayerRenderer renderPlayer = (PlayerRenderer)entityRenderObject;
 
-               for (Entry entry : (Iterable<Entry>)modelsById.entrySet()) {
+               for (Entry entry : (Iterable<Entry>)(Iterable)modelsById.entrySet()) {
                   Integer key = (Integer)entry.getKey();
                   CosmeticModel value29 = (CosmeticModel)entry.getValue();
                   ModelData modelData;
-                  if ((modelData = (ModelData)mc.f_28396371.getCosmetics().get(key)) != null) {
-                     C_57778754 thePlayer7 = mc.f_28396371;
-                     C_06682593 playerModel = renderPlayer.getPlayerModel();
+                  if ((modelData = (ModelData)mc.player.getCosmetics().get(key)) != null) {
+                     LocalClientPlayerEntity thePlayer7 = mc.player;
+                     PlayerModel playerModel = renderPlayer.getPlayerModel();
                      float f35 = 1.0F;
                      float f36 = 1.0F;
                      float f37 = 1.0F;

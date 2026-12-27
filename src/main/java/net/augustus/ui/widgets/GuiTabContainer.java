@@ -4,7 +4,7 @@ import com.google.common.collect.Lists;
 import java.util.List;
 import net.augustus.render.RenderUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_85125467;
+import net.minecraft.client.gui.widget.ButtonWidget;
 
 public class GuiTabContainer {
    private int widthRemainder = 0;
@@ -39,11 +39,11 @@ public class GuiTabContainer {
       return pages;
    }
 
-   public void selectTabButton(C_85125467 button) {
-      this.selectedTabIndex = button.f_92999450;
+   public void selectTabButton(ButtonWidget button) {
+      this.selectedTabIndex = button.id;
 
       for (int i = 0; i < this.tabButtons.size(); i++) {
-         ((C_85125467)this.tabButtons.get(i)).f_89460239 = i != this.selectedTabIndex;
+         ((ButtonWidget)this.tabButtons.get(i)).active = i != this.selectedTabIndex;
       }
    }
 
@@ -68,13 +68,13 @@ public class GuiTabContainer {
       int index = 0;
 
       for (Object obj : this.tabButtons) {
-         C_85125467 button = (C_85125467)obj;
+         ButtonWidget button = (ButtonWidget)obj;
          if (overrideX != 0) {
-            button.f_99054304 = overrideX + this.width / this.tabPages.size() * index;
+            button.x = overrideX + this.width / this.tabPages.size() * index;
          }
 
-         button.f_24716782 = this.layoutMode.equals(TabLayoutMode.STATIC) ? this.y : this.y - activePage.getContentHeight();
-         button.m_43811351(Minecraft.m_20213497(), mouseX, mouseY);
+         button.y = this.layoutMode.equals(TabLayoutMode.STATIC) ? this.y : this.y - activePage.getContentHeight();
+         button.render(Minecraft.getInstance(), mouseX, mouseY);
          index++;
       }
 
@@ -89,8 +89,8 @@ public class GuiTabContainer {
    public void handleMouseClick(int mouseX, int mouseY, int mouseButton) {
       if (mouseButton == 0 || mouseButton == 1) {
          for (Object obj : this.tabButtons) {
-            C_85125467 button = (C_85125467)obj;
-            if (button.m_07260289(Minecraft.m_20213497(), mouseX, mouseY)) {
+            ButtonWidget button = (ButtonWidget)obj;
+            if (button.mouseClicked(Minecraft.getInstance(), mouseX, mouseY)) {
                return;
             }
          }
@@ -111,9 +111,9 @@ public class GuiTabContainer {
       for (int i = 0; i < guiTabPages.length; i++) {
          GuiTabPage guiTabPage = guiTabPages[i];
          this.tabPages.add(guiTabPage);
-         C_85125467 button;
-         this.tabButtons.add(button = new C_85125467(i, n + n5 * i, n2, n5, n4, guiTabPage.getTitle()));
-         button.f_89460239 = i != this.selectedTabIndex;
+         ButtonWidget button;
+         this.tabButtons.add(button = new ButtonWidget(i, n + n5 * i, n2, n5, n4, guiTabPage.getTitle()));
+         button.active = i != this.selectedTabIndex;
       }
    }
 

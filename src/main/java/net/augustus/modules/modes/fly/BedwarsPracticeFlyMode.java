@@ -24,7 +24,7 @@ public class BedwarsPracticeFlyMode extends FlyMode {
 
    @Override
    public void onMotion(EventMotion event) {
-      mc.f_28396371.f_35148123 = 0.0;
+      mc.player.velocityY = 0.0;
       MoveUtil.setSpeed(0.3F);
    }
 

@@ -22,13 +22,13 @@ import net.augustus.utils.network.ServerPingUtil;
 import net.augustus.utils.rotation.RayCastUtil;
 import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.utils.rotation.Rotation;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.SwordItem;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class AutoBlock extends Module implements ClickListener, PacketDelayListener, AttackEntityListener {
    private final StringValue mode = new StringValue(this, "Mode", "Default", new String[]{"Default", "Lag"});
@@ -47,7 +47,7 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
    private final BooleanValue interactAutoBlock = new BooleanValue(this, "InteractAutoBlock", true);
    private final TargetSelectionSettings targetSelectionSettings = new TargetSelectionSettings(this, TargetFilterPresets.createCombatFilter());
    private final AtomicBoolean active = new AtomicBoolean(false);
-   private C_74425583 target;
+   private LivingEntity target;
    private final TimeHelper targetResetTimer = new TimeHelper();
    private final TimeHelper lagTimer = new TimeHelper();
    private int blockCooldownTicks = 0;
@@ -77,8 +77,8 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
    @Override
    public void onOutgoingPacketDelay(EventPacketDelay event) {
       if (this.active.get() && this.lagBlocking.get() && this.isLagMode()) {
-         C_03562565 packet = event.getPacket();
-         if (this.lagTimer.reached((long)this.getEffectiveLagDuration()) && this.delayingPackets) {
+         Packet packet = event.getPacket();
+         if (this.lagTimer.reached(this.getEffectiveLagDuration()) && this.delayingPackets) {
             this.delayingPackets = false;
             this.lagBlocking.set(false);
          }
@@ -87,7 +87,7 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
             event.setDelayed(true);
          }
 
-         if (packet instanceof C_20099658 && !this.delayingPackets) {
+         if (packet instanceof PlayerMoveC2SPacket && !this.delayingPackets) {
             this.delayingPackets = true;
             this.lagTimer.reset();
             this.maximumLagDuration.nextValue();
@@ -100,13 +100,12 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
       this.updateTarget();
       this.active.set(this.canAutoBlock());
       if (this.active.get()) {
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+         switch (this.mode.getSelectedValue()) {
             case "Default":
                if (!this.isPlayerHurtTimeWithinLimit()) {
                   event.setRightMouseDown(false);
                } else if (!this.shouldUnblockToAttack()) {
-                  if (!mc.f_28396371.m_14571956()) {
+                  if (!mc.player.hasItemInUse()) {
                      this.triggerBlock(event);
                   } else {
                      event.setRightMouseDown(true);
@@ -117,15 +116,13 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
                   if (this.forceHit.getValue()
                      && this.isAimingAtLivingEntity()
                      && event.getLeftClicks() <= 0
-                     && mc.f_58088711.f_16700522.getPressTime() <= 0
-                     && !mc.f_28396371.m_14571956()) {
+                     && mc.options.attackKey.getPressTime() <= 0
+                     && !mc.player.hasItemInUse()) {
                      event.addLeftClicks(1);
                      event.setBreakingBlock(true);
                   }
 
-                  if ((event.getLeftClicks() > 0 || mc.f_58088711.f_16700522.getPressTime() > 0)
-                     && this.isAimingAtLivingEntity()
-                     && !mc.f_28396371.m_14571956()) {
+                  if ((event.getLeftClicks() > 0 || mc.options.attackKey.getPressTime() > 0) && this.isAimingAtLivingEntity() && !mc.player.hasItemInUse()) {
                      this.triggerBlock(event);
                      this.blockCooldownTicks = 6;
                   }
@@ -150,15 +147,13 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
                   if (this.forceHit.getValue()
                      && this.isAimingAtLivingEntity()
                      && event.getLeftClicks() <= 0
-                     && mc.f_58088711.f_16700522.getPressTime() <= 0
-                     && !mc.f_28396371.m_14571956()) {
+                     && mc.options.attackKey.getPressTime() <= 0
+                     && !mc.player.hasItemInUse()) {
                      event.addLeftClicks(1);
                      event.setBreakingBlock(true);
                   }
 
-                  if ((event.getLeftClicks() > 0 || mc.f_58088711.f_16700522.getPressTime() > 0)
-                     && this.isAimingAtLivingEntity()
-                     && !mc.f_28396371.m_14571956()) {
+                  if ((event.getLeftClicks() > 0 || mc.options.attackKey.getPressTime() > 0) && this.isAimingAtLivingEntity() && !mc.player.hasItemInUse()) {
                      this.triggerBlock(event);
                      this.lagBlocking.set(true);
                      this.delayingPackets = false;
@@ -174,8 +169,8 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
 
    @Override
    public void onAttackEntity(EventAttackEntity event) {
-      if (event.getTarget() instanceof C_74425583) {
-         this.target = (C_74425583)event.getTarget();
+      if (event.getTarget() instanceof LivingEntity) {
+         this.target = (LivingEntity)event.getTarget();
          this.targetResetTimer.reset();
       }
    }
@@ -212,24 +207,24 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
    }
 
    private boolean isPlayerHurtTimeWithinLimit() {
-      return mc.f_28396371.f_51635995 <= this.maximumPlayerHurtTime.getValue();
+      return mc.player.damagedTimer <= this.maximumPlayerHurtTime.getValue();
    }
 
    private boolean isRightClickSatisfied() {
-      return !this.onlyOnRightClick.getValue() || mc.f_58088711.f_49149367.m_37810647() || mc.f_58088711.f_49149367.m_70603120();
+      return !this.onlyOnRightClick.getValue() || mc.options.useKey.consumeClick() || mc.options.useKey.isPressed();
    }
 
    private boolean isHoldingSword() {
-      return mc.f_28396371.m_68650840() != null && mc.f_28396371.m_68650840().m_23235460() instanceof C_64104387;
+      return mc.player.getDisplayItemInHand() != null && mc.player.getDisplayItemInHand().getItem() instanceof SwordItem;
    }
 
    private boolean canRayCastTargetInTicks(int n) {
-      C_24654288 hit = RayCastUtil.rayCastPredicted(n, ClientManagers.rotationController.getCurrentRotation(), this.getReachDistance());
-      return hit != null && hit.f_92820457 == C_25850426.f_19478796 && hit.f_38514196 instanceof C_74425583;
+      HitResult hit = RayCastUtil.rayCastPredicted(n, ClientManagers.rotationController.getCurrentRotation(), this.getReachDistance());
+      return hit != null && hit.type == Type.ENTITY && hit.entity instanceof LivingEntity;
    }
 
    private boolean isAimingAtLivingEntity() {
-      return mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583;
+      return mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity;
    }
 
    private boolean isLagMode() {
@@ -245,9 +240,9 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
          Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
          double d = 1.0;
          double d2 = 6.0;
-         C_24654288 hit = RayTraceUtil.rayTraceEntity(1.0F, previousRotation, d2, d);
-         if (hit != null && hit.f_92820457 == C_25850426.f_19478796 && hit.f_38514196 instanceof C_74425583) {
-            this.target = (C_74425583)hit.f_38514196;
+         HitResult hit = RayTraceUtil.rayTraceEntity(1.0F, previousRotation, d2, d);
+         if (hit != null && hit.type == Type.ENTITY && hit.entity instanceof LivingEntity) {
+            this.target = (LivingEntity)hit.entity;
          }
       }
 
@@ -255,13 +250,15 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
          this.target = null;
       }
 
-      if (this.target != null && mc.f_28396371.getDistanceToEntityBox(this.target) > this.getReachDistance() + this.startBlockingAdditionalRange.getValue()) {
+      if (this.target != null && mc.player.getDistanceToEntityBox(this.target) > this.getReachDistance() + this.startBlockingAdditionalRange.getValue()) {
          this.target = null;
       }
    }
 
    private double getReachDistance() {
-      return ClientManagers.moduleManager.range.isToggled() ? ClientManagers.moduleManager.range.getCurrentRange() : (mc.f_17639899.m_87073809() ? 4.5 : 3.0);
+      return ClientManagers.moduleManager.range.isToggled()
+         ? ClientManagers.moduleManager.range.getCurrentRange()
+         : (mc.interactionManager.hasCreativeInventory() ? 4.5 : 3.0);
    }
 
    private int getEffectiveLagDuration() {
@@ -271,11 +268,11 @@ public class AutoBlock extends Module implements ClickListener, PacketDelayListe
    }
 
    private static void sendUseHeldItem() {
-      if (!mc.f_17639899.isHittingBlock() || ClientManagers.moduleManager.fixes.isPlaceWhileBreakEnabled()) {
-         mc.f_98934656 = 4;
-         C_88708284 currentItem = mc.f_28396371.f_29439708.m_27760697();
-         if (currentItem != null && mc.f_17639899.m_85917970(mc.f_28396371, mc.f_26407825, currentItem)) {
-            mc.f_19113424.f_75697535.m_65790524();
+      if (!mc.interactionManager.isHittingBlock() || ClientManagers.moduleManager.fixes.isPlaceWhileBreakEnabled()) {
+         mc.useKeyCooldown = 4;
+         ItemStack currentItem = mc.player.inventory.getSelectedItem();
+         if (currentItem != null && mc.interactionManager.useItem(mc.player, mc.world, currentItem)) {
+            mc.gameRenderer.itemInHandRenderer.onItemUsed();
          }
       }
    }

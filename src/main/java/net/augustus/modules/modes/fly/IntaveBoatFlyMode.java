@@ -8,9 +8,9 @@ import net.augustus.events.EventPacket;
 import net.augustus.events.EventPacketDelay;
 import net.augustus.modules.movement.Fly;
 import net.augustus.utils.input.MouseInputUtil;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_37334942;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.AttachEntityS2CPacket;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
 
 public class IntaveBoatFlyMode extends FlyMode {
    private boolean blinkActive = false;
@@ -57,9 +57,9 @@ public class IntaveBoatFlyMode extends FlyMode {
    @Override
    public void onMotion(EventMotion event) {
       if (this.attachedToBoat && !this.blinkActive) {
-         mc.f_28396371.f_35148123 = this.justAttached ? 0.2 : 0.0;
-         mc.f_28396371.f_24826402 = 0.0;
-         mc.f_28396371.f_21201587 = 0.0;
+         mc.player.velocityY = this.justAttached ? 0.2 : 0.0;
+         mc.player.velocityX = 0.0;
+         mc.player.velocityZ = 0.0;
          this.blinkTicks = 0;
       }
 
@@ -93,31 +93,28 @@ public class IntaveBoatFlyMode extends FlyMode {
 
    @Override
    public void onReadPacket(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_37334942 && ((C_37334942)packet).m_36732517() == mc.f_28396371.m_27036738()) {
+      Packet packet = event.getPacket();
+      if (packet instanceof AttachEntityS2CPacket && ((AttachEntityS2CPacket)packet).getId() == mc.player.getNetworkId()) {
          this.attachedToBoat = true;
          event.cancel();
          this.justAttached = true;
       }
 
-      if (packet instanceof C_24866764) {
-         C_24866764 packet3 = (C_24866764)packet;
+      if (packet instanceof PlayerMoveS2CPacket) {
+         PlayerMoveS2CPacket packet3 = (PlayerMoveS2CPacket)packet;
          if (this.verticalSetbackCount > 3) {
             this.blinkActive = true;
          }
 
-         if (this.lastSetbackX == packet3.m_08637855()
-            && this.lastSetbackY != packet3.m_74552989()
-            && this.lastSetbackZ == packet3.m_29318203()
-            && this.attachedToBoat) {
+         if (this.lastSetbackX == packet3.getX() && this.lastSetbackY != packet3.getY() && this.lastSetbackZ == packet3.getZ() && this.attachedToBoat) {
             this.verticalSetbackCount++;
          } else {
             this.verticalSetbackCount = 0;
          }
 
-         this.lastSetbackX = packet3.m_08637855();
-         this.lastSetbackY = packet3.m_74552989();
-         this.lastSetbackZ = packet3.m_29318203();
+         this.lastSetbackX = packet3.getX();
+         this.lastSetbackY = packet3.getY();
+         this.lastSetbackZ = packet3.getZ();
       }
    }
 }

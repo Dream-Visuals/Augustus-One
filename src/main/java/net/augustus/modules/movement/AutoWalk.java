@@ -29,30 +29,29 @@ import net.augustus.utils.pathfinding.PathBlockPos;
 import net.augustus.utils.pathfinding.PathNode;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationUtil;
-import net.minecraft.unmapped.C_12192847;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_22534799;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_28253310;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_30578826;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_32974152;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_45510667;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_56670058;
-import net.minecraft.unmapped.C_56964626;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_82146372;
-import net.minecraft.unmapped.C_93816630;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.CarpetBlock;
+import net.minecraft.block.LadderBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.ArmorStandEntity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.mob.IronGolemEntity;
+import net.minecraft.entity.living.mob.SnowGolemEntity;
+import net.minecraft.entity.living.mob.monster.MonsterEntity;
+import net.minecraft.entity.living.mob.passive.VillagerEntity;
+import net.minecraft.entity.living.mob.passive.animal.AnimalEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.Vec3i;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 import org.lwjgl.opengl.GL11;
 
 public class AutoWalk extends RotationModule implements TickListener, SprintListener, MoveInputListener, RenderListener, LoadWorldListener {
@@ -78,7 +77,7 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
    private final TimeHelper adStrafeTimer;
    private final HashSet pathNodeKeys;
    private final RotationUtil rotationUtil;
-   private ArrayList<PathNode> pathNodes;
+   private ArrayList pathNodes;
    private final TimeHelper respawnDelayTimer;
    private int pathStepIndex;
    private boolean strafeRight;
@@ -126,8 +125,9 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
       this.movementmode = (StringValue)setting.withVisibility(() -> booleanValue10.getValue());
       this.rotationUpdateTicks = new DoubleValue(this, "RotationUpdateTicks", 0.0, 0.0, 10.0, 0).visibleWhen(() -> this.isRotationUpdateTicksVisible());
       MultiOptionSetting multiOptionSetting = new MultiOptionSetting(this, "Targets", AutoWalkTargetOption.values());
-      final BooleanValue pathFinding3 = this.pathFinding;
-      this.targets = multiOptionSetting.visibleWhen(() -> pathFinding3.getValue());
+      pathFinding2 = this.pathFinding;
+      BooleanValue booleanValue11 = pathFinding2;
+      this.targets = multiOptionSetting.visibleWhen(() -> booleanValue11.getValue());
       this.onlyWithKillAuraTarget = new BooleanValue(this, "OnlyWithKillAuraTarget", true);
       this.noWalkDistanceToTarget = new DoubleValue(this, "NoWalkDistanceToTarget", 1.0, 0.0, 6.0, 2);
       this.jump = new BooleanValue(this, "Jump", true);
@@ -137,8 +137,9 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
       this.adStafeOnHit = (BooleanValue)new BooleanValue(this, "AdStafeOnHit", true).withDisplayName("AdStrafeOnHit");
       RandomizedRangeSettings randomizedRangeSettings2 = (RandomizedRangeSettings)new RandomizedRangeSettings(this, "AdStafeTime", 200.0, 200.0, 0.0, 1000.0, 0)
          .withDisplayNamePrefix("AdStrafeTime");
-      final BooleanValue adStafeOnHit2 = this.adStafeOnHit;
-      this.adStafeTime = (RandomizedRangeSettings)randomizedRangeSettings2.withVisibility(() -> adStafeOnHit2.getValue());
+      pathFinding2 = this.adStafeOnHit;
+      BooleanValue booleanValue13 = pathFinding2;
+      this.adStafeTime = (RandomizedRangeSettings)randomizedRangeSettings2.withVisibility(() -> booleanValue13.getValue());
       this.delayAfterRespawn = new DoubleValue(this, "DelayAfterRespawn", 0.0, 2000.0, 10000.0, 0);
       this.adStrafeTimer = new TimeHelper();
       this.pathNodeKeys = new HashSet();
@@ -187,8 +188,8 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
                ClientManagers.rotationController.requestRotation(this.keptRotation.toArray(), 99, this);
             }
 
-            C_74425583 entity = (C_74425583)this.findClosestTarget();
-            C_94584382 vec = this.rotationUtil
+            LivingEntity entity = (LivingEntity)this.findClosestTarget();
+            Vec3d vec = this.rotationUtil
                .selectEntityAimPoint(
                   entity,
                   ClientManagers.moduleManager.killAura.rotationMode.getSelectedValue(),
@@ -202,22 +203,22 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
                && (
                   !ClientManagers.moduleManager.killAura.isToggled()
                      || ClientManagers.moduleManager.killAura.target == null
-                     || mc.f_28396371.getDistanceToEntityBox(entity) > 3.5
-                     || !mc.f_28396371.canEntityBeSeen(vec.f_96140729, vec.f_95060918, vec.f_88390642)
+                     || mc.player.getDistanceToEntityBox(entity) > 3.5
+                     || !mc.player.canEntityBeSeen(vec.x, vec.y, vec.z)
                )) {
-               C_94584382 interpolatedPos = mc.f_28396371.getInterpolatedPos(1.0F);
-               C_94584382 interpolatedPos2 = entity.getInterpolatedPos(1.0F);
+               Vec3d interpolatedPos = mc.player.getInterpolatedPos(1.0F);
+               Vec3d interpolatedPos2 = entity.getInterpolatedPos(1.0F);
                PathBlockPos pathBlockPos = new PathBlockPos(
-                  (int)Math.floor(interpolatedPos.f_96140729), (int)Math.floor(interpolatedPos.f_95060918), (int)Math.floor(interpolatedPos.f_88390642)
+                  (int)Math.floor(interpolatedPos.x), (int)Math.floor(interpolatedPos.y), (int)Math.floor(interpolatedPos.z)
                );
                PathBlockPos pathBlockPos2 = new PathBlockPos(
-                  (int)Math.floor(interpolatedPos2.f_96140729), (int)Math.floor(interpolatedPos2.f_95060918), (int)Math.floor(interpolatedPos2.f_88390642)
+                  (int)Math.floor(interpolatedPos2.x), (int)Math.floor(interpolatedPos2.y), (int)Math.floor(interpolatedPos2.z)
                );
                String str3 = pathBlockPos.toKeyString();
                if ((!this.lastPlayerPosKey.equals(str3) || System.currentTimeMillis() - this.lastPathComputeTime < 1000L)
                   && pathBlockPos.distanceTo(pathBlockPos2) < 500.0) {
                   this.lastPlayerPosKey = str3;
-                  if (mc.f_28396371.f_41909716 % (int)this.updateTicks.getValue() == 0) {
+                  if (mc.player.ticks % (int)this.updateTicks.getValue() == 0) {
                      this.computePath(pathBlockPos, pathBlockPos2);
                      this.lastPathComputeTime = System.currentTimeMillis();
                   } else {
@@ -236,53 +237,46 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
 
                if (this.pathNodes != null && !this.pathNodes.isEmpty() && this.pathNodes.size() > 1) {
                   byte b2 = 1;
-                  if (mc.f_28396371.f_35148123 > 0.0) {
+                  if (mc.player.velocityY > 0.0) {
                      b2 = 2;
                   }
 
                   PathNode pathNode = (PathNode)this.pathNodes.get(this.pathNodes.size() - this.pathStepIndex - b2 - 1);
-                  if (this.isSlowOrThinBlock(mc.f_26407825.getBlockState2(pathNode.getPos().x, pathNode.getPos().y, pathNode.getPos().z).m_41958956())) {
+                  if (this.isSlowOrThinBlock(mc.world.getBlockState2(pathNode.getPos().x, pathNode.getPos().y, pathNode.getPos().z).getBlock())) {
                      b2 = 2;
                      pathNode = (PathNode)this.pathNodes.get(this.pathNodes.size() - this.pathStepIndex - b2 - 1);
                   }
 
-                  if (pathNode.getPos().y > mc.f_28396371.f_31030949) {
+                  if (pathNode.getPos().y > mc.player.y) {
                      b2 = 3;
                      pathNode = (PathNode)this.pathNodes.get(this.pathNodes.size() - this.pathStepIndex - b2 - 1);
                   }
 
-                  C_94584382 vec2 = pathNode.getPos().toVec3();
-                  if (pathNode.getPos().y > mc.f_28396371.f_31030949) {
-                     int n5 = C_45510667.m_80489169(mc.f_28396371.f_78826675);
-                     int n6 = C_45510667.m_80489169(mc.f_28396371.f_31030949);
-                     int n7 = C_45510667.m_80489169(mc.f_28396371.f_97691941);
-                     C_32594356 pos2 = new C_32594356(n5, n6, n7);
-                     C_15815210 blockState = mc.f_26407825.m_77852500(pos2);
-                     if (blockState.m_41958956() instanceof C_22534799) {
-                        C_93816630 directionVec = ((C_28786548)blockState.m_55588988(C_22534799.f_29282944)).m_12506097().m_50026159();
-                        vec2 = new C_94584382(pos2.m_77833549(directionVec));
+                  Vec3d vec2 = pathNode.getPos().toVec3();
+                  if (pathNode.getPos().y > mc.player.y) {
+                     int n5 = MathHelper.floor(mc.player.x);
+                     int n6 = MathHelper.floor(mc.player.y);
+                     int n7 = MathHelper.floor(mc.player.z);
+                     BlockPos pos2 = new BlockPos(n5, n6, n7);
+                     BlockState blockState = mc.world.getBlockState(pos2);
+                     if (blockState.getBlock() instanceof LadderBlock) {
+                        Vec3i directionVec = ((net.minecraft.util.math.Direction)blockState.get(LadderBlock.FACING)).getOpposite().getNormal();
+                        vec2 = new Vec3d(pos2.add(directionVec));
                      } else if (this.smooth.getValue()) {
                         for (int i = this.pathNodes.size() - this.pathStepIndex - b2 - 1; i > 0; i--) {
-                           C_94584382 vec3 = ((PathNode)this.pathNodes.get(i)).getPos().toVec3();
-                           Rotation rotation2 = this.calculateRotationToPos(
-                              vec3.f_96140729 + 0.5, vec3.f_95060918 + mc.f_28396371.m_75246573(), vec3.f_88390642 + 0.5
-                           );
-                           C_24654288 hit = mc.f_28396371
-                              .rayTraceCustom(
-                                 mc.f_28396371.m_65039111(vec3.f_96140729 + 0.5, interpolatedPos.f_95060918, vec3.f_88390642 + 0.5) + 0.2,
-                                 1.0F,
-                                 rotation2.yaw,
-                                 rotation2.pitch
-                              );
-                           C_24654288 hit2 = mc.f_28396371
+                           Vec3d vec3 = ((PathNode)this.pathNodes.get(i)).getPos().toVec3();
+                           Rotation rotation2 = this.calculateRotationToPos(vec3.x + 0.5, vec3.y + mc.player.getEyeHeight(), vec3.z + 0.5);
+                           HitResult hit = mc.player
+                              .rayTraceCustom(mc.player.distanceTo(vec3.x + 0.5, interpolatedPos.y, vec3.z + 0.5) + 0.2, 1.0F, rotation2.yaw, rotation2.pitch);
+                           HitResult hit2 = mc.player
                               .rayTraceFromPosition(
-                                 new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 0.1, mc.f_28396371.f_97691941),
-                                 mc.f_28396371.m_65039111(vec3.f_96140729 + 0.5, interpolatedPos.f_95060918, vec3.f_88390642 + 0.5) + 0.2,
+                                 new Vec3d(mc.player.x, mc.player.y + 0.1, mc.player.z),
+                                 mc.player.distanceTo(vec3.x + 0.5, interpolatedPos.y, vec3.z + 0.5) + 0.2,
                                  1.0F,
                                  rotation2.yaw,
                                  rotation2.pitch
                               );
-                           if (hit != null && hit.f_92820457 == C_25850426.f_13890456 || hit2 != null && hit2.f_92820457 == C_25850426.f_13890456) {
+                           if (hit != null && hit.type == Type.BLOCK || hit2 != null && hit2.type == Type.BLOCK) {
                               break;
                            }
 
@@ -291,26 +285,19 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
                      }
                   } else if (this.smooth.getValue()) {
                      for (int j = this.pathNodes.size() - this.pathStepIndex - b2 - 1; j > 0; j--) {
-                        C_94584382 vec4 = ((PathNode)this.pathNodes.get(j)).getPos().toVec3();
-                        Rotation rotation3 = this.calculateRotationToPos(
-                           vec4.f_96140729 + 0.5, vec4.f_95060918 + mc.f_28396371.m_75246573(), vec4.f_88390642 + 0.5
-                        );
-                        C_24654288 hit3 = mc.f_28396371
-                           .rayTraceCustom(
-                              mc.f_28396371.m_65039111(vec4.f_96140729 + 0.5, interpolatedPos.f_95060918, vec4.f_88390642 + 0.5) + 0.2,
-                              1.0F,
-                              rotation3.yaw,
-                              rotation3.pitch
-                           );
-                        C_24654288 hit4 = mc.f_28396371
+                        Vec3d vec4 = ((PathNode)this.pathNodes.get(j)).getPos().toVec3();
+                        Rotation rotation3 = this.calculateRotationToPos(vec4.x + 0.5, vec4.y + mc.player.getEyeHeight(), vec4.z + 0.5);
+                        HitResult hit3 = mc.player
+                           .rayTraceCustom(mc.player.distanceTo(vec4.x + 0.5, interpolatedPos.y, vec4.z + 0.5) + 0.2, 1.0F, rotation3.yaw, rotation3.pitch);
+                        HitResult hit4 = mc.player
                            .rayTraceFromPosition(
-                              new C_94584382(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 0.1, mc.f_28396371.f_97691941),
-                              mc.f_28396371.m_65039111(vec4.f_96140729 + 0.5, interpolatedPos.f_95060918, vec4.f_88390642 + 0.5) + 0.2,
+                              new Vec3d(mc.player.x, mc.player.y + 0.1, mc.player.z),
+                              mc.player.distanceTo(vec4.x + 0.5, interpolatedPos.y, vec4.z + 0.5) + 0.2,
                               1.0F,
                               rotation3.yaw,
                               rotation3.pitch
                            );
-                        if (hit3 != null && hit3.f_92820457 == C_25850426.f_13890456 || hit4 != null && hit4.f_92820457 == C_25850426.f_13890456) {
+                        if (hit3 != null && hit3.type == Type.BLOCK || hit4 != null && hit4.type == Type.BLOCK) {
                            break;
                         }
 
@@ -319,19 +306,19 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
                   }
 
                   if (this.movementmode.getSelectedValue().equalsIgnoreCase("rotation")) {
-                     double d11 = vec2.f_96140729 + 0.5 - mc.f_28396371.f_78826675;
+                     double d11 = vec2.x + 0.5 - mc.player.x;
                      Rotation rotation4 = this.applyRotation(
-                        (float)(C_45510667.m_25598974(vec2.f_88390642 + 0.5 - mc.f_28396371.f_97691941, d11) * 180.0 / Math.PI - 90.0),
+                        (float)(MathHelper.fastAtan2(vec2.z + 0.5 - mc.player.z, d11) * 180.0 / Math.PI - 90.0),
                         (float)ThreadLocalRandom.current().nextDouble(-1.0, 1.0)
                      );
                      ClientManagers.rotationController.requestRotation(rotation4.toArray(), -10000, this);
                      this.lastRotationApplyTime = System.currentTimeMillis();
                      this.keptRotation = rotation4;
                   } else {
-                     if (this.rotationUpdateTicks.getValue() > 0.0 && mc.f_28396371.f_41909716 % this.rotationUpdateTicks.getValue() == 0.0) {
-                        double d13 = vec2.f_96140729 + 0.5 - mc.f_28396371.f_78826675;
+                     if (this.rotationUpdateTicks.getValue() > 0.0 && mc.player.ticks % this.rotationUpdateTicks.getValue() == 0.0) {
+                        double d13 = vec2.x + 0.5 - mc.player.x;
                         this.silentRotation = this.applyRotation(
-                           (float)(C_45510667.m_25598974(vec2.f_88390642 + 0.5 - mc.f_28396371.f_97691941, d13) * 180.0 / Math.PI - 90.0),
+                           (float)(MathHelper.fastAtan2(vec2.z + 0.5 - mc.player.z, d13) * 180.0 / Math.PI - 90.0),
                            (float)ThreadLocalRandom.current().nextDouble(-1.0, 1.0)
                         );
                         this.lastSilentRotationUpdateTime = System.currentTimeMillis();
@@ -345,25 +332,25 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
                         this.keptRotation = this.silentRotation;
                      }
 
-                     double d15 = vec2.f_96140729 + 0.5 - mc.f_28396371.f_78826675;
-                     float f5 = (float)(C_45510667.m_25598974(vec2.f_88390642 + 0.5 - mc.f_28396371.f_97691941, d15) * 180.0 / Math.PI - 90.0);
+                     double d15 = vec2.x + 0.5 - mc.player.x;
+                     float f5 = (float)(MathHelper.fastAtan2(vec2.z + 0.5 - mc.player.z, d15) * 180.0 / Math.PI - 90.0);
                      this.silentMoveKeys = computeMoveKeysForYaw(ClientManagers.rotationController.getCurrentRotation().yaw, f5);
                      this.lastSilentMoveTime = System.currentTimeMillis();
-                     this.shouldJumpForWaypoint = vec2.f_95060918 > mc.f_28396371.f_31030949;
+                     this.shouldJumpForWaypoint = vec2.y > mc.player.y;
                      this.facingWaypoint = shortestAngleDiff(
-                           C_45510667.m_83449261(ClientManagers.rotationController.getCurrentRotation().yaw) + 180.0F, C_45510667.m_83449261(f5) + 180.0F
+                           MathHelper.wrapDegrees(ClientManagers.rotationController.getCurrentRotation().yaw) + 180.0F, MathHelper.wrapDegrees(f5) + 180.0F
                         )
                         <= 45.0F;
                   }
                }
             }
          }
-      } catch (Exception e) {
+      } catch (Exception var22) {
       }
    }
 
-   private boolean isSlowOrThinBlock(C_81592558 block) {
-      return block == C_53524147.f_45012908 || block instanceof C_82146372 || block == C_53524147.f_47633165;
+   private boolean isSlowOrThinBlock(Block block) {
+      return block == Blocks.WEB || block instanceof CarpetBlock || block == Blocks.SNOW_LAYER;
    }
 
    public static float shortestAngleDiff(float f, float f2) {
@@ -393,7 +380,7 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
    public static double[] calculateMotionVector(float f, float f2, float f3) {
       float f4 = f2 * f2 + f3 * f3;
       if (f4 >= 1.0E-4F) {
-         f4 = C_45510667.m_51290972(f4);
+         f4 = MathHelper.sqrt(f4);
          if (f4 < 1.0F) {
             f4 = 1.0F;
          }
@@ -401,8 +388,8 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
          f4 = 1.0F / f4;
          f2 *= f4;
          f3 *= f4;
-         float f5 = C_45510667.m_61414107(f * (float) Math.PI / 180.0F);
-         float f6 = C_45510667.m_64246150(f * (float) Math.PI / 180.0F);
+         float f5 = MathHelper.sin(f * (float) Math.PI / 180.0F);
+         float f6 = MathHelper.cos(f * (float) Math.PI / 180.0F);
          return new double[]{f2 * f6 - f3 * f5, f3 * f6 + f2 * f5};
       } else {
          return new double[]{0.0, 0.0};
@@ -417,7 +404,7 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
       this.pathNodes = aStarPathFinder.computePath(true, (long)this.maxSearchTime.getValue());
       this.pathNodeKeys.clear();
       if (this.pathNodes != null) {
-         for (PathNode pathNode : this.pathNodes) {
+         for (PathNode pathNode : (Iterable<PathNode>)(Iterable)this.pathNodes) {
             this.pathNodeKeys.add(pathNode.getPos().toKeyString());
          }
 
@@ -428,19 +415,21 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
    @Override
    public void onRender3D(float partialTicks) {
       GL11.glPushMatrix();
-      C_37925375.m_94088189();
-      C_37925375.m_12614319(770, 771);
+      GlStateManager.enableBlend();
+      GlStateManager.blendFunc(770, 771);
       GL11.glEnable(2848);
-      C_37925375.m_21251773();
-      C_37925375.m_52015173();
-      C_37925375.m_96682108();
-      C_37925375.m_94091499(false);
-      GL11.glTranslated(-mc.m_64046137().getRenderPosX(), -mc.m_64046137().getRenderPosY(), -mc.m_64046137().getRenderPosZ());
-      C_37925375.m_64365553(1.0F, 1.0F, 1.0F, 1.0F);
+      GlStateManager.disableDepthTest();
+      GlStateManager.disableTexture();
+      GlStateManager.disableCull();
+      GlStateManager.depthMask(false);
+      GL11.glTranslated(
+         -mc.getEntityRenderDispatcher().getRenderPosX(), -mc.getEntityRenderDispatcher().getRenderPosY(), -mc.getEntityRenderDispatcher().getRenderPosZ()
+      );
+      GlStateManager.color4f(1.0F, 1.0F, 1.0F, 1.0F);
       if (this.debugLine.getValue() && this.pathNodes != null && !this.pathNodes.isEmpty() && this.pathFinding.getValue()) {
          GL11.glBegin(3);
          if (this.pathNodes != null) {
-            for (PathNode pathNode : this.pathNodes) {
+            for (PathNode pathNode : (Iterable<PathNode>)(Iterable)this.pathNodes) {
                GL11.glVertex3d(pathNode.getPos().x + 0.5, pathNode.getPos().y + 0.01, pathNode.getPos().z + 0.5);
             }
          }
@@ -449,24 +438,24 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
       }
 
       GL11.glPopMatrix();
-      C_37925375.m_94091499(true);
-      C_37925375.m_15324905();
-      C_37925375.m_33736929();
-      C_37925375.m_62426402();
-      C_37925375.m_72824863();
+      GlStateManager.depthMask(true);
+      GlStateManager.enableCull();
+      GlStateManager.enableTexture();
+      GlStateManager.enableDepthTest();
+      GlStateManager.disableBlend();
       GL11.glDisable(2848);
    }
 
    @Override
    public void onSprint(EventSprint event) {
       if (!this.facingWaypoint && this.pathFinding.getValue() && this.movementmode.getSelectedValue().equalsIgnoreCase("silent")) {
-         Object[] array = mc.f_26407825
-            .f_97717459
+         Object[] array = mc.world
+            .entities
             .stream()
-            .filter(obj -> this.isValidTarget((C_42232651)obj))
-            .sorted(Comparator.comparingDouble(obj2 -> mc.f_28396371.m_22973163((C_42232651)obj2)))
+            .filter(obj -> this.isValidTarget((Entity)obj))
+            .sorted(Comparator.comparingDouble(obj2 -> mc.player.distanceTo((Entity)obj2)))
             .toArray();
-         if (array.length > 0 && this.pathNodes != null && !this.pathNodes.isEmpty() && (C_74425583)array[0] != null) {
+         if (array.length > 0 && this.pathNodes != null && !this.pathNodes.isEmpty() && (LivingEntity)array[0] != null) {
             event.setForceSprint(false);
          }
       }
@@ -475,9 +464,9 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
    @Override
    public void onPreMoveInput(EventMoveInput event) {
       if (!Augustus.getInstance().getModuleManager().freeCam.isToggled() && this.hasRespawnDelayElapsed() && mc.isNotInGui() && this.canWalkWhileEating()) {
-         C_74425583 entity = null;
+         LivingEntity entity = null;
          if (this.pathFinding.getValue() && this.pathNodes != null && !this.pathNodes.isEmpty()) {
-            entity = (C_74425583)this.findClosestTarget();
+            entity = (LivingEntity)this.findClosestTarget();
          }
 
          if (this.isBlockedByPotionEffect()) {
@@ -489,12 +478,12 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
                event.setMoveForward(1.0F);
             }
          } else {
-            C_74425583 entity2 = ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
+            LivingEntity entity2 = ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
                ? ClientManagers.moduleManager.killAura.target
                : entity;
             if (entity2 != null) {
                if (this.movementmode.getSelectedValue().equalsIgnoreCase("rotation") || !this.pathFinding.getValue()) {
-                  if (mc.f_28396371.getDistanceToEntityBox(entity2) > this.noWalkDistanceToTarget.getValue()) {
+                  if (mc.player.getDistanceToEntityBox(entity2) > this.noWalkDistanceToTarget.getValue()) {
                      event.setMoveForward(1.0F);
                   }
                } else if (this.silentMoveKeys != null) {
@@ -506,13 +495,13 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
                }
 
                if (this.jump.getValue()
-                  && mc.f_28396371.getDistanceToEntityBox(entity2) > 6.0F
+                  && mc.player.getDistanceToEntityBox(entity2) > 6.0F
                   && (!this.movementmode.getSelectedValue().equalsIgnoreCase("silent") || this.facingWaypoint || !this.pathFinding.getValue())) {
                   event.setJump(true);
                }
 
-               if (this.adStafeOnHit.getValue() && mc.f_28396371.getDistanceToEntityBox(entity2) < 4.5) {
-                  if (entity2.f_51635995 == 9) {
+               if (this.adStafeOnHit.getValue() && mc.player.getDistanceToEntityBox(entity2) < 4.5) {
+                  if (entity2.damagedTimer == 9) {
                      this.adStrafeTimer.reset();
                      this.strafeRight = !this.strafeRight;
                   }
@@ -533,49 +522,50 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
    }
 
    private boolean canWalkWhileEating() {
-      return !mc.f_28396371.m_96360515() || !this.stopWhileEating.getValue();
+      return !mc.player.isUsingItem() || !this.stopWhileEating.getValue();
    }
 
    private boolean isBlockedByPotionEffect() {
-      return mc.f_28396371.m_71815087(C_26934808.f_48331901) != null && this.stopWhileSlowness.getValue()
-         || mc.f_28396371.m_71815087(C_26934808.f_92758341) != null && this.stopWhileJumpBoost.getValue();
+      return mc.player.getEffectInstance(StatusEffect.SLOWNESS) != null && this.stopWhileSlowness.getValue()
+         || mc.player.getEffectInstance(StatusEffect.JUMP_BOOST) != null && this.stopWhileJumpBoost.getValue();
    }
 
    private boolean hasRespawnDelayElapsed() {
       return this.respawnDelayTimer.reached(this.delayAfterRespawn.getValue());
    }
 
-   private boolean isValidTarget(C_42232651 entity) {
-      if (!(entity instanceof C_57778754)
+   private boolean isValidTarget(Entity entity) {
+      if (!(entity instanceof LocalClientPlayerEntity)
          && this.hasRespawnDelayElapsed()
          && (
-            entity instanceof C_40996800 && AutoWalkTargetOption.PLAYER.isSelected()
-               || (entity instanceof C_12192847 || entity instanceof C_30578826 || entity instanceof C_56670058) && AutoWalkTargetOption.MOB.isSelected()
-               || entity instanceof C_56964626 && AutoWalkTargetOption.VILLAGER.isSelected()
-               || entity instanceof C_28253310 && AutoWalkTargetOption.ANIMAL.isSelected()
-               || entity instanceof C_32974152 && AutoWalkTargetOption.ARMOR_STAND.isSelected()
+            entity instanceof PlayerEntity && AutoWalkTargetOption.PLAYER.isSelected()
+               || (entity instanceof MonsterEntity || entity instanceof IronGolemEntity || entity instanceof SnowGolemEntity)
+                  && AutoWalkTargetOption.MOB.isSelected()
+               || entity instanceof VillagerEntity && AutoWalkTargetOption.VILLAGER.isSelected()
+               || entity instanceof AnimalEntity && AutoWalkTargetOption.ANIMAL.isSelected()
+               || entity instanceof ArmorStandEntity && AutoWalkTargetOption.ARMOR_STAND.isSelected()
          )
-         && (!entity.m_69151229() || AutoWalkTargetOption.INVISIBLE.isSelected())
-         && entity.f_41909716 > 0
-         && !entity.f_42219270
-         && !entity.m_98997855().equals("§aShop")
-         && !entity.m_98997855().equals("SHOP")
-         && !entity.m_98997855().equals("UPGRADES")
-         && (!(entity instanceof C_40996800) || !ClientManagers.moduleManager.teams.isTeammate(entity))) {
+         && (!entity.isInvisible() || AutoWalkTargetOption.INVISIBLE.isSelected())
+         && entity.ticks > 0
+         && !entity.removed
+         && !entity.getName().equals("§aShop")
+         && !entity.getName().equals("SHOP")
+         && !entity.getName().equals("UPGRADES")
+         && (!(entity instanceof PlayerEntity) || !ClientManagers.moduleManager.teams.isTeammate(entity))) {
          if (ClientManagers.moduleManager.targetArea.isToggled() && !ClientManagers.moduleManager.targetArea.isEntityInArea(entity)) {
             return false;
          }
 
-         if (entity instanceof C_40996800 && ClientManagers.moduleManager.antiBot.isBot(entity)) {
+         if (entity instanceof PlayerEntity && ClientManagers.moduleManager.antiBot.isBot(entity)) {
             return false;
          }
 
          if ((
-               !(entity instanceof C_40996800)
+               !(entity instanceof PlayerEntity)
                   || !ClientManagers.moduleManager.midClick.isFriend(entity)
                   || ClientManagers.moduleManager.midClick.autoUnfriendTriggered
             )
-            && entity.getDistanceToEntityBox(mc.f_28396371) <= this.distance.getValue()) {
+            && entity.getDistanceToEntityBox(mc.player) <= this.distance.getValue()) {
             return true;
          }
       }
@@ -583,13 +573,13 @@ public class AutoWalk extends RotationModule implements TickListener, SprintList
       return false;
    }
 
-   public C_42232651 findClosestTarget() {
-      C_42232651 entity = null;
+   public Entity findClosestTarget() {
+      Entity entity = null;
       double d = 0.0;
 
-      for (C_42232651 entity2 : mc.f_26407825.f_97717459) {
+      for (Entity entity2 : (Iterable<Entity>)(Iterable)mc.world.entities) {
          if (this.isValidTarget(entity2)) {
-            double distanceSqToEntityFloat = mc.f_28396371.getDistanceSqToEntityFloat(entity2);
+            double distanceSqToEntityFloat = mc.player.getDistanceSqToEntityFloat(entity2);
             if (distanceSqToEntityFloat < d || entity == null) {
                entity = entity2;
                d = distanceSqToEntityFloat;

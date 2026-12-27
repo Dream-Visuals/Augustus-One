@@ -23,7 +23,7 @@ public class OldNotification extends Module {
    public final DoubleValue animationDuration;
    public final ColorSetting color2;
    public final BlurShadowSettings blurShadowSettings;
-   public java.util.ArrayList<ToggleNotification> activeNotifications;
+   public java.util.ArrayList activeNotifications;
 
    public OldNotification() {
       super("OldNotification", "AlteBenachrichtigung", new Color(126, 133, 222), Categorys.RENDER);
@@ -40,8 +40,7 @@ public class OldNotification extends Module {
    }
 
    public void pushModuleToggleNotification(Module module) {
-      String str3 = this.modes.getSelectedValue();
-      switch (str3) {
+      switch (this.modes.getSelectedValue()) {
          case "Windows":
             String str = "Module (" + module.getModuleName() + ") Notification";
             StringBuilder sb2 = new StringBuilder().append(module.getModuleName()).append(" toggled ");
@@ -55,21 +54,22 @@ public class OldNotification extends Module {
             SystemTrayNotifier.displayNotification(str, sb2.append(str2).toString());
             break;
          case "Basic":
-            if (!(mc.f_70816363 instanceof ClickGuiScreen)) {
+            if (!(mc.screen instanceof ClickGuiScreen)) {
                String str4 = module.getModuleName() + " toggled ";
                int n;
                if (this.side.getSelectedValue().equalsIgnoreCase("Right")) {
-                  n = mc.m_17688331().f_18064323 - (int)(FontManager.esp32.getStringWidth(str4) + 10.0F);
+                  n = mc.getRenderTarget().viewWidth - (int)(FontManager.esp32.getStringWidth(str4) + 10.0F);
                } else {
                   n = 0;
                }
 
-               int n3 = (int)((mc.m_17688331().f_76989541 - 60) * (this.y.getValue() / 100.0));
+               int n2 = n;
+               int n3 = (int)((mc.getRenderTarget().viewHeight - 60) * (this.y.getValue() / 100.0));
                java.util.ArrayList activeNotifications2 = this.activeNotifications;
                int n4 = (int)(FontManager.esp32.getStringWidth(str4) + 10.0F);
                int value = (int)this.animationTime.getValue();
                int value2 = (int)this.animationDuration.getValue();
-               activeNotifications2.add(0, new ToggleNotification(n, n3, n4, 60, module, value, value2, this.color2.getColorInt(0)));
+               activeNotifications2.add(0, new ToggleNotification(n2, n3, n4, 60, module, value, value2, this.color2.getColorInt(0)));
             }
       }
    }
@@ -77,7 +77,7 @@ public class OldNotification extends Module {
    public void renderNotifications(float f) {
       boolean flag = false;
 
-      for (ToggleNotification toggleNotification : this.activeNotifications) {
+      for (ToggleNotification toggleNotification : (Iterable<ToggleNotification>)(Iterable)this.activeNotifications) {
          if (flag) {
             this.activeNotifications.remove(toggleNotification);
          }

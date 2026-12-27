@@ -21,7 +21,7 @@ public enum PulseBlinkFlushConditionOption implements SelectableOption {
    private final String name;
    private boolean selected = true;
 
-   private PulseBlinkFlushConditionOption(String str, boolean flag) {
+   PulseBlinkFlushConditionOption(String str, boolean flag) {
       this.name = str;
       this.selected = flag;
    }

@@ -13,7 +13,7 @@ public enum ClientHoliday {
 
    public boolean active;
 
-   private ClientHoliday(int param3, String str) {
+   ClientHoliday(int param3, String str) {
       this.active = new SimpleDateFormat("dd.MM.yy").format(new Date()).startsWith(str);
    }
 }

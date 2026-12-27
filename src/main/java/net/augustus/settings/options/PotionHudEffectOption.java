@@ -5,14 +5,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import net.augustus.settings.SelectableOption;
-import net.minecraft.unmapped.C_26934808;
+import net.minecraft.entity.living.effect.StatusEffect;
 
 public class PotionHudEffectOption implements SelectableOption {
-   private final C_26934808 potion;
+   private final StatusEffect potion;
    private final String name;
    private boolean selected = true;
 
-   private PotionHudEffectOption(C_26934808 potion2, String str) {
+   private PotionHudEffectOption(StatusEffect potion2, String str) {
       this.potion = potion2;
       this.name = str;
    }
@@ -32,20 +32,20 @@ public class PotionHudEffectOption implements SelectableOption {
       this.selected = flag;
    }
 
-   public C_26934808 getPotion() {
+   public StatusEffect getPotion() {
       return this.potion;
    }
 
-   public static List<PotionHudEffectOption> createAllOptions() {
-      ArrayList<PotionHudEffectOption> list = new ArrayList(C_26934808.f_21633586.length);
+   public static List createAllOptions() {
+      ArrayList list = new ArrayList(StatusEffect.BY_ID.length);
 
-      for (C_26934808 potion2 : C_26934808.f_21633586) {
+      for (StatusEffect potion2 : StatusEffect.BY_ID) {
          if (potion2 != null) {
-            String str = potion2.m_14916878().substring(7);
+            String str = potion2.getTranslationKey().substring(7);
             list.add(new PotionHudEffectOption(potion2, str.substring(0, 1).toUpperCase() + str.substring(1)));
          }
       }
 
-      return list.stream().sorted(Comparator.comparing(obj -> ((PotionHudEffectOption)obj).name)).collect(Collectors.toList());
+      return (List)list.stream().sorted(Comparator.comparing(obj -> ((PotionHudEffectOption)obj).name)).collect(Collectors.toList());
    }
 }

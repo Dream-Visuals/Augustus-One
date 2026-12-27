@@ -1,7 +1,7 @@
 package wdl.gui;
 
-import net.minecraft.unmapped.C_38554624;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.resource.language.I18n;
 import wdl.WDL;
 
 public class GuiWDLOptionsMultiworldCallback implements MultiworldCallback {
@@ -12,22 +12,20 @@ public class GuiWDLOptionsMultiworldCallback implements MultiworldCallback {
       WDL.isMultiworld = flag;
       if (WDL.isMultiworld) {
          GuiWDL.getMinecraftForMultiworldSelect(this.parentGui)
-            .m_52715402(
-               new GuiWDLMultiworldSelect(
-                  C_38554624.m_54126296("wdl.gui.multiworldSelect.title.changeOptions"), new GuiWDLOptionsSetupMultiworldSelectCallback(this)
-               )
+            .openScreen(
+               new GuiWDLMultiworldSelect(I18n.translate("wdl.gui.multiworldSelect.title.changeOptions", new Object[0]), new GuiWDLOptionsSetupMultiworldSelectCallback(this))
             );
       } else {
          WDL.baseProps.setProperty("LinkedWorlds", "");
          WDL.saveProps();
          WDL.propsFound = true;
-         GuiWDL.getMinecraftForReturnToOptions(this.parentGui).m_52715402(this.parentGui);
+         GuiWDL.getMinecraftForReturnToOptions(this.parentGui).openScreen(this.parentGui);
       }
    }
 
    @Override
    public void onCancel() {
-      GuiWDL.getMinecraftForMultiworldCancel(this.parentGui).m_52715402((C_85740840)null);
+      GuiWDL.getMinecraftForMultiworldCancel(this.parentGui).openScreen((Screen)null);
    }
 
    public GuiWDLOptionsMultiworldCallback(GuiWDL guiWDL) {

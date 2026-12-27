@@ -15,15 +15,15 @@ import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_24866764;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_20099658.C_80598010;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.Block;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.s2c.play.PlayerMoveS2CPacket;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.HitResult.Type;
 
 public class Teleport extends Module implements UpdateListener, PacketListener, PacketDelayListener, BlockBoundingBoxListener, MoveInputListener {
    public StringValue mode = new StringValue(this, "Mode", "Vulcan", new String[]{"OldKarhu", "OldVulcan", "Vulcan", "VulcanNew", "Vanilla"});
@@ -75,73 +75,70 @@ public class Teleport extends Module implements UpdateListener, PacketListener, 
    @Override
    public void onPreUpdate() {
       this.setSuffix(this.mode.getSelectedValue());
-      if (mc.f_58088711.f_16700522.m_70603120()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_13890456
+      if (mc.options.attackKey.isPressed()
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.BLOCK
          && this.targetPos[0] == Double.POSITIVE_INFINITY) {
-         C_32594356 blockPos = mc.f_81460813.m_76126067();
-         C_81592558 block = mc.f_26407825.m_77852500(blockPos).m_41958956();
+         BlockPos blockPos = mc.crosshairTarget.getPos();
+         Block block = mc.world.getBlockState(blockPos).getBlock();
          this.targetPos = new double[]{
-            mc.f_81460813.m_76126067().m_32364273() + 0.5,
-            mc.f_81460813.m_76126067().m_62825721() + block.m_34246495(),
-            mc.f_81460813.m_76126067().m_23514936() + 0.5
+            mc.crosshairTarget.getPos().getX() + 0.5, mc.crosshairTarget.getPos().getY() + block.getMaxY(), mc.crosshairTarget.getPos().getZ() + 0.5
          };
          this.teleportPending = true;
          this.oldVulcanTimer.reset();
       }
 
-      if (this.mode.getSelectedValue().equals("Vulcan") && mc.f_28396371.f_47825615 && this.vulcanPostJumpPhase) {
-         mc.f_28396371.m_70517412(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 2.0, mc.f_28396371.f_97691941);
+      if (this.mode.getSelectedValue().equals("Vulcan") && mc.player.onGround && this.vulcanPostJumpPhase) {
+         mc.player.setPosition(mc.player.x, mc.player.y + 2.0, mc.player.z);
          this.vulcanPostJumpPhase = false;
          this.vulcanAirWalkTimer.reset();
-         this.airFloorY = (int)mc.f_28396371.f_31030949;
+         this.airFloorY = (int)mc.player.y;
       }
 
       if (this.mode.getSelectedValue().equals("VulcanNew")
-         && mc.f_28396371.f_47825615
+         && mc.player.onGround
          && this.vulcanNewTeleported
          && !this.vulcanPostJumpPhase
          && this.vulcanAirWalkTimer.reached(500L)) {
          this.vulcanPostJumpPhase = true;
-         mc.f_28396371.m_47773948();
-         this.airFloorY = (int)mc.f_28396371.f_31030949 + 1;
+         mc.player.jump();
+         this.airFloorY = (int)mc.player.y + 1;
          this.vulcanNewPacketCount = 0;
       }
 
       if (this.teleportPending) {
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+         switch (this.mode.getSelectedValue()) {
             case "OldKarhu":
-               if (!mc.f_28396371.f_47825615) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2], true));
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2], false));
+               if (!mc.player.onGround) {
+                  mc.player.networkHandler.sendPacket(new Position(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2], true));
+                  mc.player.networkHandler.sendPacket(new Position(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2], false));
                   this.teleportPending = false;
                   this.teleportCompleted = true;
                   this.targetPos = new double[]{Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY};
                }
 
-               if (mc.f_28396371.f_47825615) {
-                  mc.f_28396371.m_47773948();
+               if (mc.player.onGround) {
+                  mc.player.jump();
                }
                break;
             case "Vanilla":
-               mc.f_28396371.m_70517412(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2]);
-               mc.f_28396371.f_92520382.m_43500316(new C_80598010(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2], false));
+               mc.player.setPosition(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2]);
+               mc.player.networkHandler.sendPacket(new Position(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2], false));
                this.teleportPending = false;
                this.teleportCompleted = true;
                break;
             case "Vulcan":
                this.delayingPackets = true;
-               mc.f_28396371.m_70517412(this.targetPos[0], this.targetPos[1] + 1.0, this.targetPos[2]);
+               mc.player.setPosition(this.targetPos[0], this.targetPos[1] + 1.0, this.targetPos[2]);
                this.teleportPending = false;
                this.vulcanPostJumpPhase = true;
                break;
             case "VulcanNew":
-               if (mc.f_28396371.f_47825615) {
-                  mc.f_28396371.m_47773948();
+               if (mc.player.onGround) {
+                  mc.player.jump();
                   this.teleportPending = false;
                   this.vulcanNewActive = true;
-                  this.airFloorY = (int)mc.f_28396371.f_31030949 + 1;
+                  this.airFloorY = (int)mc.player.y + 1;
                }
          }
       }
@@ -157,13 +154,12 @@ public class Teleport extends Module implements UpdateListener, PacketListener, 
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      Packet packet = event.getPacket();
+      switch (this.mode.getSelectedValue()) {
          case "OldVulcan":
-            if (packet instanceof C_24866764 && this.teleportPending) {
-               C_24866764 packet2 = (C_24866764)packet;
-               if (packet2.m_08637855() == this.targetPos[0] && packet2.m_74552989() == this.targetPos[1] && packet2.m_29318203() == this.targetPos[2]) {
+            if (packet instanceof PlayerMoveS2CPacket && this.teleportPending) {
+               PlayerMoveS2CPacket packet2 = (PlayerMoveS2CPacket)packet;
+               if (packet2.getX() == this.targetPos[0] && packet2.getY() == this.targetPos[1] && packet2.getZ() == this.targetPos[2]) {
                   this.teleportPending = false;
                   this.teleportCompleted = true;
                   this.targetPos = new double[]{Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY};
@@ -171,12 +167,12 @@ public class Teleport extends Module implements UpdateListener, PacketListener, 
             }
             break;
          case "VulcanNew":
-            if (this.vulcanNewActive && packet instanceof C_24866764) {
+            if (this.vulcanNewActive && packet instanceof PlayerMoveS2CPacket) {
                event.cancel();
                if (this.vulcanNewPacketCount > 1 && !this.vulcanNewTeleported) {
-                  mc.f_28396371.m_70517412(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2]);
+                  mc.player.setPosition(this.targetPos[0], this.targetPos[1] + 0.3, this.targetPos[2]);
                   this.vulcanNewTeleported = true;
-                  this.airFloorY = (int)mc.f_28396371.f_31030949;
+                  this.airFloorY = (int)mc.player.y;
                   this.vulcanNewPacketCount = 0;
                   this.vulcanAirWalkTimer.reset();
                }
@@ -188,14 +184,14 @@ public class Teleport extends Module implements UpdateListener, PacketListener, 
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (this.mode.getSelectedValue().equals("OldVulcan") && packet instanceof C_20099658 && this.teleportPending) {
-         C_20099658 packet2 = (C_20099658)packet;
+      Packet packet = event.getPacket();
+      if (this.mode.getSelectedValue().equals("OldVulcan") && packet instanceof PlayerMoveC2SPacket && this.teleportPending) {
+         PlayerMoveC2SPacket packet2 = (PlayerMoveC2SPacket)packet;
          packet2.setPositionX(this.targetPos[0]);
          packet2.setPositionY(this.targetPos[1]);
          packet2.setPositionZ(this.targetPos[2]);
-         mc.f_28396371.m_70517412(this.targetPos[0], this.targetPos[1], this.targetPos[2]);
-         mc.f_28396371.f_47825615 = true;
+         mc.player.setPosition(this.targetPos[0], this.targetPos[1], this.targetPos[2]);
+         mc.player.onGround = true;
          if (this.oldVulcanTimer.reached(1000L)) {
             this.teleportPending = false;
             this.teleportCompleted = true;
@@ -213,35 +209,20 @@ public class Teleport extends Module implements UpdateListener, PacketListener, 
 
    @Override
    public void onBlockBoundingBox(EventBlockBoundingBox event) {
-      String str = this.mode.getSelectedValue();
-      switch (str) {
+      switch (this.mode.getSelectedValue()) {
          case "Vulcan":
-            if (!this.vulcanAirWalkTimer.reached(1500L) && event.getBlock() instanceof C_63816781 && event.getBlockPos().m_62825721() < this.airFloorY) {
-               C_32594356 blockPos = event.getBlockPos();
-               C_82690114 box = new C_82690114(
-                  blockPos.m_32364273(),
-                  blockPos.m_62825721(),
-                  blockPos.m_23514936(),
-                  blockPos.m_32364273() + 1,
-                  blockPos.m_62825721() + 1,
-                  blockPos.m_23514936() + 1
-               );
+            if (!this.vulcanAirWalkTimer.reached(1500L) && event.getBlock() instanceof AirBlock && event.getBlockPos().getY() < this.airFloorY) {
+               BlockPos blockPos = event.getBlockPos();
+               Box box = new Box(blockPos.getX(), blockPos.getY(), blockPos.getZ(), blockPos.getX() + 1, blockPos.getY() + 1, blockPos.getZ() + 1);
                event.setBoundingBox(box);
             }
             break;
          case "VulcanNew":
             if ((this.vulcanNewActive && !this.vulcanNewTeleported && this.vulcanNewPacketCount < 1 || this.vulcanPostJumpPhase)
-               && event.getBlock() instanceof C_63816781
-               && event.getBlockPos().m_62825721() < this.airFloorY) {
-               C_32594356 blockPos2 = event.getBlockPos();
-               C_82690114 box2 = new C_82690114(
-                  blockPos2.m_32364273(),
-                  blockPos2.m_62825721(),
-                  blockPos2.m_23514936(),
-                  blockPos2.m_32364273() + 1,
-                  blockPos2.m_62825721() + 1,
-                  blockPos2.m_23514936() + 1
-               );
+               && event.getBlock() instanceof AirBlock
+               && event.getBlockPos().getY() < this.airFloorY) {
+               BlockPos blockPos2 = event.getBlockPos();
+               Box box2 = new Box(blockPos2.getX(), blockPos2.getY(), blockPos2.getZ(), blockPos2.getX() + 1, blockPos2.getY() + 1, blockPos2.getZ() + 1);
                event.setBoundingBox(box2);
             }
       }

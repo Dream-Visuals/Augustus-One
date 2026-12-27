@@ -17,12 +17,12 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.player.PlayerUtil;
-import net.minecraft.unmapped.C_23527099;
-import net.minecraft.unmapped.C_24720596;
-import net.minecraft.unmapped.C_32974152;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_76536438;
+import net.minecraft.client.entity.living.player.ClientPlayerEntity;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.ArmorStandEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.locale.I18n;
 
 public class NameTags extends Module {
    public final StringValue mode = new StringValue(this, "Mode", "Custom", new String[]{"None", "Vanilla", "Custom"});
@@ -72,22 +72,22 @@ public class NameTags extends Module {
    @Override
    public void onEnable() {
       int[] ints = new int[]{
-         C_24720596.f_88357557.f_24269289,
-         C_24720596.f_73649798.f_24269289,
-         C_24720596.f_37266794.f_24269289,
-         C_24720596.f_91803515.f_24269289,
-         C_24720596.f_08820866.f_24269289,
-         C_24720596.f_37018649.f_24269289,
-         C_24720596.f_92040376.f_24269289,
-         C_24720596.f_56779549.f_24269289,
-         C_24720596.f_67989039.f_24269289,
-         C_24720596.f_06138247.f_24269289,
-         C_24720596.f_30727397.f_24269289
+         Enchantment.PROTECTION.id,
+         Enchantment.SHARPNESS.id,
+         Enchantment.UNBREAKING.id,
+         Enchantment.KNOCKBACK.id,
+         Enchantment.POWER.id,
+         Enchantment.PUNCH.id,
+         Enchantment.FIRE_ASPECT.id,
+         Enchantment.THORNS.id,
+         Enchantment.FIRE_PROTECTION.id,
+         Enchantment.FLAME.id,
+         Enchantment.INFINITY.id
       };
       this.enchantmentAbbreviations.clear();
 
       for (int n : ints) {
-         String str = C_76536438.m_79832914(C_24720596.m_66456092(n).m_27822537());
+         String str = I18n.translate(Enchantment.byId(n).getTranslationKey());
 
          for (int i = 1; i <= str.length(); i++) {
             String str2 = str.substring(0, i).toLowerCase();
@@ -110,20 +110,20 @@ public class NameTags extends Module {
    public void updateEventSubscriptions() {
    }
 
-   public float getPlayerHealth(C_40996800 player) {
+   public float getPlayerHealth(PlayerEntity player) {
       return PlayerUtil.getPlayerHealthByMode(this.healthMode, player);
    }
 
-   public int getPlayerPing(C_23527099 clientPlayer) {
-      return clientPlayer.m_96591750() == null ? -1 : clientPlayer.m_96591750().m_77971615();
+   public int getPlayerPing(ClientPlayerEntity clientPlayer) {
+      return clientPlayer.getInfo() == null ? -1 : clientPlayer.getInfo().getPing();
    }
 
    private void refreshAvailableFonts() {
       HashSet set = new HashSet<>(Arrays.asList(this.font.getOptions()));
       set.addAll(new java.util.ArrayList(FontManager.customDynamicFonts.keySet()));
-      java.util.ArrayList<String> list2 = new java.util.ArrayList(set);
+      java.util.ArrayList list2 = new java.util.ArrayList(set);
       Collections.sort(list2);
-      this.font.setOptions(list2.toArray(new String[0]));
+      this.font.setOptions((String[])list2.toArray(new String[0]));
       this.customFontRenderer = (FormattedUnicodeFontRenderer)FontManager.customFormattedFonts.get(this.font.getSelectedValue());
    }
 
@@ -131,8 +131,8 @@ public class NameTags extends Module {
       this.customFontRenderer = (FormattedUnicodeFontRenderer)FontManager.customFormattedFonts.get(this.font.getSelectedValue());
    }
 
-   public boolean isRenderableEntity(C_42232651 entity) {
-      return entity instanceof C_40996800 || this.armorStands.getValue() && entity instanceof C_32974152;
+   public boolean isRenderableEntity(Entity entity) {
+      return entity instanceof PlayerEntity || this.armorStands.getValue() && entity instanceof ArmorStandEntity;
    }
 
    private static void openCustomFontFolder() {

@@ -35,7 +35,7 @@ public final class ChunkEvent {
       return this.x;
    }
 
-   public static enum Type {
+   public enum Type {
       LOAD,
       UNLOAD,
       POPULATE_FULL,

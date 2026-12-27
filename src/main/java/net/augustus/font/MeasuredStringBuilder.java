@@ -12,7 +12,7 @@ public class MeasuredStringBuilder {
    }
 
    public MeasuredStringBuilder insert9(int n, double d) {
-      this.builder.insert(n, d);
+      this.builder.insert(n, (double)d);
       return this;
    }
 
@@ -30,7 +30,7 @@ public class MeasuredStringBuilder {
    }
 
    public MeasuredStringBuilder insert7(int n, long l) {
-      this.builder.insert(n, l);
+      this.builder.insert(n, (long)l);
       return this;
    }
 
@@ -91,7 +91,7 @@ public class MeasuredStringBuilder {
    }
 
    public MeasuredStringBuilder insert3(int n, float f) {
-      this.builder.insert(n, f);
+      this.builder.insert(n, (float)f);
       return this;
    }
 
@@ -125,7 +125,7 @@ public class MeasuredStringBuilder {
    }
 
    public MeasuredStringBuilder insert5(int n, int n2) {
-      this.builder.insert(n, n2);
+      this.builder.insert(n, (int)n2);
       return this;
    }
 
@@ -168,7 +168,7 @@ public class MeasuredStringBuilder {
    }
 
    public MeasuredStringBuilder insert6(int n, CharSequence text) {
-      this.builder.insert(n, text);
+      this.builder.insert(n, (CharSequence)text);
       return this;
    }
 
@@ -178,7 +178,7 @@ public class MeasuredStringBuilder {
    }
 
    public MeasuredStringBuilder insert10(int n, Object obj) {
-      this.builder.insert(n, obj);
+      this.builder.insert(n, (Object)obj);
       return this;
    }
 

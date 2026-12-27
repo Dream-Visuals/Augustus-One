@@ -42,12 +42,12 @@ public class LegitFastStopMode extends FastStopMode {
    @Override
    public void onMoveInput(EventMoveInput event) {
       if (!this.isMovingInput && this.wasMovingInput) {
-         this.initialMotionX = mc.f_28396371.f_24826402;
-         this.initialMotionZ = mc.f_28396371.f_21201587;
-         this.stopOriginX = mc.f_28396371.f_78826675;
-         this.stopOriginZ = mc.f_28396371.f_97691941;
+         this.initialMotionX = mc.player.velocityX;
+         this.initialMotionZ = mc.player.velocityZ;
+         this.stopOriginX = mc.player.x;
+         this.stopOriginZ = mc.player.z;
          this.stopCompleted = false;
-         this.initialOnGround = mc.f_28396371.f_47825615;
+         this.initialOnGround = mc.player.onGround;
       }
 
       if (!this.isAllowedByScaffold()) {
@@ -57,7 +57,7 @@ public class LegitFastStopMode extends FastStopMode {
       if (!this.isMovingInput
          && !this.stopCompleted
          && (this.initialMotionX != 0.0 || this.initialMotionZ != 0.0)
-         && this.initialOnGround == mc.f_28396371.f_47825615) {
+         && this.initialOnGround == mc.player.onGround) {
          int n = -2;
          int n2 = -2;
          double d = 0.0;
@@ -87,11 +87,11 @@ public class LegitFastStopMode extends FastStopMode {
          }
 
          if (d3 != Double.MAX_VALUE && !this.stopCompleted) {
-            double posX = mc.f_28396371.f_78826675;
+            double posX = mc.player.x;
             double stopOriginX2 = this.stopOriginX;
             boolean flag;
             if (!this.wouldOvershootOrigin(this.initialMotionX, d, stopOriginX2, posX)) {
-               double posZ = mc.f_28396371.f_97691941;
+               double posZ = mc.player.z;
                double stopOriginZ2 = this.stopOriginZ;
                if (!this.wouldOvershootOrigin(this.initialMotionZ, d2, stopOriginZ2, posZ)) {
                   flag = false;
@@ -107,8 +107,8 @@ public class LegitFastStopMode extends FastStopMode {
                event.setMoveStrafe(n2);
             }
 
-            double d9 = d - mc.f_28396371.f_78826675;
-            double d10 = d2 - mc.f_28396371.f_97691941;
+            double d9 = d - mc.player.x;
+            double d10 = d2 - mc.player.z;
             if (!hasSameSign(d9, this.initialMotionX) || !hasSameSign(d10, this.initialMotionZ)) {
                this.stopCompleted = true;
             }
@@ -119,11 +119,11 @@ public class LegitFastStopMode extends FastStopMode {
    }
 
    private double[] predictNextPosition(EventMoveInput event) {
-      float rotationYaw = mc.f_28396371.f_80130373;
-      double posZ = mc.f_28396371.f_97691941;
-      double posY = mc.f_28396371.f_31030949;
-      double posX = mc.f_28396371.f_78826675;
-      return PlayerUtil.predictPlayerPosition(0, mc.f_28396371, posX, posY, posZ, rotationYaw, event, false);
+      float rotationYaw = mc.player.yaw;
+      double posZ = mc.player.z;
+      double posY = mc.player.y;
+      double posX = mc.player.x;
+      return PlayerUtil.predictPlayerPosition(0, mc.player, posX, posY, posZ, rotationYaw, event, false);
    }
 
    private boolean wouldOvershootOrigin(double d, double d2, double d3, double d4) {

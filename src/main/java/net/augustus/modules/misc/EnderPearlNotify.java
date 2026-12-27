@@ -13,9 +13,9 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.options.NotificationCategoryOption;
 import net.augustus.ui.notifications.NotificationLevel;
 import net.augustus.ui.notifications.NotificationManager;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_75579916;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.item.EnderPearlItem;
 
 public class EnderPearlNotify extends Module implements TickListener, LoadWorldListener {
    private final BooleanValue deadPlayers = (BooleanValue)new BooleanValue(this, "DeadPlayers", true).markVisualOnly();
@@ -48,36 +48,36 @@ public class EnderPearlNotify extends Module implements TickListener, LoadWorldL
 
    @Override
    public void onEarlyTick() {
-      mc.f_26407825.f_51003174.stream().filter(obj -> this.shouldNotifyEnderPearl(obj)).forEach(obj2 -> this.notifyPlayerHoldingPearl(obj2));
+      ((java.util.List<net.minecraft.entity.living.player.PlayerEntity>)(java.util.List)mc.world.players).stream().filter(obj -> this.shouldNotifyEnderPearl((PlayerEntity)obj)).forEach(obj2 -> this.notifyPlayerHoldingPearl((PlayerEntity)obj2));
    }
 
-   private boolean shouldNotifyEnderPearl(C_40996800 player) {
-      boolean flag = (!player.f_42219270 || this.deadPlayers.getValue())
-         && !(player instanceof C_57778754)
-         && player.m_01577449() != null
-         && player.m_01577449().m_23235460() instanceof C_75579916;
+   private boolean shouldNotifyEnderPearl(PlayerEntity player) {
+      boolean flag = (!player.removed || this.deadPlayers.getValue())
+         && !(player instanceof LocalClientPlayerEntity)
+         && player.getItemInHand() != null
+         && player.getItemInHand().getItem() instanceof EnderPearlItem;
       if (flag) {
-         Long val = (Long)this.notifiedCooldowns.get(player.m_98997855());
+         Long val = (Long)this.notifiedCooldowns.get(player.getName());
          if (val != null) {
             if (val > System.currentTimeMillis()) {
                return false;
             }
 
-            this.notifiedCooldowns.remove(player.m_98997855());
+            this.notifiedCooldowns.remove(player.getName());
          }
       }
 
       return flag;
    }
 
-   private void notifyPlayerHoldingPearl(C_40996800 player) {
-      String str = "§e" + player.m_98997855() + "§r has an Ender Pearl in their hand!";
+   private void notifyPlayerHoldingPearl(PlayerEntity player) {
+      String str = "§e" + player.getName() + "§r has an Ender Pearl in their hand!";
       this.sendChatMessage(str);
       if (Augustus.getInstance().getModuleManager().notifications.isToggled() && NotificationCategoryOption.ENDER_PEARL_NOTIFICATION.isSelected()) {
          NotificationLevel info = NotificationLevel.INFO;
          NotificationManager.pushNotification("EnderPearlNotify", str, info);
       }
 
-      this.notifiedCooldowns.put(player.m_98997855(), (long)(System.currentTimeMillis() + this.notifyDelay.getValue()));
+      this.notifiedCooldowns.put(player.getName(), (long)(System.currentTimeMillis() + this.notifyDelay.getValue()));
    }
 }

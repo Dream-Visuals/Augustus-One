@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GeoAnimationBuilder {
-   private List<GeoQueuedAnimation> animationList = new ArrayList();
+   private List animationList = new ArrayList();
 
    public GeoAnimationBuilder addAnimation(String str, Boolean bool) {
       this.animationList.add(new GeoQueuedAnimation(str, bool));
@@ -32,7 +32,7 @@ public class GeoAnimationBuilder {
       return this;
    }
 
-   public List<GeoQueuedAnimation> getAnimationList() {
+   public List getAnimationList() {
       return this.animationList;
    }
 }

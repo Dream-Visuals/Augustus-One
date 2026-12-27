@@ -14,7 +14,7 @@ public enum RotationRecorderTargetOption implements SelectableOption {
    private final String name;
    private boolean selected;
 
-   private RotationRecorderTargetOption(String str) {
+   RotationRecorderTargetOption(String str) {
       this.name = str;
    }
 

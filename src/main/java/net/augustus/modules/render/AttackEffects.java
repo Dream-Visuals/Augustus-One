@@ -11,10 +11,10 @@ import net.augustus.modules.Module;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TuplePair;
-import net.minecraft.unmapped.C_53395757;
+import net.minecraft.entity.particle.ParticleType;
 
 public class AttackEffects extends Module implements AttackEntityListener {
-   private final Map<C_53395757, TuplePair> particleSettingsMap = new HashMap();
+   private final Map particleSettingsMap = new HashMap();
    public BooleanValue noColorFilterOnCrits;
 
    @Override
@@ -33,8 +33,8 @@ public class AttackEffects extends Module implements AttackEntityListener {
    public AttackEffects() {
       super("AttackEffects", "AngriffEffekte", new Color(36, 169, 176), Categorys.RENDER);
 
-      for (C_53395757 enumParticleTypes : C_53395757.values()) {
-         if (enumParticleTypes.m_95688027() >= 36 && enumParticleTypes.m_95688027() <= 38) {
+      for (ParticleType enumParticleTypes : ParticleType.values()) {
+         if (enumParticleTypes.getId() >= 36 && enumParticleTypes.getId() <= 38) {
             break;
          }
 
@@ -54,13 +54,13 @@ public class AttackEffects extends Module implements AttackEntityListener {
    @Override
    public void onAttackEntity(EventAttackEntity event) {
       if (event.getTarget() != null) {
-         for (Entry entry : this.particleSettingsMap.entrySet()) {
+         for (Entry entry : (Iterable<Entry>)(Iterable)this.particleSettingsMap.entrySet()) {
             if (((BooleanValue)((TuplePair)entry.getValue()).getFirst()).getValue()) {
                try {
                   for (int i = 0; i < ((DoubleValue)((TuplePair)entry.getValue()).getSecond()).getValue(); i++) {
-                     mc.f_49464910.m_71848545(event.getTarget(), (C_53395757)entry.getKey());
+                     mc.particleManager.addEmitter(event.getTarget(), (ParticleType)entry.getKey());
                   }
-               } catch (Exception e) {
+               } catch (Exception var5) {
                }
             }
          }

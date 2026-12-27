@@ -6,7 +6,7 @@ import baritone.api.event.listener.AbstractGameEventListener;
 import baritone.api.selection.ISelection;
 import baritone.utils.IRenderer;
 import java.awt.Color;
-import net.minecraft.unmapped.C_82690114;
+import net.minecraft.util.math.Box;
 
 public class SelectionRenderer implements AbstractGameEventListener, IRenderer {
    public static final double SELECTION_BOX_EXPANSION = 0.005;
@@ -37,13 +37,13 @@ public class SelectionRenderer implements AbstractGameEventListener, IRenderer {
             IRenderer.glColor((Color)settings.colorSelectionPos1.value, value);
 
             for (ISelection selection2 : selections) {
-               IRenderer.emitAABB(new C_82690114(selection2.pos1(), selection2.pos1().m_78204897(1, 1, 1)));
+               IRenderer.emitAABB(new Box(selection2.pos1(), selection2.pos1().add(1, 1, 1)));
             }
 
             IRenderer.glColor((Color)settings.colorSelectionPos2.value, value);
 
             for (ISelection selection3 : selections) {
-               IRenderer.emitAABB(new C_82690114(selection3.pos2(), selection3.pos2().m_78204897(1, 1, 1)));
+               IRenderer.emitAABB(new Box(selection3.pos2(), selection3.pos2().add(1, 1, 1)));
             }
          }
 

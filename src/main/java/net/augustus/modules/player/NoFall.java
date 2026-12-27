@@ -33,20 +33,20 @@ import net.augustus.utils.player.SilentSlotManager;
 import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationEngine;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_13709197;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_20099658;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_63816781;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_20099658.C_04602016;
-import net.minecraft.unmapped.C_20099658.C_12465969;
-import net.minecraft.unmapped.C_20099658.C_80598010;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.block.AirBlock;
+import net.minecraft.block.LiquidBlock;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Angles;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Position;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndAngles;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.HitResult.Type;
 
 public class NoFall
    extends Module
@@ -73,11 +73,11 @@ public class NoFall
    private final StringValue blinkMode;
    private final DoubleValue blinkStartFallDistance;
    private RotationEngine rotationEngine;
-   private C_32594356 lastAimedBlockPos;
+   private BlockPos lastAimedBlockPos;
    private int ticksSinceLastPlace;
    private double collisionFloorY;
    private int bucketHotbarSlot;
-   private C_32594356 predictedLandingBlockPos;
+   private BlockPos predictedLandingBlockPos;
    private int vulcanResetStage;
    private final TimeHelper timeHelper;
 
@@ -116,8 +116,8 @@ public class NoFall
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null) {
-         this.bucketHotbarSlot = mc.f_28396371.f_29439708.f_13682807;
+      if (mc.player != null) {
+         this.bucketHotbarSlot = mc.player.inventory.selectedSlot;
          this.setSuffix(this.mode.getSelectedValue());
       }
    }
@@ -141,10 +141,10 @@ public class NoFall
 
    @Override
    public void onIncomingPacketDelay(EventPacketDelay event) {
-      C_57778754 thePlayer = mc.f_28396371;
-      if (mc.f_26407825 != null
+      LocalClientPlayerEntity thePlayer = mc.player;
+      if (mc.world != null
          && thePlayer != null
-         && thePlayer.f_41909716 >= 100
+         && thePlayer.ticks >= 100
          && thePlayer.clientFallDistance > this.blinkStartFallDistance.getValue()
          && (this.blinkMode.getSelectedValue().equals("OnlyIncoming") || this.blinkMode.getSelectedValue().equals("Both"))) {
          event.setDelayed(true);
@@ -153,10 +153,10 @@ public class NoFall
 
    @Override
    public void onOutgoingPacketDelay(EventPacketDelay event) {
-      C_57778754 thePlayer = mc.f_28396371;
-      if (mc.f_26407825 != null
+      LocalClientPlayerEntity thePlayer = mc.player;
+      if (mc.world != null
          && thePlayer != null
-         && thePlayer.f_41909716 >= 100
+         && thePlayer.ticks >= 100
          && thePlayer.clientFallDistance > this.blinkStartFallDistance.getValue()
          && (this.blinkMode.getSelectedValue().equals("OnlyOutgoing") || this.blinkMode.getSelectedValue().equals("Both"))) {
          event.setDelayed(true);
@@ -172,46 +172,43 @@ public class NoFall
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (mc.f_28396371 != null && mc.f_26407825 != null) {
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+      Packet packet = event.getPacket();
+      if (mc.player != null && mc.world != null) {
+         switch (this.mode.getSelectedValue()) {
             case "NoGround":
-               if (packet instanceof C_20099658) {
-                  ((C_20099658)packet).setOnGround(false);
-                  mc.f_28396371.f_80036488 = -1.0F;
+               if (packet instanceof PlayerMoveC2SPacket) {
+                  ((PlayerMoveC2SPacket)packet).setOnGround(false);
+                  mc.player.fallDistance = -1.0F;
                }
                break;
             case "Verus":
-               if (packet instanceof C_20099658 && mc.f_28396371.f_80036488 > 2.0F) {
-                  if (!(packet instanceof C_12465969) && !(packet instanceof C_04602016) && !(packet instanceof C_80598010)) {
-                     ((C_20099658)packet).setOnGround(true);
-                     mc.f_28396371.f_80036488 = 0.0F;
+               if (packet instanceof PlayerMoveC2SPacket && mc.player.fallDistance > 2.0F) {
+                  if (!(packet instanceof PositionAndAngles) && !(packet instanceof Angles) && !(packet instanceof Position)) {
+                     ((PlayerMoveC2SPacket)packet).setOnGround(true);
+                     mc.player.fallDistance = 0.0F;
                   } else {
                      event.cancel();
-                     mc.f_28396371
-                        .f_92520382
-                        .addToSendQueueUnchecked(new C_80598010(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949 + 1.0, mc.f_28396371.f_97691941, true));
-                     mc.f_28396371.f_80036488 = 0.0F;
+                     mc.player.networkHandler.addToSendQueueUnchecked(new Position(mc.player.x, mc.player.y + 1.0, mc.player.z, true));
+                     mc.player.fallDistance = 0.0F;
                   }
                }
                break;
             case "OnGround2":
-               if (mc.f_28396371.f_80036488 > 3.0F && packet instanceof C_20099658) {
-                  ((C_20099658)packet).setOnGround(true);
+               if (mc.player.fallDistance > 3.0F && packet instanceof PlayerMoveC2SPacket) {
+                  ((PlayerMoveC2SPacket)packet).setOnGround(true);
                }
                break;
             case "Vulcan":
-               if (packet instanceof C_20099658) {
-                  C_20099658 packet5 = (C_20099658)packet;
-                  if (mc.f_28396371.f_80036488 > 3.0F) {
+               if (packet instanceof PlayerMoveC2SPacket) {
+                  PlayerMoveC2SPacket packet5 = (PlayerMoveC2SPacket)packet;
+                  if (mc.player.fallDistance > 3.0F) {
                      packet5.setOnGround(true);
-                     mc.f_28396371.f_80036488 = 0.0F;
+                     mc.player.fallDistance = 0.0F;
                      this.vulcanResetStage = 1;
                   }
 
                   if (this.vulcanResetStage == 1) {
-                     mc.f_28396371.f_35148123 = -0.011;
+                     mc.player.velocityY = -0.011;
                      this.vulcanResetStage = 0;
                   }
                }
@@ -222,52 +219,44 @@ public class NoFall
    @Override
    public void onBlockBoundingBox(EventBlockBoundingBox event) {
       if (this.mode.getSelectedValue().equals("Collision")
-         && mc.f_28396371 != null
-         && mc.f_28396371.f_80036488 > this.collisionFallDistance.getValue()
-         && event.getBlock() instanceof C_63816781
-         && event.getBlockPos().m_62825721() + 1 < this.collisionFloorY) {
-         C_32594356 blockPos = event.getBlockPos();
-         C_82690114 box = new C_82690114(
-            blockPos.m_32364273(),
-            blockPos.m_62825721(),
-            blockPos.m_23514936(),
-            blockPos.m_32364273() + 1,
-            blockPos.m_62825721() + 1,
-            blockPos.m_23514936() + 1
-         );
+         && mc.player != null
+         && mc.player.fallDistance > this.collisionFallDistance.getValue()
+         && event.getBlock() instanceof AirBlock
+         && event.getBlockPos().getY() + 1 < this.collisionFloorY) {
+         BlockPos blockPos = event.getBlockPos();
+         Box box = new Box(blockPos.getX(), blockPos.getY(), blockPos.getZ(), blockPos.getX() + 1, blockPos.getY() + 1, blockPos.getZ() + 1);
          event.setBoundingBox(box);
       }
    }
 
    @Override
    public void onPreMoveEntity(EventMoveEntity event) {
-      if (this.mode.getSelectedValue().equals("Collision") && mc.f_28396371.f_80036488 <= this.collisionFallDistance.getValue()) {
-         this.collisionFloorY = mc.f_28396371.f_31030949 + event.getY();
+      if (this.mode.getSelectedValue().equals("Collision") && mc.player.fallDistance <= this.collisionFallDistance.getValue()) {
+         this.collisionFloorY = mc.player.y + event.getY();
       }
    }
 
    @Override
    public void onTick() {
-      if (mc.f_28396371 != null) {
-         String str = this.mode.getSelectedValue();
-         switch (str) {
+      if (mc.player != null) {
+         switch (this.mode.getSelectedValue()) {
             case "OnGround1":
-               if (mc.f_28396371.f_80036488 > this.minFallDist.getValue()) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_20099658(true));
+               if (mc.player.fallDistance > this.minFallDist.getValue()) {
+                  mc.player.networkHandler.sendPacket(new PlayerMoveC2SPacket(true));
                }
                break;
             case "Stop":
-               if (mc.f_28396371.f_80036488 > 2.0F) {
-                  mc.f_28396371.f_35148123 = 0.0;
-                  mc.f_28396371.f_47825615 = true;
-                  mc.f_28396371.f_92520382.m_43500316(new C_20099658(true));
-                  mc.f_28396371.f_80036488 = 0.0F;
+               if (mc.player.fallDistance > 2.0F) {
+                  mc.player.velocityY = 0.0;
+                  mc.player.onGround = true;
+                  mc.player.networkHandler.sendPacket(new PlayerMoveC2SPacket(true));
+                  mc.player.fallDistance = 0.0F;
                }
                break;
             case "AAC3":
-               if (!mc.m_10057689() && mc.f_28396371.f_80036488 > 2.0F) {
-                  mc.f_28396371.f_92520382.m_43500316(new C_80598010(mc.f_28396371.f_78826675, Double.NaN, mc.f_28396371.f_97691941, false));
-                  mc.f_28396371.f_80036488 = -99999.0F;
+               if (!mc.isSingleplayer() && mc.player.fallDistance > 2.0F) {
+                  mc.player.networkHandler.sendPacket(new Position(mc.player.x, Double.NaN, mc.player.z, false));
+                  mc.player.fallDistance = -99999.0F;
                }
          }
       }
@@ -276,16 +265,16 @@ public class NoFall
    @Override
    public void onEarlyTick() {
       this.setSuffix(this.mode.getSelectedValue());
-      if (mc.f_28396371 != null && this.mode.getSelectedValue().equals("Legit")) {
+      if (mc.player != null && this.mode.getSelectedValue().equals("Legit")) {
          boolean flag = false;
-         C_15815210 blockState = mc.f_26407825.m_77852500(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941));
-         if (blockState.m_41958956() instanceof C_13709197) {
-            flag = (Integer)blockState.m_55588988(C_13709197.f_64120905) == 0;
+         BlockState blockState = mc.world.getBlockState(new BlockPos(mc.player.x, mc.player.y, mc.player.z));
+         if (blockState.getBlock() instanceof LiquidBlock) {
+            flag = ((Integer)blockState.get(LiquidBlock.LEVEL)) == 0;
          }
 
          this.predictedLandingBlockPos = this.predictLandingBlock();
-         if (!(mc.f_28396371.f_80036488 > this.minLegitFallDist.getValue())) {
-            if (!mc.f_28396371.m_26067036() || !flag) {
+         if (!(mc.player.fallDistance > this.minLegitFallDist.getValue())) {
+            if (!mc.player.isInWater() || !flag) {
                return;
             }
 
@@ -296,7 +285,7 @@ public class NoFall
 
          if (this.predictedLandingBlockPos != null && this.findSaveItemHotbarSlot() != -1) {
             RotationEngine rotationEngine2 = this.rotationEngine;
-            float rotationYaw = mc.f_28396371.f_80130373;
+            float rotationYaw = mc.player.yaw;
             Rotation previousRotation = ClientManagers.rotationController.getPreviousRotation();
             Rotation rotation = rotationEngine2.rotateTowards(rotationYaw, 90.0F, previousRotation);
             ClientManagers.rotationController.requestRotation(rotation, 4, this);
@@ -307,27 +296,27 @@ public class NoFall
    @Override
    public void onPostSilentSlot() {
       this.bucketHotbarSlot = -1;
-      if (mc.f_28396371 != null && this.mode.getSelectedValue().equals("Legit")) {
+      if (mc.player != null && this.mode.getSelectedValue().equals("Legit")) {
          boolean flag = false;
-         C_15815210 blockState = mc.f_26407825.m_77852500(new C_32594356(mc.f_28396371.f_78826675, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941));
-         if (blockState.m_41958956() instanceof C_13709197) {
-            flag = (Integer)blockState.m_55588988(C_13709197.f_64120905) == 0;
+         BlockState blockState = mc.world.getBlockState(new BlockPos(mc.player.x, mc.player.y, mc.player.z));
+         if (blockState.getBlock() instanceof LiquidBlock) {
+            flag = ((Integer)blockState.get(LiquidBlock.LEVEL)) == 0;
          }
 
-         boolean shouldUseBucket = mc.f_28396371.f_80036488 > this.minLegitFallDist.getValue()
-            || mc.f_28396371.m_26067036() && flag && !this.timeHelper.reached(7000L);
-         if (shouldUseBucket && this.predictedLandingBlockPos != null && this.findSaveItemHotbarSlot() != -1 && mc.f_81460813 != null) {
-            if (mc.f_28396371.f_80036488 == 0.0F
+         boolean shouldUseBucket = mc.player.fallDistance > this.minLegitFallDist.getValue()
+            || mc.player.isInWater() && flag && !this.timeHelper.reached(7000L);
+         if (shouldUseBucket && this.predictedLandingBlockPos != null && this.findSaveItemHotbarSlot() != -1 && mc.crosshairTarget != null) {
+            if (mc.player.fallDistance == 0.0F
                && flag
                && this.lastAimedBlockPos != null
-               && mc.f_81460813.m_76126067() != null
-               && this.lastAimedBlockPos.equalsPos(mc.f_81460813.m_76126067())) {
+               && mc.crosshairTarget.getPos() != null
+               && this.lastAimedBlockPos.equalsPos(mc.crosshairTarget.getPos())) {
                this.bucketHotbarSlot = this.findSaveItemHotbarSlot();
             }
 
-            if (mc.f_28396371.f_80036488 > this.minLegitFallDist.getValue() && !flag) {
+            if (mc.player.fallDistance > this.minLegitFallDist.getValue() && !flag) {
                Rotation currentRotation = ClientManagers.rotationController.getCurrentRotation();
-               if (RayTraceUtil.rayTrace(1.0F, currentRotation, 10.0, 10.0, 0.0).f_92820457 == C_25850426.f_13890456) {
+               if (RayTraceUtil.rayTrace(1.0F, currentRotation, 10.0, 10.0, 0.0).type == Type.BLOCK) {
                   this.bucketHotbarSlot = this.findSaveItemHotbarSlot();
                }
             }
@@ -338,7 +327,7 @@ public class NoFall
          }
       }
 
-      this.lastAimedBlockPos = mc.f_81460813 == null ? null : mc.f_81460813.m_76126067();
+      this.lastAimedBlockPos = mc.crosshairTarget == null ? null : mc.crosshairTarget.getPos();
    }
 
    @Override
@@ -347,12 +336,12 @@ public class NoFall
       if (this.mode.getSelectedValue().equals("Legit")
          && this.predictedLandingBlockPos != null
          && ClientManagers.rotationController.isOwnedBy(this)
-         && mc.f_81460813 != null
+         && mc.crosshairTarget != null
          && this.bucketHotbarSlot != -1
          && this.ticksSinceLastPlace > 2
-         && mc.f_81460813.f_92820457 == C_25850426.f_13890456) {
+         && mc.crosshairTarget.type == Type.BLOCK) {
          event.addRightClicks(1);
-         if (mc.f_28396371.m_01577449() != null && mc.f_28396371.m_01577449().m_23235460() == C_97448347.f_13410684) {
+         if (mc.player.getItemInHand() != null && mc.player.getItemInHand().getItem() == Items.WATER_BUCKET) {
             this.timeHelper.reset();
          }
 
@@ -360,18 +349,18 @@ public class NoFall
       }
    }
 
-   private C_32594356 predictLandingBlock() {
-      double posX = mc.f_28396371.f_78826675;
-      double posY = mc.f_28396371.f_31030949;
-      double posZ = mc.f_28396371.f_97691941;
-      double motionX = mc.f_28396371.f_24826402;
-      double motionY = mc.f_28396371.f_35148123;
-      double motionZ = mc.f_28396371.f_21201587;
-      boolean jumping = mc.f_28396371.f_69621501;
+   private BlockPos predictLandingBlock() {
+      double posX = mc.player.x;
+      double posY = mc.player.y;
+      double posZ = mc.player.z;
+      double motionX = mc.player.velocityX;
+      double motionY = mc.player.velocityY;
+      double motionZ = mc.player.velocityZ;
+      boolean jumping = mc.player.jumping;
 
       for (int i = 0; i < 200; i++) {
          double[] doubles = PlayerUtil.simulateSingleTickMotion(
-            mc.f_28396371.f_92990329.f_81168741, mc.f_28396371.f_92990329.f_54482307, motionX, motionY, motionZ, posX, posY, posZ, jumping
+            mc.player.input.movementForward, mc.player.input.movementSideways, motionX, motionY, motionZ, posX, posY, posZ, jumping
          );
          jumping = false;
          posX = doubles[0];
@@ -380,8 +369,8 @@ public class NoFall
          motionX = doubles[3];
          motionY = doubles[4];
          motionZ = doubles[5];
-         C_32594356 pos = new C_32594356(posX, posY, posZ);
-         if (mc.f_26407825.m_77852500(pos).m_41958956() instanceof C_13709197) {
+         BlockPos pos = new BlockPos(posX, posY, posZ);
+         if (mc.world.getBlockState(pos).getBlock() instanceof LiquidBlock) {
             return null;
          }
 
@@ -393,35 +382,32 @@ public class NoFall
       return null;
    }
 
-   private static boolean hasSolidCollisionBox(C_32594356 pos) {
-      C_15815210 blockState = mc.f_26407825.m_77852500(pos);
-      return blockState.m_41958956().getCollisionBoundingBox(mc.f_26407825, blockState, pos.m_32364273(), pos.m_62825721(), pos.m_23514936()) != null;
+   private static boolean hasSolidCollisionBox(BlockPos pos) {
+      BlockState blockState = mc.world.getBlockState(pos);
+      return blockState.getBlock().getCollisionBoundingBox(mc.world, blockState, pos.getX(), pos.getY(), pos.getZ()) != null;
    }
 
    private int findSaveItemHotbarSlot() {
-      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
+      ContainerSlotQuery containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
       containerSlotQuery = containerSlotQuery.fromSlot(36);
       Predicate predicate = obj -> obj != null
-         && (
-            obj.equals(C_98888256.m_06629599(326)) && !mc.f_28396371.m_26067036()
-               || obj.equals(C_98888256.m_06629599(325)) && mc.f_28396371.f_80036488 == 0.0F && mc.f_28396371.m_26067036()
-         );
+         && (obj.equals(Item.byId(326)) && !mc.player.isInWater() || obj.equals(Item.byId(325)) && mc.player.fallDistance == 0.0F && mc.player.isInWater());
       OptionalInt optionalInt = containerSlotQuery.filterItem(predicate).findFirstSlotIndex();
       if (optionalInt.isPresent()) {
          return optionalInt.getAsInt() - 36;
-      } else {
-         if (this.useWebs.getValue()) {
-            containerSlotQuery = ContainerSlotQuery.of(mc.f_28396371.f_67740326);
-            containerSlotQuery = containerSlotQuery.fromSlot(36);
-            Predicate predicate2 = obj2 -> obj2 != null && obj2.equals(C_98888256.m_06629599(30)) && !mc.f_28396371.m_26067036();
-            OptionalInt optionalInt2 = containerSlotQuery.filterItem(predicate2).findFirstSlotIndex();
-            if (optionalInt2.isPresent()) {
-               return optionalInt2.getAsInt() - 36;
-            }
-         }
-
-         return -1;
       }
+
+      if (this.useWebs.getValue()) {
+         containerSlotQuery = ContainerSlotQuery.of(mc.player.playerMenu);
+         containerSlotQuery = containerSlotQuery.fromSlot(36);
+         Predicate predicate2 = obj2 -> obj2 != null && obj2.equals(Item.byId(30)) && !mc.player.isInWater();
+         OptionalInt optionalInt2 = containerSlotQuery.filterItem(predicate2).findFirstSlotIndex();
+         if (optionalInt2.isPresent()) {
+            return optionalInt2.getAsInt() - 36;
+         }
+      }
+
+      return -1;
    }
 
    private boolean isSneakWhileItemPlaceVisible() {

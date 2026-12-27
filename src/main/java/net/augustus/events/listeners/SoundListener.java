@@ -11,5 +11,5 @@ public interface SoundListener {
       EventManager.getEventBus().post(35, SOUND_EVENT);
    }
 
-   void onSound(EventSound eventSound);
+   void onSound(EventSound var1);
 }

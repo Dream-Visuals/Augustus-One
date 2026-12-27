@@ -1,7 +1,7 @@
 package net.augustus.ai;
 
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.living.LivingEntity;
 
 public final class AiRotationFeatureState {
    private boolean prevPlayerOnGround;
@@ -37,13 +37,13 @@ public final class AiRotationFeatureState {
       return this.prevTargetY;
    }
 
-   public void update(C_57778754 player, C_74425583 entity, String str) {
-      this.prevTargetX = entity.f_78826675;
-      this.prevTargetY = entity.f_31030949;
-      this.prevTargetZ = entity.f_97691941;
-      this.prevPlayerHurtTime = player.f_51635995;
-      this.prevTargetHurtTime = entity.f_51635995;
-      this.prevPlayerOnGround = player.f_47825615;
+   public void update(LocalClientPlayerEntity player, LivingEntity entity, String str) {
+      this.prevTargetX = entity.x;
+      this.prevTargetY = entity.y;
+      this.prevTargetZ = entity.z;
+      this.prevPlayerHurtTime = player.damagedTimer;
+      this.prevTargetHurtTime = entity.damagedTimer;
+      this.prevPlayerOnGround = player.onGround;
       this.jumpPhase = str;
    }
 
@@ -63,11 +63,11 @@ public final class AiRotationFeatureState {
       return this.prevTargetHurtTime;
    }
 
-   public void syncTarget(C_74425583 entity) {
-      this.prevTargetX = entity.f_78826675;
-      this.prevTargetY = entity.f_31030949;
-      this.prevTargetZ = entity.f_97691941;
-      this.prevTargetHurtTime = entity.f_51635995;
+   public void syncTarget(LivingEntity entity) {
+      this.prevTargetX = entity.x;
+      this.prevTargetY = entity.y;
+      this.prevTargetZ = entity.z;
+      this.prevTargetHurtTime = entity.damagedTimer;
    }
 
    public boolean isInitialized() {
@@ -94,14 +94,14 @@ public final class AiRotationFeatureState {
       return this.jumpPhase;
    }
 
-   public void initialize(C_57778754 player, C_74425583 entity) {
-      this.prevTargetX = entity.f_78826675;
-      this.prevTargetY = entity.f_31030949;
-      this.prevTargetZ = entity.f_97691941;
-      this.prevPlayerHurtTime = player.f_51635995;
-      this.prevTargetHurtTime = entity.f_51635995;
-      this.prevPlayerOnGround = player.f_47825615;
-      this.jumpPhase = player.f_47825615 ? "ground" : "descending";
+   public void initialize(LocalClientPlayerEntity player, LivingEntity entity) {
+      this.prevTargetX = entity.x;
+      this.prevTargetY = entity.y;
+      this.prevTargetZ = entity.z;
+      this.prevPlayerHurtTime = player.damagedTimer;
+      this.prevTargetHurtTime = entity.damagedTimer;
+      this.prevPlayerOnGround = player.onGround;
+      this.jumpPhase = player.onGround ? "ground" : "descending";
       this.initialized = true;
    }
 }

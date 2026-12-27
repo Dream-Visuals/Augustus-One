@@ -1,9 +1,9 @@
 package net.augustus.render;
 
 import java.util.List;
-import net.minecraft.unmapped.C_67186370;
-import net.minecraft.unmapped.C_94760802;
+import net.minecraft.client.render.model.Box;
+import net.minecraft.client.render.model.ModelPart;
 
 public interface SkeletonBoxConsumer {
-   void accept(C_94760802 value, C_67186370 value2, List list);
+   void accept(ModelPart var1, Box var2, List var3);
 }

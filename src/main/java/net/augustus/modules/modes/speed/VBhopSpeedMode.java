@@ -30,7 +30,7 @@ public class VBhopSpeedMode extends SpeedMode {
    @Override
    public void onMotion(EventMotion event) {
       if (this.isMovingOnGround()) {
-         mc.f_28396371.f_35148123 = mc.f_28396371.m_59322099() * this.speed.height.getValue();
+         mc.player.velocityY = mc.player.getJumpStrength() * this.speed.height.getValue();
          if (this.speed.strafe.getValue()) {
             MoveUtil.strafe();
          }

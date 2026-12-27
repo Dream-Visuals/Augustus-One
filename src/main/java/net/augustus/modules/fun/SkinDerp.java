@@ -25,7 +25,7 @@ import net.augustus.settings.SettingGroup;
 import net.augustus.settings.StringValue;
 import net.augustus.utils.file.ClientFileUtil;
 import net.augustus.utils.file.ClientPaths;
-import net.minecraft.unmapped.C_88812351;
+import net.minecraft.client.render.model.PlayerModelPart;
 
 public class SkinDerp extends Module implements TickListener {
    private final String skinDirectoryPath = ClientPaths.CLIENT_DIR + File.separator + "skinderp";
@@ -76,14 +76,14 @@ public class SkinDerp extends Module implements TickListener {
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null && this.showWarnings.getValue() && this.delay.getValue() < 200.0) {
+      if (mc.player != null && this.showWarnings.getValue() && this.delay.getValue() < 200.0) {
          this.sendChatMessage("§eWarning: Fast blinking may cause discomfort or trigger seizures!");
       }
    }
 
    @Override
    public void onDisable() {
-      if (mc.f_28396371 != null) {
+      if (mc.player != null) {
          this.enableAllModelParts();
       }
    }
@@ -99,13 +99,13 @@ public class SkinDerp extends Module implements TickListener {
    }
 
    private void enableAllModelParts() {
-      mc.f_58088711.m_65571846(C_88812351.f_22798232, true);
-      mc.f_58088711.m_65571846(C_88812351.f_02891954, true);
-      mc.f_58088711.m_65571846(C_88812351.f_02177208, true);
-      mc.f_58088711.m_65571846(C_88812351.f_08744226, true);
-      mc.f_58088711.m_65571846(C_88812351.f_13646127, true);
-      mc.f_58088711.m_65571846(C_88812351.f_62305292, true);
-      mc.f_58088711.m_65571846(C_88812351.f_90857227, true);
+      mc.options.setPlayerModelPart(PlayerModelPart.CAPE, true);
+      mc.options.setPlayerModelPart(PlayerModelPart.JACKET, true);
+      mc.options.setPlayerModelPart(PlayerModelPart.LEFT_SLEEVE, true);
+      mc.options.setPlayerModelPart(PlayerModelPart.RIGHT_SLEEVE, true);
+      mc.options.setPlayerModelPart(PlayerModelPart.LEFT_PANTS_LEG, true);
+      mc.options.setPlayerModelPart(PlayerModelPart.RIGHT_PANTS_LEG, true);
+      mc.options.setPlayerModelPart(PlayerModelPart.HAT, true);
    }
 
    public BooleanValue getBlinkCape() {

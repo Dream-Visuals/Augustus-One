@@ -12,16 +12,16 @@ import net.augustus.settings.DoubleListSetting;
 import net.augustus.settings.StringListSetting;
 import net.augustus.utils.ChatUtil;
 import net.augustus.utils.math.NumberFormatUtil;
-import net.minecraft.unmapped.C_40996800;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 public class AlertCommand extends Command implements TickListener {
    private final StringListSetting alertNames = new StringListSetting(Augustus.getInstance().getModuleManager().clientSettings, "AlertNames", new ArrayList());
    private boolean needsInit;
    private final HashSet alertedPlayers;
    private final DoubleListSetting alertDistances;
-   private final HashMap<String, Object> alertMap;
+   private final HashMap alertMap;
 
    private void removeAlert(String str) {
       Double d = (Double)this.alertMap.get(str);
@@ -83,9 +83,9 @@ public class AlertCommand extends Command implements TickListener {
       if (!this.alertMap.isEmpty()) {
          HashSet set = new HashSet();
 
-         for (C_40996800 player : mc.f_26407825.f_51003174) {
-            if (!(player instanceof C_57778754) && player.m_37763343() != null) {
-               String name = player.m_37763343().getName();
+         for (PlayerEntity player : (Iterable<PlayerEntity>)(Iterable)mc.world.players) {
+            if (!(player instanceof LocalClientPlayerEntity) && player.getGameProfile() != null) {
+               String name = player.getGameProfile().getName();
                Double d = (Double)this.alertMap.get(name);
                if (d != null) {
                   if (d < 0.0) {
@@ -95,7 +95,7 @@ public class AlertCommand extends Command implements TickListener {
                      }
 
                      set.add(name);
-                  } else if (mc.f_28396371.m_22973163(player) < d) {
+                  } else if (mc.player.distanceTo(player) < d) {
                      if (!this.alertedPlayers.contains(name)) {
                         ChatUtil.sendChat("§cALERT: Player " + name + " is nearby!");
                         this.alertedPlayers.add(name);
@@ -107,9 +107,9 @@ public class AlertCommand extends Command implements TickListener {
             }
          }
 
-         for (C_97147141 networkPlayerInfo : mc.m_55181026().m_14477822()) {
-            String name2 = networkPlayerInfo.m_15269411().getName();
-            if (!name2.equals(mc.f_69329575.m_46001946())) {
+         for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getOnlinePlayers()) {
+            String name2 = networkPlayerInfo.getProfile().getName();
+            if (!name2.equals(mc.session.getUsername())) {
                Double d2 = (Double)this.alertMap.get(name2);
                if (d2 != null && !(d2 >= 0.0)) {
                   if (!this.alertedPlayers.contains(name2)) {
@@ -151,7 +151,7 @@ public class AlertCommand extends Command implements TickListener {
 
             try {
                d2 = Double.parseDouble(args[3]);
-            } catch (Exception e) {
+            } catch (Exception var6) {
             }
 
             this.addAlert(args[2], d2);
@@ -193,7 +193,7 @@ public class AlertCommand extends Command implements TickListener {
 
          ChatUtil.sendChat("Alerting names: ");
 
-         for (String str6 : this.alertMap.keySet()) {
+         for (String str6 : (Iterable<String>)(Iterable)this.alertMap.keySet()) {
             Double d4 = (Double)this.alertMap.get(str6);
             ChatUtil.sendChat(str6 + (d4 > 0.0 ? "; " + NumberFormatUtil.formatDecimal(d4, 1) : ""));
          }

@@ -37,9 +37,9 @@ public class PushGroundVelocityMode extends VelocityMode implements UpdateListen
    @Override
    public void onPreUpdate() {
       if (this.canApplyVelocity()
-         && mc.f_28396371.f_51635995 >= this.endOnGroundPush.getMinValue()
-         && mc.f_28396371.f_51635995 <= this.endOnGroundPush.getMaxValue()) {
-         mc.f_28396371.f_47825615 = true;
+         && mc.player.damagedTimer >= this.endOnGroundPush.getMinValue()
+         && mc.player.damagedTimer <= this.endOnGroundPush.getMaxValue()) {
+         mc.player.onGround = true;
       }
    }
 }

@@ -5,13 +5,13 @@ import baritone.api.command.exception.CommandInvalidTypeException;
 import baritone.api.command.registry.Registry;
 
 public interface IArgParserManager {
-   Object parseStateless(Class clazz, ICommandArgument commandArgument) throws CommandInvalidTypeException;
+   Object parseStateless(Class var1, ICommandArgument var2) throws CommandInvalidTypeException;
 
-   Registry<IArgParser> getRegistry();
+   Registry getRegistry();
 
-   IStatelessArgParser getParserStateless(Class clazz);
+   IStatelessArgParser getParserStateless(Class var1);
 
-   IStatedArgParser getParserStated(Class clazz, Class clazz2);
+   IStatedArgParser getParserStated(Class var1, Class var2);
 
-   Object parseStated(Class clazz, Class clazz2, ICommandArgument commandArgument, Object obj) throws CommandInvalidTypeException;
+   Object parseStated(Class var1, Class var2, ICommandArgument var3, Object var4) throws CommandInvalidTypeException;
 }

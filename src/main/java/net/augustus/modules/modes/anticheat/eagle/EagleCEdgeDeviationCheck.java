@@ -3,9 +3,9 @@ package net.augustus.modules.modes.anticheat.eagle;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.math.StatisticalSampleBuffer;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_39385348;
-import net.minecraft.unmapped.C_39385348.C_47412649;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerMovementActionC2SPacket.Action;
 
 public class EagleCEdgeDeviationCheck extends ModuleMode {
    private final StatisticalSampleBuffer edgeOffsetBuffer = new StatisticalSampleBuffer(20);
@@ -14,12 +14,12 @@ public class EagleCEdgeDeviationCheck extends ModuleMode {
    private static final String b = "std: ";
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
-      if (packet instanceof C_39385348 && ((C_39385348)packet).m_16305494() == C_47412649.f_38620522) {
-         double d = Math.abs((int)Math.round(mc.f_28396371.f_78826675) - mc.f_28396371.f_78826675);
-         double d2 = Math.abs((int)Math.round(mc.f_28396371.f_97691941) - mc.f_28396371.f_97691941);
-         double d3 = Math.abs(mc.f_28396371.f_78826675 - this.lastSneakPosX);
-         double d4 = Math.abs(mc.f_28396371.f_97691941 - this.lastSneakPosZ);
+   public void onClientPacket(Packet packet) {
+      if (packet instanceof PlayerMovementActionC2SPacket && ((PlayerMovementActionC2SPacket)packet).getAction() == Action.START_SNEAKING) {
+         double d = Math.abs((int)Math.round(mc.player.x) - mc.player.x);
+         double d2 = Math.abs((int)Math.round(mc.player.z) - mc.player.z);
+         double d3 = Math.abs(mc.player.x - this.lastSneakPosX);
+         double d4 = Math.abs(mc.player.z - this.lastSneakPosZ);
          if (d3 > 0.9 && d4 < 0.2) {
             this.edgeOffsetBuffer.add(d);
          } else if (d4 > 0.9 && d3 < 0.2) {
@@ -34,8 +34,8 @@ public class EagleCEdgeDeviationCheck extends ModuleMode {
             }
          }
 
-         this.lastSneakPosX = mc.f_28396371.f_78826675;
-         this.lastSneakPosZ = mc.f_28396371.f_97691941;
+         this.lastSneakPosX = mc.player.x;
+         this.lastSneakPosZ = mc.player.z;
       }
    }
 

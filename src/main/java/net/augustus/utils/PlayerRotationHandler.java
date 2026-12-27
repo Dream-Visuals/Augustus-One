@@ -6,7 +6,7 @@ import net.augustus.utils.interfaces.MC;
 import net.augustus.utils.rotation.Rotation;
 import net.augustus.utils.rotation.RotationController;
 import net.augustus.utils.rotation.YawPitchHelper;
-import net.minecraft.unmapped.C_40996800;
+import net.minecraft.entity.living.player.PlayerEntity;
 
 public class PlayerRotationHandler extends YawPitchHelper implements MC {
    @Override
@@ -41,23 +41,23 @@ public class PlayerRotationHandler extends YawPitchHelper implements MC {
    }
 
    @Override
-   public void syncPlayerAngles(C_40996800 player, boolean flag) {
+   public void syncPlayerAngles(PlayerEntity player, boolean flag) {
       if (!flag) {
-         Augustus.getInstance().getYawPitchHelper().realYaw = player.f_80130373;
-         Augustus.getInstance().getYawPitchHelper().realPitch = player.f_03549461;
-         Augustus.getInstance().getYawPitchHelper().realLastYaw = player.f_74900774;
-         Augustus.getInstance().getYawPitchHelper().realLastPitch = player.f_45219594;
+         Augustus.getInstance().getYawPitchHelper().realYaw = player.yaw;
+         Augustus.getInstance().getYawPitchHelper().realPitch = player.pitch;
+         Augustus.getInstance().getYawPitchHelper().realLastYaw = player.lastYaw;
+         Augustus.getInstance().getYawPitchHelper().realLastPitch = player.lastPitch;
       }
 
       RotationController rotationController = ClientManagers.rotationController;
-      rotationController.setPreviousRotation(new Rotation(player.f_74900774, player.f_45219594));
+      rotationController.setPreviousRotation(new Rotation(player.lastYaw, player.lastPitch));
       rotationController = ClientManagers.rotationController;
-      rotationController.setCurrentRotation(new Rotation(player.f_80130373, player.f_03549461));
-      float rotationPitch = player.f_03549461;
-      float rotationYaw = player.f_80130373;
+      rotationController.setCurrentRotation(new Rotation(player.yaw, player.pitch));
+      float rotationPitch = player.pitch;
+      float rotationYaw = player.yaw;
       ClientManagers.rotationController.syncCameraAngles(rotationYaw, rotationPitch);
-      float rotationPitch2 = player.f_03549461;
-      float rotationYaw2 = player.f_80130373;
+      float rotationPitch2 = player.pitch;
+      float rotationYaw2 = player.yaw;
       ClientManagers.moduleManager.killAura.rotationUtil.bezierRotationEngine.syncCurrentRotation(rotationYaw2, rotationPitch2, false);
    }
 }

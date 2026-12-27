@@ -94,7 +94,7 @@ public class MolangParser extends MathBuilder {
    }
 
    public MolangExpression parseExpression(String str) throws MolangException {
-      ArrayList<String> list = new ArrayList();
+      ArrayList list = new ArrayList();
 
       for (String str2 : str.toLowerCase().trim().split(";")) {
          if (!str2.trim().isEmpty()) {
@@ -104,22 +104,22 @@ public class MolangParser extends MathBuilder {
 
       if (list.size() == 0) {
          throw new MolangException("Molang expression cannot be blank!");
-      } else {
-         MolangMultiStatement molangMultiStatement = new MolangMultiStatement(this);
-         this.currentStatement = molangMultiStatement;
-
-         try {
-            for (String str3 : list) {
-               molangMultiStatement.expressions.add(this.parseOneLine(str3));
-            }
-         } catch (Exception e) {
-            this.currentStatement = null;
-            throw e;
-         }
-
-         this.currentStatement = null;
-         return molangMultiStatement;
       }
+
+      MolangMultiStatement molangMultiStatement = new MolangMultiStatement(this);
+      this.currentStatement = molangMultiStatement;
+
+      try {
+         for (String str3 : (Iterable<String>)(Iterable)list) {
+            molangMultiStatement.expressions.add(this.parseOneLine(str3));
+         }
+      } catch (Exception e) {
+         this.currentStatement = null;
+         throw e;
+      }
+
+      this.currentStatement = null;
+      return molangMultiStatement;
    }
 
    public MolangExpression parseOneLine(String str) throws MolangException {
@@ -149,7 +149,7 @@ public class MolangParser extends MathBuilder {
             } else {
                return new MolangValueExpression(this, this.parseSymbolsMolang(list));
             }
-         } catch (Exception e) {
+         } catch (Exception e2) {
             throw new MolangException("Couldn't parse '" + str + "' expression!");
          }
       }

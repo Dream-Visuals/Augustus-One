@@ -77,13 +77,13 @@ public class ChangeLogLoader {
          for (Object obj2 : ((ChangeLogSection)obj).getEntries()) {
             ChangelogEntry changelogEntry = (ChangelogEntry)obj2;
             String str = changelogEntry.getLines()[0];
-            if (Minecraft.m_20213497().f_21497584.m_09235706(str) > d) {
+            if (Minecraft.getInstance().textRenderer.getWidth(str) > d) {
                StringBuilder sb = new StringBuilder();
                String[] parts = str.split(" ");
-               ArrayList<String> list2 = new ArrayList();
+               ArrayList list2 = new ArrayList();
 
                for (String str2 : parts) {
-                  if (Minecraft.m_20213497().f_21497584.m_09235706(sb + str2 + " ") > d) {
+                  if (Minecraft.getInstance().textRenderer.getWidth(sb + str2 + " ") > d) {
                      list2.add(sb.toString());
                      sb = new StringBuilder();
                   }
@@ -93,7 +93,7 @@ public class ChangeLogLoader {
                }
 
                list2.add(sb.toString());
-               changelogEntry.setLines(list2.toArray(new String[0]));
+               changelogEntry.setLines((String[])list2.toArray(new String[0]));
             }
          }
       }

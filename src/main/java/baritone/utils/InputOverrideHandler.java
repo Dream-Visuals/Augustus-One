@@ -8,10 +8,10 @@ import baritone.api.utils.input.Input;
 import baritone.behavior.Behavior;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.unmapped.C_08381405;
+import net.minecraft.client.entity.living.player.KeyboardInput;
 
 public final class InputOverrideHandler extends Behavior implements IInputOverrideHandler {
-   private final Map<Input, Boolean> inputForceStateMap = new HashMap();
+   private final Map inputForceStateMap = new HashMap();
    private final BlockBreakHelper blockBreakHelper;
    private final BlockPlaceHelper blockPlaceHelper;
 
@@ -35,18 +35,18 @@ public final class InputOverrideHandler extends Behavior implements IInputOverri
          this.blockBreakHelper.tick(this.isInputForcedDown(Input.CLICK_LEFT));
          this.blockPlaceHelper.tick(this.isInputForcedDown(Input.CLICK_RIGHT));
          if (this.inControl()) {
-            if (this.ctx.player().f_92990329.getClass() != PlayerMovementInput.class) {
-               this.ctx.player().f_92990329 = new PlayerMovementInput(this);
+            if (this.ctx.player().input.getClass() != PlayerMovementInput.class) {
+               this.ctx.player().input = new PlayerMovementInput(this);
             }
-         } else if (this.ctx.player().f_92990329.getClass() == PlayerMovementInput.class) {
-            this.ctx.player().f_92990329 = new C_08381405(this.ctx.getMc().f_58088711);
+         } else if (this.ctx.player().input.getClass() == PlayerMovementInput.class) {
+            this.ctx.player().input = new KeyboardInput(this.ctx.getMc().options);
          }
       }
    }
 
    @Override
    public final boolean isInputForcedDown(Input input) {
-      return input == null ? false : this.inputForceStateMap.getOrDefault(input, false);
+      return input == null ? false : (Boolean)this.inputForceStateMap.getOrDefault(input, false);
    }
 
    public InputOverrideHandler(Baritone baritone2) {

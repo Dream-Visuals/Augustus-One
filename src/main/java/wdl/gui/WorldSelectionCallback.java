@@ -1,7 +1,7 @@
 package wdl.gui;
 
 public interface WorldSelectionCallback {
-   void onWorldSelected(String str);
+   void onWorldSelected(String var1);
 
    void onCancel();
 }

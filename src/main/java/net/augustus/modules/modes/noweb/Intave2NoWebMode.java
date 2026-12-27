@@ -29,25 +29,24 @@ public class Intave2NoWebMode extends AbstractNoWebMode implements UpdateListene
 
    @Override
    public void onPreUpdate() {
-      if (mc.f_28396371.isInWeb()
+      if (mc.player.isInWeb()
          && MoveUtil.isMoving()
          && ((NoWeb)this.parentModule).blockPlaceTimer.reached(600L)
-         && mc.f_28396371.f_41909716 % this.getSlowTickInterval() != 0) {
-         MoveUtil.setSpeed(mc.f_28396371.m_27780286() ? 0.7F : 0.51F);
+         && mc.player.ticks % this.getSlowTickInterval() != 0) {
+         MoveUtil.setSpeed(mc.player.isSprinting() ? 0.7F : 0.51F);
       }
    }
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (((NoWeb)this.parentModule).blockPlaceTimer.reached(600L)
-         && mc.f_28396371.isInWeb()
-         && event.getMoveStrafe() == 0.0F
-         && mc.f_58088711.f_15607202.m_70603120()) {
-         event.setMoveForward(mc.f_28396371.f_41909716 % this.getSlowTickInterval() == 0 ? 0.0F : 1.0F);
+      if (((NoWeb)this.parentModule).blockPlaceTimer.reached(600L) && mc.player.isInWeb() && event.getMoveStrafe() == 0.0F && mc.options.forwardKey.isPressed()
+         )
+       {
+         event.setMoveForward(mc.player.ticks % this.getSlowTickInterval() == 0 ? 0.0F : 1.0F);
       }
    }
 
    private int getSlowTickInterval() {
-      return mc.f_28396371.m_27780286() ? 5 : 7;
+      return mc.player.isSprinting() ? 5 : 7;
    }
 }

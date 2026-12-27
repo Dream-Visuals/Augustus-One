@@ -28,12 +28,12 @@ public enum GeoDirection {
       switch (this) {
          case NORTH:
             return WEST;
+         case EAST:
+            return NORTH;
          case SOUTH:
             return EAST;
          case WEST:
             return SOUTH;
-         case EAST:
-            return NORTH;
          default:
             throw new IllegalStateException("Unable to get Y-rotated facing of " + this);
       }
@@ -47,7 +47,7 @@ public enum GeoDirection {
       return this.index;
    }
 
-   private GeoDirection(int n, int n2, int n3, String str, GeoAxisDirection geoAxisDirection, GeoAxis geoAxis, IntVector3 intVector3) {
+   GeoDirection(int n, int n2, int n3, String str, GeoAxisDirection geoAxisDirection, GeoAxis geoAxis, IntVector3 intVector3) {
       this.index = n;
       this.horizontalIndex = n3;
       this.opposite = n2;
@@ -98,18 +98,18 @@ public enum GeoDirection {
 
    private GeoDirection rotateX() {
       switch (this) {
-         case DOWN:
-            return SOUTH;
-         case UP:
-            return NORTH;
          case NORTH:
             return DOWN;
-         case SOUTH:
-            return UP;
-         case WEST:
          case EAST:
+         case WEST:
          default:
             throw new IllegalStateException("Unable to get X-rotated facing of " + this);
+         case SOUTH:
+            return UP;
+         case UP:
+            return NORTH;
+         case DOWN:
+            return SOUTH;
       }
    }
 
@@ -128,18 +128,17 @@ public enum GeoDirection {
 
    private GeoDirection rotateZ() {
       switch (this) {
-         case DOWN:
-            return WEST;
-         case UP:
-            return EAST;
-         case NORTH:
+         case EAST:
+            return DOWN;
          case SOUTH:
          default:
             throw new IllegalStateException("Unable to get Z-rotated facing of " + this);
          case WEST:
             return UP;
-         case EAST:
-            return DOWN;
+         case UP:
+            return EAST;
+         case DOWN:
+            return WEST;
       }
    }
 
@@ -155,12 +154,12 @@ public enum GeoDirection {
       switch (this) {
          case NORTH:
             return EAST;
+         case EAST:
+            return SOUTH;
          case SOUTH:
             return WEST;
          case WEST:
             return NORTH;
-         case EAST:
-            return SOUTH;
          default:
             throw new IllegalStateException("Unable to get Y-rotated facing of " + this);
       }

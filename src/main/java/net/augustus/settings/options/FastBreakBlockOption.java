@@ -39,16 +39,18 @@ public class FastBreakBlockOption implements SelectableOption {
          settingGroup = (SettingGroup)settingGroup.withDisplayName(this.name);
       }
 
-      this.customInAirMultiplierSetting = (BooleanValue)new BooleanValue(this.parentModule, str + this.name + "CustomInAirMultiplier", false, settingGroup)
+      SettingGroup settingGroup2 = settingGroup;
+      this.customInAirMultiplierSetting = (BooleanValue)new BooleanValue(this.parentModule, str + this.name + "CustomInAirMultiplier", false, settingGroup2)
          .withDisplayName("CustomInAirMultiplier");
-      DoubleValue doubleSetting = new DoubleValue(this.parentModule, str + this.name + "InAirMultiplier", 0.2, 0.0, 1.0, 2, settingGroup)
+      DoubleValue doubleSetting = new DoubleValue(this.parentModule, str + this.name + "InAirMultiplier", 0.2, 0.0, 1.0, 2, settingGroup2)
          .named("InAirMultiplier");
       BooleanValue booleanValue2 = this.customInAirMultiplierSetting;
       this.inAirMultiplierSetting = doubleSetting.visibleWhen(() -> booleanValue2.getValue());
-      this.multiplierSetting = new DoubleValue(this.parentModule, str + this.name + "Multiplier", 1.0, 1.0, 2.0, 2, settingGroup).named("Multiplier");
-      this.artificialHasteSetting = new DoubleValue(this.parentModule, str + this.name + "ArtificialMiningSpeedEffect", 0.0, 0.0, 3.0, 0, settingGroup)
+      this.multiplierSetting = new DoubleValue(this.parentModule, str + this.name + "Multiplier", 1.0, 1.0, 2.0, 2, settingGroup2).named("Multiplier");
+      this.artificialHasteSetting = new DoubleValue(this.parentModule, str + this.name + "ArtificialMiningSpeedEffect", 0.0, 0.0, 3.0, 0, settingGroup2)
          .named("ArtificialMiningSpeedEffect");
-      this.instantBreakSetting = (BooleanValue)new BooleanValue(this.parentModule, str + this.name + "Instant", false, settingGroup).withDisplayName("Instant");
+      this.instantBreakSetting = (BooleanValue)new BooleanValue(this.parentModule, str + this.name + "Instant", false, settingGroup2)
+         .withDisplayName("Instant");
    }
 
    @Override

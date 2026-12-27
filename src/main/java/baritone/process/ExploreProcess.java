@@ -11,15 +11,15 @@ import baritone.api.process.PathingCommandType;
 import baritone.utils.BaritoneProcessHelper;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public final class ExploreProcess extends BaritoneProcessHelper implements IExploreProcess {
-   private C_32594356 explorationOrigin;
+   private BlockPos explorationOrigin;
    private IChunkFilter filter;
    private int distanceCompleted;
 
    private static Goal createGoal(int n, int n2) {
-      return (Goal)((Integer)Baritone.settings().exploreMaintainY.value == -1 ? new GoalXZ(n, n2) : new ExploreProcess.DefaultGoalXZ(n, n2));
+      return (Integer)Baritone.settings().exploreMaintainY.value == -1 ? new GoalXZ(n, n2) : new ExploreProcess.DefaultGoalXZ(n, n2);
    }
 
    @Override
@@ -94,11 +94,11 @@ public final class ExploreProcess extends BaritoneProcessHelper implements IExpl
          + new GoalComposite(this.closestUncachedChunks(this.explorationOrigin, this.calcFilter()));
    }
 
-   private Goal[] closestUncachedChunks(C_32594356 pos, IChunkFilter chunkFilter) {
-      int n = pos.m_32364273() >> 4;
-      int n2 = pos.m_23514936() >> 4;
+   private Goal[] closestUncachedChunks(BlockPos pos, IChunkFilter chunkFilter) {
+      int n = pos.getX() >> 4;
+      int n2 = pos.getZ() >> 4;
       int n3 = Math.min(chunkFilter.countRemain(), (Integer)Baritone.settings().exploreChunkSetMinimumSize.value);
-      ArrayList<C_32594356> list = new ArrayList();
+      ArrayList list = new ArrayList();
       int value = (Integer)Baritone.settings().worldExploringChunkOffset.value;
       int distanceCompleted2 = this.distanceCompleted;
 
@@ -114,6 +114,8 @@ public final class ExploreProcess extends BaritoneProcessHelper implements IExpl
                }
 
                switch (chunkFilter.isAlreadyExplored(n + j, n2 + n6)) {
+                  case UNKNOWN:
+                     return null;
                   case NOT_EXPLORED:
                   default:
                      int n8 = (n + j << 4) + 8;
@@ -131,12 +133,9 @@ public final class ExploreProcess extends BaritoneProcessHelper implements IExpl
                         n9 += n10;
                      }
 
-                     list.add(new C_32594356(n8, 0, n9));
+                     list.add(new BlockPos(n8, 0, n9));
                   case EXPLORED:
                      n5++;
-                     break;
-                  case UNKNOWN:
-                     return null;
                }
             }
          }
@@ -146,7 +145,7 @@ public final class ExploreProcess extends BaritoneProcessHelper implements IExpl
          }
 
          if (list.size() >= n3) {
-            return list.stream().map(obj -> createGoal(((C_32594356)obj).m_32364273(), ((C_32594356)obj).m_23514936())).toArray(size -> new Goal[size]);
+            return (Goal[])list.stream().map(obj -> createGoal(((BlockPos)obj).getX(), ((BlockPos)obj).getZ())).toArray(x$0 -> new Goal[x$0]);
          }
 
          if (list.isEmpty()) {
@@ -159,7 +158,7 @@ public final class ExploreProcess extends BaritoneProcessHelper implements IExpl
 
    @Override
    public void explore(int n, int n2) {
-      this.explorationOrigin = new C_32594356(n, 0, n2);
+      this.explorationOrigin = new BlockPos(n, 0, n2);
       this.distanceCompleted = 0;
    }
 
@@ -178,7 +177,7 @@ public final class ExploreProcess extends BaritoneProcessHelper implements IExpl
       }
    }
 
-   public static enum Status {
+   public enum Status {
       EXPLORED,
       NOT_EXPLORED,
       UNKNOWN;

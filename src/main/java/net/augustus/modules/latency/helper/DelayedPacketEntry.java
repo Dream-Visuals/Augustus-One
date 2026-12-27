@@ -1,17 +1,17 @@
 package net.augustus.modules.latency.helper;
 
-import net.minecraft.unmapped.C_03562565;
+import net.minecraft.network.packet.Packet;
 
 public class DelayedPacketEntry {
-   private final C_03562565 packet;
+   private final Packet packet;
    private final long queuedTimestampMs;
 
-   public DelayedPacketEntry(C_03562565 packet2) {
+   public DelayedPacketEntry(Packet packet2) {
       this.packet = packet2;
       this.queuedTimestampMs = System.currentTimeMillis();
    }
 
-   public C_03562565 getPacket() {
+   public Packet getPacket() {
       return this.packet;
    }
 

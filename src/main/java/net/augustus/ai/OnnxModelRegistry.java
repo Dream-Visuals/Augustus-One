@@ -16,14 +16,14 @@ public final class OnnxModelRegistry {
    private volatile File modelsDir;
    private final StringValue modelSetting;
    private final Set watchedDirectories;
-   private final List<String> modelNames = new CopyOnWriteArrayList();
+   private final List modelNames = new CopyOnWriteArrayList();
 
    public OnnxModelRegistry(StringValue booleansSetting) {
       this.watchedDirectories = new HashSet();
       this.modelSetting = booleansSetting;
    }
 
-   public List<String> getModelNames() {
+   public List getModelNames() {
       return Collections.unmodifiableList(this.modelNames);
    }
 
@@ -67,7 +67,7 @@ public final class OnnxModelRegistry {
    }
 
    private void updateModelSetting() {
-      String[] strings = this.modelNames.isEmpty() ? new String[]{"None"} : this.modelNames.toArray(new String[0]);
+      String[] strings = this.modelNames.isEmpty() ? new String[]{"None"} : (String[])this.modelNames.toArray(new String[0]);
       this.modelSetting.setOptions(strings);
       if (!Arrays.asList(strings).contains(this.modelSetting.getSelectedValue())) {
          String str = strings[0];
@@ -97,7 +97,7 @@ public final class OnnxModelRegistry {
                directoryWatcher = directoryWatcher.onCreate(obj -> this.onFileChanged((Path)obj));
                directoryWatcher = directoryWatcher.onModify(obj2 -> this.onFileChanged((Path)obj2));
                directoryWatcher.onDelete(obj3 -> this.onFileChanged((Path)obj3)).register();
-            } catch (Exception e) {
+            } catch (Exception var4) {
             }
          }
       }

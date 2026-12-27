@@ -1,6 +1,5 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.compat.Ctors;
 import java.awt.Color;
 import net.augustus.ClientManagers;
 import net.augustus.events.listeners.RenderListener;
@@ -11,11 +10,10 @@ import net.augustus.settings.BlurShadowSettings;
 import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingVisibilityCondition;
-import net.minecraft.unmapped.C_30593188;
-import net.minecraft.unmapped.C_37925375;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_73166169;
-import net.minecraft.unmapped.C_97595263;
+import net.minecraft.client.render.Window;
+import net.minecraft.client.render.platform.GlStateManager;
+import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.scoreboard.team.Team;
 
 public class Scoreboard extends Module implements RenderListener {
    public final BooleanValue remove = new BooleanValue(this, "Remove", false);
@@ -54,35 +52,33 @@ public class Scoreboard extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       if (!this.remove.getValue() && !ClientManagers.moduleManager.antiStrike.shouldHideScoreboard()) {
-         C_37925375.m_55305366();
-         C_43718703 sr2 = new C_43718703(mc);
-         C_37925375.m_77345436(1.0F / sr2.m_51467571(), 1.0F / sr2.m_51467571(), 1.0F);
-         C_37925375.m_55521633(this.scale.getValue(), this.scale.getValue(), 1.0);
-         C_37925375.m_65692258();
-         C_37925375.m_65380947(516, 0.0F);
-         C_43718703 sr3 = Ctors.new_Window(
-            mc.f_31800787 * (1.0 / this.scale.getValue()), mc.f_74192110 * (1.0 / this.scale.getValue()), (int)this.scale.getValue()
-         );
-         C_73166169 scoreboard = mc.f_26407825.m_63054104();
+         GlStateManager.pushMatrix();
+         Window sr2 = new Window(mc);
+         GlStateManager.scalef(1.0F / sr2.getScale(), 1.0F / sr2.getScale(), 1.0F);
+         GlStateManager.scaled(this.scale.getValue(), this.scale.getValue(), 1.0);
+         GlStateManager.enableAlphaTest();
+         GlStateManager.alphaFunc(516, 0.0F);
+         Window sr3 = new Window(mc.width * (1.0 / this.scale.getValue()), mc.height * (1.0 / this.scale.getValue()), (int)this.scale.getValue());
+         net.minecraft.scoreboard.Scoreboard scoreboard = mc.world.getScoreboard();
          if (scoreboard != null) {
-            C_30593188 scoreObjective = null;
-            C_97595263 playersTeam = scoreboard.m_42132668(mc.f_28396371.m_98997855());
+            ScoreboardObjective scoreObjective = null;
+            Team playersTeam = scoreboard.getTeamOfMember(mc.player.getName());
             if (playersTeam != null) {
-               int colorIndex = playersTeam.m_88062935().m_13275291();
+               int colorIndex = playersTeam.getColor().getId();
                if (colorIndex >= 0) {
-                  scoreObjective = scoreboard.m_63794212(3 + colorIndex);
+                  scoreObjective = scoreboard.getDisplayObjective(3 + colorIndex);
                }
             }
 
-            C_30593188 scoreObjective2 = scoreObjective != null ? scoreObjective : scoreboard.m_63794212(1);
+            ScoreboardObjective scoreObjective2 = scoreObjective != null ? scoreObjective : scoreboard.getDisplayObjective(1);
             if (scoreObjective2 != null) {
                mc.ingameGUI.renderScoreboard(scoreObjective2, sr3, this.transparent.getValue(), this.fontShadow.getValue());
             }
          }
 
-         C_37925375.m_23590488();
+         GlStateManager.popMatrix();
          RenderUtil.resetGlColorState();
       }
    }

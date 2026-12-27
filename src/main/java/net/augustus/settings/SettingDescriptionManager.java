@@ -60,7 +60,7 @@ public class SettingDescriptionManager {
    }
 
    public String[] listDescriptionFiles() {
-      ArrayList<String> list = new ArrayList();
+      ArrayList list = new ArrayList();
       File file = new File(DESCRIPTIONS_DIR);
       ClientFileUtil.ensureDirectory(DESCRIPTIONS_DIR);
       File[] files = file.listFiles();
@@ -73,26 +73,27 @@ public class SettingDescriptionManager {
          }
       }
 
-      return list.toArray(new String[0]);
+      return (String[])list.toArray(new String[0]);
    }
 
    public String resolveValidOption(String str, String[] strings) {
       if (strings.length < 1) {
          return "";
-      } else {
-         for (String str2 : strings) {
-            if (str2.equals(str)) {
-               return str;
-            }
-         }
-
-         return strings[0];
       }
+
+      for (String str2 : strings) {
+         if (str2.equals(str)) {
+            return str;
+         }
+      }
+
+      return strings[0];
    }
 
    public void initialize() {
       String str = Augustus.getInstance().getName().toLowerCase() + "/settings/descriptions";
-      ClientFileUtil.extractResource("assets/augustus/Default.yml", str, true);
+      String str2 = str;
+      ClientFileUtil.extractResource("assets/augustus/Default.yml", str2, true);
       this.loadDescriptions("Default");
       this.writePresetDescriptions();
       StringValue descriptions = Augustus.getInstance().getModuleManager().clickGui.descriptions;

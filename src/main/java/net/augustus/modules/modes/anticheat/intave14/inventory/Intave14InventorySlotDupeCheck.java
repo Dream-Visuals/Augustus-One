@@ -4,7 +4,7 @@ import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatCategory;
 import net.augustus.modules.modes.anticheat.AntiCheatCheckTracker;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
+import net.minecraft.network.packet.Packet;
 
 public class Intave14InventorySlotDupeCheck extends ModuleMode {
    private int lastSlotId = 0;
@@ -12,7 +12,7 @@ public class Intave14InventorySlotDupeCheck extends ModuleMode {
    private int duplicateCount = 0;
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    public Intave14InventorySlotDupeCheck(String str, AntiCheatPlayerData antiCheatPlayerData2) {

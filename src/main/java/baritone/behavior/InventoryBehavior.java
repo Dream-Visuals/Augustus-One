@@ -9,15 +9,15 @@ import java.util.List;
 import java.util.OptionalInt;
 import java.util.Random;
 import java.util.function.Predicate;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_50456764;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_57778754;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_98888256;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.PickaxeItem;
+import net.minecraft.util.math.Direction;
 
 public final class InventoryBehavior extends Behavior implements Helper {
    public int ticksSinceLastInventoryMove;
@@ -32,7 +32,7 @@ public final class InventoryBehavior extends Behavior implements Helper {
       super(baritone2);
    }
 
-   public boolean throwaway(boolean flag, Predicate<C_88708284> predicate) {
+   public boolean throwaway(boolean flag, Predicate<ItemStack> predicate) {
       return this.throwaway(flag, predicate, (Boolean)Baritone.settings().allowInventory.value);
    }
 
@@ -40,7 +40,7 @@ public final class InventoryBehavior extends Behavior implements Helper {
       ArrayList list = new ArrayList();
 
       for (int j = 1; j < 8; j++) {
-         if (this.ctx.player().f_29439708.f_35249023[j] == null && !predicate.test(j)) {
+         if (this.ctx.player().inventory.items[j] == null && !predicate.test(j)) {
             list.add(j);
          }
       }
@@ -56,16 +56,16 @@ public final class InventoryBehavior extends Behavior implements Helper {
       return list.isEmpty() ? OptionalInt.empty() : OptionalInt.of((Integer)list.get(new Random().nextInt(list.size())));
    }
 
-   private int bestToolAgainst(C_81592558 block, Class clazz) {
+   private int bestToolAgainst(Block block, Class clazz) {
       int n = -1;
       double d = -1.0;
 
-      for (int j = 0; j < this.ctx.player().f_29439708.f_35249023.length; j++) {
-         C_88708284 stack = this.ctx.player().f_29439708.f_35249023[j];
+      for (int j = 0; j < this.ctx.player().inventory.items.length; j++) {
+         ItemStack stack = this.ctx.player().inventory.items[j];
          if (stack != null
-            && (!(Boolean)Baritone.settings().itemSaver.value || stack.m_30227787() < stack.m_74550539() || stack.m_74550539() <= 1)
-            && clazz.isInstance(stack.m_23235460())) {
-            double d2 = ToolSet.calculateSpeedVsBlock(stack, block.m_52891069());
+            && (!(Boolean)Baritone.settings().itemSaver.value || stack.getDamage() < stack.getMaxDamage() || stack.getMaxDamage() <= 1)
+            && clazz.isInstance(stack.getItem())) {
+            double d2 = ToolSet.calculateSpeedVsBlock(stack, block.defaultState());
             if (d2 > d) {
                d = d2;
                n = j;
@@ -77,8 +77,8 @@ public final class InventoryBehavior extends Behavior implements Helper {
    }
 
    public boolean hasGenericThrowaway() {
-      for (C_98888256 item : (List<C_98888256>)Baritone.settings().acceptableThrowawayItems.value) {
-         if (this.throwaway(false, stack -> stack != null && item.equals(stack.m_23235460()))) {
+      for (Item item : (Iterable<Item>)(Iterable)(List)Baritone.settings().acceptableThrowawayItems.value) {
+         if (this.throwaway(false, stack -> stack != null && item.equals(stack.getItem()))) {
             return true;
          }
       }
@@ -87,54 +87,54 @@ public final class InventoryBehavior extends Behavior implements Helper {
    }
 
    public boolean throwaway(boolean flag, int n, int n2, int n3) {
-      C_15815210 state = this.baritone.getBuilderProcess2().placeAt(n, n2, n3, this.baritone.bsi.get0(n, n2, n3));
+      BlockState state = this.baritone.getBuilderProcess2().placeAt(n, n2, n3, this.baritone.bsi.get0(n, n2, n3));
       if (state != null
          && this.throwaway(
             flag,
-            stack -> stack.m_23235460() instanceof C_71827890
+            stack -> stack.getItem() instanceof BlockItem
                && state.equals(
-                  ((C_71827890)stack.m_23235460())
-                     .m_96251309()
-                     .m_05287994(
+                  ((BlockItem)stack.getItem())
+                     .getBlock()
+                     .getPlacementState(
                         this.ctx.world(),
                         this.ctx.playerFeet(),
-                        C_28786548.f_59813843,
-                        (float)this.ctx.player().f_78826675,
-                        (float)this.ctx.player().f_31030949,
-                        (float)this.ctx.player().f_97691941,
-                        stack.m_23235460().m_65403122(stack.m_21098843()),
+                        Direction.UP,
+                        (float)this.ctx.player().x,
+                        (float)this.ctx.player().y,
+                        (float)this.ctx.player().z,
+                        stack.getItem().getBlockMetadata(stack.getMetadata()),
                         this.ctx.player()
                      )
                )
          )) {
          return true;
-      } else if (state != null
-         && this.throwaway(
-            flag, stack2 -> stack2.m_23235460() instanceof C_71827890 && ((C_71827890)stack2.m_23235460()).m_96251309().equals(state.m_41958956())
-         )) {
-         return true;
-      } else {
-         for (C_98888256 item : (List<C_98888256>)Baritone.settings().acceptableThrowawayItems.value) {
-            if (this.throwaway(flag, stack3 -> item.equals(stack3.m_23235460()))) {
-               return true;
-            }
-         }
-
-         return false;
       }
+
+      if (state != null
+         && this.throwaway(flag, stack2 -> stack2.getItem() instanceof BlockItem && ((BlockItem)stack2.getItem()).getBlock().equals(state.getBlock()))) {
+         return true;
+      }
+
+      for (Item item : (Iterable<Item>)(Iterable)(List)Baritone.settings().acceptableThrowawayItems.value) {
+         if (this.throwaway(flag, stack3 -> item.equals(stack3.getItem()))) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    @Override
    public void onTick(TickEvent tickEvent) {
       if ((Boolean)Baritone.settings().allowInventory.value
          && tickEvent.getType() != TickEvent.Type.OUT
-         && this.ctx.player().f_25936683 == this.ctx.player().f_67740326) {
+         && this.ctx.player().menu == this.ctx.player().playerMenu) {
          this.ticksSinceLastInventoryMove++;
          if (this.firstValidThrowaway() >= 9) {
             this.requestSwapWithHotBar(this.firstValidThrowaway(), 8);
          }
 
-         int n = this.bestToolAgainst(C_53524147.f_55862445, C_50456764.class);
+         int n = this.bestToolAgainst(Blocks.STONE, PickaxeItem.class);
          if (n >= 9) {
             this.requestSwapWithHotBar(n, 0);
          }
@@ -155,7 +155,7 @@ public final class InventoryBehavior extends Behavior implements Helper {
          this.logDebug("Inventory move requested but delaying until stationary");
          return false;
       } else {
-         this.ctx.playerController().windowClick(this.ctx.player().f_67740326.f_66294390, n < 9 ? n + 36 : n, n2, 2, this.ctx.player());
+         this.ctx.playerController().windowClick(this.ctx.player().playerMenu.networkId, n < 9 ? n + 36 : n, n2, 2, this.ctx.player());
          this.ticksSinceLastInventoryMove = 0;
          this.lastTickRequestedMove = null;
          return true;
@@ -163,9 +163,9 @@ public final class InventoryBehavior extends Behavior implements Helper {
    }
 
    private int firstValidThrowaway() {
-      for (int j = 0; j < this.ctx.player().f_29439708.f_35249023.length; j++) {
-         C_88708284 stack = this.ctx.player().f_29439708.f_35249023[j];
-         if (stack != null && ((List)Baritone.settings().acceptableThrowawayItems.value).contains(stack.m_23235460())) {
+      for (int j = 0; j < this.ctx.player().inventory.items.length; j++) {
+         ItemStack stack = this.ctx.player().inventory.items[j];
+         if (stack != null && ((List)Baritone.settings().acceptableThrowawayItems.value).contains(stack.getItem())) {
             return j;
          }
       }
@@ -174,14 +174,14 @@ public final class InventoryBehavior extends Behavior implements Helper {
    }
 
    public boolean throwaway(boolean flag, Predicate predicate, boolean flag2) {
-      C_57778754 player = this.ctx.player();
-      C_88708284[] mainInventory = player.f_29439708.f_35249023;
+      LocalClientPlayerEntity player = this.ctx.player();
+      ItemStack[] mainInventory = player.inventory.items;
 
       for (int j = 0; j < 9; j++) {
-         C_88708284 stack = mainInventory[j];
-         if (stack != null && stack.m_23235460() != null && predicate.test(stack)) {
+         ItemStack stack = mainInventory[j];
+         if (stack != null && stack.getItem() != null && predicate.test(stack)) {
             if (flag) {
-               player.f_29439708.f_13682807 = j;
+               player.inventory.selectedSlot = j;
             }
 
             return true;
@@ -193,7 +193,7 @@ public final class InventoryBehavior extends Behavior implements Helper {
             if (predicate.test(mainInventory[k])) {
                if (flag) {
                   this.requestSwapWithHotBar(k, 7);
-                  player.f_29439708.f_13682807 = 7;
+                  player.inventory.selectedSlot = 7;
                }
 
                return true;

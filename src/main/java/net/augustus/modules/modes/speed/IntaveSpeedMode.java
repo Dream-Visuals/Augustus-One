@@ -25,12 +25,12 @@ public class IntaveSpeedMode extends SpeedMode {
 
    @Override
    public void onPostUpdate() {
-      if (mc.f_28396371.f_47825615 && MoveUtil.isMoving()) {
-         if (mc.f_28396371.f_51635995 == 0) {
+      if (mc.player.onGround && MoveUtil.isMoving()) {
+         if (mc.player.damagedTimer == 0) {
             MoveUtil.addMotion(0.22, false);
          }
 
-         mc.f_28396371.f_35148123 = 0.35F;
+         mc.player.velocityY = 0.35F;
       }
    }
 

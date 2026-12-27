@@ -12,9 +12,9 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.TextFormatUtil;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_97147141;
+import net.minecraft.client.network.PlayerInfo;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
 
 public class FriendFinder extends Module implements PacketListener, TickListener {
    private final DoubleValue inviteDelay = new DoubleValue(this, "InviteDelay", 1000.0, 0.0, 10000.0, 0);
@@ -43,14 +43,14 @@ public class FriendFinder extends Module implements PacketListener, TickListener
 
    @Override
    public void onTick() {
-      if (mc.m_55181026().getPlayerInfoMap2().values().size() > 1 && this.timeHelper.reached(this.inviteDelay.getValue())) {
-         for (C_97147141 networkPlayerInfo : mc.m_55181026().getPlayerInfoMap2().values()) {
-            String name2 = networkPlayerInfo.m_15269411().getName();
+      if (mc.getNetworkHandler().getPlayerInfoMap2().values().size() > 1 && this.timeHelper.reached(this.inviteDelay.getValue())) {
+         for (PlayerInfo networkPlayerInfo : (Iterable<PlayerInfo>)(Iterable)mc.getNetworkHandler().getPlayerInfoMap2().values()) {
+            String name2 = networkPlayerInfo.getProfile().getName();
             if (TextFormatUtil.isCleanPlayerName(name2)
-               && !name2.equals(mc.f_28396371.m_98997855())
+               && !name2.equals(mc.player.getName())
                && !ClientManagers.moduleManager.midClick.isFriend(name2)
                && !this.invitedPlayers.contains(name2)) {
-               mc.f_28396371.m_83442988("/friend add " + name2);
+               mc.player.sendChat("/friend add " + name2);
                this.invitedPlayers.add(name2);
                this.timeHelper.reset();
                break;
@@ -62,9 +62,9 @@ public class FriendFinder extends Module implements PacketListener, TickListener
    @Override
    public void onPacketReceive(EventPacket event) {
       if (this.hideFriendMessage.getValue()) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_47185453) {
-            String unformattedText = ((C_47185453)packet).m_02570234().m_30058393();
+         Packet packet = event.getPacket();
+         if (packet instanceof ChatMessageS2CPacket) {
+            String unformattedText = ((ChatMessageS2CPacket)packet).getMessage().getString();
             if (unformattedText.contains("Friends") || unformattedText.contains("friends") || unformattedText.contains("Freunde")) {
                event.cancel();
             }

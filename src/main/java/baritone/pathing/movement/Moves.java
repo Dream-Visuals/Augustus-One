@@ -10,7 +10,7 @@ import baritone.pathing.movement.movements.MovementParkour;
 import baritone.pathing.movement.movements.MovementPillar;
 import baritone.pathing.movement.movements.MovementTraverse;
 import baritone.utils.pathing.MutableMoveResult;
-import net.minecraft.unmapped.C_28786548;
+import net.minecraft.util.math.Direction;
 
 public enum Moves {
    DOWNWARD(0, -1, 0) {
@@ -136,13 +136,13 @@ public enum Moves {
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
          MutableMoveResult mutableMoveResult = new MutableMoveResult();
          this.apply(calculationContext, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2, mutableMoveResult);
-         return (Movement)(mutableMoveResult.y == betterBlockPos.y2 - 1
+         return mutableMoveResult.y == betterBlockPos.y2 - 1
             ? new MovementDescend(
                calculationContext.getBaritone(), betterBlockPos, new BetterBlockPos(mutableMoveResult.x, mutableMoveResult.y, mutableMoveResult.z)
             )
             : new MovementFall(
                calculationContext.getBaritone(), betterBlockPos, new BetterBlockPos(mutableMoveResult.x, mutableMoveResult.y, mutableMoveResult.z)
-            ));
+            );
       }
 
       @Override
@@ -155,13 +155,13 @@ public enum Moves {
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
          MutableMoveResult mutableMoveResult = new MutableMoveResult();
          this.apply(calculationContext, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2, mutableMoveResult);
-         return (Movement)(mutableMoveResult.y == betterBlockPos.y2 - 1
+         return mutableMoveResult.y == betterBlockPos.y2 - 1
             ? new MovementDescend(
                calculationContext.getBaritone(), betterBlockPos, new BetterBlockPos(mutableMoveResult.x, mutableMoveResult.y, mutableMoveResult.z)
             )
             : new MovementFall(
                calculationContext.getBaritone(), betterBlockPos, new BetterBlockPos(mutableMoveResult.x, mutableMoveResult.y, mutableMoveResult.z)
-            ));
+            );
       }
 
       @Override
@@ -174,13 +174,13 @@ public enum Moves {
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
          MutableMoveResult mutableMoveResult = new MutableMoveResult();
          this.apply(calculationContext, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2, mutableMoveResult);
-         return (Movement)(mutableMoveResult.y == betterBlockPos.y2 - 1
+         return mutableMoveResult.y == betterBlockPos.y2 - 1
             ? new MovementDescend(
                calculationContext.getBaritone(), betterBlockPos, new BetterBlockPos(mutableMoveResult.x, mutableMoveResult.y, mutableMoveResult.z)
             )
             : new MovementFall(
                calculationContext.getBaritone(), betterBlockPos, new BetterBlockPos(mutableMoveResult.x, mutableMoveResult.y, mutableMoveResult.z)
-            ));
+            );
       }
 
       @Override
@@ -193,13 +193,13 @@ public enum Moves {
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
          MutableMoveResult mutableMoveResult = new MutableMoveResult();
          this.apply(calculationContext, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2, mutableMoveResult);
-         return (Movement)(mutableMoveResult.y == betterBlockPos.y2 - 1
+         return mutableMoveResult.y == betterBlockPos.y2 - 1
             ? new MovementDescend(
                calculationContext.getBaritone(), betterBlockPos, new BetterBlockPos(mutableMoveResult.x, mutableMoveResult.y, mutableMoveResult.z)
             )
             : new MovementFall(
                calculationContext.getBaritone(), betterBlockPos, new BetterBlockPos(mutableMoveResult.x, mutableMoveResult.y, mutableMoveResult.z)
-            ));
+            );
       }
 
       @Override
@@ -212,9 +212,7 @@ public enum Moves {
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
          MutableMoveResult mutableMoveResult = new MutableMoveResult();
          this.apply(calculationContext, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2, mutableMoveResult);
-         return new MovementDiagonal(
-            calculationContext.getBaritone(), betterBlockPos, C_28786548.f_85894169, C_28786548.f_13837784, mutableMoveResult.y - betterBlockPos.y2
-         );
+         return new MovementDiagonal(calculationContext.getBaritone(), betterBlockPos, Direction.NORTH, Direction.EAST, mutableMoveResult.y - betterBlockPos.y2);
       }
 
       @Override
@@ -227,9 +225,7 @@ public enum Moves {
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
          MutableMoveResult mutableMoveResult = new MutableMoveResult();
          this.apply(calculationContext, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2, mutableMoveResult);
-         return new MovementDiagonal(
-            calculationContext.getBaritone(), betterBlockPos, C_28786548.f_85894169, C_28786548.f_22873477, mutableMoveResult.y - betterBlockPos.y2
-         );
+         return new MovementDiagonal(calculationContext.getBaritone(), betterBlockPos, Direction.NORTH, Direction.WEST, mutableMoveResult.y - betterBlockPos.y2);
       }
 
       @Override
@@ -242,9 +238,7 @@ public enum Moves {
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
          MutableMoveResult mutableMoveResult = new MutableMoveResult();
          this.apply(calculationContext, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2, mutableMoveResult);
-         return new MovementDiagonal(
-            calculationContext.getBaritone(), betterBlockPos, C_28786548.f_69435489, C_28786548.f_13837784, mutableMoveResult.y - betterBlockPos.y2
-         );
+         return new MovementDiagonal(calculationContext.getBaritone(), betterBlockPos, Direction.SOUTH, Direction.EAST, mutableMoveResult.y - betterBlockPos.y2);
       }
 
       @Override
@@ -257,9 +251,7 @@ public enum Moves {
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
          MutableMoveResult mutableMoveResult = new MutableMoveResult();
          this.apply(calculationContext, betterBlockPos.x2, betterBlockPos.y2, betterBlockPos.z2, mutableMoveResult);
-         return new MovementDiagonal(
-            calculationContext.getBaritone(), betterBlockPos, C_28786548.f_69435489, C_28786548.f_22873477, mutableMoveResult.y - betterBlockPos.y2
-         );
+         return new MovementDiagonal(calculationContext.getBaritone(), betterBlockPos, Direction.SOUTH, Direction.WEST, mutableMoveResult.y - betterBlockPos.y2);
       }
 
       @Override
@@ -270,45 +262,45 @@ public enum Moves {
    PARKOUR_NORTH(0, 0, -4, true, true) {
       @Override
       public void apply(CalculationContext calculationContext, int n, int n2, int n3, MutableMoveResult mutableMoveResult) {
-         MovementParkour.cost(calculationContext, n, n2, n3, C_28786548.f_85894169, mutableMoveResult);
+         MovementParkour.cost(calculationContext, n, n2, n3, Direction.NORTH, mutableMoveResult);
       }
 
       @Override
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
-         return MovementParkour.cost(calculationContext, betterBlockPos, C_28786548.f_85894169);
+         return MovementParkour.cost(calculationContext, betterBlockPos, Direction.NORTH);
       }
    },
    PARKOUR_SOUTH(0, 0, 4, true, true) {
       @Override
       public void apply(CalculationContext calculationContext, int n, int n2, int n3, MutableMoveResult mutableMoveResult) {
-         MovementParkour.cost(calculationContext, n, n2, n3, C_28786548.f_69435489, mutableMoveResult);
+         MovementParkour.cost(calculationContext, n, n2, n3, Direction.SOUTH, mutableMoveResult);
       }
 
       @Override
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
-         return MovementParkour.cost(calculationContext, betterBlockPos, C_28786548.f_69435489);
+         return MovementParkour.cost(calculationContext, betterBlockPos, Direction.SOUTH);
       }
    },
    PARKOUR_EAST(4, 0, 0, true, true) {
       @Override
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
-         return MovementParkour.cost(calculationContext, betterBlockPos, C_28786548.f_13837784);
+         return MovementParkour.cost(calculationContext, betterBlockPos, Direction.EAST);
       }
 
       @Override
       public void apply(CalculationContext calculationContext, int n, int n2, int n3, MutableMoveResult mutableMoveResult) {
-         MovementParkour.cost(calculationContext, n, n2, n3, C_28786548.f_13837784, mutableMoveResult);
+         MovementParkour.cost(calculationContext, n, n2, n3, Direction.EAST, mutableMoveResult);
       }
    },
    PARKOUR_WEST(-4, 0, 0, true, true) {
       @Override
       public Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos) {
-         return MovementParkour.cost(calculationContext, betterBlockPos, C_28786548.f_22873477);
+         return MovementParkour.cost(calculationContext, betterBlockPos, Direction.WEST);
       }
 
       @Override
       public void apply(CalculationContext calculationContext, int n, int n2, int n3, MutableMoveResult mutableMoveResult) {
-         MovementParkour.cost(calculationContext, n, n2, n3, C_28786548.f_22873477, mutableMoveResult);
+         MovementParkour.cost(calculationContext, n, n2, n3, Direction.WEST, mutableMoveResult);
       }
    };
 
@@ -329,7 +321,7 @@ public enum Moves {
       }
    }
 
-   private Moves(int n, int n2, int n3, boolean flag, boolean flag2) {
+   Moves(int n, int n2, int n3, boolean flag, boolean flag2) {
       this.xOffset = n;
       this.yOffset = n2;
       this.zOffset = n3;
@@ -337,13 +329,13 @@ public enum Moves {
       this.dynamicY = flag2;
    }
 
-   public abstract Movement apply0(CalculationContext calculationContext, BetterBlockPos betterBlockPos);
+   public abstract Movement apply0(CalculationContext var1, BetterBlockPos var2);
 
    public double cost(CalculationContext calculationContext, int n, int n2, int n3) {
       throw new UnsupportedOperationException();
    }
 
-   private Moves(int n, int n2, int n3) {
+   Moves(int n, int n2, int n3) {
       this(n, n2, n3, false, false);
    }
 }

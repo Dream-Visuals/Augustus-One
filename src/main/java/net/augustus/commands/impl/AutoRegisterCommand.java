@@ -16,23 +16,22 @@ public class AutoRegisterCommand extends Command {
 
          if (args[1].equalsIgnoreCase("get")) {
             if (args.length >= 3) {
-               String str3 = args[2].toLowerCase();
-               switch (str3) {
+               switch (args[2].toLowerCase()) {
                   case "custom":
                      this.sendChat("The CustomPassword is §2 " + ClientManagers.moduleManager.autoRegister.customPassword.getValue());
                      break;
                   case "generated":
-                     StringBuilder sb = new StringBuilder().append("The generated password for ").append(mc.m_69521290().m_46001946()).append(" is ");
+                     StringBuilder sb = new StringBuilder().append("The generated password for ").append(mc.getSession().getUsername()).append(" is ");
                      String str7 = "generated";
                      this.sendChat(sb.append(ClientManagers.moduleManager.autoRegister.resolvePassword(str7, false)).toString());
                      break;
                   case "private":
-                     StringBuilder sb2 = new StringBuilder().append("The private password for ").append(mc.m_69521290().m_46001946()).append(" is ");
+                     StringBuilder sb2 = new StringBuilder().append("The private password for ").append(mc.getSession().getUsername()).append(" is ");
                      String str9 = "private";
                      this.sendChat(sb2.append(ClientManagers.moduleManager.autoRegister.resolvePassword(str9, false)).toString());
                      break;
                   case "private2":
-                     StringBuilder sb3 = new StringBuilder().append("The private2 password for ").append(mc.m_69521290().m_46001946()).append(" is ");
+                     StringBuilder sb3 = new StringBuilder().append("The private2 password for ").append(mc.getSession().getUsername()).append(" is ");
                      String str11 = "private2";
                      this.sendChat(sb3.append(ClientManagers.moduleManager.autoRegister.resolvePassword(str11, false)).toString());
                      break;

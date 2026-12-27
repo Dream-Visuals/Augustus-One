@@ -6,7 +6,7 @@ import baritone.api.pathing.calc.IPath;
 import baritone.api.pathing.goals.Goal;
 import baritone.pathing.path.CutoffPath;
 import baritone.utils.BlockStateInterface;
-import net.minecraft.unmapped.C_32594356;
+import net.minecraft.util.math.BlockPos;
 
 public abstract class PathBase implements IPath {
    @Override
@@ -35,17 +35,17 @@ public abstract class PathBase implements IPath {
    public PathBase cutoffAtLoadedChunks2(Object obj) {
       if (!(Boolean)Baritone.settings().cutoffAtLoadBoundary.value) {
          return this;
-      } else {
-         BlockStateInterface blockStateInterface = (BlockStateInterface)obj;
-
-         for (int i = 0; i < this.positions().size(); i++) {
-            C_32594356 pos = (C_32594356)this.positions().get(i);
-            if (!blockStateInterface.worldContainsLoadedChunk(pos.m_32364273(), pos.m_23514936())) {
-               return new CutoffPath(this, i);
-            }
-         }
-
-         return this;
       }
+
+      BlockStateInterface blockStateInterface = (BlockStateInterface)obj;
+
+      for (int i = 0; i < this.positions().size(); i++) {
+         BlockPos pos = (BlockPos)this.positions().get(i);
+         if (!blockStateInterface.worldContainsLoadedChunk(pos.getX(), pos.getZ())) {
+            return new CutoffPath(this, i);
+         }
+      }
+
+      return this;
    }
 }

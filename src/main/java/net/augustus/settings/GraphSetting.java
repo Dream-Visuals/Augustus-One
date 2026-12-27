@@ -23,8 +23,8 @@ public class GraphSetting extends Setting {
    private int renderedHeight = 25;
    private double minX;
    private double maxX;
-   private final List<double[]> defaultCoordinates;
-   private final List<GraphPoint> points;
+   private final List defaultCoordinates;
+   private final List points;
    private final GraphPointListProperty p;
 
    @Override
@@ -51,7 +51,7 @@ public class GraphSetting extends Setting {
       }
    }
 
-   public List<GraphPoint> getPoints() {
+   public List getPoints() {
       return this.points;
    }
 
@@ -106,10 +106,10 @@ public class GraphSetting extends Setting {
       Module module, String str, List list, double d, double d2, double d3, double d4, SettingGroup doubleValue, GraphPointBuilder graphPointBuilder
    ) {
       super(module, doubleValue, str);
-      this.points = (List)(list != null ? list : new ArrayList());
+      this.points = list != null ? list : new ArrayList();
       this.defaultCoordinates = new ArrayList(this.points.size());
 
-      for (GraphPoint graphPoint : this.points) {
+      for (GraphPoint graphPoint : (Iterable<GraphPoint>)(Iterable)this.points) {
          this.defaultCoordinates.add(new double[]{graphPoint.getX(), graphPoint.getY()});
       }
 
@@ -156,7 +156,7 @@ public class GraphSetting extends Setting {
    public void resetToDefault() {
       this.points.clear();
 
-      for (double[] doubles : this.defaultCoordinates) {
+      for (double[] doubles : (Iterable<double[]>)(Iterable)this.defaultCoordinates) {
          this.points.add(this.getPointBuilder().buildAt(doubles[0], doubles[1]));
       }
    }

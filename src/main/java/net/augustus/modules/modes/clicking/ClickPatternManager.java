@@ -21,7 +21,7 @@ import net.augustus.utils.file.DirectoryWatchService;
 import net.augustus.utils.file.DirectoryWatcher;
 
 public class ClickPatternManager {
-   private final Map<String, Object> patternsByName = new HashMap();
+   private final Map patternsByName = new HashMap();
    private static final String PATTERNS_DIR = ClientPaths.CLIENT_DIR + File.separator + "clickpattern";
    private final Consumer onPatternChanged;
    private final StringValue patternSelectorSetting;
@@ -60,7 +60,7 @@ public class ClickPatternManager {
             return null;
          }
 
-         ArrayList<Integer> list = new ArrayList();
+         ArrayList list = new ArrayList();
          ArrayList list2 = new ArrayList();
 
          for (Entry entry : json.entrySet()) {
@@ -85,7 +85,7 @@ public class ClickPatternManager {
 
          if (!list.isEmpty()) {
             String str = name.substring(0, name.length() - 5);
-            return new ClickPattern(str, list.toArray(new Integer[0]), list2);
+            return new ClickPattern(str, (Integer[])list.toArray(new Integer[0]), list2);
          }
 
          ChatUtil.sendChat("Failed to load click pattern " + name + "!");
@@ -99,10 +99,10 @@ public class ClickPatternManager {
    public String resolvePatternName(String str) {
       if (this.patternsByName.isEmpty()) {
          return "";
-      } else {
-         ClickPattern clickPattern = (ClickPattern)this.patternsByName.get(str);
-         return clickPattern != null ? clickPattern.name : (String)this.patternsByName.keySet().iterator().next();
       }
+
+      ClickPattern clickPattern = (ClickPattern)this.patternsByName.get(str);
+      return clickPattern != null ? clickPattern.name : (String)this.patternsByName.keySet().iterator().next();
    }
 
    public void startWatchingAndLoad() {
@@ -123,8 +123,8 @@ public class ClickPatternManager {
 
    private void refreshPatternSelector() {
       if (this.patternSelectorSetting != null) {
-         String[] strings = this.patternsByName.keySet().toArray(new String[0]);
-         strings = Arrays.stream(strings).sorted(Comparator.comparing(str -> ((String)str).toLowerCase())).toArray(String[]::new);
+         String[] strings = (String[])this.patternsByName.keySet().toArray(new String[0]);
+         strings = Arrays.stream(strings).sorted(Comparator.comparing(String::toLowerCase)).toArray(String[]::new);
          this.patternSelectorSetting.setOptions(strings);
          this.patternSelectorSetting.setSelectedValue(this.resolvePatternName(this.patternSelectorSetting.getSelectedValue()));
          this.onPatternChanged.accept(this.getPattern(this.patternSelectorSetting.getSelectedValue()));

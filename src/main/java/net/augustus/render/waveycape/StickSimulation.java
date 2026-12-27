@@ -8,7 +8,7 @@ public class StickSimulation {
    public float gravity;
    private WaveyCapeConfig config;
    public List sticks;
-   public List<StickPoint> points = new ArrayList();
+   public List points = new ArrayList();
    public int numIterations;
    private float maxBend;
 
@@ -18,7 +18,7 @@ public class StickSimulation {
       CapeVector2f capeVector2f = new CapeVector2f(0.0F, this.gravity * f);
       CapeVector2f capeVector2f2 = new CapeVector2f(0.0F, 0.0F);
 
-      for (StickPoint stickPoint : this.points) {
+      for (StickPoint stickPoint : (Iterable<StickPoint>)(Iterable)this.points) {
          if (!stickPoint.locked) {
             capeVector2f2.copy(stickPoint.position);
             stickPoint.position.subtract(capeVector2f);
@@ -28,7 +28,7 @@ public class StickSimulation {
 
       StickPoint stickPoint2 = (StickPoint)this.points.get(0);
 
-      for (StickPoint stickPoint3 : this.points) {
+      for (StickPoint stickPoint3 : (Iterable<StickPoint>)(Iterable)this.points) {
          if (stickPoint3 != stickPoint2 && stickPoint3.position.x - stickPoint2.position.x > 0.0F) {
             stickPoint3.position.x = stickPoint2.position.x - 0.1F;
          }

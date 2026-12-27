@@ -2,7 +2,6 @@ package net.augustus.cosmetics.ui;
 
 import java.util.ArrayList;
 import java.util.function.Consumer;
-import net.augustus.cosmetics.CosmeticsMenuElement;
 
 public class CosmeticsMenuTab {
    private String name;
@@ -45,7 +44,7 @@ public class CosmeticsMenuTab {
       return this.icon;
    }
 
-   public ArrayList<CosmeticsMenuElement> getElements() {
+   public ArrayList getElements() {
       return this.elements;
    }
 

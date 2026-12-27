@@ -15,7 +15,7 @@ public class UNoise3CircleAimMode extends UNoise3AimMode {
    public IntervalNoiseSetting angleChange;
    public VarianceNoiseSetting center;
    private static long SHARED_SEED = ThreadLocalRandom.current().nextLong();
-   private static ArrayList<UNoise3CircleAimMode> INSTANCES = new ArrayList();
+   private static ArrayList INSTANCES = new ArrayList();
 
    public static void clearInstances() {
       INSTANCES.clear();
@@ -60,15 +60,15 @@ public class UNoise3CircleAimMode extends UNoise3AimMode {
       this.center.addDefaultLayer();
       Random rand = new Random(SHARED_SEED);
 
-      for (NoiseLayerSetting noiseLayerSetting : this.radius.getLayers()) {
+      for (NoiseLayerSetting noiseLayerSetting : (Iterable<NoiseLayerSetting>)(Iterable)this.radius.getLayers()) {
          noiseLayerSetting.setPhaseOffset(rand.nextFloat() * 200.0F - 100.0F);
       }
 
-      for (NoiseLayerSetting noiseLayerSetting2 : this.angleChange.getLayers()) {
+      for (NoiseLayerSetting noiseLayerSetting2 : (Iterable<NoiseLayerSetting>)(Iterable)this.angleChange.getLayers()) {
          noiseLayerSetting2.setPhaseOffset(rand.nextFloat() * 200.0F - 100.0F);
       }
 
-      for (NoiseLayerSetting noiseLayerSetting3 : this.center.getLayers()) {
+      for (NoiseLayerSetting noiseLayerSetting3 : (Iterable<NoiseLayerSetting>)(Iterable)this.center.getLayers()) {
          noiseLayerSetting3.setPhaseOffset(rand.nextFloat() * 200.0F - 100.0F);
       }
    }
@@ -77,7 +77,7 @@ public class UNoise3CircleAimMode extends UNoise3AimMode {
       float f = (float)ThreadLocalRandom.current().nextDouble(-5.0, 5.0);
       float f2 = (float)ThreadLocalRandom.current().nextDouble(-Math.PI, Math.PI);
 
-      for (UNoise3CircleAimMode uNoise3CircleAimMode : INSTANCES) {
+      for (UNoise3CircleAimMode uNoise3CircleAimMode : (Iterable<UNoise3CircleAimMode>)(Iterable)INSTANCES) {
          uNoise3CircleAimMode.radius.setPhasePosition(f);
          uNoise3CircleAimMode.angleChange.setPhasePosition(f);
          uNoise3CircleAimMode.center.setPhasePosition(f);

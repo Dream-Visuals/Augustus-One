@@ -1,7 +1,6 @@
 package net.augustus.settings.property.serializer;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonElement;
 import java.util.List;
 
@@ -12,7 +11,7 @@ public final class BooleanArrayPropertySerializer implements ArrayPropertySerial
    }
 
    public void writeBooleanElement(JsonArray array, Boolean bool) {
-      array.add(new JsonPrimitive(bool));
+      array.add(bool);
    }
 
    @Override

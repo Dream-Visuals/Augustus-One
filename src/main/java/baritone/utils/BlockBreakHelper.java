@@ -6,13 +6,13 @@ import net.augustus.events.EventManager;
 import net.augustus.events.listeners.ClickListener;
 import net.augustus.modules.player.AutoTool;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_87711245;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.client.gui.screen.game.inventory.InventoryMenuScreen;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public final class BlockBreakHelper implements ClickListener {
    private final IPlayerContext ctx;
-   private Minecraft mc = Minecraft.m_20213497();
+   private Minecraft mc = Minecraft.getInstance();
    private boolean didBreakLastTick;
    private int lastBreakTick;
 
@@ -26,23 +26,23 @@ public final class BlockBreakHelper implements ClickListener {
    }
 
    public void tick(boolean flag) {
-      C_24654288 hit = this.ctx.objectMouseOver();
-      boolean flag2 = hit != null && hit.f_92820457 == C_25850426.f_13890456;
+      HitResult hit = this.ctx.objectMouseOver();
+      boolean flag2 = hit != null && hit.type == Type.BLOCK;
       AutoTool.forceToolSwitch = this.didBreakLastTick = flag && flag2;
    }
 
    @Override
    public void onClick(EventClick event) {
       boolean didBreakLastTick2 = this.didBreakLastTick;
-      if (this.mc.f_17639899.f_02920086 || this.lastBreakTick > this.mc.f_28396371.f_41909716 - 2 || this.lastBreakTick < this.mc.f_28396371.f_41909716 - 4) {
+      if (this.mc.interactionManager.isMiningBlock || this.lastBreakTick > this.mc.player.ticks - 2 || this.lastBreakTick < this.mc.player.ticks - 4) {
          if (didBreakLastTick2) {
             event.setOverrideBlockBreak(true);
             event.setBreakingBlock(true);
-            this.lastBreakTick = this.mc.f_28396371.f_41909716;
+            this.lastBreakTick = this.mc.player.ticks;
          }
 
-         if (didBreakLastTick2 && !(this.mc.f_70816363 instanceof C_87711245)) {
-            this.mc.f_12143847 = 0;
+         if (didBreakLastTick2 && !(this.mc.screen instanceof InventoryMenuScreen)) {
+            this.mc.attackCooldown = 0;
             event.setForceBreakBlock(true);
          }
       }

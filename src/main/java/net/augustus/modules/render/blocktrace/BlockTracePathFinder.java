@@ -3,12 +3,12 @@ package net.augustus.modules.render.blocktrace;
 import java.util.HashMap;
 import java.util.PriorityQueue;
 import net.augustus.utils.interfaces.MC;
+import net.minecraft.block.BedBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_75957563;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_94584382;
+import net.minecraft.util.math.Vec3d;
 
 public class BlockTracePathFinder {
    public static BlockTraceNode findPath(TraceBlockPos traceBlockPos, TraceBlockPos traceBlockPos2, int n) {
@@ -18,17 +18,9 @@ public class BlockTracePathFinder {
          traceBlockPos,
          0.0F,
          (float)Math.sqrt(
-            new C_94584382(
-                  traceBlockPos.getBlockPos().m_32364273() + 0.5,
-                  traceBlockPos.getBlockPos().m_62825721() + 0.5,
-                  traceBlockPos.getBlockPos().m_23514936() + 0.5
-               )
-               .m_74339345(
-                  new C_94584382(
-                     traceBlockPos2.getBlockPos().m_32364273() + 0.5,
-                     traceBlockPos2.getBlockPos().m_62825721() + 0.5,
-                     traceBlockPos2.getBlockPos().m_23514936() + 0.5
-                  )
+            new Vec3d(traceBlockPos.getBlockPos().getX() + 0.5, traceBlockPos.getBlockPos().getY() + 0.5, traceBlockPos.getBlockPos().getZ() + 0.5)
+               .distanceTo(
+                  new Vec3d(traceBlockPos2.getBlockPos().getX() + 0.5, traceBlockPos2.getBlockPos().getY() + 0.5, traceBlockPos2.getBlockPos().getZ() + 0.5)
                )
          ),
          null,
@@ -43,34 +35,24 @@ public class BlockTracePathFinder {
             return blockTraceNode2;
          }
 
-         for (TraceBlockPos traceBlockPos4 : blockTraceNode2.getNeighbors()) {
-            C_81592558 block = Minecraft.m_20213497().f_26407825.m_77852500(traceBlockPos4.getBlockPos()).m_41958956();
-            float f = block.equals(C_53524147.f_00815087)
+         for (TraceBlockPos traceBlockPos4 : (Iterable<TraceBlockPos>)(Iterable)blockTraceNode2.getNeighbors()) {
+            Block block = Minecraft.getInstance().world.getBlockState(traceBlockPos4.getBlockPos()).getBlock();
+            float f = block.equals(Blocks.BEDROCK)
                ? 100000.0F
                : (
-                  block instanceof C_75957563
+                  block instanceof BedBlock
                      ? 0.0F
-                     : (
-                        block.m_80029306() == C_89604096.f_74758574
-                           ? 1.0E-7F
-                           : 1.0F - block.m_04780401(MC.mc.f_28396371, MC.mc.f_26407825, traceBlockPos4.getBlockPos())
-                     )
+                     : (block.getMaterial() == Material.AIR ? 1.0E-7F : 1.0F - block.getMiningSpeed(MC.mc.player, MC.mc.world, traceBlockPos4.getBlockPos()))
                );
             if (f != 2.1474836E9F) {
                float f2 = blockTraceNode2.getGCost() + f;
                BlockTraceNode blockTraceNode3 = (BlockTraceNode)map.get(traceBlockPos4.getBlockPos());
                if (blockTraceNode3 == null) {
                   float f3 = (float)Math.sqrt(
-                     new C_94584382(
-                           traceBlockPos4.getBlockPos().m_32364273() + 0.5,
-                           traceBlockPos4.getBlockPos().m_62825721() + 0.5,
-                           traceBlockPos4.getBlockPos().m_23514936() + 0.5
-                        )
-                        .m_74339345(
-                           new C_94584382(
-                              traceBlockPos2.getBlockPos().m_32364273() + 0.5,
-                              traceBlockPos2.getBlockPos().m_62825721() + 0.5,
-                              traceBlockPos2.getBlockPos().m_23514936() + 0.5
+                     new Vec3d(traceBlockPos4.getBlockPos().getX() + 0.5, traceBlockPos4.getBlockPos().getY() + 0.5, traceBlockPos4.getBlockPos().getZ() + 0.5)
+                        .distanceTo(
+                           new Vec3d(
+                              traceBlockPos2.getBlockPos().getX() + 0.5, traceBlockPos2.getBlockPos().getY() + 0.5, traceBlockPos2.getBlockPos().getZ() + 0.5
                            )
                         )
                   );

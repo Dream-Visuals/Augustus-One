@@ -3,7 +3,7 @@ package baritone.api.schematic.mask;
 import baritone.api.schematic.mask.operator.BinaryOperatorMask;
 import baritone.api.schematic.mask.operator.MaskBinaryOperator;
 import baritone.api.schematic.mask.operator.NotMask;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public interface Mask {
    default Mask intersection(Mask mask) {
@@ -20,7 +20,7 @@ public interface Mask {
 
    int lengthZ();
 
-   boolean partOfMask(int n, int n2, int n3, C_15815210 value);
+   boolean partOfMask(int var1, int var2, int var3, BlockState var4);
 
    default Mask not() {
       return new NotMask(this);

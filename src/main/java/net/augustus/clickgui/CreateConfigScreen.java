@@ -4,79 +4,86 @@ import java.io.IOException;
 import net.augustus.Augustus;
 import net.augustus.config.ModuleConfigStorage;
 import net.augustus.utils.ChatUtil;
-import net.minecraft.unmapped.C_16178213;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_85125467;
-import net.minecraft.unmapped.C_85740840;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.render.Window;
 
-public class CreateConfigScreen extends C_85740840 {
-   private C_85740840 parentScreen;
+public class CreateConfigScreen extends Screen {
+   private Screen parentScreen;
    private boolean unprotected = true;
-   private C_16178213 configNameField;
+   private TextFieldWidget configNameField;
 
    private void createConfig() {
-      if (!this.configNameField.m_79292215().equals("")) {
-         ChatUtil.sendChat("Config created: §c" + this.configNameField.m_79292215());
+      if (!this.configNameField.getText().equals("")) {
+         ChatUtil.sendChat("Config created: §c" + this.configNameField.getText());
          ModuleConfigStorage moduleConfigStorage = Augustus.getInstance().getConfigManager().moduleConfigStorage;
-         String text = this.configNameField.m_79292215();
+         String text = this.configNameField.getText();
          boolean unprotected2 = this.unprotected;
          moduleConfigStorage.saveConfig(text, "configs", unprotected2);
-         this.configNameField.m_31911570("");
+         this.configNameField.setText("");
       }
    }
 
-   public void m_93956703(int mouseX, int mouseY, float partialTicks) {
-      super.m_93956703(mouseX, mouseY, partialTicks);
-      this.configNameField.m_30049367();
+   @Override
+   public void render(int mouseX, int mouseY, float partialTicks) {
+      super.render(mouseX, mouseY, partialTicks);
+      this.configNameField.render();
    }
 
-   public void m_47537840(int mouseX, int mouseY, int state) {
-      super.m_47537840(mouseX, mouseY, state);
+   @Override
+   public void mouseReleased(int mouseX, int mouseY, int state) {
+      super.mouseReleased(mouseX, mouseY, state);
    }
 
-   public void m_53520780() {
-      super.m_53520780();
-      this.configNameField.m_85307449();
+   @Override
+   public void tick() {
+      super.tick();
+      this.configNameField.tick();
    }
 
-   public CreateConfigScreen(C_85740840 screen) {
+   public CreateConfigScreen(Screen screen) {
       this.parentScreen = screen;
    }
 
-   public void m_29116903(char typedChar, int keyCode) {
-      this.configNameField.m_47314154(typedChar, keyCode);
+   @Override
+   public void keyPressed(char typedChar, int keyCode) throws IOException {
+      this.configNameField.keyPressed(typedChar, keyCode);
       if (keyCode == 1) {
-         C_85740840 parentScreen22 = this.parentScreen;
-         this.f_78495264.m_52715402(parentScreen22);
+         Screen parentScreen22 = this.parentScreen;
+         this.minecraft.openScreen(parentScreen22);
       }
    }
 
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
-      this.configNameField.m_27301372(mouseX, mouseY, mouseButton);
+   @Override
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
+      this.configNameField.mouseClicked(mouseX, mouseY, mouseButton);
    }
 
-   public void m_41805697() {
-      super.m_41805697();
-      C_43718703 sr = new C_43718703(this.f_78495264);
-      this.configNameField = new C_16178213(1, this.f_11884601, sr.m_39119333() / 2 - 75, sr.m_16103615() / 2 - 25, 150, 20);
-      this.configNameField.m_59977312(1377);
-      this.f_78519977.add(new C_85125467(2, sr.m_39119333() / 2 - 50, sr.m_16103615() / 2 + 5, 100, 20, "Create"));
-      this.f_78519977
-         .add(new C_85125467(3, sr.m_39119333() / 2 - 50, sr.m_16103615() / 2 + 35, 100, 20, this.unprotected ? "Protected: §cFalse" : "Protected: §aTrue"));
+   @Override
+   public void init() {
+      super.init();
+      Window sr = new Window(this.minecraft);
+      this.configNameField = new TextFieldWidget(1, this.textRenderer, sr.getWidth() / 2 - 75, sr.getHeight() / 2 - 25, 150, 20);
+      this.configNameField.setMaxLength(1377);
+      this.buttons.add(new ButtonWidget(2, sr.getWidth() / 2 - 50, sr.getHeight() / 2 + 5, 100, 20, "Create"));
+      this.buttons
+         .add(new ButtonWidget(3, sr.getWidth() / 2 - 50, sr.getHeight() / 2 + 35, 100, 20, this.unprotected ? "Protected: §cFalse" : "Protected: §aTrue"));
    }
 
-   public void m_30778170(C_85125467 button) {
-      super.m_30778170(button);
-      if (button.f_92999450 == 2) {
+   @Override
+   public void buttonClicked(ButtonWidget button) throws IOException {
+      super.buttonClicked(button);
+      if (button.id == 2) {
          this.createConfig();
-         C_85740840 parentScreen22 = this.parentScreen;
-         this.f_78495264.m_52715402(parentScreen22);
+         Screen parentScreen22 = this.parentScreen;
+         this.minecraft.openScreen(parentScreen22);
       }
 
-      if (button.f_92999450 == 3) {
+      if (button.id == 3) {
          this.unprotected = !this.unprotected;
-         button.f_35112386 = this.unprotected ? "Protected: §cFalse" : "Protected: §aTrue";
+         button.message = this.unprotected ? "Protected: §cFalse" : "Protected: §aTrue";
       }
    }
 }

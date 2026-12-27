@@ -13,6 +13,6 @@ public final class DisplaySaveProgressTask implements Runnable {
    @Override
    public void run() {
       GuiWDLSaveProgress progressScreen2 = this.progressScreen;
-      MC.mc.m_52715402(progressScreen2);
+      MC.mc.openScreen(progressScreen2);
    }
 }

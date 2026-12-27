@@ -27,9 +27,9 @@ import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.math.RandomNumberGenerator;
 import net.augustus.utils.render.ColorUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.client.render.Window;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.resource.Identifier;
 import org.lwjgl.opengl.GL11;
 
 public class MLG extends Module implements LoadWorldListener, WorldColorListener, WorldTimeListener, RenderListener, AttackEntityListener, TickListener {
@@ -37,25 +37,25 @@ public class MLG extends Module implements LoadWorldListener, WorldColorListener
    private int musicTrackIndex = 1;
    private JavaFxAudioPlayer musicPlayer = new JavaFxAudioPlayer();
    private int attackHitCounter = 10;
-   private C_74425583 lastAttackedTarget;
+   private LivingEntity lastAttackedTarget;
    private long lastAttackTimeMs;
    private final List randomSoundLocations = new ArrayList();
    private final ArrayList allGifSequences = new ArrayList();
    private final ArrayList unusedGifQueue = new ArrayList();
-   private final CopyOnWriteArrayList<TimedOverlayRenderTask> activeOverlayTasks = new CopyOnWriteArrayList();
+   private final CopyOnWriteArrayList activeOverlayTasks = new CopyOnWriteArrayList();
 
    public MLG() {
       super("MLG", "MLG", new Color(50, 168, 82), Categorys.FUN);
 
-      for (String str : JarResourceListingUtil.listResourceEntries("sounds/mlg/randomsounds")) {
+      for (String str : (Iterable<String>)(Iterable)JarResourceListingUtil.listResourceEntries("sounds/mlg/randomsounds")) {
          if (str.length() >= 4) {
-            C_22168528 location = new C_22168528("augustus", "sounds/mlg/randomsounds/" + str);
-            Minecraft.m_20213497().m_08508000().registerAugustusSound(location, "mlg/randomsounds/" + str.substring(0, str.length() - 4));
+            Identifier location = new Identifier("augustus", "sounds/mlg/randomsounds/" + str);
+            Minecraft.getInstance().getSoundManager().registerAugustusSound(location, "mlg/randomsounds/" + str.substring(0, str.length() - 4));
             this.randomSoundLocations.add(location);
          }
       }
 
-      for (String str2 : JarResourceListingUtil.listResourceEntries("gifs/mlg/")) {
+      for (String str2 : (Iterable<String>)(Iterable)JarResourceListingUtil.listResourceEntries("gifs/mlg/")) {
          this.allGifSequences.add(new AnimatedGifSequence("gifs/mlg/" + str2, 60));
       }
 
@@ -114,7 +114,7 @@ public class MLG extends Module implements LoadWorldListener, WorldColorListener
    public void onTick() {
       if (this.lastAttackedTarget == null || System.currentTimeMillis() - this.lastAttackTimeMs >= 5000L) {
          this.lastAttackedTarget = null;
-      } else if (this.lastAttackedTarget.f_51635995 == 10) {
+      } else if (this.lastAttackedTarget.damagedTimer == 10) {
          ClientSounds.playSound(ClientSounds.AUGUSTUS_TEXTURE10);
       }
    }
@@ -127,15 +127,15 @@ public class MLG extends Module implements LoadWorldListener, WorldColorListener
       try {
          String str = "sounds/mlg/music/MLG" + this.musicTrackIndex + ".mp3";
          this.musicPlayer.playResource(str, true);
-      } catch (Exception e) {
+      } catch (Exception var2) {
       }
 
       this.musicTrackIndex++;
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
-      for (TimedOverlayRenderTask timedOverlayRenderTask : this.activeOverlayTasks) {
+   public void onRender2DPost(float partialTicks, Window sr) {
+      for (TimedOverlayRenderTask timedOverlayRenderTask : (Iterable<TimedOverlayRenderTask>)(Iterable)this.activeOverlayTasks) {
          timedOverlayRenderTask.renderOrExpire();
       }
 
@@ -146,8 +146,8 @@ public class MLG extends Module implements LoadWorldListener, WorldColorListener
    public void onAttackEntity(EventAttackEntity event) {
       this.attackHitCounter++;
       this.lastAttackTimeMs = System.currentTimeMillis();
-      if (event.getTarget() instanceof C_74425583) {
-         this.lastAttackedTarget = (C_74425583)event.getTarget();
+      if (event.getTarget() instanceof LivingEntity) {
+         this.lastAttackedTarget = (LivingEntity)event.getTarget();
       }
 
       if (this.attackHitCounter > 4) {
@@ -164,7 +164,7 @@ public class MLG extends Module implements LoadWorldListener, WorldColorListener
 
    private void playRandomSound() {
       int n2 = DefaultRandomGenerator.instance.nextInt(0, this.randomSoundLocations.size() - 1);
-      ClientSounds.playSound((C_22168528)this.randomSoundLocations.get(n2));
+      ClientSounds.playSound((Identifier)this.randomSoundLocations.get(n2));
    }
 
    private void spawnRandomGifOverlay() {
@@ -173,8 +173,8 @@ public class MLG extends Module implements LoadWorldListener, WorldColorListener
       }
 
       int n = 0;
-      C_43718703 sr = new C_43718703(mc);
-      double d = 1.0F / sr.m_51467571();
+      Window sr = new Window(mc);
+      double d = 1.0F / sr.getScale();
       RandomNumberGenerator instance = DefaultRandomGenerator.instance;
       int n3 = instance.nextInt(0, this.unusedGifQueue.size() - 1);
       AnimatedGifSequence animatedGifSequence = (AnimatedGifSequence)this.unusedGifQueue.get(n3);
@@ -198,9 +198,9 @@ public class MLG extends Module implements LoadWorldListener, WorldColorListener
       int n6 = (int)(animatedGifSequence.getHeight() * d4);
       int n7 = (int)(animatedGifSequence.getWidth() * d4);
       instance = DefaultRandomGenerator.instance;
-      int n9 = instance.nextInt(0, mc.m_17688331().f_18064323 - n7);
+      int n9 = instance.nextInt(0, mc.getRenderTarget().viewWidth - n7);
       int n10 = (int)DefaultRandomGenerator.instance.nextLong(0L, 120000L) % 2 == 0
-         ? (int)(mc.m_17688331().f_76989541 - animatedGifSequence.getHeight() * d4)
+         ? (int)(mc.getRenderTarget().viewHeight - animatedGifSequence.getHeight() * d4)
          : 0;
       if (animatedGifSequence.getResourceFolder().contains("sonic")) {
          this.activeOverlayTasks

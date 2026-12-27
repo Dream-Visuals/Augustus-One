@@ -95,10 +95,10 @@ public class ExecutionControlCommands {
          argConsumer.requireMax(0);
          if (this.paused[0]) {
             throw new CommandInvalidStateException("Already paused");
-         } else {
-            this.paused[0] = true;
-            this.logDirect2("Paused");
          }
+
+         this.paused[0] = true;
+         this.logDirect2("Paused");
       }
 
       @Override
@@ -144,10 +144,10 @@ public class ExecutionControlCommands {
          this.baritone.getBuilderProcess().resume();
          if (!this.paused[0]) {
             throw new CommandInvalidStateException("Not paused");
-         } else {
-            this.paused[0] = false;
-            this.logDirect2("Resumed");
          }
+
+         this.paused[0] = false;
+         this.logDirect2("Resumed");
       }
    }
 

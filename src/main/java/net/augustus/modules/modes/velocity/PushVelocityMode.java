@@ -68,19 +68,19 @@ public class PushVelocityMode extends VelocityMode implements UpdateListener {
    public void onPreUpdate() {
       if (this.canApplyVelocity()) {
          if (this.isSimpleMode()) {
-            if (mc.f_28396371.f_51635995 <= Math.max(this.pushStart.getValue(), this.pushEnd.getValue())
-               && mc.f_28396371.f_51635995 >= Math.min(this.pushStart.getValue(), this.pushEnd.getValue())) {
+            if (mc.player.damagedTimer <= Math.max(this.pushStart.getValue(), this.pushEnd.getValue())
+               && mc.player.damagedTimer >= Math.min(this.pushStart.getValue(), this.pushEnd.getValue())) {
                MoveUtil.addMotion(this.push.getValue() / 100.0, true);
                if (this.onGround.getValue()) {
-                  mc.f_28396371.f_47825615 = true;
+                  mc.player.onGround = true;
                }
             }
          } else {
-            PushVelocityHurtTimeEntry entry = (PushVelocityHurtTimeEntry)this.hurtTimeEntries.get(mc.f_28396371.f_51635995);
+            PushVelocityHurtTimeEntry entry = (PushVelocityHurtTimeEntry)this.hurtTimeEntries.get(mc.player.damagedTimer);
             if (entry != null) {
                MoveUtil.addMotion(entry.getPushMotionFactor(), true);
                if (entry.shouldSpoofOnGround()) {
-                  mc.f_28396371.f_47825615 = true;
+                  mc.player.onGround = true;
                }
             }
          }

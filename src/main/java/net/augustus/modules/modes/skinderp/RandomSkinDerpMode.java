@@ -8,12 +8,12 @@ import net.augustus.events.listeners.TickListener;
 import net.augustus.modules.fun.SkinDerp;
 import net.augustus.settings.SettingGroup;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_88812351;
+import net.minecraft.client.render.model.PlayerModelPart;
 
 public class RandomSkinDerpMode extends SkinDerpMode implements TickListener {
    private final TimeHelper timeHelper = new TimeHelper();
    private final Random random = new Random();
-   private final Map<Object, Boolean> partStates = new HashMap();
+   private final Map partStates = new HashMap();
 
    public RandomSkinDerpMode(SkinDerp skinDerp, SettingGroup doubleValue) {
       super(skinDerp, doubleValue, "Random");
@@ -28,7 +28,7 @@ public class RandomSkinDerpMode extends SkinDerpMode implements TickListener {
    public void onEnable() {
       this.timeHelper.reset();
 
-      for (C_88812351 enumPlayerModelParts : this.getModelParts()) {
+      for (PlayerModelPart enumPlayerModelParts : this.getModelParts()) {
          this.partStates.put(enumPlayerModelParts, true);
       }
    }
@@ -41,12 +41,12 @@ public class RandomSkinDerpMode extends SkinDerpMode implements TickListener {
 
    @Override
    public void onPreTick() {
-      if (mc.f_28396371 != null && mc.f_26407825 != null && this.timeHelper.reached(this.getDelayMs())) {
+      if (mc.player != null && mc.world != null && this.timeHelper.reached(this.getDelayMs())) {
          this.timeHelper.reset();
 
-         for (C_88812351 enumPlayerModelParts : this.getModelParts()) {
+         for (PlayerModelPart enumPlayerModelParts : this.getModelParts()) {
             if (this.isPartEnabled(enumPlayerModelParts) && this.random.nextBoolean()) {
-               boolean orDefault = this.partStates.getOrDefault(enumPlayerModelParts, true);
+               boolean orDefault = (Boolean)this.partStates.getOrDefault(enumPlayerModelParts, true);
                boolean flag = !orDefault;
                this.partStates.put(enumPlayerModelParts, flag);
                this.setModelPartEnabled(enumPlayerModelParts, flag);

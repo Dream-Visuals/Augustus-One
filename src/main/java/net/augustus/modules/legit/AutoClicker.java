@@ -39,15 +39,15 @@ import net.augustus.utils.player.PlayerUtil;
 import net.augustus.utils.rotation.RayTraceUtil;
 import net.augustus.utils.rotation.RotationUtil;
 import net.augustus.utils.simulation.EntityMovementPredictor;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_44929569;
-import net.minecraft.unmapped.C_74425583;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_94584382;
-import net.minecraft.unmapped.C_24654288.C_25850426;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.EntityAnimationS2CPacket;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.HitResult;
+import net.minecraft.world.HitResult.Type;
 
 public class AutoClicker extends Module implements ClickModuleContext, LoadWorldListener, ClickListener, MouseMoveListener, TickListener, PacketListener {
    public final ModeSetting mode;
@@ -73,8 +73,8 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    public final BooleanValue onlyOnClick;
    private final WeaponFilterSettings weaponFilterSettings;
    public boolean ignoreClickDelay;
-   public C_74425583 currentTarget;
-   private C_74425583 lastTarget;
+   public LivingEntity currentTarget;
+   private LivingEntity lastTarget;
    private final TimeHelper timeHelper;
    public final ClickSpeedMonitor clickSpeedMonitor;
    private int ticksSinceEntityHover;
@@ -120,8 +120,9 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
          .withDisplayName("ReduceCPSIfYouCanNotHitATarget");
       this.critFix = new BooleanValue(this, "CritFix", true);
       BooleanValue booleanValue2 = new BooleanValue(this, "CritFixPacketCheck", true);
-      final BooleanValue critFix2 = this.critFix;
-      this.critFixPacketCheck = (BooleanValue)booleanValue2.withVisibility(() -> critFix2.getValue());
+      BooleanValue critFix2 = this.critFix;
+      BooleanValue booleanValue3 = critFix2;
+      this.critFixPacketCheck = (BooleanValue)booleanValue2.withVisibility(() -> booleanValue3.getValue());
       this.onlyOnTarget = new BooleanValue(this, "OnlyOnTarget", false);
       this.perfectHit = new BooleanValue(this, "PerfectHit", false);
       this.noLoopHit = new BooleanValue(this, "NoLoopHit", false);
@@ -129,8 +130,9 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
       this.longClick = (BooleanValue)new BooleanValue(this, "LongClick", false).withVisibility(() -> this.isLongClickVisible());
       this.breakBlocks = (BooleanValue)new BooleanValue(this, "BreakBlocks", false).markVisualOnly();
       DoubleValue breakTickDelaySetting = new DoubleValue(this, "BreakTickDelay", 5.0, 0.0, 20.0, 0);
-      final BooleanValue breakBlocks2 = this.breakBlocks;
-      this.breakTickDelay = (DoubleValue)breakTickDelaySetting.visibleWhen(() -> breakBlocks2.getValue()).markVisualOnly();
+      critFix2 = this.breakBlocks;
+      BooleanValue booleanValue5 = critFix2;
+      this.breakTickDelay = (DoubleValue)breakTickDelaySetting.visibleWhen(() -> booleanValue5.getValue()).markVisualOnly();
       this.onlyOnClick = (BooleanValue)new BooleanValue(this, "OnlyOnClick", true).markVisualOnly();
       this.weaponFilterSettings = new WeaponFilterSettings(this);
       this.ignoreClickDelay = false;
@@ -182,8 +184,9 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
          .withDisplayName("ReduceCPSIfYouCanNotHitATarget");
       this.critFix = new BooleanValue(this, "CritFix", true);
       BooleanValue booleanValue2 = new BooleanValue(this, "CritFixPacketCheck", true);
-      final BooleanValue critFix2 = this.critFix;
-      this.critFixPacketCheck = (BooleanValue)booleanValue2.withVisibility(() -> critFix2.getValue());
+      BooleanValue critFix2 = this.critFix;
+      BooleanValue booleanValue3 = critFix2;
+      this.critFixPacketCheck = (BooleanValue)booleanValue2.withVisibility(() -> booleanValue3.getValue());
       this.onlyOnTarget = new BooleanValue(this, "OnlyOnTarget", false);
       this.perfectHit = new BooleanValue(this, "PerfectHit", false);
       this.noLoopHit = new BooleanValue(this, "NoLoopHit", false);
@@ -191,8 +194,9 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
       this.longClick = (BooleanValue)new BooleanValue(this, "LongClick", false).withVisibility(() -> this.isLongClickVisible());
       this.breakBlocks = (BooleanValue)new BooleanValue(this, "BreakBlocks", false).markVisualOnly();
       DoubleValue breakTickDelaySetting = new DoubleValue(this, "BreakTickDelay", 5.0, 0.0, 20.0, 0);
-      final BooleanValue breakBlocks2 = this.breakBlocks;
-      this.breakTickDelay = (DoubleValue)breakTickDelaySetting.visibleWhen(() -> breakBlocks2.getValue()).markVisualOnly();
+      critFix2 = this.breakBlocks;
+      BooleanValue booleanValue5 = critFix2;
+      this.breakTickDelay = (DoubleValue)breakTickDelaySetting.visibleWhen(() -> booleanValue5.getValue()).markVisualOnly();
       this.onlyOnClick = (BooleanValue)new BooleanValue(this, "OnlyOnClick", true).markVisualOnly();
       this.weaponFilterSettings = new WeaponFilterSettings(this);
       this.ignoreClickDelay = false;
@@ -238,15 +242,15 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    @Override
    public void onPacketReceive(EventPacket event) {
       if (this.critFix.getValue() && this.critFixPacketCheck.getValue()) {
-         C_03562565 packet = event.getPacket();
-         if (packet instanceof C_44929569 && mc.f_26407825 != null) {
-            C_44929569 packet2 = (C_44929569)packet;
-            if (packet2.m_87015290() != 4) {
+         Packet packet = event.getPacket();
+         if (packet instanceof EntityAnimationS2CPacket && mc.world != null) {
+            EntityAnimationS2CPacket packet2 = (EntityAnimationS2CPacket)packet;
+            if (packet2.getAction() != 4) {
                return;
             }
 
-            C_42232651 entityByID = mc.f_26407825.m_99124674(packet2.m_18157545());
-            if (this.lastTarget != null && entityByID != null && entityByID.m_27036738() == this.lastTarget.m_27036738()) {
+            Entity entityByID = mc.world.getEntity(packet2.getId());
+            if (this.lastTarget != null && entityByID != null && entityByID.getNetworkId() == this.lastTarget.getNetworkId()) {
                this.critConfirmed = true;
             }
          }
@@ -283,11 +287,11 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
          this.lastTarget = null;
       }
 
-      if (this.onlyOnClick.getValue() && (mc.f_58088711.f_16700522.m_70603120() || mc.f_58088711.f_16700522.getPressTime() > 0) && !this.wasAttackKeyDown) {
+      if (this.onlyOnClick.getValue() && (mc.options.attackKey.isPressed() || mc.options.attackKey.getPressTime() > 0) && !this.wasAttackKeyDown) {
          this.firstClickPending = true;
       }
 
-      this.wasAttackKeyDown = mc.f_58088711.f_16700522.m_70603120() || mc.f_58088711.f_16700522.getPressTime() > 0;
+      this.wasAttackKeyDown = mc.options.attackKey.isPressed() || mc.options.attackKey.getPressTime() > 0;
       if (!this.canClick() || !this.checkTimingAndEndurance(3.0, this.prediction.getLastIntValue())) {
          this.recoverEndurance();
          AbstractClickPatternMode abstractSubMode2 = (AbstractClickPatternMode)this.mode.getAbstractSubMode();
@@ -297,12 +301,12 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
             ((RecordedClickPatternMode)abstractSubMode2).resetTiming();
          }
 
-         if (mc.f_70816363 != null && mc.previousScreen != null) {
+         if (mc.screen != null && mc.previousScreen != null) {
             this.delayClicksAfterClosingGuiScreen.nextValue();
          }
       } else if (!this.shouldBreakBlock()) {
          this.enduranceTicks++;
-         if (!mc.f_28396371.m_14571956()) {
+         if (!mc.player.hasItemInUse()) {
             this.applyClicks(event, this.computeClickCount());
          }
 
@@ -346,7 +350,7 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    }
 
    private int computeClickCount() {
-      if (this.currentTarget != null && this.currentTarget.f_51635995 == 10) {
+      if (this.currentTarget != null && this.currentTarget.damagedTimer == 10) {
          this.critConfirmed = false;
       }
 
@@ -364,12 +368,12 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
       }
 
       if (this.perfectHit.getValue()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_19478796
-         && mc.f_81460813.f_38514196 instanceof C_74425583
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.ENTITY
+         && mc.crosshairTarget.entity instanceof LivingEntity
          && !this.shouldReduceCpsForTarget()) {
-         C_74425583 entityHit = (C_74425583)mc.f_81460813.f_38514196;
-         if (entityHit.f_51635995 == 0 || entityHit.f_51635995 == 1) {
+         LivingEntity entityHit = (LivingEntity)mc.crosshairTarget.entity;
+         if (entityHit.damagedTimer == 0 || entityHit.damagedTimer == 1) {
             modeClickCount = 1;
          }
       }
@@ -386,7 +390,7 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
          modeClickCount = 1;
       } else if (modeClickCount == 0 && this.critFix.getValue() && !this.critConfirmed && this.canCriticalHit()) {
          modeClickCount = 1;
-      } else if (this.onlyOnTarget.getValue() && (mc.f_81460813 == null || mc.f_81460813.f_92820457 != C_25850426.f_19478796)) {
+      } else if (this.onlyOnTarget.getValue() && (mc.crosshairTarget == null || mc.crosshairTarget.type != Type.ENTITY)) {
          modeClickCount = 0;
       }
 
@@ -408,8 +412,8 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    }
 
    private boolean isTargetingFriend() {
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
-         C_42232651 entityHit = mc.f_81460813.f_38514196;
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
+         Entity entityHit = mc.crosshairTarget.entity;
          if (ClientManagers.moduleManager.midClick.isFriend(entityHit)
             && !ClientManagers.moduleManager.midClick.autoUnfriendTriggered
             && !this.attackFriends.getValue()) {
@@ -421,36 +425,36 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    }
 
    private boolean canCriticalHit() {
-      return mc.f_81460813 != null
+      return mc.crosshairTarget != null
          && (
             ClientManagers.moduleManager.criticals.isToggled()
-               || mc.f_28396371.f_80036488 > 0.0F
-                  && !mc.f_28396371.f_47825615
-                  && !mc.f_28396371.m_05676876()
-                  && !mc.f_28396371.m_26067036()
-                  && !mc.f_28396371.m_27258118(C_26934808.f_80991810)
-                  && mc.f_28396371.f_03824457 == null
-                  && mc.f_81460813.f_38514196 instanceof C_74425583
+               || mc.player.fallDistance > 0.0F
+                  && !mc.player.onGround
+                  && !mc.player.isClimbing()
+                  && !mc.player.isInWater()
+                  && !mc.player.hasStatusEffect(StatusEffect.BLINDNESS)
+                  && mc.player.vehicle == null
+                  && mc.crosshairTarget.entity instanceof LivingEntity
          );
    }
 
    private boolean shouldBreakBlock() {
       return this.breakBlocks.getValue()
-         && mc.f_81460813 != null
-         && mc.f_81460813.f_92820457 == C_25850426.f_13890456
+         && mc.crosshairTarget != null
+         && mc.crosshairTarget.type == Type.BLOCK
          && this.ticksSinceEntityHover > this.breakTickDelay.getValue();
    }
 
    private boolean shouldReduceCpsForTarget() {
       return this.reduceCPSIfYouCanNotHitATargett.getValue()
          && this.currentTarget != null
-         && this.currentTarget.f_51635995 == 0
+         && this.currentTarget.damagedTimer == 0
          && System.currentTimeMillis() - this.currentTarget.lastDamageAttackTime > 75L
          && System.currentTimeMillis() - this.currentTarget.lastDamageAttackTime < 225L;
    }
 
    private void applyClicks(EventClick event, int n) {
-      if (mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796) {
+      if (mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY) {
          this.ticksSinceEntityHover = 0;
       }
 
@@ -459,13 +463,13 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
          event.setCriticalHit(true);
       }
 
-      mc.f_58088711.f_16700522.setPressTime(0);
+      mc.options.attackKey.setPressTime(0);
       event.addLeftClicks(n);
    }
 
    private boolean canClick() {
       return this.weaponFilterSettings.isHeldItemAllowed()
-         && (!this.onlyOnClick.getValue() || mc.f_58088711.f_16700522.m_70603120() || mc.f_58088711.f_16700522.m_37810647())
+         && (!this.onlyOnClick.getValue() || mc.options.attackKey.isPressed() || mc.options.attackKey.consumeClick())
          && mc.isNotInGui()
          && mc.getTicksWithoutScreen() >= this.delayClicksAfterClosingGuiScreen.getLastIntValue();
    }
@@ -473,35 +477,35 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    private boolean checkTimingAndEndurance(double d, int n) {
       if (!this.timing.getSelectedValue().equals("Other")) {
          return true;
-      } else if (this.enduranceTicks <= this.endurance.getLastIntValue() && !this.enduranceExhausted) {
+      }
+
+      if (this.enduranceTicks <= this.endurance.getLastIntValue() && !this.enduranceExhausted) {
          if (mc.ticksLookingAtEntity == 1) {
             this.loseDelay.nextValue();
             this.prediction.nextValue();
          }
 
-         if ((mc.f_81460813 == null || mc.f_81460813.f_92820457 != C_25850426.f_19478796) && mc.ticksNotLookingAtEntity > this.loseDelay.getLastIntValue()) {
+         if ((mc.crosshairTarget == null || mc.crosshairTarget.type != Type.ENTITY) && mc.ticksNotLookingAtEntity > this.loseDelay.getLastIntValue()) {
             if (this.enduranceTicks > this.endurance.getLastIntValue() / 2) {
                return false;
-            } else {
-               C_24654288 hit = RayTraceUtil.rayTrace(1.0F, mc.f_28396371.f_80130373, mc.f_28396371.f_03549461, 10.0, 6.0, 1.0);
-               if (hit != null && hit.f_38514196 instanceof C_74425583) {
-                  C_74425583 entityHit = (C_74425583)hit.f_38514196;
+            }
 
-                  for (int i = 1; i < n; i++) {
-                     C_82690114 box = RotationUtil.createEntityBoxAt(
-                        entityHit, EntityMovementPredictor.extrapolateLinearHorizontal((C_74425583)hit.f_38514196, i)
-                     );
-                     double[] doubles = PlayerUtil.predictPlayerPosition(i - 1, mc.f_28396371);
-                     C_94584382 vec2 = new C_94584382(doubles[0], doubles[1] + mc.f_28396371.m_75246573(), doubles[2]);
-                     if (vec2.m_74339345(RotationUtil.clampPointToBox(vec2, box)) < d) {
-                        return true;
-                     }
+            HitResult hit = RayTraceUtil.rayTrace(1.0F, mc.player.yaw, mc.player.pitch, 10.0, 6.0, 1.0);
+            if (hit != null && hit.entity instanceof LivingEntity) {
+               LivingEntity entityHit = (LivingEntity)hit.entity;
+
+               for (int i = 1; i < n; i++) {
+                  Box box = RotationUtil.createEntityBoxAt(entityHit, EntityMovementPredictor.extrapolateLinearHorizontal((LivingEntity)hit.entity, i));
+                  double[] doubles = PlayerUtil.predictPlayerPosition(i - 1, mc.player);
+                  Vec3d vec2 = new Vec3d(doubles[0], doubles[1] + mc.player.getEyeHeight(), doubles[2]);
+                  if (vec2.distanceTo(RotationUtil.clampPointToBox(vec2, box)) < d) {
+                     return true;
                   }
-
-                  return false;
-               } else {
-                  return false;
                }
+
+               return false;
+            } else {
+               return false;
             }
          } else {
             return true;
@@ -516,12 +520,12 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
       }
    }
 
-   private C_74425583 resolveCurrentTarget() {
+   private LivingEntity resolveCurrentTarget() {
       if (ClientManagers.moduleManager.aimBot.isToggled() && ClientManagers.moduleManager.aimBot.target != null) {
          return ClientManagers.moduleManager.aimBot.target;
       } else {
-         return mc.f_81460813 != null && mc.f_81460813.f_92820457 == C_25850426.f_19478796 && mc.f_81460813.f_38514196 instanceof C_74425583
-            ? (C_74425583)mc.f_81460813.f_38514196
+         return mc.crosshairTarget != null && mc.crosshairTarget.type == Type.ENTITY && mc.crosshairTarget.entity instanceof LivingEntity
+            ? (LivingEntity)mc.crosshairTarget.entity
             : null;
       }
    }
@@ -531,7 +535,7 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    }
 
    @Override
-   public C_74425583 getTarget() {
+   public LivingEntity getTarget() {
       return this.currentTarget;
    }
 
@@ -539,16 +543,16 @@ public class AutoClicker extends Module implements ClickModuleContext, LoadWorld
    public int applyHitReduction(int n) {
       if (!this.shouldReduceCpsForTarget()) {
          return n;
-      } else {
-         if (ClientManagers.moduleManager.debug.devToggleF != null
-            && ClientManagers.moduleManager.debug.devToggleF.getValue()
-            && ClientManagers.moduleManager.debug.isToggled()) {
-            String str = "Reduce hits";
-            ClientManagers.moduleManager.debug.sendChatMessage(str);
-         }
-
-         return 0;
       }
+
+      if (ClientManagers.moduleManager.debug.devToggleF != null
+         && ClientManagers.moduleManager.debug.devToggleF.getValue()
+         && ClientManagers.moduleManager.debug.isToggled()) {
+         String str = "Reduce hits";
+         ClientManagers.moduleManager.debug.sendChatMessage(str);
+      }
+
+      return 0;
    }
 
    @Override

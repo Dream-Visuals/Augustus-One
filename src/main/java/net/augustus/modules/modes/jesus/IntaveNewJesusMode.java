@@ -37,22 +37,22 @@ public class IntaveNewJesusMode extends AbstractJesusMode implements TickListene
    @Override
    public void onTick() {
       if (this.shouldApplyJesus()
-         && mc.f_28396371.f_47825615
-         && !mc.f_28396371.f_76585361
-         && mc.f_28396371.m_26067036()
-         && RotationUtil.isNearCardinalYaw((float)Math.toDegrees(MoveUtil.getDirection(mc.f_28396371.f_80130373)))
+         && mc.player.onGround
+         && !mc.player.collidingHorizontally
+         && mc.player.isInWater()
+         && RotationUtil.isNearCardinalYaw((float)Math.toDegrees(MoveUtil.getDirection(mc.player.yaw)))
          && MoveUtil.isMoving()
-         && mc.f_28396371.f_51635995 < 7) {
-         mc.f_28396371.m_66390769(mc.f_28396371.f_33223369, mc.f_28396371.f_21699669, 0.0995F);
+         && mc.player.damagedTimer < 7) {
+         mc.player.updateVelocity(mc.player.sidewaysSpeed, mc.player.forwardSpeed, 0.0995F);
       }
    }
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
       if (this.shouldApplyJesus()
-         && mc.f_28396371.m_26067036()
-         && mc.f_28396371.f_51635995 < 7
-         && RotationUtil.isNearCardinalYaw((float)Math.toDegrees(MoveUtil.getDirection(mc.f_28396371.f_80130373)))
+         && mc.player.isInWater()
+         && mc.player.damagedTimer < 7
+         && RotationUtil.isNearCardinalYaw((float)Math.toDegrees(MoveUtil.getDirection(mc.player.yaw)))
          && (event.getMoveForward() != 0.0F || event.getMoveStrafe() != 0.0F)) {
          event.setSneak(true);
          event.setSneakForwardMultiplier(0.6);
@@ -61,7 +61,7 @@ public class IntaveNewJesusMode extends AbstractJesusMode implements TickListene
 
    @Override
    public void onOrientCamera(EventOrientCamera event) {
-      if (this.shouldApplyJesus() && mc.f_28396371.m_26067036() && this.hideSneakAnimation.getValue()) {
+      if (this.shouldApplyJesus() && mc.player.isInWater() && this.hideSneakAnimation.getValue()) {
          event.setEyeHeight(1.62F);
       }
    }

@@ -26,7 +26,7 @@ public class HighJump extends Module implements MotionListener {
    @Override
    public void onEnable() {
       this.jumpTicks = 0;
-      if (mc.f_28396371 != null && this.modes.getSelectedValue().equals("Damage")) {
+      if (mc.player != null && this.modes.getSelectedValue().equals("Damage")) {
          PlayerUtil.damageSelfShort();
       }
    }

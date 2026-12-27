@@ -12,5 +12,5 @@ public interface AIMoveSpeedListener {
       return AI_MOVE_SPEED_EVENT;
    }
 
-   void onAIMoveSpeed(EventAIMoveSpeed eventAIMoveSpeed);
+   void onAIMoveSpeed(EventAIMoveSpeed var1);
 }

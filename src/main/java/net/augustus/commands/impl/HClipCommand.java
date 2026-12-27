@@ -14,8 +14,8 @@ public class HClipCommand extends Command {
       if (args.length == 3) {
          double d = Double.parseDouble(args[1]);
          double d2 = Double.parseDouble(args[2]);
-         if (mc.f_26407825 != null && mc.f_28396371 != null) {
-            mc.f_28396371.m_70517412(mc.f_28396371.f_78826675 + d, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941 + d2);
+         if (mc.world != null && mc.player != null) {
+            mc.player.setPosition(mc.player.x + d, mc.player.y, mc.player.z + d2);
          }
 
          this.sendChat("hclipped");
@@ -24,8 +24,8 @@ public class HClipCommand extends Command {
          double d4 = Math.toRadians(MoveUtil.getDirectionDegrees(false));
          double d5 = -(Math.sin(d4) * d3);
          double d6 = Math.cos(d4) * d3;
-         if (mc.f_26407825 != null && mc.f_28396371 != null) {
-            mc.f_28396371.m_70517412(mc.f_28396371.f_78826675 + d5, mc.f_28396371.f_31030949, mc.f_28396371.f_97691941 + d6);
+         if (mc.world != null && mc.player != null) {
+            mc.player.setPosition(mc.player.x + d5, mc.player.y, mc.player.z + d6);
          }
       } else {
          this.sendChat("§7" + this.getCommand() + " [§2DistanceX§7] [§2DistanceZ§7] or");

@@ -2,51 +2,53 @@ package wdl.gui;
 
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_90932323;
-import net.minecraft.unmapped.C_90932323.C_14718929;
+import net.minecraft.client.gui.widget.EntryListWidget;
+import net.minecraft.client.gui.widget.EntryListWidget.Entry;
 
-public class GuiEntityList extends C_90932323 {
+public class GuiEntityList extends EntryListWidget {
    private int largestWidth;
    private int totalWidth;
    private List entries;
    public final GuiWDLEntities parentGui;
 
-   public int m_11670522() {
-      return this.parentGui.f_05230747 / 2 + this.totalWidth / 2 + 10;
+   @Override
+   public int getScrollbarPosition() {
+      return this.parentGui.width / 2 + this.totalWidth / 2 + 10;
    }
 
    public static Minecraft getMinecraftForCategoryButtonDraw(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static Minecraft getMinecraftForSliderPress(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static Minecraft getMinecraftForCategoryDraw(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
-   public C_14718929 m_35436980(int n) {
-      return (C_14718929)this.entries.get(n);
+   @Override
+   public Entry getEntry(int n) {
+      return (Entry)this.entries.get(n);
    }
 
    public static Minecraft getMinecraftForEntityButtonSound(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static Minecraft getMinecraftForCategoryButtonPress(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public GuiEntityList(GuiWDLEntities guiWDLEntities) {
-      super(GuiWDLEntities.getMinecraft(guiWDLEntities), guiWDLEntities.f_05230747, guiWDLEntities.f_07021018, 39, guiWDLEntities.f_07021018 - 32, 20);
+      super(GuiWDLEntities.getMinecraft(guiWDLEntities), guiWDLEntities.width, guiWDLEntities.height, 39, guiWDLEntities.height - 32, 20);
       this.parentGui = guiWDLEntities;
       this.entries = new GuiWDLEntitiesListEntries(this);
    }
 
    public static Minecraft getMinecraftForEntityButtonPress(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static int setTotalWidth(GuiEntityList guiEntityList, int n) {
@@ -57,16 +59,17 @@ public class GuiEntityList extends C_90932323 {
       return guiEntityList.largestWidth = n;
    }
 
-   public int m_87897431() {
+   @Override
+   public int size() {
       return this.entries.size();
    }
 
    public static Minecraft getMinecraftForEntityDraw(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static Minecraft getMinecraftForCategoryButtonSound(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static int getLargestWidth(GuiEntityList guiEntityList) {
@@ -74,7 +77,7 @@ public class GuiEntityList extends C_90932323 {
    }
 
    public static Minecraft getMinecraftForEntityButtonDraw(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static int getTotalWidth(GuiEntityList guiEntityList) {
@@ -82,18 +85,18 @@ public class GuiEntityList extends C_90932323 {
    }
 
    public static Minecraft getMinecraftForEntityFontHeight(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static Minecraft getMinecraftForCategoryFontHeight(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static Minecraft getMinecraftForSliderDraw(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 
    public static Minecraft getMinecraftForCategoryWidth(GuiEntityList guiEntityList) {
-      return guiEntityList.f_42297045;
+      return guiEntityList.minecraft;
    }
 }

@@ -24,31 +24,31 @@ import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
 import net.augustus.utils.player.InventoryUtil;
 import net.augustus.utils.world.BlockUtil;
-import net.minecraft.unmapped.C_07273679;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_13378080;
-import net.minecraft.unmapped.C_16776552;
-import net.minecraft.unmapped.C_24720596;
-import net.minecraft.unmapped.C_26934808;
-import net.minecraft.unmapped.C_30281404;
-import net.minecraft.unmapped.C_43232316;
-import net.minecraft.unmapped.C_47465897;
-import net.minecraft.unmapped.C_50456764;
-import net.minecraft.unmapped.C_53672520;
-import net.minecraft.unmapped.C_64104387;
-import net.minecraft.unmapped.C_71827890;
-import net.minecraft.unmapped.C_75759956;
-import net.minecraft.unmapped.C_76154632;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_85721786;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_89604096;
-import net.minecraft.unmapped.C_90405103;
-import net.minecraft.unmapped.C_92086655;
-import net.minecraft.unmapped.C_97645581;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_43232316.C_83211847;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.MapColor;
+import net.minecraft.block.material.Material;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.living.effect.StatusEffect;
+import net.minecraft.entity.living.effect.StatusEffectInstance;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.BowItem;
+import net.minecraft.item.FishingRodItem;
+import net.minecraft.item.FoodItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.PickaxeItem;
+import net.minecraft.item.PotionItem;
+import net.minecraft.item.ShovelItem;
+import net.minecraft.item.SwordItem;
+import net.minecraft.item.ToolItem;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
+import net.minecraft.network.packet.c2s.play.CloseInventoryMenuC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Status;
 
 public class InvCleaner extends Module implements ClickListener, TickListener, RenderListener, MoveInputListener, DropItemListener, PacketListener {
    public final StringValue mode = new StringValue(this, "Mode", "OpenInv", new String[]{"OpenInv", "SpoofInv", "Basic"});
@@ -93,8 +93,8 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null) {
-         mc.f_28396371.setSpoofedScreen(mc.f_70816363);
+      if (mc.player != null) {
+         mc.player.setSpoofedScreen(mc.screen);
       }
 
       this.nextActionDelayMs = DefaultRandomGenerator.instance.nextLong(this.sortDelay.getMinValue(), this.sortDelay.getMaxValue());
@@ -118,7 +118,7 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (mc.f_70816363 == null && this.mode.getSelectedValue().equals("SpoofInv") && mc.f_28396371.getSpoofedScreen() != null && this.stopMovement.getValue()) {
+      if (mc.screen == null && this.mode.getSelectedValue().equals("SpoofInv") && mc.player.getSpoofedScreen() != null && this.stopMovement.getValue()) {
          event.setJump(false);
          event.setSneak(false);
          event.setMoveForward(0.0F);
@@ -132,10 +132,10 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
       if (this.mode.getSelectedValue().equals("SpoofInv")
          && this.interactCheck.getValue()
          && (
-            mc.f_58088711.f_49149367.m_70603120()
-               || mc.f_58088711.f_16700522.m_70603120()
-               || mc.f_58088711.f_16700522.getPressTime() != 0
-               || mc.f_58088711.f_49149367.getPressTime() != 0
+            mc.options.useKey.isPressed()
+               || mc.options.attackKey.isPressed()
+               || mc.options.attackKey.getPressTime() != 0
+               || mc.options.useKey.getPressTime() != 0
                || ClientManagers.moduleManager.killAura.isToggled() && ClientManagers.moduleManager.killAura.target != null
                || BlockUtil.isScaffoldActiveAndValid()
          )) {
@@ -153,8 +153,8 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
       }
 
       if (this.eventToClick.getSelectedValue().equals("EventTick") && this.mode.getSelectedValue().equals("SpoofInv")) {
-         if (mc.f_28396371.getSpoofedScreen() instanceof C_85589673) {
-            if (mc.f_70816363 != null) {
+         if (mc.player.getSpoofedScreen() instanceof SurvivalInventoryScreen) {
+            if (mc.screen != null) {
                this.processInventory();
             }
 
@@ -184,21 +184,21 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
 
    @Override
    public void onPacketSend(EventPacket event) {
-      if (event.getPacket() instanceof C_07273679) {
+      if (event.getPacket() instanceof CloseInventoryMenuC2SPacket) {
          this.closeWindowSent = true;
       }
    }
 
    private void processInventory() {
-      ArrayList<C_88708284> list = new ArrayList();
-      ArrayList<C_88708284> list2 = new ArrayList();
-      ArrayList<C_88708284> list3 = new ArrayList();
-      ArrayList<C_88708284> list4 = new ArrayList();
-      ArrayList<C_88708284> list5 = new ArrayList();
+      ArrayList list = new ArrayList();
+      ArrayList list2 = new ArrayList();
+      ArrayList list3 = new ArrayList();
+      ArrayList list4 = new ArrayList();
+      ArrayList list5 = new ArrayList();
       ArrayList list6 = new ArrayList();
-      ArrayList<C_88708284> list7 = new ArrayList();
-      ArrayList<C_88708284> list8 = new ArrayList();
-      ArrayList<C_88708284> list9 = new ArrayList();
+      ArrayList list7 = new ArrayList();
+      ArrayList list8 = new ArrayList();
+      ArrayList list9 = new ArrayList();
       ArrayList list10 = new ArrayList();
       int n = this.slot1.getSelectedValue().equals("Sword")
          ? 0
@@ -335,73 +335,73 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
                      )
                )
          );
-      C_88708284 stack = null;
-      C_88708284 stack2 = null;
-      C_88708284 stack3 = null;
-      C_88708284 stack4 = null;
-      C_88708284 stack5 = null;
-      C_88708284 stack6 = null;
-      C_88708284 stack7 = null;
-      C_88708284 stack8 = null;
-      C_88708284 stack9 = null;
-      C_88708284 stack10 = null;
-      C_88708284 stack11 = null;
-      C_88708284 stack12 = null;
-      C_88708284 stack13 = null;
-      C_88708284 stack14 = null;
-      C_88708284 stack15 = null;
-      C_88708284 stack16 = null;
+      ItemStack stack = null;
+      ItemStack stack2 = null;
+      ItemStack stack3 = null;
+      ItemStack stack4 = null;
+      ItemStack stack5 = null;
+      ItemStack stack6 = null;
+      ItemStack stack7 = null;
+      ItemStack stack8 = null;
+      ItemStack stack9 = null;
+      ItemStack stack10 = null;
+      ItemStack stack11 = null;
+      ItemStack stack12 = null;
+      ItemStack stack13 = null;
+      ItemStack stack14 = null;
+      ItemStack stack15 = null;
+      ItemStack stack16 = null;
       double value = this.startDelay.getValue();
       long l3 = (long)Math.max(value + DefaultRandomGenerator.instance.nextLong(-35L, 35L), 0.0);
-      boolean flag = mc.f_70816363 instanceof C_85589673
+      boolean flag = mc.screen instanceof SurvivalInventoryScreen
          || !this.mode.getSelectedValue().equalsIgnoreCase("OpenInv")
-            && (mc.f_70816363 == null || mc.f_70816363 instanceof C_85589673)
+            && (mc.screen == null || mc.screen instanceof SurvivalInventoryScreen)
             && (!this.noMove.getValue() || this.noMove.getValue() && !MoveUtil.isMoving() || !this.mode.getSelectedValue().equals("SpoofInv"));
       if (flag && !this.interactionBlocked) {
-         for (int i = 0; i < mc.f_28396371.f_67740326.f_84566804.size(); i++) {
-            C_88708284 stack17 = mc.f_28396371.f_67740326.m_89372629(i).m_96527510();
+         for (int i = 0; i < mc.player.playerMenu.slots.size(); i++) {
+            ItemStack stack17 = mc.player.playerMenu.getSlot(i).getItem();
             if (stack17 != null) {
-               if (stack17.m_23235460() instanceof C_64104387) {
+               if (stack17.getItem() instanceof SwordItem) {
                   stack17.setSlotIndex(i);
                   list.add(stack17);
                   if (i == n + 36) {
                      stack17.setSlotIndex(i);
                      stack = stack17;
                   }
-               } else if (stack17.m_23235460() instanceof C_85721786) {
+               } else if (stack17.getItem() instanceof AxeItem) {
                   stack17.setSlotIndex(i);
                   list7.add(stack17);
                   if (i == n + 36) {
                      stack17.setSlotIndex(i);
                      stack6 = stack17;
                   }
-               } else if (stack17.m_23235460() instanceof C_50456764) {
+               } else if (stack17.getItem() instanceof PickaxeItem) {
                   stack17.setSlotIndex(i);
                   list8.add(stack17);
-               } else if (stack17.m_23235460() instanceof C_75759956) {
+               } else if (stack17.getItem() instanceof ShovelItem) {
                   stack17.setSlotIndex(i);
                   list9.add(stack17);
-               } else if (stack17.m_23235460() instanceof C_71827890) {
+               } else if (stack17.getItem() instanceof BlockItem) {
                   if (this.isUsefulItem(stack17)) {
                      stack17.setSlotIndex(i);
                      list10.add(stack17);
                   }
-               } else if (stack17.m_23235460() instanceof C_76154632) {
+               } else if (stack17.getItem() instanceof BowItem) {
                   stack17.setSlotIndex(i);
                   list2.add(stack17);
                   if (i == n2 + 36) {
                      stack17.setSlotIndex(i);
                      stack2 = stack17;
                   }
-               } else if (stack17.m_23235460() instanceof C_90405103) {
+               } else if (stack17.getItem() instanceof FishingRodItem) {
                   stack17.setSlotIndex(i);
                   list3.add(stack17);
                   if (i == n3 + 36) {
                      stack17.setSlotIndex(i);
                      stack3 = stack17;
                   }
-               } else if (stack17.m_23235460() instanceof C_16776552) {
-                  if (stack17.m_23235460() == C_98888256.m_57542431("golden_apple")) {
+               } else if (stack17.getItem() instanceof FoodItem) {
+                  if (stack17.getItem() == Item.byKey("golden_apple")) {
                      stack17.setSlotIndex(i);
                      list5.add(stack17);
                      list10.add(stack17);
@@ -418,17 +418,17 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
                         stack4 = stack17;
                      }
                   }
-               } else if (stack17.m_23235460() instanceof C_92086655) {
-                  C_92086655 item = (C_92086655)stack17.m_23235460();
-                  if (!item.m_91904504(stack17).isEmpty()) {
-                     C_30281404 potionEffect = (C_30281404)item.m_91904504(stack17).get(0);
-                     if (!C_26934808.f_21633586[potionEffect.m_18765928()].m_95943216()) {
+               } else if (stack17.getItem() instanceof PotionItem) {
+                  PotionItem item = (PotionItem)stack17.getItem();
+                  if (!item.getPotionEffects(stack17).isEmpty()) {
+                     StatusEffectInstance potionEffect = (StatusEffectInstance)item.getPotionEffects(stack17).get(0);
+                     if (!StatusEffect.BY_ID[potionEffect.getId()].isHarmful()) {
                         stack17.setSlotIndex(i);
                         list6.add(stack17);
                         list10.add(stack17);
                      }
                   }
-               } else if (stack17.m_23235460() instanceof C_53672520) {
+               } else if (stack17.getItem() instanceof ToolItem) {
                   if (this.isUsefulItem(stack17)) {
                      stack17.setSlotIndex(i);
                      list10.add(stack17);
@@ -436,68 +436,68 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
                } else if (this.isKeepableMiscItem(stack17)) {
                   stack17.setSlotIndex(i);
                   list10.add(stack17);
-               } else if (!(stack17.m_23235460() instanceof C_97645581) && this.isUsefulItem(stack17)) {
+               } else if (!(stack17.getItem() instanceof ArmorItem) && this.isUsefulItem(stack17)) {
                   stack17.setSlotIndex(i);
                   list10.add(stack17);
                }
             }
          }
 
-         for (C_88708284 stack18 : list) {
+         for (ItemStack stack18 : (Iterable<ItemStack>)(Iterable)list) {
             if (stack18.getSlotIndex() != n + 36) {
                if (stack == null) {
                   if (stack9 != null) {
                      if (this.scoreSword(stack18) > this.scoreSword(stack9)) {
                         stack9 = stack18;
-                     } else if (this.scoreSword(stack18) == this.scoreSword(stack9) && stack18.m_30227787() < stack9.m_30227787()) {
+                     } else if (this.scoreSword(stack18) == this.scoreSword(stack9) && stack18.getDamage() < stack9.getDamage()) {
                         stack9 = stack18;
                      }
                   } else {
                      stack9 = stack18;
                   }
-               } else if (stack.m_23235460() instanceof C_64104387) {
+               } else if (stack.getItem() instanceof SwordItem) {
                   if (stack9 != null) {
                      if (this.scoreSword(stack18) > this.scoreSword(stack9)) {
                         stack9 = stack18;
-                     } else if (this.scoreSword(stack18) == this.scoreSword(stack9) && stack18.m_30227787() < stack9.m_30227787()) {
+                     } else if (this.scoreSword(stack18) == this.scoreSword(stack9) && stack18.getDamage() < stack9.getDamage()) {
                         stack9 = stack18;
                      }
                   } else if (this.scoreSword(stack18) > this.scoreSword(stack)) {
                      stack9 = stack18;
-                  } else if (this.scoreSword(stack18) == this.scoreSword(stack) && stack18.m_30227787() < stack.m_30227787()) {
+                  } else if (this.scoreSword(stack18) == this.scoreSword(stack) && stack18.getDamage() < stack.getDamage()) {
                      stack9 = stack18;
                   }
                }
             }
          }
 
-         for (C_88708284 stack19 : list7) {
+         for (ItemStack stack19 : (Iterable<ItemStack>)(Iterable)list7) {
             if (stack6 == null) {
                if (stack14 != null) {
                   if (this.scoreCombatTool(stack19) > this.scoreCombatTool(stack14)) {
                      stack14 = stack19;
-                  } else if (this.scoreCombatTool(stack19) == this.scoreCombatTool(stack14) && stack19.m_30227787() < stack14.m_30227787()) {
+                  } else if (this.scoreCombatTool(stack19) == this.scoreCombatTool(stack14) && stack19.getDamage() < stack14.getDamage()) {
                      stack14 = stack19;
                   }
                } else {
                   stack14 = stack19;
                }
-            } else if (stack6.m_23235460() instanceof C_85721786) {
+            } else if (stack6.getItem() instanceof AxeItem) {
                if (stack14 != null) {
                   if (this.scoreCombatTool(stack19) > this.scoreCombatTool(stack14)) {
                      stack14 = stack19;
-                  } else if (this.scoreCombatTool(stack19) == this.scoreCombatTool(stack14) && stack19.m_30227787() < stack14.m_30227787()) {
+                  } else if (this.scoreCombatTool(stack19) == this.scoreCombatTool(stack14) && stack19.getDamage() < stack14.getDamage()) {
                      stack14 = stack19;
                   }
                } else if (this.scoreCombatTool(stack19) > this.scoreCombatTool(stack6)) {
                   stack14 = stack19;
-               } else if (this.scoreCombatTool(stack19) == this.scoreCombatTool(stack6) && stack19.m_30227787() < stack6.m_30227787()) {
+               } else if (this.scoreCombatTool(stack19) == this.scoreCombatTool(stack6) && stack19.getDamage() < stack6.getDamage()) {
                   stack14 = stack19;
                }
             }
          }
 
-         for (C_88708284 stack20 : list8) {
+         for (ItemStack stack20 : (Iterable<ItemStack>)(Iterable)list8) {
             if (stack7 == null) {
                if (stack15 != null) {
                   value = this.scoreMiningTool(stack20);
@@ -505,21 +505,21 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
                      stack15 = stack20;
                   } else {
                      value = this.scoreMiningTool(stack20);
-                     if (value == this.scoreMiningTool(stack15) && stack20.m_30227787() < stack15.m_30227787()) {
+                     if (value == this.scoreMiningTool(stack15) && stack20.getDamage() < stack15.getDamage()) {
                         stack15 = stack20;
                      }
                   }
                } else {
                   stack15 = stack20;
                }
-            } else if (stack7.m_23235460() instanceof C_50456764) {
+            } else if (stack7.getItem() instanceof PickaxeItem) {
                if (stack15 != null) {
                   value = this.scoreMiningTool(stack20);
                   if (value > this.scoreMiningTool(stack15)) {
                      stack15 = stack20;
                   } else {
                      value = this.scoreMiningTool(stack20);
-                     if (value == this.scoreMiningTool(stack15) && stack20.m_30227787() < stack15.m_30227787()) {
+                     if (value == this.scoreMiningTool(stack15) && stack20.getDamage() < stack15.getDamage()) {
                         stack15 = stack20;
                      }
                   }
@@ -529,7 +529,7 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
                      stack15 = stack20;
                   } else {
                      value = this.scoreMiningTool(stack20);
-                     if (value == this.scoreMiningTool(stack7) && stack20.m_30227787() < stack7.m_30227787()) {
+                     if (value == this.scoreMiningTool(stack7) && stack20.getDamage() < stack7.getDamage()) {
                         stack15 = stack20;
                      }
                   }
@@ -537,7 +537,7 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
             }
          }
 
-         for (C_88708284 stack21 : list9) {
+         for (ItemStack stack21 : (Iterable<ItemStack>)(Iterable)list9) {
             if (stack8 == null) {
                if (stack16 != null) {
                   value = this.scoreMiningTool(stack21);
@@ -545,21 +545,21 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
                      stack16 = stack21;
                   } else {
                      value = this.scoreMiningTool(stack21);
-                     if (value == this.scoreMiningTool(stack16) && stack21.m_30227787() < stack16.m_30227787()) {
+                     if (value == this.scoreMiningTool(stack16) && stack21.getDamage() < stack16.getDamage()) {
                         stack16 = stack21;
                      }
                   }
                } else {
                   stack16 = stack21;
                }
-            } else if (stack8.m_23235460() instanceof C_75759956) {
+            } else if (stack8.getItem() instanceof ShovelItem) {
                if (stack16 != null) {
                   value = this.scoreMiningTool(stack21);
                   if (value > this.scoreMiningTool(stack16)) {
                      stack16 = stack21;
                   } else {
                      value = this.scoreMiningTool(stack21);
-                     if (value == this.scoreMiningTool(stack16) && stack21.m_30227787() < stack16.m_30227787()) {
+                     if (value == this.scoreMiningTool(stack16) && stack21.getDamage() < stack16.getDamage()) {
                         stack16 = stack21;
                      }
                   }
@@ -569,7 +569,7 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
                      stack16 = stack21;
                   } else {
                      value = this.scoreMiningTool(stack21);
-                     if (value == this.scoreMiningTool(stack8) && stack21.m_30227787() < stack8.m_30227787()) {
+                     if (value == this.scoreMiningTool(stack8) && stack21.getDamage() < stack8.getDamage()) {
                         stack16 = stack21;
                      }
                   }
@@ -577,7 +577,7 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
             }
          }
 
-         for (C_88708284 stack22 : list2) {
+         for (ItemStack stack22 : (Iterable<ItemStack>)(Iterable)list2) {
             if (stack2 == null) {
                if (stack10 != null) {
                   if (this.scoreBow(stack22) > this.scoreBow(stack10)) {
@@ -586,7 +586,7 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
                } else {
                   stack10 = stack22;
                }
-            } else if (stack2.m_23235460() instanceof C_76154632) {
+            } else if (stack2.getItem() instanceof BowItem) {
                if (stack10 != null) {
                   if (this.scoreBow(stack22) > this.scoreBow(stack10)) {
                      stack10 = stack22;
@@ -597,77 +597,81 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
             }
          }
 
-         for (C_88708284 stack23 : list3) {
+         for (ItemStack stack23 : (Iterable<ItemStack>)(Iterable)list3) {
             if (stack23.getSlotIndex() != n3 + 36) {
                if (stack3 == null) {
                   if (stack11 != null) {
-                     if (stack23.m_30227787() < stack11.m_30227787()) {
+                     if (stack23.getDamage() < stack11.getDamage()) {
                         stack11 = stack23;
                      }
                   } else {
                      stack11 = stack23;
                   }
-               } else if (stack3.m_23235460() instanceof C_90405103) {
+               } else if (stack3.getItem() instanceof FishingRodItem) {
                   if (stack11 != null) {
-                     if (stack23.m_30227787() < stack11.m_30227787()) {
+                     if (stack23.getDamage() < stack11.getDamage()) {
                         stack11 = stack23;
                      }
-                  } else if (stack23.m_30227787() < stack3.m_30227787()) {
+                  } else if (stack23.getDamage() < stack3.getDamage()) {
                      stack11 = stack23;
                   }
                }
             }
          }
 
-         for (C_88708284 stack24 : list4) {
+         for (ItemStack stack24 : (Iterable<ItemStack>)(Iterable)list4) {
             if (stack24.getSlotIndex() != n4 + 36) {
                if (stack4 == null) {
                   if (stack12 != null) {
-                     C_16776552 item2 = (C_16776552)stack24.m_23235460();
-                     C_16776552 item3 = (C_16776552)stack12.m_23235460();
-                     if (item2.m_47882524(stack24) > item3.m_47882524(stack12)) {
+                     FoodItem item2 = (FoodItem)stack24.getItem();
+                     FoodItem item3 = (FoodItem)stack12.getItem();
+                     if (item2.getHungerPoints(stack24) > item3.getHungerPoints(stack12)) {
                         stack12 = stack24;
-                     } else if (item2.m_47882524(stack24) == item3.m_47882524(stack12) && item2.m_86436817(stack24) > item3.m_86436817(stack12)) {
+                     } else if (item2.getHungerPoints(stack24) == item3.getHungerPoints(stack12) && item2.getSaturation(stack24) > item3.getSaturation(stack12)
+                        )
+                      {
                         stack12 = stack24;
                      }
                   } else {
                      stack12 = stack24;
                   }
-               } else if (stack4.m_23235460() instanceof C_16776552) {
-                  C_16776552 item4 = (C_16776552)stack24.m_23235460();
-                  C_16776552 item5 = (C_16776552)stack4.m_23235460();
+               } else if (stack4.getItem() instanceof FoodItem) {
+                  FoodItem item4 = (FoodItem)stack24.getItem();
+                  FoodItem item5 = (FoodItem)stack4.getItem();
                   if (stack12 != null) {
-                     C_16776552 item6 = (C_16776552)stack12.m_23235460();
-                     if (item4.m_47882524(stack24) > item6.m_47882524(stack12)) {
+                     FoodItem item6 = (FoodItem)stack12.getItem();
+                     if (item4.getHungerPoints(stack24) > item6.getHungerPoints(stack12)) {
                         stack12 = stack24;
-                     } else if (item4.m_47882524(stack24) == item6.m_47882524(stack12) && item4.m_86436817(stack24) > item6.m_86436817(stack12)) {
+                     } else if (item4.getHungerPoints(stack24) == item6.getHungerPoints(stack12) && item4.getSaturation(stack24) > item6.getSaturation(stack12)
+                        )
+                      {
                         stack12 = stack24;
                      }
-                  } else if (item4.m_47882524(stack24) > item5.m_47882524(stack4)) {
+                  } else if (item4.getHungerPoints(stack24) > item5.getHungerPoints(stack4)) {
                      stack12 = stack24;
-                  } else if (item4.m_47882524(stack24) == item5.m_47882524(stack4) && item4.m_86436817(stack24) > item5.m_86436817(stack4)) {
+                  } else if (item4.getHungerPoints(stack24) == item5.getHungerPoints(stack4) && item4.getSaturation(stack24) > item5.getSaturation(stack4)) {
                      stack12 = stack24;
                   }
                }
             }
          }
 
-         for (C_88708284 stack25 : list5) {
+         for (ItemStack stack25 : (Iterable<ItemStack>)(Iterable)list5) {
             if (stack25.getSlotIndex() != n5 + 36) {
                if (stack5 == null) {
                   if (stack13 != null) {
-                     if (stack25.f_60602012 > stack13.f_60602012) {
+                     if (stack25.size > stack13.size) {
                         stack13 = stack25;
                      }
                   } else {
                      stack13 = stack25;
                   }
-               } else if (stack5.m_23235460() instanceof C_16776552) {
+               } else if (stack5.getItem() instanceof FoodItem) {
                   if (stack13 != null) {
-                     if (stack25.f_60602012 > stack13.f_60602012) {
+                     if (stack25.size > stack13.size) {
                         stack13 = stack25;
                      }
-                  } else if (stack25.f_60602012 > stack5.f_60602012) {
+                  } else if (stack25.size > stack5.size) {
                      stack13 = stack25;
                   }
                }
@@ -819,135 +823,135 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
    }
 
    private double getSlotDistance(int n, int n2) {
-      C_85589673 currentScreen = (C_85589673)mc.f_70816363;
-      C_12356698 slot = currentScreen.f_76651046.m_89372629(n2);
-      C_12356698 slot10 = currentScreen.f_76651046.m_89372629(n);
-      double d = Math.abs(slot.f_95205544 + 2 + currentScreen.f_86721753 - (slot10.f_95205544 + 2 + currentScreen.f_86721753));
-      double d2 = Math.abs(slot.f_40293340 + 2 + currentScreen.f_86953664 - (slot10.f_40293340 + 2 + currentScreen.f_86953664));
+      SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
+      InventorySlot slot = currentScreen.menu.getSlot(n2);
+      InventorySlot slot10 = currentScreen.menu.getSlot(n);
+      double d = Math.abs(slot.x + 2 + currentScreen.x - (slot10.x + 2 + currentScreen.x));
+      double d2 = Math.abs(slot.y + 2 + currentScreen.y - (slot10.y + 2 + currentScreen.y));
       return Math.sqrt(d * d + d2 * d2);
    }
 
    private double getDistanceFromCursor(double[] doubles, int n) {
-      C_85589673 currentScreen = (C_85589673)mc.f_70816363;
-      C_12356698 slot = currentScreen.f_76651046.m_89372629(n);
-      double d = Math.abs(slot.f_95205544 + 2 + currentScreen.f_86721753 - doubles[0]);
-      double d2 = Math.abs(slot.f_40293340 + 2 + currentScreen.f_86953664 - doubles[1]);
+      SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
+      InventorySlot slot = currentScreen.menu.getSlot(n);
+      double d = Math.abs(slot.x + 2 + currentScreen.x - doubles[0]);
+      double d2 = Math.abs(slot.y + 2 + currentScreen.y - doubles[1]);
       return Math.sqrt(d * d + d2 * d2);
    }
 
    private void closeSpoofedInventory() {
-      if (mc.f_28396371.getSpoofedScreen() != null && this.mode.getSelectedValue().equals("SpoofInv") && mc.f_70816363 == null) {
-         mc.f_28396371.f_92520382.m_43500316(new C_07273679(mc.f_28396371.f_67740326.f_66294390));
-         mc.f_28396371.setSpoofedScreen(null);
+      if (mc.player.getSpoofedScreen() != null && this.mode.getSelectedValue().equals("SpoofInv") && mc.screen == null) {
+         mc.player.networkHandler.sendPacket(new CloseInventoryMenuC2SPacket(mc.player.playerMenu.networkId));
+         mc.player.setSpoofedScreen(null);
       }
    }
 
    private void openSpoofedInventory() {
-      if (this.mode.getSelectedValue().equals("SpoofInv") && mc.f_28396371.getSpoofedScreen() == null && mc.f_70816363 == null) {
-         mc.f_28396371.f_92520382.m_43500316(new C_43232316(C_83211847.f_80764515));
-         mc.f_28396371.setSpoofedScreen(new C_85589673(mc.f_28396371));
+      if (this.mode.getSelectedValue().equals("SpoofInv") && mc.player.getSpoofedScreen() == null && mc.screen == null) {
+         mc.player.networkHandler.sendPacket(new ClientStatusC2SPacket(Status.OPEN_INVENTORY_ACHIEVEMENT));
+         mc.player.setSpoofedScreen(new SurvivalInventoryScreen(mc.player));
       }
    }
 
-   private boolean isKeepableMiscItem(C_88708284 stack) {
-      C_98888256 item = stack.m_23235460();
-      return item.equals(C_98888256.m_06629599(288)) || item.equals(C_98888256.m_06629599(289));
+   private boolean isKeepableMiscItem(ItemStack stack) {
+      Item item = stack.getItem();
+      return item.equals(Item.byId(288)) || item.equals(Item.byId(289));
    }
 
-   private boolean isUsefulItem(C_88708284 stack) {
-      C_98888256 item = stack.m_23235460();
+   private boolean isUsefulItem(ItemStack stack) {
+      Item item = stack.getItem();
 
       for (int i = 183; i < 192; i++) {
-         if (item.equals(C_98888256.m_06629599(i))) {
+         if (item.equals(Item.byId(i))) {
             return false;
          }
       }
 
       for (int j = 290; j < 295; j++) {
-         if (item.equals(C_98888256.m_06629599(j))) {
+         if (item.equals(Item.byId(j))) {
             return false;
          }
       }
 
-      if (!item.equals(C_98888256.m_06629599(39)) && !item.equals(C_98888256.m_06629599(40))) {
-         return item.equals(C_98888256.m_06629599(287))
+      if (!item.equals(Item.byId(39)) && !item.equals(Item.byId(40))) {
+         return item.equals(Item.byId(287))
             ? ClientManagers.moduleManager.autoRod.isToggled()
-            : !item.equals(C_98888256.m_06629599(289))
-               && !item.equals(C_98888256.m_06629599(289))
-               && !item.equals(C_98888256.m_57542431("tallgrass"))
-               && !item.equals(C_98888256.m_57542431("deadbush"))
-               && !item.equals(C_98888256.m_57542431("red_flower"))
-               && !item.equals(C_98888256.m_06629599(53))
-               && !item.equals(C_98888256.m_06629599(66))
-               && !item.equals(C_98888256.m_06629599(67))
-               && !item.equals(C_98888256.m_06629599(70))
-               && !item.equals(C_98888256.m_06629599(72))
-               && !item.equals(C_98888256.m_06629599(77))
-               && !item.equals(C_98888256.m_06629599(85))
-               && !item.equals(C_98888256.m_06629599(81))
-               && !item.equals(C_98888256.m_06629599(96))
-               && !item.equals(C_98888256.m_06629599(101))
-               && !item.equals(C_98888256.m_06629599(102))
-               && !item.equals(C_98888256.m_06629599(106))
-               && !item.equals(C_98888256.m_06629599(107))
-               && !item.equals(C_98888256.m_06629599(108))
-               && !item.equals(C_98888256.m_06629599(109))
-               && !item.equals(C_98888256.m_06629599(111))
-               && !item.equals(C_98888256.m_06629599(113))
-               && !item.equals(C_98888256.m_06629599(114))
-               && !item.equals(C_98888256.m_06629599(128))
-               && !item.equals(C_98888256.m_06629599(131))
-               && !item.equals(C_98888256.m_06629599(134))
-               && !item.equals(C_98888256.m_06629599(135))
-               && !item.equals(C_98888256.m_06629599(136))
-               && !item.equals(C_98888256.m_06629599(143))
-               && !item.equals(C_98888256.m_06629599(136))
-               && !item.equals(C_98888256.m_06629599(147))
-               && !item.equals(C_98888256.m_06629599(148))
-               && !item.equals(C_98888256.m_06629599(151))
-               && !item.equals(C_98888256.m_06629599(154))
-               && !item.equals(C_98888256.m_06629599(156))
-               && !item.equals(C_98888256.m_06629599(157))
-               && !item.equals(C_98888256.m_06629599(163))
-               && !item.equals(C_98888256.m_06629599(164))
-               && !item.equals(C_98888256.m_06629599(167))
-               && !item.equals(C_98888256.m_06629599(180))
-               && !item.equals(C_98888256.m_06629599(287))
-               && !item.equals(C_98888256.m_06629599(287))
-               && !item.equals(C_98888256.m_06629599(318))
-               && !item.equals(C_98888256.m_06629599(321))
-               && !item.equals(C_98888256.m_06629599(337))
-               && !item.equals(C_98888256.m_06629599(338))
-               && !item.equals(C_98888256.m_06629599(323))
-               && !item.equals(C_98888256.m_06629599(348))
-               && !item.equals(C_98888256.m_06629599(352))
-               && !item.equals(C_98888256.m_06629599(353))
-               && !item.equals(C_98888256.m_06629599(354))
-               && !item.equals(C_98888256.m_06629599(356))
-               && !item.equals(C_98888256.m_06629599(361))
-               && !item.equals(C_98888256.m_06629599(259))
-               && !item.equals(C_98888256.m_06629599(362))
-               && !item.equals(C_98888256.m_06629599(367))
-               && !item.equals(C_98888256.m_06629599(370))
-               && !item.equals(C_98888256.m_06629599(371))
-               && !item.equals(C_98888256.m_06629599(372))
-               && !item.equals(C_98888256.m_06629599(373))
-               && !item.equals(C_98888256.m_06629599(334))
-               && !item.equals(C_98888256.m_57542431("snow_layer"))
-               && !item.equals(C_98888256.m_57542431("wooden_slab"))
-               && !item.equals(C_98888256.m_57542431("cobblestone_wall"))
-               && !item.equals(C_98888256.m_57542431("anvil"))
-               && !item.equals(C_98888256.m_57542431("stained_glass_pane"))
-               && !item.equals(C_98888256.m_57542431("carpet"))
-               && !item.equals(C_98888256.m_57542431("double_plant"))
-               && !item.equals(C_98888256.m_57542431("stone_slab2"))
-               && !item.equals(C_98888256.m_57542431("sapling"));
+            : !item.equals(Item.byId(289))
+               && !item.equals(Item.byId(289))
+               && !item.equals(Item.byKey("tallgrass"))
+               && !item.equals(Item.byKey("deadbush"))
+               && !item.equals(Item.byKey("red_flower"))
+               && !item.equals(Item.byId(53))
+               && !item.equals(Item.byId(66))
+               && !item.equals(Item.byId(67))
+               && !item.equals(Item.byId(70))
+               && !item.equals(Item.byId(72))
+               && !item.equals(Item.byId(77))
+               && !item.equals(Item.byId(85))
+               && !item.equals(Item.byId(81))
+               && !item.equals(Item.byId(96))
+               && !item.equals(Item.byId(101))
+               && !item.equals(Item.byId(102))
+               && !item.equals(Item.byId(106))
+               && !item.equals(Item.byId(107))
+               && !item.equals(Item.byId(108))
+               && !item.equals(Item.byId(109))
+               && !item.equals(Item.byId(111))
+               && !item.equals(Item.byId(113))
+               && !item.equals(Item.byId(114))
+               && !item.equals(Item.byId(128))
+               && !item.equals(Item.byId(131))
+               && !item.equals(Item.byId(134))
+               && !item.equals(Item.byId(135))
+               && !item.equals(Item.byId(136))
+               && !item.equals(Item.byId(143))
+               && !item.equals(Item.byId(136))
+               && !item.equals(Item.byId(147))
+               && !item.equals(Item.byId(148))
+               && !item.equals(Item.byId(151))
+               && !item.equals(Item.byId(154))
+               && !item.equals(Item.byId(156))
+               && !item.equals(Item.byId(157))
+               && !item.equals(Item.byId(163))
+               && !item.equals(Item.byId(164))
+               && !item.equals(Item.byId(167))
+               && !item.equals(Item.byId(180))
+               && !item.equals(Item.byId(287))
+               && !item.equals(Item.byId(287))
+               && !item.equals(Item.byId(318))
+               && !item.equals(Item.byId(321))
+               && !item.equals(Item.byId(337))
+               && !item.equals(Item.byId(338))
+               && !item.equals(Item.byId(323))
+               && !item.equals(Item.byId(348))
+               && !item.equals(Item.byId(352))
+               && !item.equals(Item.byId(353))
+               && !item.equals(Item.byId(354))
+               && !item.equals(Item.byId(356))
+               && !item.equals(Item.byId(361))
+               && !item.equals(Item.byId(259))
+               && !item.equals(Item.byId(362))
+               && !item.equals(Item.byId(367))
+               && !item.equals(Item.byId(370))
+               && !item.equals(Item.byId(371))
+               && !item.equals(Item.byId(372))
+               && !item.equals(Item.byId(373))
+               && !item.equals(Item.byId(334))
+               && !item.equals(Item.byKey("snow_layer"))
+               && !item.equals(Item.byKey("wooden_slab"))
+               && !item.equals(Item.byKey("cobblestone_wall"))
+               && !item.equals(Item.byKey("anvil"))
+               && !item.equals(Item.byKey("stained_glass_pane"))
+               && !item.equals(Item.byKey("carpet"))
+               && !item.equals(Item.byKey("double_plant"))
+               && !item.equals(Item.byKey("stone_slab2"))
+               && !item.equals(Item.byKey("sapling"));
       } else {
          return ClientManagers.moduleManager.autoSoup.isToggled();
       }
    }
 
-   private void queueHotbarSwap(C_88708284 stack, int n) {
+   private void queueHotbarSwap(ItemStack stack, int n) {
       if (!(DefaultRandomGenerator.instance.nextInt(1, 100) < this.failRate.getValue())) {
          this.openSpoofedInventory();
          if (this.mode.getSelectedValue().equals("SpoofInv") && this.eventToClick.getSelectedValue().equals("EventTick")) {
@@ -958,13 +962,13 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
       }
    }
 
-   private void swapToHotbarSlot(C_88708284 stack, int n) {
-      if (mc.f_70816363 instanceof C_85589673) {
-         C_85589673 currentScreen = (C_85589673)mc.f_70816363;
-         C_12356698 slot = currentScreen.f_76651046.m_89372629(stack.getSlotIndex());
+   private void swapToHotbarSlot(ItemStack stack, int n) {
+      if (mc.screen instanceof SurvivalInventoryScreen) {
+         SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
+         InventorySlot slot = currentScreen.menu.getSlot(stack.getSlotIndex());
          if (this.smartDelay.getValue()) {
-            double d = Math.abs(slot.f_95205544 + 2 + currentScreen.f_86721753 - InventoryUtil.getLastCursorPos().x);
-            double d2 = Math.abs(slot.f_40293340 + 2 + currentScreen.f_86953664 - InventoryUtil.getLastCursorPos().y);
+            double d = Math.abs(slot.x + 2 + currentScreen.x - InventoryUtil.getLastCursorPos().x);
+            double d2 = Math.abs(slot.y + 2 + currentScreen.y - InventoryUtil.getLastCursorPos().y);
             double d3 = Math.sqrt(d * d + d2 * d2);
             double d4 = this.sortDelay.getMinValue() + this.sortDelay.getMaxValue() - this.sortDelay.getMinValue() / 2.0;
             double d5 = d3 / 30.0;
@@ -976,18 +980,17 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
             }
          }
 
-         InventoryUtil.setLastCursorPos(slot.f_95205544 + 2 + currentScreen.f_86721753, slot.f_40293340 + 2 + currentScreen.f_86953664);
+         InventoryUtil.setLastCursorPos(slot.x + 2 + currentScreen.x, slot.y + 2 + currentScreen.y);
       }
 
       this.resetActionTimers();
-      String str = this.clickMode.getSelectedValue();
-      switch (str) {
+      switch (this.clickMode.getSelectedValue()) {
          case "Basic":
          case "Other":
-            mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, stack.getSlotIndex(), n, 2, mc.f_28396371);
+            mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, stack.getSlotIndex(), n, 2, mc.player);
          case "Exploit":
          default:
-            C_88708284 stack2 = mc.f_28396371.f_67740326.m_89372629(stack.getSlotIndex()).m_96527510();
+            ItemStack stack2 = mc.player.playerMenu.getSlot(stack.getSlotIndex()).getItem();
             if (stack2 != null) {
                stack2.setSlotIndex(stack.getSlotIndex());
             }
@@ -1010,12 +1013,12 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
    }
 
    private void dropSlot(int n) {
-      if (mc.f_70816363 instanceof C_85589673) {
-         C_85589673 currentScreen = (C_85589673)mc.f_70816363;
-         C_12356698 slot = currentScreen.f_76651046.m_89372629(n);
+      if (mc.screen instanceof SurvivalInventoryScreen) {
+         SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
+         InventorySlot slot = currentScreen.menu.getSlot(n);
          if (this.smartDelay.getValue()) {
-            double d = Math.abs(slot.f_95205544 + 2 + currentScreen.f_86721753 - InventoryUtil.getLastCursorPos().x);
-            double d2 = Math.abs(slot.f_40293340 + 2 + currentScreen.f_86953664 - InventoryUtil.getLastCursorPos().y);
+            double d = Math.abs(slot.x + 2 + currentScreen.x - InventoryUtil.getLastCursorPos().x);
+            double d2 = Math.abs(slot.y + 2 + currentScreen.y - InventoryUtil.getLastCursorPos().y);
             double d3 = Math.sqrt(d * d + d2 * d2);
             double d4 = this.dropDelay.getMinValue() + this.dropDelay.getMaxValue() - this.dropDelay.getMinValue() / 2.0;
             double d5 = d3 / 30.0;
@@ -1027,80 +1030,77 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
             }
          }
 
-         InventoryUtil.setLastCursorPos(slot.f_95205544 + 2 + currentScreen.f_86721753, slot.f_40293340 + 2 + currentScreen.f_86953664);
+         InventoryUtil.setLastCursorPos(slot.x + 2 + currentScreen.x, slot.y + 2 + currentScreen.y);
       }
 
       this.resetActionTimers();
-      String str = this.clickMode.getSelectedValue();
-      switch (str) {
+      switch (this.clickMode.getSelectedValue()) {
          case "Basic":
-            mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, n, 1, 4, mc.f_28396371);
+            mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, n, 1, 4, mc.player);
          case "Other":
          case "Exploit":
       }
    }
 
-   private double scoreSword(C_88708284 stack) {
+   private double scoreSword(ItemStack stack) {
       double d = 0.0;
-      if (stack.m_23235460() instanceof C_64104387) {
-         d += InventoryUtil.swordDamage((C_64104387)stack.m_23235460()) + C_47465897.m_17657909(C_24720596.f_73649798.f_24269289, stack) * 1.25F;
-         d += C_47465897.m_17657909(C_24720596.f_92040376.f_24269289, stack) / 11.0;
-         d += C_47465897.m_17657909(C_24720596.f_91803515.f_24269289, stack) / 11.0;
-         d += C_47465897.m_17657909(C_24720596.f_37266794.f_24269289, stack) / 11.0;
+      if (stack.getItem() instanceof SwordItem) {
+         d += net.augustus.utils.player.InventoryUtil.swordDamage((net.minecraft.item.SwordItem)stack.getItem()) + EnchantmentHelper.getLevel(Enchantment.SHARPNESS.id, stack) * 1.25F;
+         d += EnchantmentHelper.getLevel(Enchantment.FIRE_ASPECT.id, stack) / 11.0;
+         d += EnchantmentHelper.getLevel(Enchantment.KNOCKBACK.id, stack) / 11.0;
+         d += EnchantmentHelper.getLevel(Enchantment.UNBREAKING.id, stack) / 11.0;
       }
 
       return d;
    }
 
-   private double scoreCombatTool(C_88708284 stack) {
+   private double scoreCombatTool(ItemStack stack) {
       double d = 0.0;
-      if (stack.m_23235460() instanceof C_85721786) {
-         d += stack.m_23235460().m_08058187(stack, new C_81592558(C_89604096.f_60980542, C_13378080.f_58387843))
-            + C_47465897.m_17657909(C_24720596.f_44471445.f_24269289, stack) / 11.0;
-      } else if (stack.m_23235460() instanceof C_50456764) {
-         d += stack.m_23235460().m_08058187(stack, new C_81592558(C_89604096.f_64385500, C_13378080.f_48498748))
-            + C_47465897.m_17657909(C_24720596.f_44471445.f_24269289, stack) / 11.0;
-      } else if (stack.m_23235460() instanceof C_75759956) {
-         d += stack.m_23235460().m_08058187(stack, new C_81592558(C_89604096.f_63222177, C_13378080.f_37302207))
-            + C_47465897.m_17657909(C_24720596.f_44471445.f_24269289, stack) / 11.0;
+      if (stack.getItem() instanceof AxeItem) {
+         d += stack.getItem().getMiningSpeed(stack, new Block(Material.WOOD, MapColor.WOOD))
+            + EnchantmentHelper.getLevel(Enchantment.EFFICIENCY.id, stack) / 11.0;
+      } else if (stack.getItem() instanceof PickaxeItem) {
+         d += stack.getItem().getMiningSpeed(stack, new Block(Material.STONE, MapColor.STONE))
+            + EnchantmentHelper.getLevel(Enchantment.EFFICIENCY.id, stack) / 11.0;
+      } else if (stack.getItem() instanceof ShovelItem) {
+         d += stack.getItem().getMiningSpeed(stack, new Block(Material.SAND, MapColor.SAND))
+            + EnchantmentHelper.getLevel(Enchantment.EFFICIENCY.id, stack) / 11.0;
       }
 
-      d += stack.m_23235460().m_03852834() + C_47465897.m_17657909(C_24720596.f_73649798.f_24269289, stack) * 1.25F;
-      d += C_47465897.m_17657909(C_24720596.f_92040376.f_24269289, stack) / 11.0;
-      d += C_47465897.m_17657909(C_24720596.f_91803515.f_24269289, stack) / 11.0;
-      return d + C_47465897.m_17657909(C_24720596.f_37266794.f_24269289, stack) / 11.0;
+      d += stack.getItem().getMaxDamage() + EnchantmentHelper.getLevel(Enchantment.SHARPNESS.id, stack) * 1.25F;
+      d += EnchantmentHelper.getLevel(Enchantment.FIRE_ASPECT.id, stack) / 11.0;
+      d += EnchantmentHelper.getLevel(Enchantment.KNOCKBACK.id, stack) / 11.0;
+      return d + EnchantmentHelper.getLevel(Enchantment.UNBREAKING.id, stack) / 11.0;
    }
 
-   private double scoreMiningTool(C_88708284 stack) {
+   private double scoreMiningTool(ItemStack stack) {
       double d = 0.0;
-      if (stack.m_23235460() instanceof C_53672520) {
-         if (stack.m_23235460() instanceof C_85721786) {
-            d += stack.m_23235460().m_08058187(stack, new C_81592558(C_89604096.f_60980542, C_13378080.f_58387843))
-               + C_47465897.m_17657909(C_24720596.f_44471445.f_24269289, stack);
-         } else if (stack.m_23235460() instanceof C_50456764) {
-            d += stack.m_23235460().m_08058187(stack, new C_81592558(C_89604096.f_64385500, C_13378080.f_48498748))
-               + C_47465897.m_17657909(C_24720596.f_44471445.f_24269289, stack);
-         } else if (stack.m_23235460() instanceof C_75759956) {
-            d += stack.m_23235460().m_08058187(stack, new C_81592558(C_89604096.f_63222177, C_13378080.f_37302207))
-               + C_47465897.m_17657909(C_24720596.f_44471445.f_24269289, stack);
+      if (stack.getItem() instanceof ToolItem) {
+         if (stack.getItem() instanceof AxeItem) {
+            d += stack.getItem().getMiningSpeed(stack, new Block(Material.WOOD, MapColor.WOOD)) + EnchantmentHelper.getLevel(Enchantment.EFFICIENCY.id, stack);
+         } else if (stack.getItem() instanceof PickaxeItem) {
+            d += stack.getItem().getMiningSpeed(stack, new Block(Material.STONE, MapColor.STONE))
+               + EnchantmentHelper.getLevel(Enchantment.EFFICIENCY.id, stack);
+         } else if (stack.getItem() instanceof ShovelItem) {
+            d += stack.getItem().getMiningSpeed(stack, new Block(Material.SAND, MapColor.SAND)) + EnchantmentHelper.getLevel(Enchantment.EFFICIENCY.id, stack);
          }
 
-         d += C_47465897.m_17657909(C_24720596.f_37266794.f_24269289, stack) / 11.0;
-         d += C_47465897.m_17657909(C_24720596.f_62021520.f_24269289, stack) / 11.0;
-         d += C_47465897.m_17657909(C_24720596.f_73649798.f_24269289, stack) / 33.0;
+         d += EnchantmentHelper.getLevel(Enchantment.UNBREAKING.id, stack) / 11.0;
+         d += EnchantmentHelper.getLevel(Enchantment.SILK_TOUCH.id, stack) / 11.0;
+         d += EnchantmentHelper.getLevel(Enchantment.SHARPNESS.id, stack) / 33.0;
       }
 
       return d;
    }
 
-   private double scoreBow(C_88708284 stack) {
+   private double scoreBow(ItemStack stack) {
       double d = 10.0;
-      if (stack != null && stack.m_23235460() instanceof C_76154632) {
-         d += C_47465897.m_17657909(C_24720596.f_08820866.f_24269289, stack) / 5.0;
-         d += C_47465897.m_17657909(C_24720596.f_37018649.f_24269289, stack) / 11.0;
-         d += C_47465897.m_17657909(C_24720596.f_30727397.f_24269289, stack) / 5.0;
-         d += C_47465897.m_17657909(C_24720596.f_06138247.f_24269289, stack) / 11.0;
-         d -= stack.m_30227787() / 10000.0;
+      if (stack != null && stack.getItem() instanceof BowItem) {
+         d += EnchantmentHelper.getLevel(Enchantment.POWER.id, stack) / 5.0;
+         d += EnchantmentHelper.getLevel(Enchantment.PUNCH.id, stack) / 11.0;
+         d += EnchantmentHelper.getLevel(Enchantment.INFINITY.id, stack) / 5.0;
+         d += EnchantmentHelper.getLevel(Enchantment.FLAME.id, stack) / 11.0;
+         d -= stack.getDamage() / 10000.0;
       }
 
       return d;
@@ -1123,7 +1123,7 @@ public class InvCleaner extends Module implements ClickListener, TickListener, R
       return this.currentTargetSlot;
    }
 
-   private void executeQueuedHotbarSwap(C_88708284 stack, int n) {
+   private void executeQueuedHotbarSwap(ItemStack stack, int n) {
       this.swapToHotbarSlot(stack, n);
    }
 

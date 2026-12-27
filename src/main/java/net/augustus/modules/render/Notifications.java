@@ -1,6 +1,5 @@
 package net.augustus.modules.render;
 
-import fr.augustusfabric.compat.optifine.Config;
 import java.awt.Color;
 import net.augustus.Augustus;
 import net.augustus.ClientManagers;
@@ -17,8 +16,9 @@ import net.augustus.ui.notifications.HudNotification;
 import net.augustus.ui.notifications.NotificationManager;
 import net.augustus.utils.render.BlurShaderRenderer;
 import net.augustus.utils.render.ColorUtil;
-import net.minecraft.unmapped.C_43718703;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.client.render.Window;
+import net.minecraft.util.math.MathHelper;
+import fr.augustusfabric.compat.optifine.Config;
 
 public class Notifications extends Module implements RenderListener {
    private static final BlurShaderRenderer BLUR_RENDERER = new BlurShaderRenderer();
@@ -52,7 +52,7 @@ public class Notifications extends Module implements RenderListener {
    }
 
    @Override
-   public void onRender2DPost(float partialTicks, C_43718703 sr) {
+   public void onRender2DPost(float partialTicks, Window sr) {
       this.renderNotifications(false);
       RenderUtil.resetGlColorState();
    }
@@ -79,7 +79,7 @@ public class Notifications extends Module implements RenderListener {
             return hudNotification.getLevel().getColor().getRGB();
          case "Fade":
             long time = hudNotification.elapsedTimer.getTime();
-            return ColorUtil.blendColors(Color.RED, Color.GREEN, 1.0F - C_45510667.m_08389758((float)time / hudNotification.getTotalDuration(), 0.0F, 1.0F));
+            return ColorUtil.blendColors(Color.RED, Color.GREEN, 1.0F - MathHelper.clamp((float)time / hudNotification.getTotalDuration(), 0.0F, 1.0F));
          default:
             return Color.GRAY.getRGB();
       }

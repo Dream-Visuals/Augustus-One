@@ -9,8 +9,8 @@ import net.augustus.modules.Module;
 import net.augustus.settings.RandomizedRangeSettings;
 import net.augustus.utils.TuplePair;
 import net.augustus.utils.input.KeyboardInputUtil;
-import net.minecraft.unmapped.C_04694721;
-import net.minecraft.unmapped.C_23708450;
+import net.minecraft.client.options.KeyBinding;
+import net.minecraft.network.packet.s2c.play.PlayerRespawnS2CPacket;
 
 public class SaveMoveKeys extends Module implements PacketListener {
    public final HashMap savedKeyStates = new HashMap();
@@ -36,27 +36,27 @@ public class SaveMoveKeys extends Module implements PacketListener {
       this.toggleEventSubscription(26);
    }
 
-   public void saveKeyState(C_23708450 keyBinding) {
+   public void saveKeyState(KeyBinding keyBinding) {
       if (this.isToggled()
          && (
-            keyBinding.m_82538581().equals("key.forward")
-               || keyBinding.m_82538581().equals("key.left")
-               || keyBinding.m_82538581().equals("key.back")
-               || keyBinding.m_82538581().equals("key.right")
-               || keyBinding.m_82538581().equals("key.jump")
+            keyBinding.getName().equals("key.forward")
+               || keyBinding.getName().equals("key.left")
+               || keyBinding.getName().equals("key.back")
+               || keyBinding.getName().equals("key.right")
+               || keyBinding.getName().equals("key.jump")
          )) {
-         this.savedKeyStates.put(keyBinding, new TuplePair(keyBinding.getPressTime(), keyBinding.m_70603120()));
+         this.savedKeyStates.put(keyBinding, new TuplePair(keyBinding.getPressTime(), keyBinding.isPressed()));
       }
    }
 
    public void restoreKeyStates() {
-      if (this.isToggled() && this.ticksSinceGuiClose == this.loadKeyDelay.getLastIntValue() && mc.f_70816363 == null) {
+      if (this.isToggled() && this.ticksSinceGuiClose == this.loadKeyDelay.getLastIntValue() && mc.screen == null) {
          this.ticksSinceGuiClose = 10000;
          this.loadKeyDelay.nextValue();
 
-         for (C_23708450 keyBinding : C_23708450.f_86625213) {
+         for (KeyBinding keyBinding : (Iterable<KeyBinding>)(Iterable)KeyBinding.ALL) {
             TuplePair tuplePair = (TuplePair)this.savedKeyStates.get(keyBinding);
-            if (tuplePair != null && KeyboardInputUtil.isKeyDown(keyBinding.m_31350030())) {
+            if (tuplePair != null && KeyboardInputUtil.isKeyDown(keyBinding.getKeyCode())) {
                keyBinding.setPressed((Boolean)tuplePair.getSecond());
                keyBinding.setPressTime((Integer)tuplePair.getFirst());
             }
@@ -65,7 +65,7 @@ public class SaveMoveKeys extends Module implements PacketListener {
    }
 
    public void incrementInGameTicks() {
-      if (mc.f_70816363 == null) {
+      if (mc.screen == null) {
          this.ticksSinceGuiClose++;
       }
    }
@@ -76,7 +76,7 @@ public class SaveMoveKeys extends Module implements PacketListener {
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      if (event.getPacket() instanceof C_04694721) {
+      if (event.getPacket() instanceof PlayerRespawnS2CPacket) {
          this.savedKeyStates.clear();
       }
    }

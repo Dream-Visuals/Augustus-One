@@ -48,13 +48,15 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
    public Sprint() {
       super("Sprint", "Sprinten", new Color(170, 181, 182, 255), Categorys.MOVEMENT);
       BooleanValue booleanValue = new BooleanValue(this, "HungerSprintOnlyOnGround", true);
-      final BooleanValue hungerSprint2 = this.hungerSprint;
-      this.hungerSprintOnlyOnGround = (BooleanValue)((BooleanValue)booleanValue.withVisibility(() -> hungerSprint2.getValue())).markVisualOnly();
+      BooleanValue hungerSprint2 = this.hungerSprint;
+      BooleanValue booleanValue2 = hungerSprint2;
+      this.hungerSprintOnlyOnGround = (BooleanValue)((BooleanValue)booleanValue.withVisibility(() -> booleanValue2.getValue())).markVisualOnly();
       this.jumpSprint = (BooleanValue)new BooleanValue(this, "JumpSprint", false).markVisualOnly();
       this.editMotion = (BooleanValue)new BooleanValue(this, "EditMotion", false).markVisualOnly();
       SettingGroup motionMultiplierAtSprinting2 = new SettingGroup(this, "Motion multiplier at sprinting", true);
-      final BooleanValue editMotion2 = this.editMotion;
-      this.motionMultiplierAtSprinting = (SettingGroup)motionMultiplierAtSprinting2.visibleWhen(() -> editMotion2.getValue()).markVisualOnly();
+      hungerSprint2 = this.editMotion;
+      BooleanValue booleanValue3 = hungerSprint2;
+      this.motionMultiplierAtSprinting = (SettingGroup)motionMultiplierAtSprinting2.visibleWhen(() -> booleanValue3.getValue()).markVisualOnly();
       this.multiplierAirForward = (RandomizedRangeSettings)new RandomizedRangeSettings(
             this, " multiplier air forward", 1.0, 1.0, 0.1, 2.0, 2, this.motionMultiplierAtSprinting
          )
@@ -145,7 +147,7 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
          event.setOmniJumpSprint(true);
       }
 
-      if (this.hungerSprint.getValue() && mc.f_28396371.m_78327552().m_29515665() <= 6.0F && this.hungerSprintOnlyOnGround.getValue()) {
+      if (this.hungerSprint.getValue() && mc.player.getHungerManager().getFoodLevel() <= 6.0F && this.hungerSprintOnlyOnGround.getValue()) {
          event.setApplyJumpBoost(false);
       }
    }
@@ -159,7 +161,7 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
 
    @Override
    public void onPreMoveInput(EventMoveInput event) {
-      if (mc.f_28396371.m_27780286()
+      if (mc.player.isSprinting()
          && ClientManagers.moduleManager.scaffold.isToggled()
          && ClientManagers.moduleManager.scaffold.mode.getSelectedValue().equals("None")) {
          event.setMoveForward(0.0F);
@@ -183,7 +185,7 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
             return;
          }
 
-         double direction = MoveUtil.getDirection(forwardAxis, strafeAxis, mc.f_28396371.f_80130373);
+         double direction = MoveUtil.getDirection(forwardAxis, strafeAxis, mc.player.yaw);
          RotationController rotationController = ClientManagers.rotationController;
          float f = RotationUtil.applyYawGcd(
             RotationUtil.updateAngle(ClientManagers.rotationController.getPreviousRotation().yaw, (float)Math.toDegrees(direction), 180.0F),
@@ -201,7 +203,7 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
 
    @Override
    public void onPreMoveEntity(EventMoveEntity event) {
-      if (this.editMotion.getValue() && (mc.f_28396371.m_27780286() || this.mode.getSelectedValue().equals("AllDirectionMotion"))) {
+      if (this.editMotion.getValue() && (mc.player.isSprinting() || this.mode.getSelectedValue().equals("AllDirectionMotion"))) {
          if (KeyboardInputUtil.isPureForward(this.lastForwardInput, this.lastStrafeInput)) {
             RandomizedRangeSettings randomizedRangeSettings = this.multiplierGroundForward;
             this.applySprintMotionMultiplier(event, this.multiplierAirForward, randomizedRangeSettings);
@@ -224,7 +226,7 @@ public class Sprint extends Module implements SprintListener, MoveInputListener,
    private void applySprintMotionMultiplier(
       EventMoveEntity event, RandomizedRangeSettings randomizedRangeSettings, RandomizedRangeSettings randomizedRangeSettings2
    ) {
-      double d = mc.f_28396371.f_47825615 ? randomizedRangeSettings2.nextValue() : randomizedRangeSettings.nextValue();
+      double d = mc.player.onGround ? randomizedRangeSettings2.nextValue() : randomizedRangeSettings.nextValue();
       event.setX(event.getX() * d);
       event.setZ(event.getZ() * d);
    }

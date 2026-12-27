@@ -1,13 +1,13 @@
 package baritone.process;
 
 import baritone.pathing.movement.CalculationContext;
-import net.minecraft.unmapped.C_15815210;
+import net.minecraft.block.state.BlockState;
 
 public class GetToBlockCalculationContext extends CalculationContext {
    public final GetToBlockProcess getToBlockProcess;
 
    @Override
-   public double breakCostMultiplierAt(int n, int n2, int n3, C_15815210 state) {
+   public double breakCostMultiplierAt(int n, int n2, int n3, BlockState state) {
       return 1.0;
    }
 

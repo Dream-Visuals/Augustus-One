@@ -1,26 +1,26 @@
 package baritone.api.selection;
 
 import baritone.api.utils.BetterBlockPos;
-import net.minecraft.unmapped.C_28786548;
-import net.minecraft.unmapped.C_82690114;
-import net.minecraft.unmapped.C_93816630;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3i;
 
 public interface ISelection {
-   C_93816630 size();
+   Vec3i size();
 
    BetterBlockPos max();
 
    BetterBlockPos min();
 
-   ISelection expand(C_28786548 value, int n);
+   ISelection expand(Direction var1, int var2);
 
    BetterBlockPos pos1();
 
    BetterBlockPos pos2();
 
-   ISelection shift(C_28786548 value, int n);
+   ISelection shift(Direction var1, int var2);
 
-   C_82690114 aabb();
+   Box aabb();
 
-   ISelection contract(C_28786548 value, int n);
+   ISelection contract(Direction var1, int var2);
 }

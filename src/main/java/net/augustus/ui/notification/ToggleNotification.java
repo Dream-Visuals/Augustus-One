@@ -8,7 +8,7 @@ import net.augustus.render.RenderUtil;
 import net.augustus.settings.BlurShadowSettings;
 import net.augustus.utils.render.BlurShadowManager;
 import net.augustus.utils.render.ColorUtil;
-import net.minecraft.unmapped.C_43718703;
+import net.minecraft.client.render.Window;
 import org.lwjgl.opengl.GL11;
 
 public class ToggleNotification extends AbstractNotification {
@@ -17,9 +17,9 @@ public class ToggleNotification extends AbstractNotification {
    @Override
    public void render(float f, BlurShadowSettings blurShadowSettings) {
       super.render(f, blurShadowSettings);
-      C_43718703 sr = new C_43718703(mc);
+      Window sr = new Window(mc);
       GL11.glPushMatrix();
-      GL11.glScaled(1.0 / sr.m_51467571(), 1.0 / sr.m_51467571(), 1.0);
+      GL11.glScaled(1.0 / sr.getScale(), 1.0 / sr.getScale(), 1.0);
       String str = this.module.getModuleName() + " toggled";
       BlurShadowManager.enableOneShotPass(blurShadowSettings.isBlurActive(), blurShadowSettings.isShadowActive());
       BlurShadowManager.submitRenderTask(
@@ -49,7 +49,10 @@ public class ToggleNotification extends AbstractNotification {
       d = n4 + FontManager.esp32.getStringWidth(this.module.getModuleName() + " ");
       d2 = n3;
       rgb = this.module.isToggled() ? Color.green.getRGB() : Color.red.getRGB();
-      esp322.drawString("toggled", d, d2, rgb, false);
+      int n6 = rgb;
+      double d5 = d2;
+      double d6 = d;
+      esp322.drawString("toggled", d6, d5, n6, false);
       GL11.glPopMatrix();
    }
 

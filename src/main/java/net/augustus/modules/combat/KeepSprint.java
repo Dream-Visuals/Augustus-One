@@ -9,8 +9,8 @@ import net.augustus.settings.BooleanValue;
 import net.augustus.settings.DoubleValue;
 import net.augustus.utils.combat.CombatOptimizationUtil;
 import net.augustus.utils.combat.CombatTargetUtil;
-import net.minecraft.unmapped.C_24654288;
-import net.minecraft.unmapped.C_74425583;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.world.HitResult;
 
 public class KeepSprint extends Module implements AttackSlowdownListener {
    private final DoubleValue moveSlowdownOnGround = new DoubleValue(this, "MoveSlowdownOnGround", 1.0, 0.0, 1.0, 2);
@@ -43,18 +43,18 @@ public class KeepSprint extends Module implements AttackSlowdownListener {
             return;
          }
 
-         C_24654288 objectMouseOver = mc.f_81460813;
-         if (objectMouseOver != null && objectMouseOver.f_38514196 != null) {
-            C_74425583 activeTargetOrDefault = CombatTargetUtil.getActiveTargetOrDefault(
-               objectMouseOver.f_38514196 instanceof C_74425583 ? (C_74425583)objectMouseOver.f_38514196 : null
+         HitResult objectMouseOver = mc.crosshairTarget;
+         if (objectMouseOver != null && objectMouseOver.entity != null) {
+            LivingEntity activeTargetOrDefault = CombatTargetUtil.getActiveTargetOrDefault(
+               objectMouseOver.entity instanceof LivingEntity ? (LivingEntity)objectMouseOver.entity : null
             );
-            if (activeTargetOrDefault != null && !CombatOptimizationUtil.shouldReduceSprintKnockback(activeTargetOrDefault, mc.f_28396371.f_80130373)) {
+            if (activeTargetOrDefault != null && !CombatOptimizationUtil.shouldReduceSprintKnockback(activeTargetOrDefault, mc.player.yaw)) {
                return;
             }
          }
       }
 
-      if (mc.f_28396371.f_47825615) {
+      if (mc.player.onGround) {
          event.setSlowDownFactor(this.moveSlowdownOnGround.getValue());
          event.setSprint(this.sprintOnGround.getValue());
       } else {

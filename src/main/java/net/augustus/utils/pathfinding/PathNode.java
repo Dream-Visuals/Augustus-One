@@ -17,7 +17,7 @@ public class PathNode implements Comparable {
       return this.pos;
    }
 
-   public ArrayList<PathNode> getChildren() {
+   public ArrayList getChildren() {
       return this.children;
    }
 

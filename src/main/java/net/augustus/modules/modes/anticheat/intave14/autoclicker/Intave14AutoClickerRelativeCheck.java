@@ -5,8 +5,8 @@ import java.util.Collection;
 import java.util.Deque;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_90405103;
+import net.minecraft.item.FishingRodItem;
+import net.minecraft.network.packet.Packet;
 
 public class Intave14AutoClickerRelativeCheck extends ModuleMode {
    private boolean isDigging;
@@ -17,7 +17,7 @@ public class Intave14AutoClickerRelativeCheck extends ModuleMode {
    private final Deque clickDelayDeque = new ArrayDeque();
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    @Override
@@ -28,8 +28,8 @@ public class Intave14AutoClickerRelativeCheck extends ModuleMode {
       return l > 4000L
          || this.isDigging
          || System.currentTimeMillis() - this.lastInteractTime < 3000L
-            && mc.f_28396371.m_01577449() != null
-            && mc.f_28396371.m_01577449().m_23235460() instanceof C_90405103;
+            && mc.player.getItemInHand() != null
+            && mc.player.getItemInHand().getItem() instanceof FishingRodItem;
    }
 
    private double calculateKurtosis(Collection items) {
@@ -43,21 +43,21 @@ public class Intave14AutoClickerRelativeCheck extends ModuleMode {
 
       if (n < 3) {
          return 0.0;
-      } else {
-         double d2 = (double)n * (n + 1) / ((double)(n - 1) * (n - 2) * (n - 3));
-         double d3 = 3.0 * Math.pow(n - 1, 2.0) / ((double)(n - 2) * (n - 3));
-         double d4 = d / n;
-         double d5 = 0.0;
-         double d6 = 0.0;
-
-         for (Object obj2 : items) {
-            Number number = (Number)obj2;
-            d5 += Math.pow(d4 - number.doubleValue(), 2.0);
-            d6 += Math.pow(d4 - number.doubleValue(), 4.0);
-         }
-
-         return d2 * (d6 / Math.pow(d5 / d, 2.0)) - d3;
       }
+
+      double d2 = (double)n * (n + 1) / ((double)(n - 1) * (n - 2) * (n - 3));
+      double d3 = 3.0 * Math.pow(n - 1, 2.0) / ((double)(n - 2) * (n - 3));
+      double d4 = d / n;
+      double d5 = 0.0;
+      double d6 = 0.0;
+
+      for (Object obj2 : items) {
+         Number number = (Number)obj2;
+         d5 += Math.pow(d4 - number.doubleValue(), 2.0);
+         d6 += Math.pow(d4 - number.doubleValue(), 4.0);
+      }
+
+      return d2 * (d6 / Math.pow(d5 / d, 2.0)) - d3;
    }
 
    public Intave14AutoClickerRelativeCheck(String str, AntiCheatPlayerData antiCheatPlayerData2) {

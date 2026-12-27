@@ -83,7 +83,7 @@ public class CosmeticModel extends AbstractCosmeticPart {
       return this.categoryId;
    }
 
-   public ArrayList<CosmeticItemModel> getItemModels() {
+   public ArrayList getItemModels() {
       if (this.itemModels == null) {
          this.itemModels = new ArrayList();
       }
@@ -192,7 +192,7 @@ public class CosmeticModel extends AbstractCosmeticPart {
       return this.version;
    }
 
-   public ArrayList<CosmeticTextureModel> getTextureModels() {
+   public ArrayList getTextureModels() {
       if (this.textureModels == null) {
          this.textureModels = new ArrayList();
       }

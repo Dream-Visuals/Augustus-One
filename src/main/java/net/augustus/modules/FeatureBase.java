@@ -10,7 +10,7 @@ public abstract class FeatureBase implements ConfigurableFeature {
    private final List properties = new ArrayList();
 
    @Override
-   public List<ConfigProperty> getProperties() {
+   public List getProperties() {
       return this.properties;
    }
 

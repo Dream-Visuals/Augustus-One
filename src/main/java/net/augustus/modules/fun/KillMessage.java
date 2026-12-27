@@ -15,10 +15,10 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.TextInputSetting;
 import net.augustus.utils.TimeHelper;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_42232651;
-import net.minecraft.unmapped.C_47185453;
-import net.minecraft.unmapped.C_57778754;
+import net.minecraft.client.entity.living.player.LocalClientPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
 
 public class KillMessage extends Module implements PacketListener, TickListener {
    private final StringValue sequence = new StringValue(this, "Sequence", "YourFirst", new String[]{"Irrelevant", "YourFirst", "OpponentFirst"});
@@ -29,7 +29,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
    private final BooleanValue inInv = new BooleanValue(this, "InInv", false);
    public final DynamicSettingList customKillmessages;
    private int randomMessageIndex;
-   private final HashMap<String, Object> pendingKillMessages;
+   private final HashMap pendingKillMessages;
    private final TimeHelper timeHelper;
 
    public KillMessage() {
@@ -60,16 +60,16 @@ public class KillMessage extends Module implements PacketListener, TickListener 
 
    @Override
    public void onPacketReceive(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_47185453 && mc.f_28396371 != null && mc.f_26407825 != null) {
-         String unformattedText = ((C_47185453)packet).m_02570234().m_30058393();
-         String name2 = mc.f_28396371.m_98997855();
+      Packet packet = event.getPacket();
+      if (packet instanceof ChatMessageS2CPacket && mc.player != null && mc.world != null) {
+         String unformattedText = ((ChatMessageS2CPacket)packet).getMessage().getString();
+         String name2 = mc.player.getName();
          if (unformattedText.contains(name2)) {
             String[] parts = unformattedText.split(" ");
 
-            for (C_42232651 entity : mc.f_26407825.f_97717459) {
-               String name3 = entity.m_98997855();
-               if (!(entity instanceof C_57778754) && unformattedText.contains(name3)) {
+            for (Entity entity : (Iterable<Entity>)(Iterable)mc.world.entities) {
+               String name3 = entity.getName();
+               if (!(entity instanceof LocalClientPlayerEntity) && unformattedText.contains(name3)) {
                   for (String str : parts) {
                      if (this.sequence.getSelectedValue().equals("YourFirst")) {
                         if (str.contains(name2)) {
@@ -99,9 +99,9 @@ public class KillMessage extends Module implements PacketListener, TickListener 
 
    @Override
    public void onEarlyTick() {
-      if (!this.inInv.getValue() || mc.f_70816363 == null) {
-         for (String str : this.pendingKillMessages.keySet()) {
-            if ((Long)this.pendingKillMessages.get(str) > System.currentTimeMillis() && this.timeHelper.reached((long)this.delay.getLastIntValue())) {
+      if (!this.inInv.getValue() || mc.screen == null) {
+         for (String str : (Iterable<String>)(Iterable)this.pendingKillMessages.keySet()) {
+            if ((Long)this.pendingKillMessages.get(str) > System.currentTimeMillis() && this.timeHelper.reached(this.delay.getLastIntValue())) {
                this.sendKillMessage(str);
                this.timeHelper.reset();
                break;
@@ -111,42 +111,41 @@ public class KillMessage extends Module implements PacketListener, TickListener 
    }
 
    private void sendKillMessage(String str) {
-      String str2 = this.killMessageMode.getSelectedValue();
-      switch (str2) {
+      switch (this.killMessageMode.getSelectedValue()) {
          case "Augustus":
-            mc.f_28396371.m_83442988(str + " killed by " + Augustus.getInstance().getName() + "! Learn to cheat Autoclicker User");
+            mc.player.sendChat(str + " killed by " + Augustus.getInstance().getName() + "! Learn to cheat Autoclicker User");
             break;
          case "L":
-            mc.f_28396371.m_83442988("L " + str);
+            mc.player.sendChat("L " + str);
             break;
          case "GG":
-            mc.f_28396371.m_83442988("gg " + str);
+            mc.player.sendChat("gg " + str);
             break;
          case "GG AC":
-            mc.f_28396371.m_83442988("gg ac user " + str);
+            mc.player.sendChat("gg ac user " + str);
             break;
          case "Hahaha":
-            mc.f_28396371.m_83442988("hahahahahaha " + str);
+            mc.player.sendChat("hahahahahaha " + str);
             break;
          case "Spectate":
-            mc.f_28396371.m_83442988("Wie ist es so zu spectaten " + str + "?");
+            mc.player.sendChat("Wie ist es so zu spectaten " + str + "?");
             break;
          case "Random":
             switch (this.randomMessageIndex) {
                case 1:
-                  mc.f_28396371.m_83442988("L " + str);
+                  mc.player.sendChat("L " + str);
                   this.randomMessageIndex++;
                   return;
                case 2:
-                  mc.f_28396371.m_83442988("gg " + str);
+                  mc.player.sendChat("gg " + str);
                   this.randomMessageIndex++;
                   return;
                case 3:
-                  mc.f_28396371.m_83442988("gg ac user " + str);
+                  mc.player.sendChat("gg ac user " + str);
                   this.randomMessageIndex++;
                   return;
                case 4:
-                  mc.f_28396371.m_83442988("HAHAHAHAHHAHA " + str);
+                  mc.player.sendChat("HAHAHAHAHHAHA " + str);
                   this.randomMessageIndex = 1;
                   return;
                default:
@@ -155,7 +154,7 @@ public class KillMessage extends Module implements PacketListener, TickListener 
          case "Custom":
             TextInputSetting textInputSetting = (TextInputSetting)this.customKillmessages.nextEntry();
             if (textInputSetting != null) {
-               mc.f_28396371.m_83442988(textInputSetting.getValue() + " " + str);
+               mc.player.sendChat(textInputSetting.getValue() + " " + str);
             }
       }
    }

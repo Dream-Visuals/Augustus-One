@@ -9,14 +9,14 @@ import javax.sound.sampled.FloatControl;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.UnsupportedAudioFileException;
 import javax.sound.sampled.FloatControl.Type;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 
 public class AudioClipPlayer {
    private float volume;
    private Clip clip = null;
 
    public void setVolume(float f) {
-      f = C_45510667.m_08389758(f, -79.0F, 20.0F);
+      f = MathHelper.clamp(f, -79.0F, 20.0F);
       ((FloatControl)this.clip.getControl(Type.MASTER_GAIN)).setValue(f);
       this.volume = f;
    }
@@ -42,7 +42,7 @@ public class AudioClipPlayer {
          this.clip.start();
          ((FloatControl)this.clip.getControl(Type.MASTER_GAIN)).setValue(f);
          this.volume = f;
-      } catch (IOException | LineUnavailableException | UnsupportedAudioFileException e) {
+      } catch (UnsupportedAudioFileException | IOException | LineUnavailableException e) {
          e.printStackTrace();
       }
    }
@@ -70,7 +70,7 @@ public class AudioClipPlayer {
          this.clip.start();
          ((FloatControl)this.clip.getControl(Type.MASTER_GAIN)).setValue(f);
          this.volume = f;
-      } catch (IOException | LineUnavailableException | UnsupportedAudioFileException e) {
+      } catch (UnsupportedAudioFileException | IOException | LineUnavailableException e) {
          e.printStackTrace();
       }
    }

@@ -16,14 +16,14 @@ import net.augustus.settings.SettingVisibilityCondition;
 import net.augustus.settings.StringValue;
 import net.augustus.settings.options.FastBreakBlockOption;
 import net.augustus.settings.options.FastBreakDedicatedItemOption;
-import net.minecraft.unmapped.C_22168528;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_81592558;
-import net.minecraft.unmapped.C_88708284;
-import net.minecraft.unmapped.C_97448347;
-import net.minecraft.unmapped.C_98608386;
-import net.minecraft.unmapped.C_98888256;
-import net.minecraft.unmapped.C_98608386.C_61305662;
+import net.minecraft.block.Block;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerHandActionC2SPacket.Action;
+import net.minecraft.resource.Identifier;
+import net.minecraft.util.math.BlockPos;
 
 public class FastBreak extends Module implements PacketListener {
    public final BooleanValue customBlockHitDelay = (BooleanValue)new BooleanValue(this, "CustomBlockHitDelay", false).withDisplayName("CustomBlockBreakDelay");
@@ -41,15 +41,16 @@ public class FastBreak extends Module implements PacketListener {
    private final BooleanValue instant;
    private BooleanValue dedicatedItemHandling;
    private SettingGroup dedicatedItems;
-   private final HashMap<Object, FastBreakBlockOption> blockOptions;
-   private final HashMap<Object, FastBreakDedicatedItemOption> dedicatedItemOptions;
+   private final HashMap blockOptions;
+   private final HashMap dedicatedItemOptions;
    private boolean startedBreakingBlock;
 
    public FastBreak() {
       super("FastBreak", "Schnellbruch", new Color(52, 152, 219), Categorys.WORLD);
       DoubleValue blockHitDelaySetting = new DoubleValue(this, "BlockHitDelay", 0.0, 0.0, 5.0, 0);
-      final BooleanValue customBlockHitDelay2 = this.customBlockHitDelay;
-      this.blockHitDelay = blockHitDelaySetting.visibleWhen(() -> customBlockHitDelay2.getValue()).named("BlockBreakDelay");
+      BooleanValue customBlockHitDelay2 = this.customBlockHitDelay;
+      BooleanValue booleanValue2 = customBlockHitDelay2;
+      this.blockHitDelay = blockHitDelaySetting.visibleWhen(() -> booleanValue2.getValue()).named("BlockBreakDelay");
       this.ignoreMiningFatigue = new BooleanValue(this, "IgnoreMiningFatigue", false);
       this.onlyWhenBlink = new BooleanValue(this, "OnlyWhenBlink", false);
       this.ignoreBeds = new BooleanValue(this, "IgnoreBeds", false);
@@ -67,7 +68,7 @@ public class FastBreak extends Module implements PacketListener {
       this.dedicatedItemOptions = new HashMap();
       this.startedBreakingBlock = false;
       this.populateBlockOptions(this.blockOptions);
-      FastBreakBlockOption[] fastBreakBlockOptions = this.blockOptions.values().toArray(new FastBreakBlockOption[0]);
+      FastBreakBlockOption[] fastBreakBlockOptions = (FastBreakBlockOption[])this.blockOptions.values().toArray(new FastBreakBlockOption[0]);
       Arrays.sort(fastBreakBlockOptions, Comparator.comparing(fastBreakBlockOption -> fastBreakBlockOption.getName()));
       new MultiOptionSetting(this, "BlocksToFastbreak", fastBreakBlockOptions);
       this.blockOptions.values().forEach(obj -> {
@@ -76,48 +77,49 @@ public class FastBreak extends Module implements PacketListener {
          String str3 = "";
          ((FastBreakBlockOption)obj).initSettings(str3, mode2, (SettingGroup)null, condition4);
       });
-      C_98888256[] items = new C_98888256[]{
-         C_97448347.f_68344420,
-         C_97448347.f_86397207,
-         C_97448347.f_77243835,
-         C_97448347.f_67164687,
-         C_97448347.f_05572024,
-         C_97448347.f_71420813,
-         C_97448347.f_94763654,
-         C_97448347.f_60116864,
-         C_97448347.f_97109095,
-         C_97448347.f_15965166,
-         C_97448347.f_17917505,
-         C_97448347.f_33353694,
-         C_97448347.f_96054216,
-         C_97448347.f_91693386,
-         C_97448347.f_43488407,
-         C_97448347.f_27794265
+      Item[] items = new Item[]{
+         Items.WOODEN_PICKAXE,
+         Items.STONE_PICKAXE,
+         Items.IRON_PICKAXE,
+         Items.GOLDEN_PICKAXE,
+         Items.DIAMOND_PICKAXE,
+         Items.WOODEN_AXE,
+         Items.STONE_AXE,
+         Items.IRON_AXE,
+         Items.GOLDEN_AXE,
+         Items.DIAMOND_AXE,
+         Items.WOODEN_SHOVEL,
+         Items.STONE_SHOVEL,
+         Items.IRON_SHOVEL,
+         Items.GOLDEN_SHOVEL,
+         Items.DIAMOND_SHOVEL,
+         Items.SHEARS
       };
       this.dedicatedItemHandling = new BooleanValue(this, "DedicatedItemHandling", false);
       SettingGroup dedicatedItemsGroup = new SettingGroup(this, "DedicatedItems", true);
-      final BooleanValue dedicatedItemHandling2 = this.dedicatedItemHandling;
-      this.dedicatedItems = dedicatedItemsGroup.visibleWhen(() -> dedicatedItemHandling2.getValue());
+      customBlockHitDelay2 = this.dedicatedItemHandling;
+      BooleanValue booleanValue4 = customBlockHitDelay2;
+      this.dedicatedItems = dedicatedItemsGroup.visibleWhen(() -> booleanValue4.getValue());
 
-      for (C_98888256 item : items) {
-         String resourcePath = ((C_22168528)C_98888256.f_01608225.m_55287479(item)).m_88974028();
+      for (Item item : items) {
+         String resourcePath = ((net.minecraft.resource.Identifier)Item.REGISTRY.getKey(item)).getPath();
          this.dedicatedItemOptions.put(item, new FastBreakDedicatedItemOption(this, this, resourcePath));
       }
 
-      FastBreakDedicatedItemOption[] options = this.dedicatedItemOptions.values().toArray(new FastBreakDedicatedItemOption[0]);
+      FastBreakDedicatedItemOption[] options = (FastBreakDedicatedItemOption[])this.dedicatedItemOptions.values().toArray(new FastBreakDedicatedItemOption[0]);
       Arrays.sort(options, Comparator.comparing(FastBreakDedicatedItemOption::getName));
       new MultiOptionSetting(this, "CustomItems", options, this.dedicatedItems);
       this.dedicatedItemOptions.values().forEach(obj3 -> ((FastBreakDedicatedItemOption)obj3).initSettings());
    }
 
    private void populateBlockOptions(HashMap map) {
-      for (C_22168528 location : C_81592558.f_83036452.m_71903807()) {
-         String resourcePath = location.m_88974028();
-         map.put(C_81592558.m_58693857(resourcePath), new FastBreakBlockOption(this, this, resourcePath));
+      for (Identifier location : (Iterable<Identifier>)(Iterable)Block.REGISTRY.keySet()) {
+         String resourcePath = location.getPath();
+         map.put(Block.byKey(resourcePath), new FastBreakBlockOption(this, this, resourcePath));
       }
    }
 
-   public boolean isCustomInAirMultiplierEnabled(C_81592558 block) {
+   public boolean isCustomInAirMultiplierEnabled(Block block) {
       if (this.dedicatedItemHandling.getValue()) {
          FastBreakDedicatedItemOption option = this.getActiveDedicatedItemOption();
          if (option != null && FastBreakDedicatedItemOption.isOptionSelected(option)) {
@@ -130,7 +132,7 @@ public class FastBreak extends Module implements PacketListener {
          : FastBreakBlockOption.getCustomInAirMultiplierSetting(this.getBlockOption(block)).getValue();
    }
 
-   public double getInAirMultiplier(C_81592558 block) {
+   public double getInAirMultiplier(Block block) {
       if (this.dedicatedItemHandling.getValue()) {
          FastBreakDedicatedItemOption option = this.getActiveDedicatedItemOption();
          if (option != null && FastBreakDedicatedItemOption.isOptionSelected(option)) {
@@ -143,7 +145,7 @@ public class FastBreak extends Module implements PacketListener {
          : FastBreakBlockOption.getInAirMultiplierSetting(this.getBlockOption(block)).getValue();
    }
 
-   public double getBreakSpeedMultiplier(C_81592558 block) {
+   public double getBreakSpeedMultiplier(Block block) {
       if (this.dedicatedItemHandling.getValue()) {
          FastBreakDedicatedItemOption option = this.getActiveDedicatedItemOption();
          if (option != null && FastBreakDedicatedItemOption.isOptionSelected(option)) {
@@ -156,7 +158,7 @@ public class FastBreak extends Module implements PacketListener {
          : FastBreakBlockOption.getMultiplierSetting(this.getBlockOption(block)).getValue();
    }
 
-   public double getArtificialMiningSpeedEffect(C_81592558 block) {
+   public double getArtificialMiningSpeedEffect(Block block) {
       if (this.dedicatedItemHandling.getValue()) {
          FastBreakDedicatedItemOption option = this.getActiveDedicatedItemOption();
          if (option != null && FastBreakDedicatedItemOption.isOptionSelected(option)) {
@@ -169,7 +171,7 @@ public class FastBreak extends Module implements PacketListener {
          : FastBreakBlockOption.getArtificialHasteSetting(this.getBlockOption(block)).getValue();
    }
 
-   public boolean isInstantBreak(C_81592558 block) {
+   public boolean isInstantBreak(Block block) {
       if (this.dedicatedItemHandling.getValue()) {
          FastBreakDedicatedItemOption option = this.getActiveDedicatedItemOption();
          if (option != null && FastBreakDedicatedItemOption.isOptionSelected(option)) {
@@ -182,7 +184,7 @@ public class FastBreak extends Module implements PacketListener {
          : FastBreakBlockOption.getInstantBreakSetting(this.getBlockOption(block)).getValue();
    }
 
-   public boolean shouldFastBreakBlock(C_81592558 block) {
+   public boolean shouldFastBreakBlock(Block block) {
       if (this.isToggled()) {
          if (this.dedicatedItemHandling.getValue()) {
             FastBreakDedicatedItemOption option = this.getActiveDedicatedItemOption();
@@ -198,17 +200,17 @@ public class FastBreak extends Module implements PacketListener {
       }
    }
 
-   private FastBreakBlockOption getBlockOption(C_81592558 block) {
+   private FastBreakBlockOption getBlockOption(Block block) {
       return (FastBreakBlockOption)this.blockOptions.get(block);
    }
 
-   private C_98888256 getHeldItem() {
-      C_88708284 currentEquippedItem = mc.f_28396371.m_01577449();
-      return currentEquippedItem != null ? currentEquippedItem.m_23235460() : null;
+   private Item getHeldItem() {
+      ItemStack currentEquippedItem = mc.player.getItemInHand();
+      return currentEquippedItem != null ? currentEquippedItem.getItem() : null;
    }
 
    private FastBreakDedicatedItemOption getActiveDedicatedItemOption() {
-      C_98888256 heldItem = this.getHeldItem();
+      Item heldItem = this.getHeldItem();
       return heldItem != null ? (FastBreakDedicatedItemOption)this.dedicatedItemOptions.get(heldItem) : null;
    }
 
@@ -227,15 +229,15 @@ public class FastBreak extends Module implements PacketListener {
 
    @Override
    public void onPacketSend(EventPacket event) {
-      if (event.getPacket() instanceof C_98608386 && ((C_98608386)event.getPacket()).m_94032130() == C_61305662.f_00180718) {
+      if (event.getPacket() instanceof PlayerHandActionC2SPacket && ((PlayerHandActionC2SPacket)event.getPacket()).getAction() == Action.START_DESTROY_BLOCK) {
          this.startedBreakingBlock = true;
       }
    }
 
-   public void logDebugBreakSpeed(C_81592558 block, C_32594356 pos) {
+   public void logDebugBreakSpeed(Block block, BlockPos pos) {
       if (this.isToggled() && this.startedBreakingBlock && this.debugBreakSpeed.getValue()) {
          this.startedBreakingBlock = false;
-         this.sendChatMessage("BreakSpeed: " + Math.round(block.m_04780401(mc.f_28396371, mc.f_28396371.f_94306729, pos) * 1000.0F));
+         this.sendChatMessage("BreakSpeed: " + Math.round(block.getMiningSpeed(mc.player, mc.player.entityWorld, pos) * 1000.0F));
       }
    }
 

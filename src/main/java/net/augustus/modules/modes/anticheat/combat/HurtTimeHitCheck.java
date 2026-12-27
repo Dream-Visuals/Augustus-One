@@ -4,7 +4,7 @@ import java.util.LinkedList;
 import net.augustus.modules.ModuleMode;
 import net.augustus.modules.modes.anticheat.AntiCheatPlayerData;
 import net.augustus.utils.math.StatisticalSampleBuffer;
-import net.minecraft.unmapped.C_03562565;
+import net.minecraft.network.packet.Packet;
 
 public class HurtTimeHitCheck extends ModuleMode {
    private boolean attackedThisTick;
@@ -39,7 +39,7 @@ public class HurtTimeHitCheck extends ModuleMode {
    }
 
    @Override
-   public void onClientPacket(C_03562565 packet) {
+   public void onClientPacket(Packet packet) {
    }
 
    private void clearAllBuffers() {

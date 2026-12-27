@@ -9,32 +9,34 @@ import net.augustus.changelog.ChangelogEntry;
 import net.augustus.render.RenderUtil;
 import net.augustus.ui.widgets.ScrollBar;
 import net.minecraft.client.Minecraft;
-import net.minecraft.unmapped.C_45510667;
+import net.minecraft.util.math.MathHelper;
 import org.lwjgl.opengl.GL11;
 
 public class ChangelogMenuTab extends ClientMenuTab {
    private List wrappedSections;
-   private final ScrollBar scrollBar = new ScrollBar(Minecraft.m_20213497().f_21497584.f_30706543 + 1);
+   private final ScrollBar scrollBar = new ScrollBar(Minecraft.getInstance().textRenderer.fontHeight + 1);
 
    @Override
-   public void m_23755539(int mouseX, int mouseY, int mouseButton) {
-      super.m_23755539(mouseX, mouseY, mouseButton);
+   public void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+      super.mouseClicked(mouseX, mouseY, mouseButton);
       double d = mouseX;
       double d3 = mouseY;
       this.scrollBar.handleMouseClick(d, d3);
    }
 
-   public void m_29921564() {
-      super.m_29921564();
+   @Override
+   public void handleMouse() throws IOException {
+      super.handleMouse();
       this.scrollBar.handleMouseWheel();
    }
 
-   private List<ChangeLogSection> getWrappedSections() {
+   private List getWrappedSections() {
       return this.wrappedSections;
    }
 
-   public void m_52921597(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
-      super.m_52921597(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
+   @Override
+   public void mouseDragged(int mouseX, int mouseY, int clickedMouseButton, long timeSinceLastClick) {
+      super.mouseDragged(mouseX, mouseY, clickedMouseButton, timeSinceLastClick);
       double d = mouseY;
       this.scrollBar.handleMouseDrag(d);
    }
@@ -44,9 +46,9 @@ public class ChangelogMenuTab extends ClientMenuTab {
       super.initContent();
       this.wrappedSections = Augustus.getInstance().getChangeLogLoader().getWrappedSections(296.0);
       int n = 0;
-      float f = (this.f_05230747 + 102) / 2.0F;
+      float f = (this.width + 102) / 2.0F;
 
-      for (ChangeLogSection changeLogSection : this.getWrappedSections()) {
+      for (ChangeLogSection changeLogSection : (Iterable<ChangeLogSection>)(Iterable)this.getWrappedSections()) {
          n += changeLogSection.calculateHeight();
       }
 
@@ -54,7 +56,7 @@ public class ChangelogMenuTab extends ClientMenuTab {
       this.scrollBar.setItemCount(n2);
       int n3 = (int)(f + 152.0F);
       int n4 = (int)(f + 155.0F);
-      int height2 = this.f_07021018;
+      int height2 = this.height;
       this.scrollBar.setBounds(n3, 52, n4, height2);
    }
 
@@ -71,8 +73,8 @@ public class ChangelogMenuTab extends ClientMenuTab {
       GL11.glTranslatef(0.0F, 52.0F, 0.0F);
       int n3 = 0;
 
-      for (ChangeLogSection changeLogSection : this.getWrappedSections()) {
-         float f2 = (this.f_05230747 + 102) / 2.0F;
+      for (ChangeLogSection changeLogSection : (Iterable<ChangeLogSection>)(Iterable)this.getWrappedSections()) {
+         float f2 = (this.width + 102) / 2.0F;
          float f3 = changeLogSection.calculateHeight();
          float f4 = (float)(n3 + this.scrollBar.getClampedScrollOffset());
          if (ClientManagers.moduleManager.clientSettings.roundedButtons.getValue()) {
@@ -81,7 +83,7 @@ public class ChangelogMenuTab extends ClientMenuTab {
                f4,
                f2 + 150.0F,
                f4 + f3 - 1.0F,
-               C_45510667.m_08389758((float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(), 0.0F, 6.0F),
+               MathHelper.clamp((float)ClientManagers.moduleManager.clientSettings.roundFactor.getValue(), 0.0F, 6.0F),
                1,
                Integer.MIN_VALUE
             );
@@ -95,7 +97,7 @@ public class ChangelogMenuTab extends ClientMenuTab {
          this.drawString(versionTitle, f5, f6);
          int n4 = 0;
 
-         for (ChangelogEntry changelogEntry : changeLogSection.getEntries()) {
+         for (ChangelogEntry changelogEntry : (Iterable<ChangelogEntry>)(Iterable)changeLogSection.getEntries()) {
             for (int i = 0; i < changelogEntry.getLines().length; i++) {
                String str2 = changelogEntry.getLines()[i];
                float f8 = (float)(f4 + this.scrollBar.itemHeight + 6.0 + n4 * this.scrollBar.itemHeight);

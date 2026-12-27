@@ -3,22 +3,22 @@ package baritone.api.process;
 import baritone.api.utils.BlockOptionalMeta;
 import baritone.api.utils.BlockOptionalMetaLookup;
 import java.util.stream.Stream;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Block;
 
 public interface IMineProcess extends IBaritoneProcess {
    default void mine2(BlockOptionalMetaLookup blockOptionalMetaLookup) {
       this.mine(0, blockOptionalMetaLookup);
    }
 
-   default void mine3(int n, C_81592558[] blocks) {
+   default void mine3(int n, Block[] blocks) {
       this.mine(n, new BlockOptionalMetaLookup(Stream.of(blocks).map(BlockOptionalMeta::new).toArray(IMineProcess::newBlockOptionalMetaArray)));
    }
 
-   default void mine(C_81592558[] blocks) {
+   default void mine(Block[] blocks) {
       this.mine3(0, blocks);
    }
 
-   void mineByName(int n, String[] strs);
+   void mineByName(int var1, String[] var2);
 
    static BlockOptionalMeta[] newBlockOptionalMetaArray(int n) {
       return new BlockOptionalMeta[n];
@@ -32,7 +32,7 @@ public interface IMineProcess extends IBaritoneProcess {
       this.mine(n, new BlockOptionalMetaLookup(blockOptionalMetas));
    }
 
-   void mine(int n, BlockOptionalMetaLookup blockOptionalMetaLookup);
+   void mine(int var1, BlockOptionalMetaLookup var2);
 
    default void mine3(BlockOptionalMeta[] blockOptionalMetas) {
       this.mine2(0, blockOptionalMetas);

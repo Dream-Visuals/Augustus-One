@@ -13,7 +13,7 @@ public enum OSUtil {
       return System.getProperty("user.home") + this.minecraftPathSuffix;
    }
 
-   private OSUtil(String str) {
+   OSUtil(String str) {
       this.minecraftPathSuffix = File.separator + str + File.separator;
    }
 

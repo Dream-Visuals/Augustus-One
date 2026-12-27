@@ -8,44 +8,41 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import net.minecraft.unmapped.C_15815210;
-import net.minecraft.unmapped.C_32594356;
-import net.minecraft.unmapped.C_53524147;
-import net.minecraft.unmapped.C_81592558;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
 
 public final class CachedChunk {
-   public static final ImmutableSet<C_81592558> BLOCKS_TO_KEEP_TRACK_OF = ImmutableSet.of(
-      C_53524147.f_17806193,
-      C_53524147.f_45360289,
-      C_53524147.f_20528538,
-      C_53524147.f_44006784,
-      C_53524147.f_51466771,
-      C_53524147.f_28383203,
-      new C_81592558[]{
-         C_53524147.f_11987800,
-         C_53524147.f_59963875,
-         C_53524147.f_00206270,
-         C_53524147.f_01692748,
-         C_53524147.f_70574719,
-         C_53524147.f_22202424,
-         C_53524147.f_07130137,
-         C_53524147.f_81688932,
-         C_53524147.f_30578792,
-         C_53524147.f_61541155,
-         C_53524147.f_61406304,
-         C_53524147.f_51068321,
-         C_53524147.f_04109562,
-         C_53524147.f_87574582,
-         C_53524147.f_05879042,
-         C_53524147.f_97410861,
-         C_53524147.f_43394770,
-         C_53524147.f_35584655,
-         C_53524147.f_86891379,
-         C_53524147.f_45012908,
-         C_53524147.f_72030004,
-         C_53524147.f_29789050,
-         C_53524147.f_30632547
-      }
+   public static final ImmutableSet BLOCKS_TO_KEEP_TRACK_OF = ImmutableSet.of(
+      Blocks.DIAMOND_BLOCK,
+      Blocks.COAL_BLOCK,
+      Blocks.IRON_BLOCK,
+      Blocks.GOLD_BLOCK,
+      Blocks.EMERALD_ORE,
+      Blocks.EMERALD_BLOCK,
+      Blocks.ENDER_CHEST,
+      Blocks.FURNACE,
+      Blocks.CHEST,
+      Blocks.TRAPPED_CHEST,
+      Blocks.END_PORTAL,
+      Blocks.END_PORTAL_FRAME,
+      Blocks.MOB_SPAWNER,
+      Blocks.BARRIER,
+      Blocks.NETHER_PORTAL,
+      Blocks.HOPPER,
+      Blocks.BEACON,
+      Blocks.BREWING_STAND,
+      Blocks.SKULL,
+      Blocks.ENCHANTING_TABLE,
+      Blocks.ANVIL,
+      Blocks.LIT_FURNACE,
+      Blocks.BED,
+      Blocks.DRAGON_EGG,
+      Blocks.JUKEBOX,
+      Blocks.WEB,
+      Blocks.NETHER_WART,
+      Blocks.LADDER,
+      Blocks.VINE
    );
    public static final int BITS_PER_CHUNK = 131072;
    public static final int BYTES_PER_CHUNK = 16384;
@@ -53,51 +50,51 @@ public final class CachedChunk {
    public final int z;
    private final BitSet data;
    private final Int2ObjectOpenHashMap specialBlockLookup;
-   private final C_15815210[] topBlocks;
+   private final BlockState[] topBlocks;
    private final int[] heightMap;
-   private final Map<String, List<C_32594356>> specialBlocks;
+   private final Map specialBlocks;
    public final long timestamp;
 
    public final byte[] toByteArray() {
       return this.data.toByteArray();
    }
 
-   public final C_15815210 getBlock(int n, int n2, int n3, int n4) {
+   public final BlockState getBlock(int n, int n2, int n3, int n4) {
       int positionIndex = getPositionIndex(n, n2, n3);
       CachedBlockType blockType = this.getBlockType(positionIndex);
       int n5 = n3 << 4 | n;
       if (this.heightMap[n5] == n2 && blockType != CachedBlockType.AVOID) {
          return this.topBlocks[n5];
-      } else {
-         if (this.specialBlockLookup != null) {
-            String str = (String)this.specialBlockLookup.get(positionIndex);
-            if (str != null) {
-               return BlockUtils.stringToBlockRequired(str).m_52891069();
-            }
-         }
-
-         if (blockType == CachedBlockType.SOLID) {
-            if (n2 == 127 && n4 == -1) {
-               return C_53524147.f_00815087.m_52891069();
-            }
-
-            if (n2 < 5 && n4 == 0) {
-               return C_53524147.f_17954586.m_52891069();
-            }
-         }
-
-         return ChunkPacker.getBlockState(blockType, n4);
       }
+
+      if (this.specialBlockLookup != null) {
+         String str = (String)this.specialBlockLookup.get(positionIndex);
+         if (str != null) {
+            return BlockUtils.stringToBlockRequired(str).defaultState();
+         }
+      }
+
+      if (blockType == CachedBlockType.SOLID) {
+         if (n2 == 127 && n4 == -1) {
+            return Blocks.BEDROCK.defaultState();
+         }
+
+         if (n2 < 5 && n4 == 0) {
+            return Blocks.OBSIDIAN.defaultState();
+         }
+      }
+
+      return ChunkPacker.getBlockState(blockType, n4);
    }
 
-   public final C_15815210[] getTopBlocks() {
+   public final BlockState[] getTopBlocks() {
       return this.topBlocks;
    }
 
    private final void populateSpecialBlockLookup() {
-      for (Entry<String, List<C_32594356>> entry : this.specialBlocks.entrySet()) {
-         for (C_32594356 pos : entry.getValue()) {
-            this.specialBlockLookup.put(getPositionIndex(pos.m_32364273(), pos.m_62825721(), pos.m_23514936()), entry.getKey());
+      for (Entry entry : (Iterable<Entry>)(Iterable)this.specialBlocks.entrySet()) {
+         for (BlockPos pos : (Iterable<BlockPos>)(Iterable)(List)entry.getValue()) {
+            this.specialBlockLookup.put(getPositionIndex(pos.getX(), pos.getY(), pos.getZ()), entry.getKey());
          }
       }
    }
@@ -105,15 +102,15 @@ public final class CachedChunk {
    public final ArrayList getLocationsOf(String str) {
       if (this.specialBlocks.get(str) == null) {
          return null;
-      } else {
-         ArrayList list = new ArrayList();
-
-         for (C_32594356 pos : this.specialBlocks.get(str)) {
-            list.add(new C_32594356(pos.m_32364273() + this.x * 16, pos.m_62825721(), pos.m_23514936() + this.z * 16));
-         }
-
-         return list;
       }
+
+      ArrayList list = new ArrayList();
+
+      for (BlockPos pos : (Iterable<BlockPos>)(Iterable)(List)this.specialBlocks.get(str)) {
+         list.add(new BlockPos(pos.getX() + this.x * 16, pos.getY(), pos.getZ() + this.z * 16));
+      }
+
+      return list;
    }
 
    public static int getPositionIndex(int n, int n2, int n3) {
@@ -137,11 +134,11 @@ public final class CachedChunk {
       }
    }
 
-   public final Map<String, List<C_32594356>> getSpecialBlocks() {
+   public final Map getSpecialBlocks() {
       return this.specialBlocks;
    }
 
-   public CachedChunk(int n, int n2, BitSet bitSet, C_15815210[] states, Map<String, List<C_32594356>> map, long l) {
+   public CachedChunk(int n, int n2, BitSet bitSet, BlockState[] states, Map map, long l) {
       validate(bitSet);
       this.x = n;
       this.z = n2;

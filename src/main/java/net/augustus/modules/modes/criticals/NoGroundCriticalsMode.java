@@ -6,8 +6,8 @@ import net.augustus.events.listeners.PacketListener;
 import net.augustus.modules.combat.Criticals;
 import net.augustus.settings.DoubleValue;
 import net.augustus.settings.SettingGroup;
-import net.minecraft.unmapped.C_03562565;
-import net.minecraft.unmapped.C_20099658;
+import net.minecraft.network.packet.Packet;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
 public class NoGroundCriticalsMode extends PacketCriticalsModeBase implements PacketListener {
    private final DoubleValue floating = new DoubleValue(this.parentModule, "Floating", 0.0, 0.0, 1.0, 7, this.modeSetting).visibleWhen(() -> this.isSelected());
@@ -32,12 +32,12 @@ public class NoGroundCriticalsMode extends PacketCriticalsModeBase implements Pa
 
    @Override
    public void onPacketSend(EventPacket event) {
-      C_03562565 packet = event.getPacket();
-      if (packet instanceof C_20099658 && this.shouldCrit()) {
-         C_20099658 packet2 = (C_20099658)packet;
+      Packet packet = event.getPacket();
+      if (packet instanceof PlayerMoveC2SPacket && this.shouldCrit()) {
+         PlayerMoveC2SPacket packet2 = (PlayerMoveC2SPacket)packet;
          packet2.setOnGround(false);
          if (this.floating.getValue() != 0.0) {
-            packet2.setPositionY(packet2.m_73525502() + this.floating.getValue());
+            packet2.setPositionY(packet2.getMinY() + this.floating.getValue());
          }
 
          this.clearPendingAttack();

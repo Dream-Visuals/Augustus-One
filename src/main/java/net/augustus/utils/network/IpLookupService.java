@@ -5,7 +5,7 @@ import com.google.gson.JsonObject;
 import java.util.concurrent.CompletableFuture;
 
 public interface IpLookupService {
-   Gson GSON = new Gson();
+   Gson GSON = new Gson().newBuilder().create();
 
    default String getStringOrNull(JsonObject json, String str) {
       return json.has(str) ? json.get(str).getAsString() : null;
@@ -19,7 +19,7 @@ public interface IpLookupService {
       }
    }
 
-   IpLookupResult lookup(String str) throws Exception;
+   IpLookupResult lookup(String var1) throws Exception;
 
    default CompletableFuture lookupAsync(String str) {
       return CompletableFuture.supplyAsync(() -> this.lookupUnchecked(str));

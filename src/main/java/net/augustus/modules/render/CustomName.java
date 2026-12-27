@@ -39,13 +39,12 @@ public class CustomName extends Module implements LoadWorldListener {
    }
 
    public void refreshCustomName() {
-      String str = this.modes.getSelectedValue();
-      switch (str) {
+      switch (this.modes.getSelectedValue()) {
          case "AugustusName":
             this.customDisplayName = Augustus.getInstance().getUsername();
             break;
          case "IngameName":
-            this.customDisplayName = mc.m_69521290().m_46001946();
+            this.customDisplayName = mc.getSession().getUsername();
             break;
          case "PCName":
             this.customDisplayName = this.pcUserName;

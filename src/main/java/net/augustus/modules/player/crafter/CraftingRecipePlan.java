@@ -1,13 +1,13 @@
 package net.augustus.modules.player.crafter;
 
 import java.util.List;
-import net.minecraft.unmapped.C_88708284;
+import net.minecraft.item.ItemStack;
 
 public class CraftingRecipePlan {
-   public final C_88708284 output;
-   public final List<RecipeIngredientSlot> ingredientSlots;
+   public final ItemStack output;
+   public final List ingredientSlots;
 
-   public CraftingRecipePlan(C_88708284 stack, List list) {
+   public CraftingRecipePlan(ItemStack stack, List list) {
       this.output = stack;
       this.ingredientSlots = list;
    }

@@ -86,16 +86,16 @@ public class IgnoreJesusMode extends AbstractJesusMode implements LiquidPhysicsL
 
    @Override
    public void onTick() {
-      if (!mc.f_28396371.m_26067036() && mc.f_28396371.f_47825615) {
+      if (!mc.player.isInWater() && mc.player.onGround) {
          this.temporarilyDisabled = false;
       }
 
-      if (this.disableIfYouFallingDown.getValue() && mc.f_28396371.f_35148123 < this.motionYToDisable.getValue() && mc.f_28396371.m_26067036()) {
+      if (this.disableIfYouFallingDown.getValue() && mc.player.velocityY < this.motionYToDisable.getValue() && mc.player.isInWater()) {
          this.temporarilyDisabled = true;
       }
 
       if (this.disableIgnoranceTemporaryIfDoubleJumpKeyPressed.getValue()) {
-         if (mc.f_58088711.f_94470987.getPressTime() > 0) {
+         if (mc.options.jumpKey.getPressTime() > 0) {
             if (!this.timeHelper.reached(250L)) {
                this.temporarilyDisabled = !this.temporarilyDisabled;
             }
@@ -103,7 +103,7 @@ public class IgnoreJesusMode extends AbstractJesusMode implements LiquidPhysicsL
             this.timeHelper.reset();
          }
 
-         mc.f_58088711.f_94470987.setPressTime(0);
+         mc.options.jumpKey.setPressTime(0);
       }
    }
 

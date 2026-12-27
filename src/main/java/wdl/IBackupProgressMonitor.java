@@ -1,7 +1,7 @@
 package wdl;
 
 public interface IBackupProgressMonitor {
-   void onNextFile(String str);
+   void onNextFile(String var1);
 
-   void setNumberOfFiles(int n);
+   void setNumberOfFiles(int var1);
 }

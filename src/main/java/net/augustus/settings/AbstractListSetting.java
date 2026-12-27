@@ -17,7 +17,7 @@ public abstract class AbstractListSetting extends Setting {
       this.getList().clear();
    }
 
-   public abstract void setList(List list);
+   public abstract void setList(List var1);
 
    public Object removeAt(int n) {
       return this.getList().remove(n);

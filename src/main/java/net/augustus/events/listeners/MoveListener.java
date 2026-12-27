@@ -7,7 +7,7 @@ import net.augustus.events.MoveEventType;
 public interface MoveListener {
    EventMove MOVE_EVENT = new EventMove();
 
-   void onMoveFlying(EventMove eventMove);
+   void onMoveFlying(EventMove var1);
 
    static EventMove onMove(float f, MoveEventType moveEventType) {
       EventMove.reset(MOVE_EVENT, f, moveEventType);
@@ -15,7 +15,7 @@ public interface MoveListener {
       return MOVE_EVENT;
    }
 
-   void onJumpMove(EventMove eventMove);
+   void onJumpMove(EventMove var1);
 
    static EventMove onMove(float f, float f2, float f3, float f4, MoveEventType moveEventType) {
       EventMove.reset(MOVE_EVENT, f, f2, f3, f4, moveEventType);

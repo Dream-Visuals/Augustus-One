@@ -12,7 +12,7 @@ public enum HitbugFlagType {
 
    private final String label;
 
-   private HitbugFlagType(String str) {
+   HitbugFlagType(String str) {
       this.label = str;
    }
 

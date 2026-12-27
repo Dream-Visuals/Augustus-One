@@ -12,11 +12,11 @@ import net.augustus.settings.DoubleValue;
 import net.augustus.settings.RangeSetting;
 import net.augustus.utils.TimeHelper;
 import net.augustus.utils.math.DefaultRandomGenerator;
-import net.minecraft.unmapped.C_12356698;
-import net.minecraft.unmapped.C_43232316;
-import net.minecraft.unmapped.C_85589673;
-import net.minecraft.unmapped.C_85740840;
-import net.minecraft.unmapped.C_43232316.C_83211847;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.game.inventory.SurvivalInventoryScreen;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket;
+import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket.Status;
 
 public class ReverseAutoArmor extends Module implements TickListener {
    private final DoubleValue startDelay = new DoubleValue(this, "StartDelay", 200.0, 0.0, 400.0, 0);
@@ -34,8 +34,8 @@ public class ReverseAutoArmor extends Module implements TickListener {
 
    @Override
    public void onEnable() {
-      if (mc.f_28396371 != null
-         && mc.f_26407825 != null
+      if (mc.player != null
+         && mc.world != null
          && Augustus.getInstance().getModuleManager() != null
          && Augustus.getInstance().getModuleManager().invManager.isToggled()) {
          this.sendChatMessage("ReverseAutoArmor only works when InvManager is disabled!");
@@ -55,29 +55,29 @@ public class ReverseAutoArmor extends Module implements TickListener {
 
    @Override
    public void onEarlyTick() {
-      if (mc.f_70816363 instanceof C_85589673 && !ClientManagers.moduleManager.invManager.isToggled()) {
+      if (mc.screen instanceof SurvivalInventoryScreen && !ClientManagers.moduleManager.invManager.isToggled()) {
          if (this.inventoryOpenTimer.reached(this.startDelay.getValue())) {
             boolean flag = true;
 
             for (int i = 5; i < 9; i++) {
-               if (((C_12356698)mc.f_28396371.f_67740326.f_84566804.get(i)).m_96527510() != null) {
+               if (((net.minecraft.inventory.slot.InventorySlot)mc.player.playerMenu.slots.get(i)).getItem() != null) {
                   flag = false;
                   long nextActionDelayMs2 = this.nextActionDelayMs;
                   if (this.actionTimer.reached(nextActionDelayMs2)) {
                      this.nextActionDelayMs = DefaultRandomGenerator.instance.nextInt(this.delay.getMinValue(), this.delay.getMaxValue());
                      if (this.drop.getValue()) {
-                        mc.f_17639899.m_01117962(mc.f_28396371.f_67740326.f_66294390, i, 1, 4, mc.f_28396371);
+                        mc.interactionManager.clickSlot(mc.player.playerMenu.networkId, i, 1, 4, mc.player);
                         if (this.nextActionDelayMs != 0L) {
                            return;
                         }
                      } else {
-                        C_85589673 currentScreen = (C_85589673)mc.f_70816363;
-                        C_12356698 slot = currentScreen.f_76651046.m_89372629(i);
+                        SurvivalInventoryScreen currentScreen = (SurvivalInventoryScreen)mc.screen;
+                        InventorySlot slot = currentScreen.menu.getSlot(i);
 
                         try {
                            currentScreen.forceShiftClick = true;
-                           currentScreen.m_23755539(slot.f_95205544 + 2 + currentScreen.f_86721753, slot.f_40293340 + 2 + currentScreen.f_86953664, 0);
-                        } catch (Exception e) {
+                           currentScreen.mouseClicked(slot.x + 2 + currentScreen.x, slot.y + 2 + currentScreen.y, 0);
+                        } catch (IOException e) {
                            throw new RuntimeException(e);
                         }
 
@@ -92,23 +92,23 @@ public class ReverseAutoArmor extends Module implements TickListener {
             }
 
             if (this.bot.getValue() && flag && this.openedByBot) {
-               mc.m_52715402((C_85740840)null);
+               mc.openScreen((Screen)null);
                this.openedByBot = false;
             }
          }
       } else {
          this.inventoryOpenTimer.reset();
-         if (mc.f_70816363 instanceof C_85589673 && this.openedByBot) {
-            mc.m_52715402((C_85740840)null);
+         if (mc.screen instanceof SurvivalInventoryScreen && this.openedByBot) {
+            mc.openScreen((Screen)null);
             this.openedByBot = false;
          }
       }
 
-      if (this.bot.getValue() && mc.f_28396371.f_41909716 == 10 && mc.isNotInGui()) {
+      if (this.bot.getValue() && mc.player.ticks == 10 && mc.isNotInGui()) {
          for (int j = 5; j < 9; j++) {
-            if (((C_12356698)mc.f_28396371.f_67740326.f_84566804.get(j)).m_96527510() != null) {
-               mc.m_55181026().m_43500316(new C_43232316(C_83211847.f_80764515));
-               mc.m_52715402(new C_85589673(mc.f_28396371));
+            if (((net.minecraft.inventory.slot.InventorySlot)mc.player.playerMenu.slots.get(j)).getItem() != null) {
+               mc.getNetworkHandler().sendPacket(new ClientStatusC2SPacket(Status.OPEN_INVENTORY_ACHIEVEMENT));
+               mc.openScreen(new SurvivalInventoryScreen(mc.player));
                this.openedByBot = true;
                break;
             }
