@@ -65,7 +65,7 @@ public abstract class ConnectScreenAdded extends C_43496149 {
          this.m_62884682(super.f_11884601, str, super.f_05230747 / 2 - 100 + 1 + 3, n2 + n3 * super.f_11884601.f_30706543 + 2 + 3, -1);
       }
 
-      this.m_93956703(mouseX, mouseY, partialTicks);
+      super.m_93956703(mouseX, mouseY, partialTicks);
    }
 
    @Inject(method = "m_93956703(IIF)V", at = @At("HEAD"), cancellable = true, require = 1)

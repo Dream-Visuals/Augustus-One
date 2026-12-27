@@ -86,7 +86,7 @@ public abstract class ChatScreenAdded extends C_63704535 {
    public void augustus$patch$ChatScreen$mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
       if (mouseButton != 0 || !this.m_20129793(super.f_78495264.ingameGUI.m_20387035().m_84042449(Mouse.getX(), Mouse.getY()))) {
          this.f_48091600.m_27301372(mouseX, mouseY, mouseButton);
-         this.m_23755539(mouseX, mouseY, mouseButton);
+         super.m_23755539(mouseX, mouseY, mouseButton);
       }
    }
 
@@ -170,7 +170,7 @@ public abstract class ChatScreenAdded extends C_63704535 {
          this.m_32216324(chatComponent, mouseX, mouseY);
       }
 
-      this.m_93956703(mouseX, mouseY, partialTicks);
+      super.m_93956703(mouseX, mouseY, partialTicks);
    }
 
    @Inject(method = "m_93956703(IIF)V", at = @At("HEAD"), cancellable = true, require = 1)
@@ -180,7 +180,7 @@ public abstract class ChatScreenAdded extends C_63704535 {
    }
 
    public void augustus$patch$ChatScreen$handleMouse() throws IOException {
-      this.m_29921564();
+      super.m_29921564();
       int eventDWheel = Mouse.getEventDWheel();
       if (eventDWheel != 0) {
          if (eventDWheel > 1) {

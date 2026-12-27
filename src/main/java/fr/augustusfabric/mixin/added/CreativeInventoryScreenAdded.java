@@ -49,7 +49,7 @@ public abstract class CreativeInventoryScreenAdded extends C_70699216 {
          ((C_31437606)super.f_76651046).m_00840327(this.f_22156020);
       }
 
-      this.m_93956703(mouseX, mouseY, partialTicks);
+      super.m_93956703(mouseX, mouseY, partialTicks);
 
       for (C_87042217 creativeTabs : C_87042217.f_80851791) {
          if (this.m_36111284(creativeTabs, mouseX, mouseY)) {

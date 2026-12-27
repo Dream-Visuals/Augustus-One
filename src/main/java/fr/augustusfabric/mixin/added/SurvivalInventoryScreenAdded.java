@@ -20,7 +20,7 @@ public abstract class SurvivalInventoryScreenAdded extends C_85589673 {
       if (super.f_78495264.f_17639899.m_87073809()) {
          super.f_78495264.m_52715402(new C_70699216(super.f_78495264.f_28396371));
       } else {
-         this.m_41805697();
+         super.m_41805697();
       }
 
       C_43718703 sr = new C_43718703(super.f_78495264);

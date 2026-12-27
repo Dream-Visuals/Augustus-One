@@ -16,7 +16,7 @@ public abstract class SleepingChatScreenAdded extends C_95740812 {
       if (keyCode == 1) {
          this.m_45929298();
       } else if (keyCode != 28 && keyCode != 156) {
-         this.m_29116903(typedChar, keyCode);
+         super.m_29116903(typedChar, keyCode);
       } else {
          String str = super.f_48091600.m_79292215().trim();
          if (!str.isEmpty()) {

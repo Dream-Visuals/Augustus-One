@@ -149,7 +149,7 @@ public abstract class PlayerEntityAdded extends C_40996800 {
          ((C_57778754)((Object)this)).ticksSinceLastSwing++;
       }
 
-      this.m_24884718();
+      super.m_24884718();
       if (!super.f_94306729.f_50876584 && this.f_25936683 != null && !this.f_25936683.m_85465282(this)) {
          this.m_13107648();
          this.f_25936683 = this.f_67740326;
@@ -235,7 +235,7 @@ public abstract class PlayerEntityAdded extends C_40996800 {
 
       this.f_29439708.m_69291851();
       this.f_50213638 = this.f_03780072;
-      this.m_11642923();
+      super.m_11642923();
       C_87137557 entityAttribute = this.m_62786131(C_82850287.f_78205111);
       if (!super.f_94306729.f_50876584) {
          entityAttribute.m_98879717(this.f_77844715.m_91400950());
@@ -488,7 +488,7 @@ public abstract class PlayerEntityAdded extends C_40996800 {
          double motionY2 = super.f_35148123;
          float jumpMovementFactor2 = super.f_12506421;
          super.f_12506421 = this.f_77844715.m_70538752() * (this.m_27780286() ? 2 : 1);
-         this.m_52468627(f, f2);
+         super.m_52468627(f, f2);
          super.f_35148123 = motionY2 * 0.6;
          super.f_12506421 = jumpMovementFactor2;
       } else {
@@ -507,7 +507,7 @@ public abstract class PlayerEntityAdded extends C_40996800 {
             }
          }
 
-         this.m_52468627(f, f2);
+         super.m_52468627(f, f2);
       }
 
       this.m_78178389(super.f_78826675 - posX2, super.f_31030949 - posY2, super.f_97691941 - posZ2);

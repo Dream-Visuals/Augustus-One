@@ -91,25 +91,25 @@ public abstract class PaneBlockAdded extends C_10672040 {
       if (ViaAugustus.targetProtocolVersion.newerThanOrEqualTo(ProtocolVersion.v1_9)) {
          state = this.getActualState(state, world, pos.m_32364273(), pos.m_62825721(), pos.m_23514936());
          this.setBlockBounds(PaneBlockStatics.AABB_BY_INDEX[0]);
-         this.m_64404227(world, pos, state, box, list, entity);
+         super.m_64404227(world, pos, state, box, list, entity);
          if ((Boolean)state.m_55588988(C_10672040.f_13411396)) {
             this.setBlockBounds(PaneBlockStatics.AABB_BY_INDEX[PaneBlockStatics.getBoundingBoxIndex(C_28786548.f_85894169)]);
-            this.m_64404227(world, pos, state, box, list, entity);
+            super.m_64404227(world, pos, state, box, list, entity);
          }
 
          if ((Boolean)state.m_55588988(C_10672040.f_35083202)) {
             this.setBlockBounds(PaneBlockStatics.AABB_BY_INDEX[PaneBlockStatics.getBoundingBoxIndex(C_28786548.f_69435489)]);
-            this.m_64404227(world, pos, state, box, list, entity);
+            super.m_64404227(world, pos, state, box, list, entity);
          }
 
          if ((Boolean)state.m_55588988(C_10672040.f_77979698)) {
             this.setBlockBounds(PaneBlockStatics.AABB_BY_INDEX[PaneBlockStatics.getBoundingBoxIndex(C_28786548.f_13837784)]);
-            this.m_64404227(world, pos, state, box, list, entity);
+            super.m_64404227(world, pos, state, box, list, entity);
          }
 
          if ((Boolean)state.m_55588988(C_10672040.f_60812000)) {
             this.setBlockBounds(PaneBlockStatics.AABB_BY_INDEX[PaneBlockStatics.getBoundingBoxIndex(C_28786548.f_22873477)]);
-            this.m_64404227(world, pos, state, box, list, entity);
+            super.m_64404227(world, pos, state, box, list, entity);
          }
       } else {
          boolean flag = this.m_50936602(world.m_77852500(pos.m_10876766()).m_41958956());
@@ -119,27 +119,27 @@ public abstract class PaneBlockAdded extends C_10672040 {
          if ((!flag3 || !flag4) && (flag3 || flag4 || flag || flag2)) {
             if (flag3) {
                this.m_86422250(0.0F, 0.0F, 0.4375F, 0.5F, 1.0F, 0.5625F);
-               this.m_64404227(world, pos, state, box, list, entity);
+               super.m_64404227(world, pos, state, box, list, entity);
             } else if (flag4) {
                this.m_86422250(0.5F, 0.0F, 0.4375F, 1.0F, 1.0F, 0.5625F);
-               this.m_64404227(world, pos, state, box, list, entity);
+               super.m_64404227(world, pos, state, box, list, entity);
             }
          } else {
             this.m_86422250(0.0F, 0.0F, 0.4375F, 1.0F, 1.0F, 0.5625F);
-            this.m_64404227(world, pos, state, box, list, entity);
+            super.m_64404227(world, pos, state, box, list, entity);
          }
 
          if ((!flag || !flag2) && (flag3 || flag4 || flag || flag2)) {
             if (flag) {
                this.m_86422250(0.4375F, 0.0F, 0.0F, 0.5625F, 1.0F, 0.5F);
-               this.m_64404227(world, pos, state, box, list, entity);
+               super.m_64404227(world, pos, state, box, list, entity);
             } else if (flag2) {
                this.m_86422250(0.4375F, 0.0F, 0.5F, 0.5625F, 1.0F, 1.0F);
-               this.m_64404227(world, pos, state, box, list, entity);
+               super.m_64404227(world, pos, state, box, list, entity);
             }
          } else {
             this.m_86422250(0.4375F, 0.0F, 0.0F, 0.5625F, 1.0F, 1.0F);
-            this.m_64404227(world, pos, state, box, list, entity);
+            super.m_64404227(world, pos, state, box, list, entity);
          }
       }
    }

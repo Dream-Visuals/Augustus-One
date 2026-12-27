@@ -356,7 +356,7 @@ public abstract class LivingEntityAdded extends C_74425583 {
    }
 
    public void augustus$patch$LivingEntity$tick() {
-      this.m_24884718();
+      super.m_24884718();
       if (!super.f_94306729.f_50876584) {
          int arrowCountInEntity = this.m_43812093();
          if (arrowCountInEntity > 0) {
@@ -594,7 +594,7 @@ public abstract class LivingEntityAdded extends C_74425583 {
          this.m_40441167(0.0F);
          this.m_21437816(C_83334639.f_38698910);
       } else {
-         this.m_48967522(b);
+         super.m_48967522(b);
       }
    }
 

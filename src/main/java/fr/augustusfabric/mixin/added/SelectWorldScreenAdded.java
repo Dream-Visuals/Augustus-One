@@ -20,7 +20,7 @@ public abstract class SelectWorldScreenAdded extends C_43588014 {
    public void augustus$patch$SelectWorldScreen$render(int mouseX, int mouseY, float partialTicks) {
       this.f_79922073.m_60498464(mouseX, mouseY, partialTicks);
       GuiElementStatics.drawCenteredString(super.f_11884601, this.f_80217871, super.f_05230747 / 2, 20, 16777215);
-      this.m_93956703(mouseX, mouseY, partialTicks);
+      super.m_93956703(mouseX, mouseY, partialTicks);
       ClientSettings.renderMainMenuAccountInfo();
    }
 

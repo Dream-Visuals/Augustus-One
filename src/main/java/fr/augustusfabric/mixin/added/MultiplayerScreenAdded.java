@@ -161,7 +161,7 @@ public abstract class MultiplayerScreenAdded extends C_84978437 implements Serve
    }
 
    public void augustus$patch$MultiplayerScreen$handleMouse() throws IOException {
-      this.m_29921564();
+      super.m_29921564();
       if (!MultiplayerProtocolMenu.getSidebar().handleMouseWheel()) {
          this.f_13037795.m_97643239();
       }
@@ -178,7 +178,7 @@ public abstract class MultiplayerScreenAdded extends C_84978437 implements Serve
    }
 
    public void augustus$patch$MultiplayerScreen$mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-      this.m_23755539(mouseX, mouseY, mouseButton);
+      super.m_23755539(mouseX, mouseY, mouseButton);
       if (!MultiplayerProtocolMenu.getSidebar().mouseClicked(mouseX, mouseY, mouseButton)) {
          this.f_13037795.m_29843171(mouseX, mouseY, mouseButton);
       }
@@ -199,7 +199,7 @@ public abstract class MultiplayerScreenAdded extends C_84978437 implements Serve
       this.m_34695786();
       this.f_13037795.m_60498464(mouseX, mouseY, partialTicks);
       GuiElementStatics.drawCenteredString(super.f_11884601, C_38554624.m_54126296("multiplayer.title"), super.f_05230747 / 2, 20, 16777215);
-      this.m_93956703(mouseX, mouseY, partialTicks);
+      super.m_93956703(mouseX, mouseY, partialTicks);
       ClientSettings.renderMainMenuAccountInfo();
       this.renderHoveringText(this, mouseX, mouseY);
       MultiplayerProtocolMenu.getSidebar().drawSidebar(mouseX, mouseY, partialTicks);
@@ -313,7 +313,7 @@ public abstract class MultiplayerScreenAdded extends C_84978437 implements Serve
    }
 
    public void augustus$patch$MultiplayerScreen$tick() {
-      this.m_53520780();
+      super.m_53520780();
       if (this.f_97611437.m_58239590()) {
          List lanServers = this.f_97611437.m_29206620();
          this.f_97611437.m_49426099();
@@ -518,12 +518,12 @@ public abstract class MultiplayerScreenAdded extends C_84978437 implements Serve
                }
             }
          } else if (keyCode != 28 && keyCode != 156) {
-            this.m_29116903(typedChar, keyCode);
+            super.m_29116903(typedChar, keyCode);
          } else {
             this.m_30778170((C_85125467)super.f_78519977.get(2));
          }
       } else {
-         this.m_29116903(typedChar, keyCode);
+         super.m_29116903(typedChar, keyCode);
       }
    }
 
@@ -548,7 +548,7 @@ public abstract class MultiplayerScreenAdded extends C_84978437 implements Serve
    }
 
    public void augustus$patch$MultiplayerScreen$mouseReleased(int mouseX, int mouseY, int state) {
-      this.m_47537840(mouseX, mouseY, state);
+      super.m_47537840(mouseX, mouseY, state);
       this.f_13037795.m_33824159(mouseX, mouseY, state);
    }
 

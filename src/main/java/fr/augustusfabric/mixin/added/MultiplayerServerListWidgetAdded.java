@@ -53,7 +53,7 @@ public abstract class MultiplayerServerListWidgetAdded extends C_11317765 {
    }
 
    public int augustus$patch$MultiplayerServerListWidget$getScrollbarPosition() {
-      return this.m_11670522() + 30;
+      return super.m_11670522() + 30;
    }
 
    @Inject(method = "m_11670522()I", at = @At("HEAD"), cancellable = true, require = 1)
@@ -83,7 +83,7 @@ public abstract class MultiplayerServerListWidgetAdded extends C_11317765 {
    }
 
    public int augustus$patch$MultiplayerServerListWidget$getRowWidth() {
-      return this.m_77111189() + 85;
+      return super.m_77111189() + 85;
    }
 
    @Inject(method = "m_77111189()I", at = @At("HEAD"), cancellable = true, require = 1)

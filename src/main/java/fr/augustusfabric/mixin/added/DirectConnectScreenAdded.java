@@ -140,7 +140,7 @@ public abstract class DirectConnectScreenAdded extends C_10350466 {
    }
 
    public void augustus$patch$DirectConnectScreen$mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-      this.m_23755539(mouseX, mouseY, mouseButton);
+      super.m_23755539(mouseX, mouseY, mouseButton);
       this.ipEdit.m_27301372(mouseX, mouseY, mouseButton);
       if (this.getServerPingerModule().isToggled() && this.getServerPingerModule().serverWidgetEnabled.getValue() && this.previewEntry != null) {
          int n = super.f_05230747 / 2 - 152;
@@ -190,7 +190,7 @@ public abstract class DirectConnectScreenAdded extends C_10350466 {
       GuiElementStatics.drawCenteredString(super.f_11884601, C_38554624.m_54126296("selectServer.direct"), super.f_05230747 / 2, 20, 16777215);
       this.m_62884682(super.f_11884601, C_38554624.m_54126296("addServer.enterIp"), super.f_05230747 / 2 - 100, 100, 10526880);
       this.ipEdit.m_30049367();
-      this.m_93956703(mouseX, mouseY, partialTicks);
+      super.m_93956703(mouseX, mouseY, partialTicks);
       if (this.getServerPingerModule().isToggled()) {
          if (this.getServerPingerModule().serverWidgetEnabled.getValue() && this.previewEntry != null) {
             byte b = 34;

@@ -851,7 +851,7 @@ public abstract class LocalClientPlayerEntityAdded extends C_57778754 implements
          this.f_63568201 = 0.0F;
       }
 
-      this.m_11642923();
+      super.m_11642923();
       if (super.f_47825615 && super.f_77844715.f_86452611 && !this.f_86424128.f_17639899.m_06582013()) {
          super.f_77844715.f_86452611 = false;
          this.m_11118191();
@@ -878,7 +878,7 @@ public abstract class LocalClientPlayerEntityAdded extends C_57778754 implements
          }
 
          if (!UpdateListener.postUpdate(StateTypes.PRE).isCancelled()) {
-            this.m_24884718();
+            super.m_24884718();
             if (Augustus.getInstance().getModuleManager().baritone.isToggled()) {
                IBaritone baritoneForPlayer = BaritoneAPI.getProvider().getBaritoneForPlayer(this);
                if (baritoneForPlayer != null) {
@@ -955,7 +955,7 @@ public abstract class LocalClientPlayerEntityAdded extends C_57778754 implements
    }
 
    public void augustus$patch$LocalClientPlayerEntity$serverTickAi() {
-      this.m_86516838();
+      super.m_86516838();
       if (this.m_29335142()) {
          super.f_33223369 = this.f_92990329.f_54482307;
          super.f_21699669 = this.f_92990329.f_81168741;

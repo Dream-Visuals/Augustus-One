@@ -38,7 +38,7 @@ public abstract class LilyPadBlockAdded extends C_07875330 {
       }
 
       if (!(entity instanceof C_13860305)) {
-         this.m_64404227(world, pos, state, box, list, entity);
+         super.m_64404227(world, pos, state, box, list, entity);
       }
    }
 

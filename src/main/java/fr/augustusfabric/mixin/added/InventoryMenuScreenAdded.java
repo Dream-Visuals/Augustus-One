@@ -66,7 +66,7 @@ public abstract class InventoryMenuScreenAdded extends C_87711245 {
          ClientManagers.moduleManager.chestStealer.resetClickTickCounter();
       }
 
-      this.m_23755539(mouseX, mouseY, mouseButton);
+      super.m_23755539(mouseX, mouseY, mouseButton);
       boolean flag = mouseButton == super.f_78495264.f_58088711.f_77334082.m_31350030() + 100;
       C_12356698 slotAtPosition = this.m_06972709(mouseX, mouseY);
       long systemTime = Minecraft.m_55160953();
@@ -187,7 +187,7 @@ public abstract class InventoryMenuScreenAdded extends C_87711245 {
       C_14999373.m_94129982();
       C_37925375.m_04437956();
       C_37925375.m_21251773();
-      this.m_93956703(mouseX, mouseY, partialTicks);
+      super.m_93956703(mouseX, mouseY, partialTicks);
       C_14999373.m_28358909();
       C_37925375.m_55305366();
       C_37925375.m_36201038(guiLeft2, guiTop2, 0.0F);

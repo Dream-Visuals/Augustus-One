@@ -81,7 +81,7 @@ public abstract class BookEditScreenAdded extends C_88380901 {
       byte b = 2;
       this.m_66359748(n, b, 0, 0, this.f_65172688, this.f_16052157);
       if (Augustus.getInstance().getModuleManager().antiStrike.shouldHideBooks()) {
-         this.m_93956703(mouseX, mouseY, partialTicks);
+         super.m_93956703(mouseX, mouseY, partialTicks);
       } else {
          if (this.f_61893739) {
             String bookTitle2 = this.f_97494883;
@@ -152,7 +152,7 @@ public abstract class BookEditScreenAdded extends C_88380901 {
             }
          }
 
-         this.m_93956703(mouseX, mouseY, partialTicks);
+         super.m_93956703(mouseX, mouseY, partialTicks);
       }
    }
 
